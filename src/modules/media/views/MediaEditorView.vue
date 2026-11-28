@@ -1369,9 +1369,14 @@ function syncStanzaHighlight(): void {
 /** Override manual: marcar estrofe no momento do play (botão "Marcar aqui") */
 const activeStanzaIndexOverride = ref<number | null>(null)
 
+/** MM:SS.mmm — precisão de milissegundos (paridade fmEditorSlides: TEMPO em bytes
+ * BASS). Truncar p/ segundo chega a "roubar" ~1s por marca e acumula drift ao longo
+ * da música. `parseSlideTimeToSeconds` já aceita "MM:SS.mmm". */
 function timeLabelOf(ms: number): string {
-  const s = Math.floor(ms / 1000)
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+  const total = Math.max(0, ms)
+  const s = Math.floor(total / 1000)
+  const milli = Math.floor(total % 1000)
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}.${String(milli).padStart(3, '0')}`
 }
 
 function onAudioPlay(): void {

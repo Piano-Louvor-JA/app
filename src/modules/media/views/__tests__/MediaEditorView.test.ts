@@ -641,7 +641,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		const s = withStanza(w);
 		s.currentTimeMs.value = 65000; // 01:05 → timeLabelOf = "01:05"
 		await s.onMarkStanzaTime(1);
-		expect(s.lyrics.value[1]?.time).toBe("01:05");
+		expect(s.lyrics.value[1]?.time).toBe("01:05.000");
 		// paridade acaoSlide('prox_grava'): marca e avança (última estrofe fica)
 		expect(s.activeStanzaIndexOverride.value).toBe(1);
 		// save em lote só no pause — nenhum save imediato no meio do play
@@ -659,7 +659,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		await s.onAudioPause();
 		expect(updateCustomLyric).toHaveBeenCalledWith(2, {
 			lyric: "Estrofe B",
-			time: "01:05",
+			time: "01:05.000",
 		});
 		w.unmount();
 	});
@@ -1439,7 +1439,7 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		expect(s.lyrics.value[0].time).toBe("00:01");
 		s.currentTimeMs.value = 6000;
 		await s.onMarkStanzaTime(0);
-		expect(s.lyrics.value[0].time).toBe("00:06");
+		expect(s.lyrics.value[0].time).toBe("00:06.000");
 		w.unmount();
 	});
 
@@ -1872,7 +1872,7 @@ describe("MediaEditorView — interações de estrofe via DOM (sel exatos)", () 
 		const mark = w.find(".editor__btn--mark");
 		await mark.trigger("click");
 		await flushPromises();
-		expect(st.lyrics.value[0].time).toBe("00:03");
+		expect(st.lyrics.value[0].time).toBe("00:03.000");
 		w.unmount();
 	});
 
