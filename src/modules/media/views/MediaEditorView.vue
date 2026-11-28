@@ -1431,36 +1431,42 @@ function onAudioTimeUpdate(): void {
   syncStanzaHighlight()
 }
 
-/** Marca o timing da estrofe com o instante atual do áudio (sync manual).
- * Paridade fmEditorSlides (acaoSlide('prox_grava')): grava o tempo da estrofe
- * ATUAL e avança o destaque pra PRÓXIMA — o operador acompanha a música apertando
- * Marcar a cada mudança de estrofe, sem digitar nada. Não salva no meio do play
- * (save por estrofe pendurava o fluxo); o lote é salvo em onAudioPause. */
+/** Marca o timing com o instante atual do áudio (sync manual).
+ * Paridade fmEditorSlides 'prox_grava' + Violin recordAdvance: o instante em que
+ * o operador aperta Marcar é o INÍCIO DA PRÓXIMA estrofe — grava nela e avança o
+ * destaque. Gravar na atual e avançar deixava cada marca deslocada uma estrofe.
+ * Não salva no meio do play; o lote é salvo em onAudioPause. */
 async function onMarkStanzaTime(index: number): Promise<void> {
-  const stanza = lyrics.value[index]
-  if (!stanza) return
-  stanza.time = timeLabelOf(currentTimeMs.value)
+  const next = lyrics.value[index + 1]
+  if (!next) return
+  next.time = timeLabelOf(currentTimeMs.value)
   // Monotonicidade (slide i exibe até TEMPO[i+1]): tempos seguintes <= ao
   // recém-marcado são limpos — senão a projeção congela em slide repetido.
-  for (let i = index + 1; i < lyrics.value.length; i += 1) {
-    if (timeToMs(lyrics.value[i]!.time) <= timeToMs(stanza.time)) {
+  for (let i = index + 2; i < lyrics.value.length; i += 1) {
+    if (timeToMs(lyrics.value[i]!.time) <= timeToMs(next.time)) {
       lyrics.value[i]!.time = ''
     }
   }
-  if (stanza.id != null) dirtyMarkedIds.add(stanza.id)
-  activeStanzaIndexOverride.value = Math.min(index + 1, lyrics.value.length - 1)
+  if (next.id != null) dirtyMarkedIds.add(next.id)
+  activeStanzaIndexOverride.value = index + 1
   syncStanzaHighlight()
 }
 
-/** Regravar (btGravaR): volta ~100ms e marca a estrofe atual de novo. */
+/** Regravar (btGravaR / Violin recordRetroactive): recua o tempo da estrofe
+ * marcada em ~1s, faz seek e regrava a partir dali — permite ajustar quando a
+ * estrofe começou antes do esperado. */
 async function onRemarkStanzaTime(index: number): Promise<void> {
+  const stanza = lyrics.value[index]
   const el = audioEl.value
-  if (el) {
-    const back = Math.max(0, el.currentTime - 0.1)
-    el.currentTime = back
-    currentTimeMs.value = back * 1000
-  }
-  await onMarkStanzaTime(index)
+  if (!stanza || !el) return
+  const cur = timeToMs(stanza.time) || currentTimeMs.value
+  const back = Math.max(0, (cur - 1000) / 1000)
+  el.currentTime = back
+  currentTimeMs.value = back * 1000
+  // Regrava a MESMA estrofe (tempo do instante atual do áudio, sem avançar).
+  stanza.time = timeLabelOf(currentTimeMs.value)
+  if (stanza.id != null) dirtyMarkedIds.add(stanza.id)
+  syncStanzaHighlight()
 }
 
 /** Salta o áudio pro instante da estrofe */
@@ -2337,7 +2343,7 @@ onMounted(async () => {
               :key="`official-${stanza.id ?? index}`"
               class="editor__stanza"
             >
-              <label>Timing <input v-model="stanza.time" type="time" class="editor__input editor__input--time" step="1"></label>
+              <label>Timing <input v-model="stanza.time" type="text" placeholder="MM:SS.mmm" class="editor__input editor__input--time"></label>
               <textarea
                 v-model="stanza.lyric"
                 :data-testid="`edit-official-lyric-${index}`"
@@ -2370,9 +2376,9 @@ onMounted(async () => {
                   Timing
                   <input
                     v-model="stanza.time"
-                    type="time"
+                    type="text"
+                    placeholder="MM:SS.mmm"
                     class="editor__input editor__input--time"
-                    step="1"
                   >
                 </label>
                 <button

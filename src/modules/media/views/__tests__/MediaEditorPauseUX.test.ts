@@ -114,7 +114,7 @@ describe('UX timing: pause não salva; Marcar salva', () => {
 			lyrics: Array<{ time: string | null }>
 			onMarkStanzaTime: (i: number) => Promise<void>
 		}
-		vm.lyrics = [{ time: null }]
+		vm.lyrics = [{ time: null }, { time: null }]
 		// currentTime simulado
 		const audioProto = HTMLMediaElement.prototype
 		Object.defineProperty(audioProto, 'currentTime', {
@@ -122,7 +122,8 @@ describe('UX timing: pause não salva; Marcar salva', () => {
 			get: () => 12.34,
 		})
 		await vm.onMarkStanzaTime(0)
-		expect(vm.lyrics[0]!.time).toBeTruthy()
+		// paridade Violin recordAdvance: o instante é o início da PRÓXIMA estrofe
+		expect(vm.lyrics[1]!.time).toBeTruthy()
 		wrapper.unmount()
 	})
 })
