@@ -1155,6 +1155,47 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		w.unmount();
 	});
 
+	it("criar música com letra colada: nasce com 1 slide por frase", async () => {
+		const { createCustomMusic, createCustomLyric } = await import("../../services/custom-catalog");
+		vi.mocked(createCustomMusic).mockResolvedValue({ id: 77 } as never);
+		vi.mocked(createCustomLyric).mockImplementation(async () => ({ id: Math.floor(Math.random() * 1e6) }) as never);
+		const w = await mountEditor();
+		const s = raw(w) as unknown as {
+			newMusicName: { value: string };
+			newMusicLyrics: { value: string };
+			selectedCollectionId: { value: number | null };
+			lyrics: { value: { id: number; lyric: string }[] };
+			onCreateMusic: () => Promise<void>;
+		};
+		s.selectedCollectionId.value = 1;
+		s.newMusicName.value = "Encontro Especial";
+		s.newMusicLyrics.value = "Linha um.\nLinha dois.\n\nLinha três.";
+		await s.onCreateMusic();
+		expect(createCustomMusic).toHaveBeenCalledWith(1, { name: "Encontro Especial" });
+		expect(createCustomLyric).toHaveBeenCalledTimes(3);
+		expect(s.lyrics.value.map((l) => l.lyric)).toEqual(["Linha um.", "Linha dois.", "Linha três."]);
+		expect(s.newMusicLyrics.value).toBe(""); // campo limpo p/ próxima música
+		w.unmount();
+	});
+
+	it("criar música SEM letra: comportamento clássico (0 slides)", async () => {
+		const { createCustomMusic, createCustomLyric } = await import("../../services/custom-catalog");
+		vi.mocked(createCustomMusic).mockResolvedValue({ id: 78 } as never);
+		const w = await mountEditor();
+		const s = raw(w) as unknown as {
+			newMusicName: { value: string };
+			selectedCollectionId: { value: number | null };
+			lyrics: { value: unknown[] };
+			onCreateMusic: () => Promise<void>;
+		};
+		s.selectedCollectionId.value = 1;
+		s.newMusicName.value = "Sem letra";
+		await s.onCreateMusic();
+		expect(createCustomLyric).not.toHaveBeenCalled();
+		expect(s.lyrics.value).toHaveLength(0);
+		w.unmount();
+	});
+
 	it("busca oficial: query vazia limpa resultados", async () => {
 		const w = await mountEditor();
 		const s = raw(w);

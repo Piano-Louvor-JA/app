@@ -381,6 +381,23 @@ async function onCreateCollection(): Promise<void> {
   }
 }
 
+/** Cria N registros de letra pra uma música já criada (split em frases).
+ * Retorna quantos criou; usado pelo "Colar letra" e pela criação de música. */
+async function createLyricEntries(
+  musicId: number,
+  texts: string[],
+): Promise<number> {
+  let created = 0
+  for (const text of texts) {
+    const result = await createCustomLyric(musicId, { lyric: text, time: '00:00' })
+    if (result) {
+      lyrics.value.push({ id: result.id, lyric: text, time: '00:00', timeEnd: '', imageUrl: '' })
+      created += 1
+    }
+  }
+  return created
+}
+
 async function onCreateMusic(): Promise<void> {
   const name = newMusicName.value.trim()
   if (!name || selectedCollectionId.value == null) return
@@ -389,10 +406,18 @@ async function onCreateMusic(): Promise<void> {
     const result = await createCustomMusic(selectedCollectionId.value, { name })
     if (result) {
       newMusicName.value = ''
+      // Letra colada junto na criação: música já nasce com os slides por frase.
+      const pasted = newMusicLyrics.value
+      newMusicLyrics.value = ''
       await onCollectionChange()
       selectedMusicId.value = result.id
       musicName.value = name
       lyrics.value = []
+      if (pasted.trim()) {
+        const phrases = flattenLyricStanzas(splitLyricText(pasted)).map((p) => p.text)
+        const created = await createLyricEntries(result.id, phrases)
+        notify(`${created} frase(s) criadas`)
+      }
       notify(t('media.editor.musicCreated'))
     } else {
       notify(t('media.editor.createMusicFailed'))
@@ -834,6 +859,7 @@ async function onRemoveCover(): Promise<void> {
 /** Caixa "Colar letra": texto cru → split em frases/estrofes → pré-visualização. */
 const pasteOpen = ref(false)
 const pasteText = ref('')
+const newMusicLyrics = ref('')
 const pastePreview = computed<LyricPhrase[]>(() => flattenLyricStanzas(splitLyricText(pasteText.value)))
 const pasteStanzaCount = computed(() => splitLyricText(pasteText.value).length)
 
@@ -859,14 +885,7 @@ async function onConfirmPaste(mode: 'frase' | 'estrofe'): Promise<void> {
   if (entries.length === 0) return
   saving.value = true
   try {
-    let created = 0
-    for (const text of entries) {
-      const result = await createCustomLyric(selectedMusicId.value, { lyric: text, time: '00:00' })
-      if (result) {
-        lyrics.value.push({ id: result.id, lyric: text, time: '00:00', timeEnd: '', imageUrl: '' })
-        created += 1
-      }
-    }
+    const created = await createLyricEntries(selectedMusicId.value, entries)
     pasteOpen.value = false
     notify(`${created} frase(s) adicionada(s)`)
   } catch {
@@ -2117,6 +2136,13 @@ onMounted(async () => {
               :placeholder="t('media.editor.newMusic')"
               @keyup.enter="onCreateMusic"
             >
+            <textarea
+              v-model="newMusicLyrics"
+              class="editor__input editor__input--newlyric"
+              rows="4"
+              data-testid="new-music-lyrics"
+              placeholder="Letra (opcional) — cole com estrofes separadas por linha em branco; o PIANO já cria os slides por frase"
+            />
             <button
               type="button"
               class="editor__btn"
@@ -3833,6 +3859,13 @@ onMounted(async () => {
 
 .editor__btn--end {
   margin-left: 2px;
+}
+
+/* Letra opcional na criação de música (textarea abaixo do nome) */
+.editor__input--newlyric {
+  width: 100%;
+  resize: vertical;
+  min-height: 72px;
 }
 
 /* ── Modal "Colar letra" ─────────────────────────────────────────────── */
