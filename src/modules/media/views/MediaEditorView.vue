@@ -1376,6 +1376,9 @@ function timeLabelOf(ms: number): string {
 
 function onAudioPlay(): void {
   isPlaying.value = true
+  // Novo play: destaque volta a seguir o áudio (override era só pro fluxo de marcação).
+  activeStanzaIndexOverride.value = null
+  syncStanzaHighlight()
 }
 
 function onAudioPause(): void {
@@ -1383,6 +1386,37 @@ function onAudioPause(): void {
   // Feedback Rafael 14/11: pause é SÓ controle de áudio (parar/tocar do começo
   // p/ conferir sincronia). Timing da estrofe é gravado EXCLUSIVAMENTE pelo
   // botão "Marcar" — auto-fill no pause causava marcas acidentais.
+  // Lote de timings marcados durante o play é persistido AQUI (sem spinner
+  // no meio da reprodução — paridade fmEditorSlides: grava ao vivo, salva depois).
+  void saveMarkedTimingsBatch()
+}
+
+/** Estrofes marcadas no play atual, ainda não persistidas (save em lote). */
+const dirtyMarkedIds = new Set<number>()
+
+/** Ids das estrofes cujo timing foi gravado ao vivo e ainda não persistido. */
+async function saveMarkedTimingsBatch(): Promise<void> {
+  if (dirtyMarkedIds.size === 0) return
+  const dirty = lyrics.value.filter((s) => s.id != null && dirtyMarkedIds.has(s.id))
+  if (dirty.length === 0) {
+    dirtyMarkedIds.clear()
+    return
+  }
+  saving.value = true
+  try {
+    let failed = 0
+    for (const stanza of dirty) {
+      const ok = await updateCustomLyric(stanza.id as number, {
+        lyric: stanza.lyric,
+        time: stanza.time,
+      })
+      if (ok) dirtyMarkedIds.delete(stanza.id as number)
+      else failed += 1
+    }
+    notify(failed === 0 ? 'Timings salvos' : `${failed} estrofe(s) falharam ao salvar`, failed > 0)
+  } finally {
+    saving.value = false
+  }
 }
 
 function onAudioTimeUpdate(): void {
@@ -1392,12 +1426,36 @@ function onAudioTimeUpdate(): void {
   syncStanzaHighlight()
 }
 
-/** Marca o timing da estrofe com o instante atual do áudio (sync manual) */
+/** Marca o timing da estrofe com o instante atual do áudio (sync manual).
+ * Paridade fmEditorSlides (acaoSlide('prox_grava')): grava o tempo da estrofe
+ * ATUAL e avança o destaque pra PRÓXIMA — o operador acompanha a música apertando
+ * Marcar a cada mudança de estrofe, sem digitar nada. Não salva no meio do play
+ * (save por estrofe pendurava o fluxo); o lote é salvo em onAudioPause. */
 async function onMarkStanzaTime(index: number): Promise<void> {
   const stanza = lyrics.value[index]
   if (!stanza) return
   stanza.time = timeLabelOf(currentTimeMs.value)
-  await onSaveStanza(index)
+  // Monotonicidade (slide i exibe até TEMPO[i+1]): tempos seguintes <= ao
+  // recém-marcado são limpos — senão a projeção congela em slide repetido.
+  for (let i = index + 1; i < lyrics.value.length; i += 1) {
+    if (timeToMs(lyrics.value[i]!.time) <= timeToMs(stanza.time)) {
+      lyrics.value[i]!.time = ''
+    }
+  }
+  if (stanza.id != null) dirtyMarkedIds.add(stanza.id)
+  activeStanzaIndexOverride.value = Math.min(index + 1, lyrics.value.length - 1)
+  syncStanzaHighlight()
+}
+
+/** Regravar (btGravaR): volta ~100ms e marca a estrofe atual de novo. */
+async function onRemarkStanzaTime(index: number): Promise<void> {
+  const el = audioEl.value
+  if (el) {
+    const back = Math.max(0, el.currentTime - 0.1)
+    el.currentTime = back
+    currentTimeMs.value = back * 1000
+  }
+  await onMarkStanzaTime(index)
 }
 
 /** Salta o áudio pro instante da estrofe */
@@ -2325,6 +2383,19 @@ onMounted(async () => {
                     aria-hidden="true"
                   />
                   Marcar
+                </button>
+                <button
+                  v-if="audioSrc"
+                  type="button"
+                  class="editor__btn editor__btn--icon"
+                  :disabled="saving || !isPlaying"
+                  title="Regravar: volta 0,1s e marca de novo"
+                  @click="onRemarkStanzaTime(index)"
+                >
+                  <i
+                    class="ti ti-arrow-back-up"
+                    aria-hidden="true"
+                  />
                 </button>
                 <button
                   type="button"

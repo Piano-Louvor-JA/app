@@ -613,6 +613,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 			};
 			currentTimeMs: { value: number };
 			onMarkStanzaTime: (index: number) => Promise<void>;
+			activeStanzaIndexOverride: { value: number | null };
 			onSeekToStanza: (index: number) => void;
 			onAudioPlay: () => void;
 			onAudioPause: () => void;
@@ -633,17 +634,42 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		return s;
 	}
 
-	it("onMarkStanzaTime grava o instante atual na estrofe e salva", async () => {
+	it("onMarkStanzaTime grava o instante, avança o destaque e NÃO salva no play", async () => {
 		const { updateCustomLyric } = await import("../../services/custom-catalog");
 		vi.mocked(updateCustomLyric).mockResolvedValue(true);
 		const w = await mountEditor();
 		const s = withStanza(w);
 		s.currentTimeMs.value = 65000; // 01:05 → timeLabelOf = "01:05"
 		await s.onMarkStanzaTime(1);
+		expect(s.lyrics.value[1]?.time).toBe("01:05");
+		// paridade acaoSlide('prox_grava'): marca e avança (última estrofe fica)
+		expect(s.activeStanzaIndexOverride.value).toBe(1);
+		// save em lote só no pause — nenhum save imediato no meio do play
+		expect(updateCustomLyric).not.toHaveBeenCalled();
+		w.unmount();
+	});
+
+	it("onAudioPause persiste o lote de timings marcados", async () => {
+		const { updateCustomLyric } = await import("../../services/custom-catalog");
+		vi.mocked(updateCustomLyric).mockResolvedValue(true);
+		const w = await mountEditor();
+		const s = withStanza(w);
+		s.currentTimeMs.value = 65000;
+		await s.onMarkStanzaTime(1);
+		await s.onAudioPause();
 		expect(updateCustomLyric).toHaveBeenCalledWith(2, {
 			lyric: "Estrofe B",
 			time: "01:05",
 		});
+		w.unmount();
+	});
+
+	it("onAudioPlay limpa o override de marcação (destaque segue o áudio)", async () => {
+		const w = await mountEditor();
+		const s = withStanza(w);
+		s.activeStanzaIndexOverride.value = 1;
+		s.onAudioPlay();
+		expect(s.activeStanzaIndexOverride.value).toBeNull();
 		w.unmount();
 	});
 
