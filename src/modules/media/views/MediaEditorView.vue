@@ -65,6 +65,8 @@ type EditorLyric = {
   id: number | null
   lyric: string
   time: string
+  /** Fim da frase (MM:SS.mmm) — vazio = vai até o início da próxima. */
+  timeEnd: string
   imageUrl: string
 }
 
@@ -172,6 +174,7 @@ async function loadOfficialForSuggestion(musicId: number): Promise<void> {
       id: s.order,
       lyric: s.lyric,
       time: s.time ?? '00:00',
+      timeEnd: s.timeEnd ?? '',
       imageUrl: s.imageUrl ?? '',
     }))
     notify('')
@@ -835,7 +838,7 @@ async function onAddStanza(): Promise<void> {
       time: '00:00',
     })
     if (result) {
-      lyrics.value.push({ id: result.id, lyric: 'Nova estrofe', time: '00:00', imageUrl: '' })
+      lyrics.value.push({ id: result.id, lyric: 'Nova estrofe', time: '00:00', timeEnd: '', imageUrl: '' })
       notify(t('media.editor.stanzaAdded'))
     } else {
       notify(t('media.editor.addStanzaFailed'))
@@ -853,6 +856,7 @@ async function onSaveStanza(index: number): Promise<void> {
     const ok = await updateCustomLyric(stanza.id, {
       lyric: stanza.lyric,
       time: stanza.time,
+      time_end: stanza.timeEnd || null,
     })
     notify(ok ? 'Estrofe salva' : 'Falha ao salvar estrofe')
   } finally {
@@ -893,6 +897,7 @@ async function onSelectMusic(id: number): Promise<void> {
           id: row.id,
           lyric: row.lyric,
           time: row.time ?? '00:00',
+          timeEnd: row.time_end ?? '',
           imageUrl,
         }
       }))
@@ -928,6 +933,7 @@ async function onSelectMusic(id: number): Promise<void> {
         id: row.id_lyric,
         lyric: row.lyric,
         time: row.time ?? '00:00',
+        timeEnd: row.time_end ?? '',
         imageUrl: row.image_url ?? '',
       }))
       loadAudioForMusic(data.audio_url ?? null)
@@ -1156,6 +1162,7 @@ async function importSingleSlja(file: File): Promise<void> {
           id: created.id,
           lyric: text,
           time: formatMsAsTime(slide.timeMs),
+          timeEnd: '',
           imageUrl: stanzaImageUrl,
         })
       } else {
@@ -1233,13 +1240,36 @@ async function onExportSlja(): Promise<void> {
   }
 }
 
-/** HH:MM[:SS] -> ms */
+/** Converte "HH:MM:SS[.mmm]", "MM:SS[.mmm]" ou segundos em ms. parseFloat preserva
+ * os milissegundos (parseInt descartava "00:19.909" → 19000). */
 function timeToMs(time: string): number {
-  const parts = time.split(':').map((part) => Number.parseInt(part, 10) || 0)
+  const trimmed = time.trim()
+  if (!trimmed) return 0
+  if (!trimmed.includes(':')) {
+    const n = Number.parseFloat(trimmed)
+    return Number.isFinite(n) ? n * 1000 : 0
+  }
+  const parts = trimmed.split(':').map((part) => Number.parseFloat(part) || 0)
   // "HH:MM:SS" (3 partes) OU "MM:SS" (2 partes, formato do .slja/DB) — nunca HH:MM
   if (parts.length === 3) return (parts[0]! * 3600 + parts[1]! * 60 + parts[2]!) * 1000
   if (parts.length === 2) return (parts[0]! * 60 + parts[1]!) * 1000
   return 0
+}
+
+/** Fim da estrofe `index` em ms: fim explícito (timeEnd) ou o início da próxima. */
+function stanzaEndMs(index: number): number | null {
+  const explicit = lyrics.value[index]?.timeEnd
+  if (explicit) return timeToMs(explicit)
+  const next = lyrics.value[index + 1]
+  return next && next.time ? timeToMs(next.time) : null
+}
+
+/** Duração da estrofe (fim − início), null se não dá pra saber. */
+function stanzaDurationMs(index: number): number | null {
+  const startMs = timeToMs(lyrics.value[index]?.time ?? '')
+  const endMs = stanzaEndMs(index)
+  if (endMs == null || !lyrics.value[index]?.time) return null
+  return Math.max(0, endMs - startMs)
 }
 
 /* ---------- Deleção (coletânea / música / estrofe) — via AppConfirm ---------- */
@@ -1384,10 +1414,36 @@ function onAudioPlay(): void {
   // Novo play: destaque volta a seguir o áudio (override era só pro fluxo de marcação).
   activeStanzaIndexOverride.value = null
   syncStanzaHighlight()
+  startClockTick()
+}
+
+/** Duração total do áudio (ms) — lida no loadedmetadata pro relógio. */
+const audioDurationMs = ref(0)
+
+function onAudioLoadedMetadata(): void {
+  const el = audioEl.value
+  audioDurationMs.value = el && Number.isFinite(el.duration) ? el.duration * 1000 : 0
+}
+
+/** `timeupdate` nativo dispara ~4x/s — insuficiente pra relógio com ms. Enquanto
+ * toca, um rAF alimenta `currentTimeMs` a cada frame. */
+let clockRaf = 0
+function startClockTick(): void {
+  cancelAnimationFrame(clockRaf)
+  const tick = () => {
+    const el = audioEl.value
+    if (el && !el.paused) {
+      currentTimeMs.value = el.currentTime * 1000
+      syncStanzaHighlight()
+      clockRaf = requestAnimationFrame(tick)
+    }
+  }
+  clockRaf = requestAnimationFrame(tick)
 }
 
 function onAudioPause(): void {
   isPlaying.value = false
+  cancelAnimationFrame(clockRaf)
   // Feedback Rafael 14/11: pause é SÓ controle de áudio (parar/tocar do começo
   // p/ conferir sincronia). Timing da estrofe é gravado EXCLUSIVAMENTE pelo
   // botão "Marcar" — auto-fill no pause causava marcas acidentais.
@@ -1414,6 +1470,7 @@ async function saveMarkedTimingsBatch(): Promise<void> {
       const ok = await updateCustomLyric(stanza.id as number, {
         lyric: stanza.lyric,
         time: stanza.time,
+        time_end: stanza.timeEnd || null,
       })
       if (ok) dirtyMarkedIds.delete(stanza.id as number)
       else failed += 1
@@ -1439,7 +1496,14 @@ function onAudioTimeUpdate(): void {
 async function onMarkStanzaTime(index: number): Promise<void> {
   const next = lyrics.value[index + 1]
   if (!next) return
-  next.time = timeLabelOf(currentTimeMs.value)
+  const label = timeLabelOf(currentTimeMs.value)
+  // O instante do Marcar é o fim da frase atual E o início da próxima.
+  const current = lyrics.value[index]
+  if (current && current.time) {
+    current.timeEnd = label
+    if (current.id != null) dirtyMarkedIds.add(current.id)
+  }
+  next.time = label
   // Monotonicidade (slide i exibe até TEMPO[i+1]): tempos seguintes <= ao
   // recém-marcado são limpos — senão a projeção congela em slide repetido.
   for (let i = index + 2; i < lyrics.value.length; i += 1) {
@@ -1465,6 +1529,16 @@ async function onRemarkStanzaTime(index: number): Promise<void> {
   currentTimeMs.value = back * 1000
   // Regrava a MESMA estrofe (tempo do instante atual do áudio, sem avançar).
   stanza.time = timeLabelOf(currentTimeMs.value)
+  if (stanza.id != null) dirtyMarkedIds.add(stanza.id)
+  syncStanzaHighlight()
+}
+
+/** Marca o FIM da frase atual com o instante do áudio (a última frase, ou pra
+ * fechar uma frase que não tem próxima marcada). Início + fim → duração exata. */
+async function onMarkStanzaEnd(index: number): Promise<void> {
+  const stanza = lyrics.value[index]
+  if (!stanza) return
+  stanza.timeEnd = timeLabelOf(currentTimeMs.value)
   if (stanza.id != null) dirtyMarkedIds.add(stanza.id)
   syncStanzaHighlight()
 }
@@ -2267,7 +2341,18 @@ onMounted(async () => {
                   @play="onAudioPlay"
                   @pause="onAudioPause"
                   @timeupdate="onAudioTimeUpdate"
+                  @loadedmetadata="onAudioLoadedMetadata"
                 />
+                <!-- Relógio com milissegundos — o <audio> nativo só mostra MM:SS -->
+                <div
+                  v-if="audioSrc"
+                  class="editor__clock"
+                  data-testid="editor-clock"
+                >
+                  <span data-testid="editor-clock-current">{{ timeLabelOf(currentTimeMs) }}</span>
+                  <span class="editor__clock-sep">/</span>
+                  <span data-testid="editor-clock-total">{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
+                </div>
               </div>
               <div
                 v-else
@@ -2373,7 +2458,7 @@ onMounted(async () => {
               <div class="editor__stanza-head">
                 <span class="editor__stanza-index">#{{ index + 1 }}</span>
                 <label class="editor__time-label">
-                  Timing
+                  Início
                   <input
                     v-model="stanza.time"
                     type="text"
@@ -2381,6 +2466,19 @@ onMounted(async () => {
                     class="editor__input editor__input--time"
                   >
                 </label>
+                <label class="editor__time-label">
+                  Fim
+                  <input
+                    v-model="stanza.timeEnd"
+                    type="text"
+                    placeholder="MM:SS.mmm"
+                    class="editor__input editor__input--time"
+                  >
+                </label>
+                <span
+                  class="editor__duration"
+                  :title="'Duração da frase (fim − início)'"
+                >{{ stanzaDurationMs(index) == null ? '—' : timeLabelOf(stanzaDurationMs(index) ?? 0) }}</span>
                 <button
                   v-if="audioSrc"
                   type="button"
@@ -2400,13 +2498,27 @@ onMounted(async () => {
                   type="button"
                   class="editor__btn editor__btn--icon"
                   :disabled="saving || !isPlaying"
-                  title="Regravar: volta 0,1s e marca de novo"
+                  title="Regravar: recua 1s do início marcado e regrava"
                   @click="onRemarkStanzaTime(index)"
                 >
                   <i
                     class="ti ti-arrow-back-up"
                     aria-hidden="true"
                   />
+                </button>
+                <button
+                  v-if="audioSrc"
+                  type="button"
+                  class="editor__btn editor__btn--mark editor__btn--end"
+                  :disabled="saving || !isPlaying"
+                  title="Marcar o FIM desta frase com o instante atual do áudio"
+                  @click="onMarkStanzaEnd(index)"
+                >
+                  <i
+                    class="ti ti-player-stop-filled"
+                    aria-hidden="true"
+                  />
+                  Fim
                 </button>
                 <button
                   type="button"
@@ -3537,6 +3649,38 @@ onMounted(async () => {
   color: var(--ds-color-on-primary);
   border-color: var(--ds-color-primary);
   font-weight: 600;
+}
+
+/* Relógio do player com milissegundos — fonte mono, tabular, não "dança" */
+.editor__clock {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  margin-top: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-color-on-surface, inherit);
+}
+
+.editor__clock-sep {
+  opacity: 0.5;
+}
+
+/* Duração da frase (fim − início), somente leitura */
+.editor__duration {
+  min-width: 96px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--ds-color-primary) 12%, transparent);
+  color: var(--ds-color-primary);
+}
+
+.editor__btn--end {
+  margin-left: 2px;
 }
 
 .editor__btn--danger {

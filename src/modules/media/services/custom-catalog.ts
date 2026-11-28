@@ -235,6 +235,7 @@ export async function loadCustomMusicTrack(
         auxLyric: l.aux_lyric ?? null,
         showSlide: l.show_slide !== false && l.show_slide !== 0,
         time: l.time ?? '00:00:00',
+        timeEnd: l.time_end ?? null,
         instrumentalTime: l.instrumental_time ?? '00:00:00',
         // Legado .slja: o BG vivia por estrofe (imageMediaId duplicado). Com
         // backgroundMediaId presente (migração), o blob repetido É o fundo
@@ -622,6 +623,7 @@ async function copyLocalCustomMusic(
         lyric: l.lyric,
         aux_lyric: undefined,
         time: l.time,
+        time_end: l.timeEnd ?? null,
         order: l.order,
         image_url: l.imageUrl && !l.imageUrl.startsWith('blob:') ? l.imageUrl : null,
         imageMediaId,
@@ -1198,6 +1200,7 @@ export async function updateCustomLyric(
     lyric?: string
     aux_lyric?: string
     time?: string
+    time_end?: string | null
     order?: number
   },
 ): Promise<boolean> {

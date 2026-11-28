@@ -24,6 +24,9 @@ export type LocalLyric = {
 	imageMediaId?: string | null;
 	image_position?: string | null;
 	time?: string | null;
+	/** Fim da frase (MM:SS.mmm) — início + duração explícita. Ausente = vai até
+	 * o início da próxima (modelo start-time clássico). */
+	time_end?: string | null;
 	instrumental_time?: string | null;
 	show_slide?: boolean | number;
 	order: number;
@@ -368,6 +371,7 @@ export function createLocalLyric(
 		lyric: string;
 		aux_lyric?: string;
 		time?: string;
+		time_end?: string | null;
 		order?: number;
 		/** Fundo remoto/data URL legado. */
 		image_url?: string | null;
@@ -385,6 +389,7 @@ export function createLocalLyric(
 		lyric: input.lyric,
 		aux_lyric: input.aux_lyric ?? null,
 		time: input.time ?? null,
+		time_end: input.time_end ?? null,
 		order,
 		show_slide: true,
 		image_url: input.image_url ?? null,
@@ -402,7 +407,13 @@ export function createLocalLyric(
 
 export function updateLocalLyric(
 	lyricId: number,
-	patch: { lyric?: string; aux_lyric?: string; time?: string; order?: number },
+	patch: {
+		lyric?: string;
+		aux_lyric?: string;
+		time?: string;
+		time_end?: string | null;
+		order?: number;
+	},
 ): boolean {
 	const db = loadDb();
 	for (const music of db.musics) {
@@ -411,6 +422,7 @@ export function updateLocalLyric(
 		if (patch.lyric != null) lyric.lyric = patch.lyric;
 		if (patch.aux_lyric !== undefined) lyric.aux_lyric = patch.aux_lyric;
 		if (patch.time !== undefined) lyric.time = patch.time;
+		if (patch.time_end !== undefined) lyric.time_end = patch.time_end;
 		if (patch.order != null) lyric.order = patch.order;
 		music.lyrics.sort((a, b) => a.order - b.order);
 		saveDb(db);

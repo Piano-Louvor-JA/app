@@ -663,6 +663,13 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		expect(updateCustomLyric).toHaveBeenCalledWith(3, {
 			lyric: "Estrofe C",
 			time: "01:05.000",
+			time_end: null,
+		});
+		// a estrofe marcada como FIM também entra no lote
+		expect(updateCustomLyric).toHaveBeenCalledWith(2, {
+			lyric: "Estrofe B",
+			time: "00:30",
+			time_end: "01:05.000",
 		});
 		w.unmount();
 	});
@@ -673,6 +680,53 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		s.activeStanzaIndexOverride.value = 1;
 		s.onAudioPlay();
 		expect(s.activeStanzaIndexOverride.value).toBeNull();
+		w.unmount();
+	});
+
+	it("Marcar grava FIM da atual + INÍCIO da próxima; duração = fim − início", async () => {
+		const w = await mountEditor();
+		const s = withStanza(w) as unknown as {
+			lyrics: { value: { id: number; lyric: string; time: string; timeEnd: string; imageUrl: string }[] };
+			currentTimeMs: { value: number };
+			onMarkStanzaTime: (i: number) => Promise<void>;
+			stanzaDurationMs: (i: number) => number | null;
+			stanzaEndMs: (i: number) => number | null;
+		};
+		// Estrofe A começa 00:10; Marcar na virada aos 00:19.909
+		s.currentTimeMs.value = 19909;
+		await s.onMarkStanzaTime(0);
+		expect(s.lyrics.value[0]?.timeEnd).toBe("00:19.909");
+		expect(s.lyrics.value[1]?.time).toBe("00:19.909");
+		// duração da A = 19.909 − 10.000 = 9.909s
+		expect(s.stanzaDurationMs(0)).toBe(9909);
+		w.unmount();
+	});
+
+	it("sem timeEnd, fim da estrofe = início da próxima (modelo start-time)", async () => {
+		const w = await mountEditor();
+		const s = withStanza(w) as unknown as {
+			stanzaDurationMs: (i: number) => number | null;
+			stanzaEndMs: (i: number) => number | null;
+		};
+		// A(00:10) → B(00:30): duração 20s
+		expect(s.stanzaEndMs(0)).toBe(30000);
+		expect(s.stanzaDurationMs(0)).toBe(20000);
+		// C não tem fim nem próxima → null
+		expect(s.stanzaDurationMs(2)).toBeNull();
+		w.unmount();
+	});
+
+	it("Marcar Fim grava timeEnd na própria estrofe", async () => {
+		const w = await mountEditor();
+		const s = withStanza(w) as unknown as {
+			lyrics: { value: { id: number; lyric: string; time: string; timeEnd: string; imageUrl: string }[] };
+			currentTimeMs: { value: number };
+			onMarkStanzaEnd: (i: number) => Promise<void>;
+			stanzaDurationMs: (i: number) => number | null;
+		};
+		s.currentTimeMs.value = 61234;
+		await s.onMarkStanzaEnd(2); // última estrofe (sem início) → só o fim
+		expect(s.lyrics.value[2]?.timeEnd).toBe("01:01.234");
 		w.unmount();
 	});
 
