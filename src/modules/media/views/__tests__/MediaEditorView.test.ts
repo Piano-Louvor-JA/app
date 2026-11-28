@@ -635,17 +635,16 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		return s;
 	}
 
-	it("onMarkStanzaTime grava na PRÓXIMA estrofe, avança e NÃO salva no play", async () => {
+	it("onMarkStanzaTime grava o INÍCIO na estrofe atual, fecha a anterior e NÃO salva no play", async () => {
 		const { updateCustomLyric } = await import("../../services/custom-catalog");
 		vi.mocked(updateCustomLyric).mockResolvedValue(true);
 		const w = await mountEditor();
 		const s = withStanza(w);
 		s.currentTimeMs.value = 65000; // 01:05 → timeLabelOf = "01:05.000"
 		await s.onMarkStanzaTime(1);
-		// paridade Violin recordAdvance/fmEditorSlides 'prox_grava': o instante do
-		// Marcar é o INÍCIO da PRÓXIMA estrofe — grava nela e avança
-		expect(s.lyrics.value[2]?.time).toBe("01:05.000");
-		expect(s.lyrics.value[1]?.time).not.toBe("01:05.000");
+		// Marcar preenche o Início da frase atual (B) e fecha o Fim da anterior (A)
+		expect(s.lyrics.value[1]?.time).toBe("01:05.000");
+		expect(s.lyrics.value[0]?.timeEnd).toBe("01:05.000");
 		expect(s.activeStanzaIndexOverride.value).toBe(2);
 		// save em lote só no pause — nenhum save imediato no meio do play
 		expect(updateCustomLyric).not.toHaveBeenCalled();
@@ -660,15 +659,15 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		s.currentTimeMs.value = 65000;
 		await s.onMarkStanzaTime(1);
 		await s.onAudioPause();
-		expect(updateCustomLyric).toHaveBeenCalledWith(3, {
-			lyric: "Estrofe C",
+		expect(updateCustomLyric).toHaveBeenCalledWith(2, {
+			lyric: "Estrofe B",
 			time: "01:05.000",
 			time_end: null,
 		});
-		// a estrofe marcada como FIM também entra no lote
-		expect(updateCustomLyric).toHaveBeenCalledWith(2, {
-			lyric: "Estrofe B",
-			time: "00:30",
+		// a estrofe fechada como FIM também entra no lote
+		expect(updateCustomLyric).toHaveBeenCalledWith(1, {
+			lyric: "Estrofe A",
+			time: "00:10",
 			time_end: "01:05.000",
 		});
 		w.unmount();
@@ -683,7 +682,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		w.unmount();
 	});
 
-	it("Marcar grava FIM da atual + INÍCIO da próxima; duração = fim − início", async () => {
+	it("Marcar na frase 2 fecha o Fim da frase 1 automaticamente; duração = fim − início", async () => {
 		const w = await mountEditor();
 		const s = withStanza(w) as unknown as {
 			lyrics: { value: { id: number; lyric: string; time: string; timeEnd: string; imageUrl: string }[] };
@@ -692,11 +691,11 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 			stanzaDurationMs: (i: number) => number | null;
 			stanzaEndMs: (i: number) => number | null;
 		};
-		// Estrofe A começa 00:10; Marcar na virada aos 00:19.909
+		// Estrofe A começa 00:10; Marcar na B aos 00:19.909
 		s.currentTimeMs.value = 19909;
-		await s.onMarkStanzaTime(0);
-		expect(s.lyrics.value[0]?.timeEnd).toBe("00:19.909");
+		await s.onMarkStanzaTime(1);
 		expect(s.lyrics.value[1]?.time).toBe("00:19.909");
+		expect(s.lyrics.value[0]?.timeEnd).toBe("00:19.909");
 		// duração da A = 19.909 − 10.000 = 9.909s
 		expect(s.stanzaDurationMs(0)).toBe(9909);
 		w.unmount();
@@ -1540,8 +1539,8 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		expect(s.lyrics.value[0].time).toBe("00:01");
 		s.currentTimeMs.value = 6000;
 		await s.onMarkStanzaTime(0);
-		// Marcar na estrofe 0 grava o instante na PRÓXIMA (início dela)
-		expect(s.lyrics.value[1].time).toBe("00:06.000");
+		// Marcar preenche o Início da estrofe ATUAL
+		expect(s.lyrics.value[0].time).toBe("00:06.000");
 		w.unmount();
 	});
 
@@ -1975,7 +1974,7 @@ describe("MediaEditorView — interações de estrofe via DOM (sel exatos)", () 
 		await mark.trigger("click");
 		await flushPromises();
 		// Marcar na 1ª estrofe grava o instante na 2ª (início dela)
-		expect(st.lyrics.value[1].time).toBe("00:03.000");
+		expect(st.lyrics.value[0].time).toBe("00:03.000");
 		w.unmount();
 	});
 

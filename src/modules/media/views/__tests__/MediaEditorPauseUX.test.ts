@@ -122,8 +122,8 @@ describe('UX timing: pause não salva; Marcar salva', () => {
 			get: () => 12.34,
 		})
 		await vm.onMarkStanzaTime(0)
-		// paridade Violin recordAdvance: o instante é o início da PRÓXIMA estrofe
-		expect(vm.lyrics[1]!.time).toBeTruthy()
+		// Marcar preenche o Início da frase ATUAL
+		expect(vm.lyrics[0]!.time).toBeTruthy()
 		wrapper.unmount()
 	})
 })

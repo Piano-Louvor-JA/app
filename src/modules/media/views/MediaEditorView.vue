@@ -1554,30 +1554,30 @@ function onAudioTimeUpdate(): void {
   syncStanzaHighlight()
 }
 
-/** Marca o timing com o instante atual do áudio (sync manual).
- * Paridade fmEditorSlides 'prox_grava' + Violin recordAdvance: o instante em que
- * o operador aperta Marcar é o INÍCIO DA PRÓXIMA estrofe — grava nela e avança o
- * destaque. Gravar na atual e avançar deixava cada marca deslocada uma estrofe.
- * Não salva no meio do play; o lote é salvo em onAudioPause. */
+/** Marca o INÍCIO da frase atual com o instante do áudio e avança o destaque.
+ * O fim da frase é fechado pelo botão "Fim" (ou automaticamente quando a
+ * próxima frase recebe início via Marcar). Não salva no meio do play; o lote
+ * é salvo em onAudioPause. */
 async function onMarkStanzaTime(index: number): Promise<void> {
-  const next = lyrics.value[index + 1]
-  if (!next) return
+  const stanza = lyrics.value[index]
+  if (!stanza) return
   const label = timeLabelOf(currentTimeMs.value)
-  // O instante do Marcar é o fim da frase atual E o início da próxima.
-  const current = lyrics.value[index]
-  if (current && current.time) {
-    current.timeEnd = label
-    if (current.id != null) dirtyMarkedIds.add(current.id)
+  // Marcar na frase N fecha a N-1 automaticamente (início da N = fim da N-1).
+  const prev = lyrics.value[index - 1]
+  if (prev && prev.time && !prev.timeEnd) {
+    prev.timeEnd = label
+    if (prev.id != null) dirtyMarkedIds.add(prev.id)
   }
-  next.time = label
+  stanza.time = label
   // Monotonicidade (slide i exibe até TEMPO[i+1]): tempos seguintes <= ao
   // recém-marcado são limpos — senão a projeção congela em slide repetido.
-  for (let i = index + 2; i < lyrics.value.length; i += 1) {
-    if (timeToMs(lyrics.value[i]!.time) <= timeToMs(next.time)) {
+  for (let i = index + 1; i < lyrics.value.length; i += 1) {
+    if (lyrics.value[i]!.time && timeToMs(lyrics.value[i]!.time) <= timeToMs(label)) {
       lyrics.value[i]!.time = ''
+      if (lyrics.value[i]!.id != null) dirtyMarkedIds.add(lyrics.value[i]!.id)
     }
   }
-  if (next.id != null) dirtyMarkedIds.add(next.id)
+  if (stanza.id != null) dirtyMarkedIds.add(stanza.id)
   activeStanzaIndexOverride.value = index + 1
   syncStanzaHighlight()
 }
