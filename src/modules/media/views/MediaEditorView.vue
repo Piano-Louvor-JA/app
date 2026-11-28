@@ -50,6 +50,8 @@ import type {
 } from '../services/custom-catalog'
 import PublicationRulesCard from '../components/PublicationRulesCard.vue'
 import { customApiUrl } from '../services/custom-catalog'
+import { flattenLyricStanzas, splitLyricText } from '../services/lyric-split'
+import type { LyricPhrase } from '../services/lyric-split'
 import { buildSlja, parseSljaFile } from '../../../shared/services/slja'
 import { collectionNameForImport } from '../services/import-collection-name'
 
@@ -824,6 +826,51 @@ async function onRemoveCover(): Promise<void> {
       c.id === selectedCollectionId.value ? updated : c,
     )
     notify(t('media.editor.coverRemoved'))
+  } finally {
+    saving.value = false
+  }
+}
+
+/** Caixa "Colar letra": texto cru → split em frases/estrofes → pré-visualização. */
+const pasteOpen = ref(false)
+const pasteText = ref('')
+const pastePreview = computed<LyricPhrase[]>(() => flattenLyricStanzas(splitLyricText(pasteText.value)))
+const pasteStanzaCount = computed(() => splitLyricText(pasteText.value).length)
+
+function onOpenPaste(): void {
+  pasteText.value = ''
+  pasteOpen.value = true
+}
+
+/** Confirma o paste: cria 1 registro por frase (modo "frase") ou por estrofe
+ * (modo "estrofe"), com o rótulo da seção prefixado quando houver. */
+async function onConfirmPaste(mode: 'frase' | 'estrofe'): Promise<void> {
+  if (selectedMusicId.value == null) return
+  const stanzas = splitLyricText(pasteText.value)
+  if (stanzas.length === 0) return
+  const entries: string[] = []
+  for (const s of stanzas) {
+    if (mode === 'estrofe') {
+      entries.push(s.label ? `${s.label}\n${s.phrases.join('\n')}` : s.phrases.join('\n'))
+    } else {
+      for (const p of s.phrases) entries.push(p)
+    }
+  }
+  if (entries.length === 0) return
+  saving.value = true
+  try {
+    let created = 0
+    for (const text of entries) {
+      const result = await createCustomLyric(selectedMusicId.value, { lyric: text, time: '00:00' })
+      if (result) {
+        lyrics.value.push({ id: result.id, lyric: text, time: '00:00', timeEnd: '', imageUrl: '' })
+        created += 1
+      }
+    }
+    pasteOpen.value = false
+    notify(`${created} frase(s) adicionada(s)`)
+  } catch {
+    notify('Falha ao adicionar frases')
   } finally {
     saving.value = false
   }
@@ -2591,10 +2638,115 @@ onMounted(async () => {
             />
             Nova estrofe
           </button>
+          <button
+            type="button"
+            class="editor__btn editor__btn--paste"
+            :disabled="saving"
+            data-testid="paste-lyric-btn"
+            title="Cole a letra com estrofes separadas por linha em branco — o PIANO separa em frases"
+            @click="onOpenPaste"
+          >
+            <i
+              class="ti ti-clipboard-text"
+              aria-hidden="true"
+            />
+            Colar letra
+          </button>
+          <Teleport to="body">
+            <div
+              v-if="pasteOpen"
+              class="paste-lyric__overlay"
+            data-testid="paste-lyric-modal"
+            @click.self="pasteOpen = false"
+          >
+            <div class="paste-lyric__dialog">
+              <header class="paste-lyric__header">
+                <h3>Colar letra</h3>
+                <button
+                  type="button"
+                  class="paste-lyric__close"
+                  @click="pasteOpen = false"
+                >
+                  <i
+                    class="ti ti-x"
+                    aria-hidden="true"
+                  />
+                </button>
+              </header>
+              <p class="paste-lyric__hint">
+                Estrofes separadas por <strong>linha em branco</strong>; cada linha vira uma
+                frase (um slide). Marcadores como <code>[Refrão]</code> ou <code>(Coro)</code>
+                são reconhecidos como rótulo da estrofe.
+              </p>
+              <textarea
+                v-model="pasteText"
+                class="paste-lyric__textarea"
+                rows="12"
+                data-testid="paste-lyric-textarea"
+                placeholder="Pra celebrar Jesus que veio ao mundo.&#10;Pra se fazer a luz do amor brilhar.&#10;&#10;Hoje é um dia especial.&#10;É dia de louvor."
+              />
+              <p
+                v-if="pastePreview.length > 0"
+                class="paste-lyric__count"
+                data-testid="paste-lyric-count"
+              >
+                {{ pasteStanzaCount }} estrofe(s) · {{ pastePreview.length }} frase(s)
+              </p>
+              <ul
+                v-if="pastePreview.length > 0"
+                class="paste-lyric__preview"
+                data-testid="paste-lyric-preview"
+              >
+                <li
+                  v-for="(phrase, i) in pastePreview.slice(0, 8)"
+                  :key="i"
+                >
+                  <span class="paste-lyric__num">{{ i + 1 }}</span>
+                  <span class="paste-lyric__text">{{ phrase.text }}</span>
+                  <span class="paste-lyric__stanza">estrofe {{ phrase.stanzaIndex + 1 }}</span>
+                </li>
+                <li
+                  v-if="pastePreview.length > 8"
+                  class="paste-lyric__more"
+                >
+                  … +{{ pastePreview.length - 8 }} frase(s)
+                </li>
+              </ul>
+              <footer class="paste-lyric__footer">
+                <button
+                  type="button"
+                  class="editor__btn"
+                  :disabled="saving || pastePreview.length === 0"
+                  data-testid="paste-lyric-confirm-frase"
+                  @click="onConfirmPaste('frase')"
+                >
+                  <i
+                    class="ti ti-text-recognition"
+                    aria-hidden="true"
+                  />
+                  Criar frases ({{ pastePreview.length }})
+                </button>
+                <button
+                  type="button"
+                  class="editor__btn"
+                  :disabled="saving || pasteStanzaCount === 0"
+                  data-testid="paste-lyric-confirm-estrofe"
+                  @click="onConfirmPaste('estrofe')"
+                >
+                  <i
+                    class="ti ti-stack-2"
+                    aria-hidden="true"
+                  />
+                  Criar estrofes ({{ pasteStanzaCount }})
+                </button>
+              </footer>
+            </div>
+          </div>
+        </Teleport>
         </template>
         <div
-          v-else
-          class="editor__onboarding"
+        v-else
+        class="editor__onboarding"
           data-testid="editor-onboarding"
         >
           <h2 class="editor__onboarding-title">Comece por aqui</h2>
@@ -3681,6 +3833,115 @@ onMounted(async () => {
 
 .editor__btn--end {
   margin-left: 2px;
+}
+
+/* ── Modal "Colar letra" ─────────────────────────────────────────────── */
+.paste-lyric__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 50%);
+}
+
+.paste-lyric__dialog {
+  width: min(640px, 92vw);
+  max-height: 88vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--ds-color-surface, #fff);
+  color: var(--ds-color-on-surface, inherit);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 30%);
+}
+
+.paste-lyric__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.paste-lyric__header h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.paste-lyric__close {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: inherit;
+}
+
+.paste-lyric__hint {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.paste-lyric__hint code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.paste-lyric__textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-color-outline, #ccc);
+  background: transparent;
+  color: inherit;
+}
+
+.paste-lyric__count {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.paste-lyric__preview {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.paste-lyric__preview li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.paste-lyric__num {
+  min-width: 22px;
+  text-align: right;
+  opacity: 0.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.paste-lyric__stanza {
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.5;
+}
+
+.paste-lyric__more {
+  opacity: 0.5;
+}
+
+.paste-lyric__footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
 }
 
 .editor__btn--danger {
