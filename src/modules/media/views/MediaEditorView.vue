@@ -1480,6 +1480,25 @@ function onAudioLoadedMetadata(): void {
   audioDurationMs.value = el && Number.isFinite(el.duration) ? el.duration * 1000 : 0
 }
 
+/** Play/pause do player próprio. */
+function onTogglePlay(): void {
+  const el = audioEl.value
+  if (!el) return
+  if (el.paused) void el.play()
+  else el.pause()
+}
+
+/** Seek pelo slider do player próprio (ms). */
+function onSeekInput(ev: Event): void {
+  const el = audioEl.value
+  if (!el) return
+  const ms = Number((ev.target as HTMLInputElement).value)
+  if (!Number.isFinite(ms)) return
+  el.currentTime = ms / 1000
+  currentTimeMs.value = ms
+  syncStanzaHighlight()
+}
+
 /** `timeupdate` nativo dispara ~4x/s — insuficiente pra relógio com ms. Enquanto
  * toca, um rAF alimenta `currentTimeMs` a cada frame. */
 let clockRaf = 0
@@ -2396,8 +2415,6 @@ onMounted(async () => {
                   v-if="audioSrc"
                   ref="audioEl"
                   class="editor__audio"
-                  controls
-                  controlslist="nodownload noplaybackrate"
                   :src="audioSrc"
                   preload="metadata"
                   @play="onAudioPlay"
@@ -2405,15 +2422,44 @@ onMounted(async () => {
                   @timeupdate="onAudioTimeUpdate"
                   @loadedmetadata="onAudioLoadedMetadata"
                 />
-                <!-- Relógio com milissegundos — o <audio> nativo só mostra MM:SS -->
+                <!-- Player próprio com MM:SS.mmm na barra (o nativo só mostra MM:SS).
+                     <audio> fica oculto como motor; UI = play/pause + seek + tempo. -->
                 <div
                   v-if="audioSrc"
-                  class="editor__clock"
-                  data-testid="editor-clock"
+                  class="editor__player"
+                  data-testid="editor-player"
                 >
-                  <span data-testid="editor-clock-current">{{ timeLabelOf(currentTimeMs) }}</span>
-                  <span class="editor__clock-sep">/</span>
-                  <span data-testid="editor-clock-total">{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
+                  <button
+                    type="button"
+                    class="editor__player-btn"
+                    data-testid="editor-player-toggle"
+                    :title="isPlaying ? 'Pausar' : 'Tocar'"
+                    @click="onTogglePlay"
+                  >
+                    <i
+                      :class="isPlaying ? 'ti ti-player-pause-filled' : 'ti ti-player-play-filled'"
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <span
+                    class="editor__player-time"
+                    data-testid="editor-clock-current"
+                  >{{ timeLabelOf(currentTimeMs) }}</span>
+                  <input
+                    class="editor__player-seek"
+                    type="range"
+                    min="0"
+                    :max="audioDurationMs || 0"
+                    step="1"
+                    :value="Math.round(currentTimeMs)"
+                    data-testid="editor-player-seek"
+                    aria-label="Posição do áudio"
+                    @input="onSeekInput"
+                  >
+                  <span
+                    class="editor__player-time editor__player-time--total"
+                    data-testid="editor-clock-total"
+                  >{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
                 </div>
               </div>
               <div
@@ -3803,22 +3849,6 @@ onMounted(async () => {
   font-weight: 600;
 }
 
-/* Relógio do player com milissegundos — fonte mono, tabular, não "dança" */
-.editor__clock {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  margin-top: 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ds-color-on-surface, inherit);
-}
-
-.editor__clock-sep {
-  opacity: 0.5;
-}
-
 /* Duração da frase (fim − início), somente leitura */
 .editor__duration {
   min-width: 96px;
@@ -4045,44 +4075,68 @@ onMounted(async () => {
 
 .editor__preview--with-player > .editor__audio {
   position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Player próprio (MM:SS.mmm na barra). O <audio> nativo é só o motor oculto. */
+.editor__player {
+  position: absolute;
   left: 0.75rem;
   right: 0.75rem;
   bottom: 0.75rem;
   z-index: 2;
-  width: calc(100% - 1.5rem);
-  opacity: 0;
-  transition: opacity 180ms ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 62%);
+  backdrop-filter: blur(6px);
 }
 
-.editor__preview--with-player:hover > .editor__audio,
-.editor__preview--with-player:focus-within > .editor__audio,
-.editor__preview--with-player.is-playing > .editor__audio {
-  opacity: 1;
+.editor__player-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ds-color-primary, #f59e0b);
+  color: #111;
+  font-size: 16px;
+  cursor: pointer;
 }
 
-/* Relógio com ms: overlay no topo do preview (o <audio> nativo só mostra MM:SS).
-   Sempre visível enquanto toca; some junto com o player quando parado. */
-.editor__preview--with-player > .editor__clock {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 3;
-  margin: 0;
-  padding: 6px 12px;
-  border-radius: 10px;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  background: rgb(0 0 0 / 55%);
+.editor__player-btn:hover {
+  filter: brightness(1.1);
+}
+
+.editor__player-time {
+  flex: none;
+  min-width: 92px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
   color: #fff;
-  backdrop-filter: blur(4px);
-  opacity: 1;
-  transition: opacity 180ms ease;
-  pointer-events: none;
 }
 
-/* Relógio sempre visível (pausado também) — o operador consulta o tempo
-   inclusive parado. Só o player nativo segue a regra hover/playing. */
+.editor__player-time--total {
+  text-align: right;
+  opacity: 0.65;
+}
+
+.editor__player-seek {
+  flex: 1;
+  min-width: 60px;
+  height: 6px;
+  margin: 0;
+  accent-color: var(--ds-color-primary, #f59e0b);
+  cursor: pointer;
+}
 
 /* MediaSlideStage preenche o container do preview (estética idêntica à /media) */
 .editor__preview :deep(.media-slide-stage) {
