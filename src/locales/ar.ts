@@ -18,7 +18,7 @@ export default {
     "onHold": "{slot} · قيد الانتظار"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "جارٍ اكتشاف اتصالات OBS وتحديثها…",
     "active": "اتصالات بعيدة",
     "activateHint": "ابدأ اتصالاً في الإعدادات ← البث لاستخدامه هنا.",
     "title": "OBS connections",
@@ -35,7 +35,7 @@ export default {
     verifyFailed: "تعذّر التحقق من التحديث. حاول مرة أخرى لاحقاً.",
     updateFailed: "فشل التحديث. حاول مرة أخرى لاحقاً.",
     "downloadMacInstaller": "تنزيل مثبّت macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "على macOS، ثبّت هذا التحديث يدويًا. نزّل المثبّت أدناه، وأغلق LouvorJA، وافتح ملف DMG واسحب التطبيق إلى مجلد التطبيقات لاستبدال الإصدار السابق. سيتم الاحتفاظ ببياناتك وتفضيلاتك.",
     "version": "الإصدار {version}",
     "noReleaseNotes": "لا توجد ملاحظات إصدار.",
     "download": "تنزيل التحديث",

@@ -1,67 +1,67 @@
 export default {
-  closeProjection: {
-    title: "Close projection?",
-    message: "A projection is active (bible/hymns/video/site). Close now? Enter closes.",
-    confirm: "Close",
+  "closeProjection": {
+    "title": "Zakończyć projekcję?",
+    "message": "Aktywna jest projekcja (biblia/pieśni/wideo/strona). Zakończyć teraz? Enter zamyka.",
+    "confirm": "Zakończ"
   },
-  auth: {
-    wrongPassword: 'Incorrect password',
-    reauthFailed: 'Could not confirm your identity',
-    accountDeleted: 'Account deleted',
-    passwordRequired: 'Type your password to confirm',
-    sessionExpired: 'Session expired — sign in again to delete the account',
-    deleteFailed: 'Could not delete the account',
+  "auth": {
+    "wrongPassword": "Nieprawidłowe hasło",
+    "reauthFailed": "Nie udało się potwierdzić tożsamości",
+    "accountDeleted": "Konto usunięte",
+    "passwordRequired": "Wpisz hasło, aby potwierdzić",
+    "sessionExpired": "Sesja wygasła — zaloguj się ponownie, aby usunąć konto",
+    "deleteFailed": "Nie udało się usunąć konta"
   },
   "palcoOutputs": {
-    "title": "Stage TVs",
-    "empty": "No TV with Stage connected. Open Stage",
-    "onHold": "{slot} · on hold"
+    "title": "Telewizory z Palco",
+    "empty": "Brak podłączonego telewizora z Palco. Zobacz w Palco",
+    "onHold": "{slot} · wstrzymane"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
-    "active": "Remote connections",
-    "activateHint": "Start a connection in Settings → Broadcast to use it here.",
-    "title": "OBS connections",
-    "activeConnections": "Active connections: {count}"
+    "detecting": "Wykrywanie i odświeżanie połączeń OBS…",
+    "active": "Połączenia zdalne",
+    "activateHint": "Uruchom połączenie w Ustawienia → Transmisja, aby użyć go tutaj.",
+    "title": "Połączenia OBS",
+    "activeConnections": "Aktywne połączenia: {count}"
   },
   "floating": {
-    "closeTitle": "Close {title}?",
-    "closeMessage": "Stop this feature and close its projection?"
+    "closeTitle": "Zamknąć {title}?",
+    "closeMessage": "Czy chcesz zakończyć tę funkcję i zamknąć jej projekcję?"
   },
   "updates": {
-    checkFailed: "Failed to check for updates",
-    downloadFailedRetry: "Could not download the update. Try again later.",
-    downloadFailedConnection: "Could not download the update. Check your internet connection.",
-    verifyFailed: "The update could not be verified. Try again later.",
-    updateFailed: "Update failed. Try again later.",
-    "downloadMacInstaller": "Download macOS installer",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
-    "version": "Version {version}",
-    "noReleaseNotes": "No release notes.",
-    "download": "Download update",
-    "installRestart": "Install and restart",
-    "later": "Later",
-    "available": "Version {version} available",
-    "update": "Update",
-    "dismiss": "Dismiss"
+    "checkFailed": "Nie udało się sprawdzić aktualizacji",
+    "downloadFailedRetry": "Nie udało się pobrać aktualizacji. Spróbuj ponownie później.",
+    "downloadFailedConnection": "Nie udało się pobrać aktualizacji. Sprawdź połączenie z internetem.",
+    "verifyFailed": "Nie udało się zweryfikować aktualizacji. Spróbuj ponownie później.",
+    "updateFailed": "Aktualizacja nie powiodła się. Spróbuj ponownie później.",
+    "downloadMacInstaller": "Pobierz instalator macOS",
+    "manualMacInstructions": "W systemie macOS zainstaluj tę aktualizację ręcznie. Pobierz instalator poniżej, zamknij LouvorJA, otwórz plik DMG i przeciągnij aplikację do Aplikacji, zastępując poprzednią wersję. Twoje dane i ustawienia zostaną zachowane.",
+    "version": "Wersja {version}",
+    "noReleaseNotes": "Brak informacji o wydaniu.",
+    "download": "Pobierz aktualizację",
+    "installRestart": "Zainstaluj i uruchom ponownie",
+    "later": "Później",
+    "available": "Dostępna wersja {version}",
+    "update": "Aktualizuj",
+    "dismiss": "Zamknij"
   },
   "windowControls": {
-    "close": "Close",
-    "minimize": "Minimize",
-    "maximize": "Maximize"
+    "close": "Zamknij",
+    "minimize": "Minimalizuj",
+    "maximize": "Maksymalizuj"
   },
   "a11y": {
-    "mainNav": "Main navigation"
+    "mainNav": "Główna nawigacja"
   },
   "apiOffline": {
-    "message": "No connection to the service — check your internet",
-    "retrying": "Trying to reconnect..."
+    "message": "Brak połączenia z usługą — sprawdź internet",
+    "retrying": "Próba ponownego połączenia..."
   },
   "projection": {
-    liturgy: "Projection",
-    "minimizeProjection": "Minimize projection",
-    "restoreProjection": "Restore projection",
-    "confirmClose": "Projection is in progress. Closing this window stops the music. Really leave?"
+    "liturgy": "Projekcja",
+    "minimizeProjection": "Minimalizuj projekcję",
+    "restoreProjection": "Przywróć projekcję",
+    "confirmClose": "Trwa projekcja. Zamknięcie okna zatrzyma muzykę. Czy na pewno wyjść?"
   },
   "app": {
     "name": "Louvor JA",
@@ -69,198 +69,198 @@ export default {
     "nameJa": "JA"
   },
   "common": {
-    "close": "Close",
-    "comingSoon": "Coming soon",
-    "openFolder": "Open folder",
-    "addToPlaylist": "Add to playlist",
-    "suggestFix": "Suggest lyric/timing fix",
-    "cancel": "Cancel",
-    "copied": "Copied!"
+    "close": "Zamknij",
+    "comingSoon": "Wkrótce",
+    "openFolder": "Otwórz folder",
+    "addToPlaylist": "Dodaj do listy odtwarzania",
+    "suggestFix": "Zaproponuj poprawkę tekstu/czasu",
+    "cancel": "Anuluj",
+    "copied": "Skopiowano!"
   },
   "independentProjection": {
-    "title": "Independent projection",
-    "enableHint": "Turn on in Screens to use",
-    "unavailable": "Only available with extended monitors connected",
-    "hint": "Pick one monitor. This feature appears on top of whatever is projected there; the other monitors stay the same.",
+    "title": "Niezależna projekcja",
+    "enableHint": "Włącz w Ekranach, aby użyć",
+    "unavailable": "Dostępne tylko przy podłączonych monitorach dodatkowych",
+    "hint": "Wybierz jeden monitor. Ta funkcja pojawi się na wierzchu tego, co jest tam wyświetlane; pozostałe monitory pozostaną bez zmian.",
     "monitor": "Monitor {index}",
-    "activeOn": "Independent projection on monitor {index}",
-    "stop": "Stop independent projection",
-    "sharedOn": "Shared projection on monitor {index}",
-    "modeLabel": "Projection mode",
+    "activeOn": "Niezależna projekcja na monitorze {index}",
+    "stop": "Zakończ niezależną projekcję",
+    "sharedOn": "Współdzielona projekcja na monitorze {index}",
+    "modeLabel": "Tryb projekcji",
     "status": {
-      "stop": "Stop",
-      "overlay": "Overlaying on:",
-      "share": "Sharing on:",
+      "stop": "Zakończ",
+      "overlay": "Nakładka na:",
+      "share": "Współdzielenie na:",
       "monitor": "Monitor {index}"
     },
     "mode": {
-      "overlay": "Overlay",
-      "share": "Share"
+      "overlay": "Nałóż",
+      "share": "Podziel"
     },
-    "hintShare": "Pick one monitor. Its screen is split in half with whatever is already projected; if one side leaves, the other takes the whole screen again."
+    "hintShare": "Wybierz jeden monitor. Jego ekran zostanie podzielony na pół z tym, co już jest wyświetlane; jeśli jedna strona zniknie, druga ponownie zajmie cały ekran."
   },
   "monitors": {
-    "wiredTitle": "Wired connections",
-    "selectScreens": "Select screens",
-    "identify": "Detect screens",
-    "hint": "Check the monitors where the resource should be projected.",
-    "loading": "Detecting monitors…",
-    "empty": "No extended monitors found.",
-    "primary": "Primary",
-    "returnScreen": "Return screen",
-    "selectedCount": "{count} selected",
-    "projectNeedsScreens": "Select at least one extended screen to project"
+    "wiredTitle": "Połączenia przewodowe",
+    "selectScreens": "Wybierz ekrany",
+    "identify": "Wykryj ekrany",
+    "hint": "Zaznacz monitory, na których zasób ma być wyświetlany.",
+    "loading": "Wykrywanie monitorów…",
+    "empty": "Nie znaleziono dodatkowych monitorów.",
+    "primary": "Główny",
+    "returnScreen": "Ekran podglądu",
+    "selectedCount": "Wybrano: {count}",
+    "projectNeedsScreens": "Wybierz co najmniej jeden dodatkowy ekran do projekcji"
   },
   "popupCount": {
-    "label": "Screens",
-    "tooltip": "Select projection screens"
+    "label": "Ekrany",
+    "tooltip": "Wybierz ekrany projekcji"
   },
   "popupControls": {
-    "closeAll": "Close all screens"
+    "closeAll": "Zamknij wszystkie ekrany"
   },
   "uiZoom": {
-    "label": "Page zoom",
-    "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out"
+    "label": "Powiększenie strony",
+    "zoomIn": "Powiększ",
+    "zoomOut": "Pomniejsz"
   },
   "nav": {
-    "home": "Home",
-    "albums": "Media Center",
-    "community": "Community",
-    "liturgy": "Liturgy",
-    "bible": "Bible",
-    "utilities": "Utilities",
-    "settings": "Settings",
+    "home": "Start",
+    "albums": "Centrum Mediów",
+    "community": "Społeczność",
+    "liturgy": "Liturgia",
+    "bible": "Biblia",
+    "utilities": "Narzędzia",
+    "settings": "Ustawienia",
     "history": {
-      "label": "Navigation history",
-      "back": "Back",
-      "forward": "Forward",
-      "goTo": "Go to {label}"
+      "label": "Historia nawigacji",
+      "back": "Wstecz",
+      "forward": "Dalej",
+      "goTo": "Przejdź do {label}"
     },
     "historyDetail": {
-      "player": "Player",
-      "editor": "Editor"
+      "player": "Odtwarzacz",
+      "editor": "Edytor"
     }
   },
   "connectedDevices": {
-    "title": "Connected devices",
-    "remote": "Remote control",
-    "speaker": "Preacher's clicker",
-    "monitors": "Monitor sharing",
-    "none": "None connected",
-    "monitorsInUse": "{device} ({host}) · {n} monitor(s)",
-    "palco": "Stage (TVs)",
+    "title": "Podłączone urządzenia",
+    "remote": "Pilot zdalny",
+    "speaker": "Prezenter kaznodziei",
+    "monitors": "Udostępnianie monitorów",
+    "none": "Brak podłączonych",
+    "monitorsInUse": "{device} ({host}) · {n} monitor(ów)",
+    "palco": "Palco (TV)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "Transmisje (OBS/przeglądarki)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
-    "tabs": "1 tab | {n} tabs",
-    "inObs": "{n} in OBS",
-    "inBrowser": "{n} in the browser",
-    "and": " and ",
+    "tabs": "1 karta | {n} kart(y)",
+    "inObs": "{n} w OBS",
+    "inBrowser": "{n} w przeglądarce",
+    "and": " i ",
     "pages": {
-      "espelho": "Mirror",
-      "retorno": "Stage return",
-      "legenda": "Caption",
-      "other": "Other page"
+      "espelho": "Lustro",
+      "retorno": "Podgląd",
+      "legenda": "Napisy",
+      "other": "Inna strona"
     }
   },
   "minimize": {
-    "playlistCount": "{n} playlist(s)",
-    "pageNumber": "Page {n}",
-    "bar": "Minimized pages",
-    "close": "Close {title}",
-    "page": "Minimize page",
-    "search": "Search: {q}"
+    "playlistCount": "{n} lista(-y) odtwarzania",
+    "pageNumber": "Strona {n}",
+    "bar": "Zminimalizowane strony",
+    "close": "Zamknij {title}",
+    "page": "Minimalizuj stronę",
+    "search": "Szukaj: {q}"
   },
   "sync": {
     "downloadQueue": {
-      "title": "Downloads",
-      "clearFinished": "Clear finished",
-      "retry": "Retry",
-      "cancel": "Cancel"
+      "title": "Pobrane",
+      "clearFinished": "Wyczyść ukończone",
+      "retry": "Spróbuj ponownie",
+      "cancel": "Anuluj"
     }
   },
   "sljaMigration": {
-    "title": "Upload {count} imported hymn(s) to your account?",
-    "message": "You imported .slja files while logged out. They can go to your account (a single copy, never duplicated) and be available on any device.",
-    "confirm": "Upload to account",
-    "cancel": "Keep on this device only"
+    "title": "Przesłać {count} zaimportowaną(-e) pieśń(-ni) na Twoje konto?",
+    "message": "Zaimportowałeś pliki .slja bez logowania. Mogą zostać zapisane na Twoim koncie (jedna kopia, bez duplikatów) i być dostępne na każdym urządzeniu.",
+    "confirm": "Prześlij na konto",
+    "cancel": "Zostaw tylko na tym urządzeniu"
   },
   "download": {
-    "indicatorTitle": "Background downloads: {done}/{total} ({percent}%)",
-    "indicatorCounts": "{done} of {total} completed",
-    "indicatorIdle": "Preparing download…"
+    "indicatorTitle": "Pobieranie w tle: {done}/{total} ({percent}%)",
+    "indicatorCounts": "Ukończono {done} z {total}",
+    "indicatorIdle": "Przygotowywanie pobierania…"
   },
   "settings": {
     "appearance": {
-      "changeTheme": "Change theme"
+      "changeTheme": "Zmień motyw"
     },
     "general": {
-      "checkUpdate": "Check for updates",
-      "checking": "Checking…",
-      "updateAvailable": "Update available",
-      "updateDesktopOnly": "Desktop only",
-      "updateError": "Update error",
-      "updateHint": "Restart to apply",
-      "updateNotAvailable": "No updates",
-      "updateTitle": "App update"
+      "checkUpdate": "Sprawdź aktualizacje",
+      "checking": "Sprawdzanie…",
+      "updateAvailable": "Dostępna aktualizacja",
+      "updateDesktopOnly": "Tylko desktop",
+      "updateError": "Błąd aktualizacji",
+      "updateHint": "Uruchom ponownie, aby zastosować",
+      "updateNotAvailable": "Brak aktualizacji",
+      "updateTitle": "Aktualizacja aplikacji"
     },
     "stage": {
-      "title": "Customize Stage",
-      "scopeGlobal": "Default (global)",
+      "title": "Dostosuj Palco",
+      "scopeGlobal": "Domyślne (globalne)",
       "scope": {
-        "hymns": "Hymns",
-        "bible": "Bible",
-        "liturgy": "Liturgy",
-        "timer": "Timer",
-        "random": "Random draw",
-        "clock": "Clock",
-        "countdown": "Countdown"
+        "hymns": "Pieśni",
+        "bible": "Biblia",
+        "liturgy": "Liturgia",
+        "timer": "Stoper",
+        "random": "Losowanie",
+        "clock": "Zegar",
+        "countdown": "Odliczanie"
       },
-      "inheritingHint": "This module is inheriting the global default. Any change here creates its own customization.",
-      "backgroundColor": "Background color",
-      "backgroundImage": "Background image",
-      "officialBackground": "Official background",
-      "officialGalleryHint": "Tap to apply; tap again to remove.",
-      "selectImage": "Click to select an image",
-      "removeImage": "Remove image",
-      "changeImage": "Change image",
-      "textColor": "Text color",
-      "fontSize": "Font size",
-      "fontWeight": "Font weight",
-      "weightNormal": "Normal",
-      "weightMedium": "Medium",
-      "weightLightPlus": "Leve+",
-      "weightStrong": "Forte",
-      "bibleAppearance": "Bible — own appearance",
-      "bibleTextColor": "Text color (Bible)",
-      "bibleFontSize": "Font size (Bible)",
-      "bibleFontWeight": "Font weight (Bible)",
-      "showBibleVersion": "Show Bible version in the footer",
-      "footerRefColor": "Reference color (footer)",
-      "shadowAndBox": "Shadow and box",
-      "textShadow": "Text shadow",
-      "shadowIntensity": "Shadow intensity",
-      "shadowBlur": "Shadow blur",
-      "textBox": "Box behind lyrics",
-      "boxOpacity": "Box opacity",
-      "boxBorder": "Box border",
-      "alignment": "Text alignment",
-      "horizontal": "Horizontal",
-      "vertical": "Vertical",
-      "alignLeft": "Left",
-      "alignCenter": "Center",
-      "alignRight": "Right",
-      "alignTop": "Top",
-      "alignMiddle": "Middle",
-      "alignBottom": "Bottom",
-      "reset": "Reset",
-      "resetConfirm": "Reset this module to default?"
+      "inheritingHint": "Ten moduł dziedziczy ustawienia globalne. Każda zmiana tutaj tworzy własną personalizację.",
+      "backgroundColor": "Kolor tła",
+      "backgroundImage": "Obraz tła",
+      "officialBackground": "Oficjalne tło",
+      "officialGalleryHint": "Dotknij, aby zastosować; dotknij ponownie, aby usunąć.",
+      "selectImage": "Kliknij, aby wybrać obraz",
+      "removeImage": "Usuń obraz",
+      "changeImage": "Zmień obraz",
+      "textColor": "Kolor tekstu",
+      "fontSize": "Rozmiar czcionki",
+      "fontWeight": "Grubość",
+      "weightNormal": "Normalna",
+      "weightMedium": "Średnia",
+      "weightLightPlus": "Lekka+",
+      "weightStrong": "Gruba",
+      "bibleAppearance": "Biblia — własny wygląd",
+      "bibleTextColor": "Kolor tekstu (Biblia)",
+      "bibleFontSize": "Rozmiar czcionki (Biblia)",
+      "bibleFontWeight": "Grubość (Biblia)",
+      "showBibleVersion": "Pokaż wersję Biblii w stopce",
+      "footerRefColor": "Kolor odnośnika (stopka)",
+      "shadowAndBox": "Cień i ramka",
+      "textShadow": "Cień pod tekstem",
+      "shadowIntensity": "Intensywność cienia",
+      "shadowBlur": "Rozmycie cienia",
+      "textBox": "Ramka za tekstem",
+      "boxOpacity": "Przezroczystość ramki",
+      "boxBorder": "Obramowanie ramki",
+      "alignment": "Wyrównanie tekstu",
+      "horizontal": "Poziomo",
+      "vertical": "Pionowo",
+      "alignLeft": "Do lewej",
+      "alignCenter": "Wyśrodkuj",
+      "alignRight": "Do prawej",
+      "alignTop": "Góra",
+      "alignMiddle": "Środek",
+      "alignBottom": "Dół",
+      "reset": "Resetuj",
+      "resetConfirm": "Przywrócić domyślne ustawienia tego modułu?"
     },
     "placeholder": {
-      "general": "General app preferences coming soon.",
-      "media": "Audio, video and player settings coming soon.",
-      "projection": "Projection and screens settings coming soon."
+      "general": "Ogólne preferencje aplikacji wkrótce.",
+      "media": "Ustawienia dźwięku, wideo i odtwarzacza wkrótce.",
+      "projection": "Ustawienia projekcji i ekranów wkrótce."
     }
   }
 }
