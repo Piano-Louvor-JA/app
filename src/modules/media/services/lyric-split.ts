@@ -51,7 +51,7 @@ export function splitLyricText(raw: string): LyricStanza[] {
       open(section[1] ?? section[2] ?? section[3] ?? null)
       continue
     }
-    if (!current) open()
+    if (!current) current = open()
     current.phrases.push(trimmed)
   }
   return stanzas.filter((s) => s.phrases.length > 0 || s.label)

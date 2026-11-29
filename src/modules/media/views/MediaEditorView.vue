@@ -978,6 +978,7 @@ async function onSelectMusic(id: number): Promise<void> {
           id_lyric: number
           lyric: string
           time: string
+          time_end?: string | null
           image_url?: string | null
         }>
       }
@@ -1638,9 +1639,10 @@ async function onMarkStanzaTime(index: number): Promise<void> {
   // Monotonicidade (slide i exibe até TEMPO[i+1]): tempos seguintes <= ao
   // recém-marcado são limpos — senão a projeção congela em slide repetido.
   for (let i = index + 1; i < lyrics.value.length; i += 1) {
-    if (lyrics.value[i]!.time && timeToMs(lyrics.value[i]!.time) <= timeToMs(label)) {
-      lyrics.value[i]!.time = ''
-      if (lyrics.value[i]!.id != null) dirtyMarkedIds.add(lyrics.value[i]!.id)
+    const later = lyrics.value[i]!
+    if (later.time && timeToMs(later.time) <= timeToMs(label ?? '')) {
+      later.time = ''
+      if (later.id != null) dirtyMarkedIds.add(later.id)
     }
   }
   if (stanza.id != null) dirtyMarkedIds.add(stanza.id)

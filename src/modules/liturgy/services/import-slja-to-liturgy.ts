@@ -503,7 +503,7 @@ async function importSljaLocal({
 					.webkitAudioContext;
 			const ctx = new AC();
 			const buf = await ctx.decodeAudioData(
-				await archive.audio.bytes.slice(0).arrayBuffer(),
+				archive.audio.bytes.slice().buffer as ArrayBuffer,
 			);
 			const audioMs = Math.round(buf.duration * 1000);
 			if (audioMs > 0) updateLocalMusic(musicId, { durationMs: audioMs });
