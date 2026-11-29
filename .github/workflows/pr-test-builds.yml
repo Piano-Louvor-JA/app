@@ -113,13 +113,14 @@ jobs:
           REF: ${{ steps.ref.outputs.ref }}
         run: |
           set -euo pipefail
-          gh workflow run "Build Windows" --ref "$REF" -f homologation=true
-          gh workflow run "Build macOS" --ref "$REF" -f homologation=true
-          gh workflow run "Build Linux" --ref "$REF"
+          gh workflow run "Build Windows" --ref "$REF" -f homologation=true -R "${{ github.repository }}"
+          gh workflow run "Build macOS" --ref "$REF" -f homologation=true -R "${{ github.repository }}"
+          gh workflow run "Build Linux" --ref "$REF" -R "${{ github.repository }}"
 
       - name: Wait runs
         id: wait
         env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           REF: ${{ steps.ref.outputs.ref }}  # via env: branch de PR é input externo (CodeQL js/actions)
         run: |
@@ -146,6 +147,7 @@ jobs:
 
       - name: Sum SHA-256 dos artefatos e posta comentário sticky
         env:
+          GH_REPO: ${{ github.repository }}  # runner sem checkout: gh precisa do repo explicito
           GH_TOKEN: ${{ github.token }}
           WIN: ${{ env.win }}
           MAC: ${{ env.mac }}
