@@ -88,6 +88,7 @@ export type MediaProjectionRuntime = {
   nextIsCover: boolean
   progressRatio: number
   slideProgressRatio: number
+  seq?: number
 }
 
 export type MediaOpenResult =

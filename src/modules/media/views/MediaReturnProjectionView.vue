@@ -8,7 +8,7 @@ import {
   MEDIA_RUNTIME_STORAGE_KEY,
   normalizeMediaRuntime,
   readMediaRuntimeFromStorage,
-  writeMediaRuntimeToStorage,
+  shouldApplyMediaRuntime,
 } from '../services/media-runtime'
 import {
   isReturnCover as isCoverSlide,
@@ -250,6 +250,7 @@ async function promoteNext(state: MediaProjectionRuntime) {
 
 function applyRuntime(raw: unknown) {
   const next = normalizeMediaRuntime(raw)
+  if (!shouldApplyMediaRuntime(runtime.value, next)) return
   const prev = runtime.value
   const incoming = phraseOf(next)
   const canPromote =
@@ -312,9 +313,7 @@ onMounted(() => {
   try {
     channel = new BroadcastChannel(MEDIA_RUNTIME_CHANNEL)
     channel.onmessage = (event) => {
-      const next = normalizeMediaRuntime(event.data)
-      writeMediaRuntimeToStorage(next)
-      applyRuntime(next)
+      applyRuntime(event.data)
     }
   } catch {
     // BroadcastChannel indisponível

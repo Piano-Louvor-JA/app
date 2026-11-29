@@ -7,7 +7,7 @@ import {
   MEDIA_RUNTIME_STORAGE_KEY,
   normalizeMediaRuntime,
   readMediaRuntimeFromStorage,
-  writeMediaRuntimeToStorage,
+  shouldApplyMediaRuntime,
 } from '../services/media-runtime'
 import { stripHtmlBreaks } from '../services/media-slides'
 import { coverTitleTextShadow } from '../services/media-cover-style'
@@ -65,7 +65,9 @@ watch(librasLive.gloss, (gloss) => {
 })
 
 function applyRuntime(raw: unknown) {
-  runtime.value = normalizeMediaRuntime(raw)
+  const next = normalizeMediaRuntime(raw)
+  if (!shouldApplyMediaRuntime(runtime.value, next)) return
+  runtime.value = next
 }
 
 function onStorage(event: StorageEvent) {
@@ -88,9 +90,7 @@ onMounted(() => {
   try {
     channel = new BroadcastChannel(MEDIA_RUNTIME_CHANNEL)
     channel.onmessage = (event) => {
-      const next = normalizeMediaRuntime(event.data)
-      writeMediaRuntimeToStorage(next)
-      applyRuntime(next)
+      applyRuntime(event.data)
     }
   } catch {
     // BroadcastChannel indisponível
