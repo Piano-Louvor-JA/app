@@ -205,6 +205,22 @@ export default {
       "updateNotAvailable": "No updates",
       "updateTitle": "App update"
     },
+      "tickets": {
+        "report": {
+          "title": "Zgłoś problem",
+          "hint": "Opisz problem — diagnoza techniczna zostanie automatycznie dołączona, aby zespół mógł zbadać sprawę.",
+          "placeholder": "Co się stało? Na którym ekranie?",
+          "send": "Wyślij zgłoszenie",
+          "sending": "Wysyłanie…",
+          "collecting": "Zbieranie diagnostyki…",
+          "ok": "Otrzymano! Protokół: {protocol}",
+          "errorShort": "Opisz problem (min. 3 znaki).",
+          "errorSend": "Nie udało się wysłać:",
+          "noDiagnostics": "Diagnostyka techniczna niedostępna poza aplikacją desktopową.",
+          "requesterName": "Użytkownik aplikacji PIANO (desktop)"
+        }
+      },
+
     "stage": {
       "title": "Customize Stage",
       "scopeGlobal": "Default (global)",
