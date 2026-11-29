@@ -4060,6 +4060,30 @@ onMounted(async () => {
   opacity: 1;
 }
 
+/* Relógio com ms: overlay no topo do preview (o <audio> nativo só mostra MM:SS).
+   Sempre visível enquanto toca; some junto com o player quando parado. */
+.editor__preview--with-player > .editor__clock {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 3;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  backdrop-filter: blur(4px);
+  opacity: 1;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+/* Relógio sempre visível (pausado também) — o operador consulta o tempo
+   inclusive parado. Só o player nativo segue a regra hover/playing. */
+
 /* MediaSlideStage preenche o container do preview (estética idêntica à /media) */
 .editor__preview :deep(.media-slide-stage) {
   width: 100%;
