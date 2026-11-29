@@ -156,7 +156,7 @@ export default {
     "detecting": "Виявлення та оновлення підключень OBS…",
     "active": "Віддалені підключення",
     "activateHint": "Запустіть підключення в Налаштування → Трансляція, щоб використати його тут.",
-    "title": "OBS connections",
+    "title": "Підключення OBS",
     "activeConnections": "Активні підключення: {count}"
   },
   "floating": {

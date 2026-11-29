@@ -156,7 +156,7 @@ export default {
     "detecting": "Обнаружение и обновление подключений OBS…",
     "active": "Удалённые подключения",
     "activateHint": "Запустите подключение в Настройки → Трансляция, чтобы использовать его здесь.",
-    "title": "OBS connections",
+    "title": "Подключения OBS",
     "activeConnections": "Активные подключения: {count}"
   },
   "floating": {

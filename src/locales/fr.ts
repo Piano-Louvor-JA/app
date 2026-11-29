@@ -156,7 +156,7 @@ export default {
     "detecting": "Détection et actualisation des connexions OBS…",
     "active": "Connexions à distance",
     "activateHint": "Démarrez une connexion dans Paramètres → Diffusion pour l'utiliser ici.",
-    "title": "OBS connections",
+    "title": "Connexions OBS",
     "activeConnections": "Connexions actives : {count}"
   },
   "floating": {

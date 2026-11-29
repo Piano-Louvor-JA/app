@@ -21,7 +21,7 @@ export default {
     "detecting": "Detectando y actualizando conexiones de OBS…",
     "active": "Conexiones remotas",
     "activateHint": "Inicie una conexión en Ajustes → Transmisión para usarla aquí.",
-    "title": "OBS connections",
+    "title": "Conexiones OBS",
     "activeConnections": "Conexiones activas: {count}"
   },
   "floating": {

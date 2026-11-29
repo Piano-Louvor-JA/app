@@ -151,7 +151,7 @@ export default {
     "monitorsInUse": "{device} ({host}) · {n} monitör",
     "palco": "Sahne (TV'ler)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "Yayınlar (OBS/tarayıcılar)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "1 sekme | {n} sekme",
     "inObs": "OBS'de {n}",

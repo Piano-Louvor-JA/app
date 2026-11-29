@@ -10,7 +10,7 @@ export default {
     "clockDescription": "प्रोजेक्शन स्क्रीन पर समय दिखाएँ",
     "random": "निकाली गई चीज़",
     "randomDescription": "नामों और संख्याओं का एनिमेटेड चयन",
-    "obs": "OBS, Stage and Browser",
+    "obs": "OBS, स्टेज और ब्राउज़र",
     "draw": "चित्रांकन",
     "drawDescription": "प्रोजेक्शन पर टिप्पणी और उभारें",
     "timer": "स्टॉपवॉच",

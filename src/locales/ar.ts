@@ -21,7 +21,7 @@ export default {
     "detecting": "جارٍ اكتشاف اتصالات OBS وتحديثها…",
     "active": "اتصالات بعيدة",
     "activateHint": "ابدأ اتصالاً في الإعدادات ← البث لاستخدامه هنا.",
-    "title": "OBS connections",
+    "title": "اتصالات OBS",
     "activeConnections": "الاتصالات النشطة: {count}"
   },
   "floating": {
@@ -151,10 +151,10 @@ export default {
     "monitorsInUse": "{device} ({host}) · {n} شاشة",
     "palco": "المنصة (تلفزيونات)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "البث (OBS/المتصفحات)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "علامة تبويب واحدة | {n} علامات تبويب",
-    "inObs": "{n} in OBS",
+    "inObs": "{n} في OBS",
     "inBrowser": "{n} في المتصفح",
     "and": " و ",
     "pages": {
