@@ -23,13 +23,15 @@ vi.mock('../../services/auth-client', () => ({
   getAuthSession: mocks.getSession,
 }))
 
+import { tPtBR } from '../../../../test/i18n-stub'
+
 vi.mock('vue-router', () => ({
   useRoute: () => ({ name: 'media-editor', path: '/media/editor', query: {} }),
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }),
 }))
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: { value: 'pt-BR' } }),
+  useI18n: () => ({ t: tPtBR, locale: { value: 'pt-BR' } }),
 }))
 
 vi.mock('../../components/MediaSlideStage.vue', () => ({ default: { template: '<div />' } }))
@@ -267,7 +269,7 @@ describe('SPEC v3.1 — single ≠ coletânea (Rafael 24/11)', () => {
     const w = await mountWithSingles('singles')
     // inputs de composição não renderizam (v-if, não disabled)
     expect(w.find('input[data-testid="official-search"]').exists()).toBe(false)
-    expect(w.html()).not.toContain('media.editor.reuseMusic')
+    expect(w.html()).not.toContain('Reutilizar música existente…')
     expect(w.html()).not.toContain('Nenhuma música nesta coletânea')
     w.unmount()
   })
@@ -275,7 +277,7 @@ describe('SPEC v3.1 — single ≠ coletânea (Rafael 24/11)', () => {
   it('AC2: coletânea real mantém composição visível', async () => {
     const w = await mountWithSingles('collection')
     expect(w.find('input[data-testid="official-search"]').exists()).toBe(true)
-    expect(w.html()).toContain('media.editor.reuseMusic')
+    expect(w.html()).toContain('Reutilizar música existente…')
     w.unmount()
   })
 

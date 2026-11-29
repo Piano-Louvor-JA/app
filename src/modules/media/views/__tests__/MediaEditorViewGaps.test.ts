@@ -461,7 +461,7 @@ describe('MediaEditorView — export/import .slja e áudio', () => {
     void audioInput
     await setInputFile(wrapper, `input[accept="${target!.attributes('accept')}"]`, makeFile('a.mp3', 'audio/mpeg'))
     expect(updateCustomMusic).toHaveBeenCalledWith(71, { id_file_audio: 3 })
-    expect(wrapper.text()).toContain('Áudio "a.mp3" vinculado')
+    expect(wrapper.text()).toContain('Áudio “a.mp3” vinculado')
   })
 
   it('áudio local (sem auth): guarda base64 no store local', async () => {
