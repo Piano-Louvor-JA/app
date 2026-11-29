@@ -53,6 +53,8 @@ import { customApiUrl } from '../services/custom-catalog'
 import { flattenLyricStanzas, splitLyricText } from '../services/lyric-split'
 import type { LyricPhrase } from '../services/lyric-split'
 import { buildSlja, parseSljaFile } from '../../../shared/services/slja'
+import type { SljaArchive, SljaSlide } from '../../../shared/services/slja'
+import { getDesktopBridge } from '../../../shared/services/desktop-bridge'
 import { collectionNameForImport } from '../services/import-collection-name'
 
 /**
@@ -1266,35 +1268,91 @@ async function onExportSlja(): Promise<void> {
   saving.value = true
   notify('')
   try {
-    const slides = lyrics.value.map((stanza, index) => ({
+    const fileName = `${musicName.value || 'apresentacao'}.slja`
+    const slides: SljaSlide[] = lyrics.value.map((stanza, index) => ({
       lyric: stanza.lyric,
       auxiliaryLyric: '',
       type: (index === 0 ? 'CAPA' : 'LETRA') as 'CAPA' | 'LETRA',
       timeMs: timeToMs(stanza.time),
       order: index + 1,
     }))
-    const archive = {
+    const archive: SljaArchive = {
       title: musicName.value || 'Sem título',
       version: 'piano-web-editor',
       slides,
     }
-    const buffer = await buildSlja(archive as never)
-    const blob = new Blob([buffer], { type: 'application/zip' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `${musicName.value || 'apresentacao'}.slja`
-    anchor.click()
-    URL.revokeObjectURL(url)
-    notify(t('media.editor.exportSuccess'))
+
+    // Áudio da música embarcado (mesma origem do player do editor).
+    try {
+      const audioBytes = await exportAudioBytes()
+      if (audioBytes) {
+        archive.audio = { name: exportAudioName(), bytes: audioBytes }
+      }
+    } catch (error) {
+      console.warn('Export .slja: áudio não embarcado', error)
+    }
+
+    const buffer = await buildSlja(archive)
+    const bytes = new Uint8Array(buffer)
+
+    // Electron: "Salvar como" nativo (usuário escolhe a pasta e VÊ onde fica).
+    const bridge = getDesktopBridge()
+    if (bridge?.dialog?.saveBinary) {
+      const result = await bridge.dialog.saveBinary({
+        fileName,
+        bytes,
+        title: 'Exportar apresentação .slja',
+        filters: [{ name: 'Apresentação LouvorJA', extensions: ['slja'] }],
+      })
+      if (result.ok) notify(t('media.editor.exportSavedTo', { path: result.filePath }))
+      else if (result.reason !== 'cancelled') notify(t('media.editor.exportFailed'), true)
+    } else {
+      // Browser/PWA: download normal (pasta de downloads do navegador).
+      const blob = new Blob([bytes], { type: 'application/zip' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = fileName
+      anchor.click()
+      URL.revokeObjectURL(url)
+      notify(t('media.editor.exportSuccess'))
+    }
   } catch (error) {
     console.error('Falha ao exportar .slja', error)
-    notify(t('media.editor.exportFailed'))
+    notify(t('media.editor.exportFailed'), true)
   } finally {
     saving.value = false
   }
 }
 
+/** Bytes do áudio da música selecionada (IndexedDB, data URL ou API) — para embarcar no .slja. */
+async function exportAudioBytes(): Promise<Uint8Array | null> {
+  const path = audioUrl.value
+  if (!path) return null
+  const src = audioSrc.value
+  if (!src) return null
+  const local = path.startsWith('local:') ? getLocalMusicById(Number(path.slice('local:'.length))) : null
+  if (local?.audioMediaId) {
+    const blob = await getMedia(local.audioMediaId)
+    return blob ? new Uint8Array(await blob.arrayBuffer()) : null
+  }
+  const response = await fetch(src)
+  if (!response.ok) return null
+  return new Uint8Array(await response.arrayBuffer())
+}
+
+/** Nome do arquivo de áudio dentro do .slja (preserva a extensão original). */
+function exportAudioName(): string {
+  const local = audioUrl.value?.startsWith('local:')
+    ? getLocalMusicById(Number(audioUrl.value.slice('local:'.length)))
+    : null
+  const name = local?.audioName
+  if (name && /\.[a-z0-9]{2,5}$/i.test(name)) return name
+  const ext = audioSrc.value?.startsWith('data:audio/')
+    ? audioSrc.value.slice(5, audioSrc.value.indexOf(';'))
+    : 'mp3'
+  return `audio.${ext}`
+}
 /** Converte "HH:MM:SS[.mmm]", "MM:SS[.mmm]" ou segundos em ms. parseFloat preserva
  * os milissegundos (parseInt descartava "00:19.909" → 19000). */
 function timeToMs(time: string): number {

@@ -100,6 +100,7 @@ export default {
       "importedStanzas": "Importado: {count} frases de {name}",
       "invalidSlja": "Arquivo .slja inválido",
       "exportSuccess": "Exportado com sucesso",
+      "exportSavedTo": "Salvo em: {path}",
       "exportFailed": "Falha ao exportar .slja",
       "confirmDeleteCollection": "Excluir coletânea",
       "confirmDeleteMusic": "Excluir música",

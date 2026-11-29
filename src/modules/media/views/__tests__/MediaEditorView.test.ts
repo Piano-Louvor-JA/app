@@ -423,6 +423,33 @@ describe("MediaEditorView — export .slja", () => {
 		expect(buildSlja).not.toHaveBeenCalled();
 		w.unmount();
 	});
+	it("Electron: grava o .slja no caminho escolhido (dialog.saveBinary)", async () => {
+		const slja = await import("../../../../shared/services/slja");
+		const buildSlja = vi.mocked(slja.buildSlja);
+		buildSlja.mockClear();
+		buildSlja.mockResolvedValue(new Uint8Array([9, 9]) as never);
+		const saveBinary = vi.fn(async () => ({ ok: true, filePath: "/home/user/Documentos/hino.slja" }));
+		vi.stubGlobal("louvorja", { dialog: { saveBinary } });
+		const w = await mountEditor();
+		const s = raw(w);
+		s.selectedCollectionId.value = 1;
+		s.selectedMusicId.value = 10;
+		(s.musicName as { value: string }).value = "Hino Export";
+		(s.lyrics as { value: unknown[] }).value = [
+			{ id: 1, lyric: "Verso um", time: "00:10", imageUrl: "" },
+		];
+		await (
+			w.vm.$.devtoolsRawSetupState as unknown as {
+				onExportSlja: () => Promise<void>;
+			}
+		).onExportSlja();
+		expect(saveBinary).toHaveBeenCalledTimes(1);
+		const arg = saveBinary.mock.calls[0]?.[0] as { fileName: string; bytes: Uint8Array };
+		expect(arg.fileName).toBe("Hino Export.slja");
+		expect(Array.from(arg.bytes)).toEqual([9, 9]);
+		w.unmount();
+		vi.unstubAllGlobals();
+	});
 });
 
 describe("MediaEditorView — import .slja", () => {
