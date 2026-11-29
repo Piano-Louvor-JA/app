@@ -5,7 +5,7 @@ import { createI18n } from "vue-i18n";
 
 /**
  * MediaEditorView — editor de coletâneas custom: criar coletânea/música,
- * listar, adicionar estrofe, salvar estrofe. Serviços de catálogo mockados.
+ * listar, adicionar frase, salvar frase. Serviços de catálogo mockados.
  */
 import mediaLocale from "../../locales/pt-BR";
 import MediaEditorView from "../MediaEditorView.vue";
@@ -200,8 +200,8 @@ describe("MediaEditorView — criação", () => {
 	});
 });
 
-describe("MediaEditorView — estrofes", () => {
-	it("adicionar estrofe cria via API e insere na lista", async () => {
+describe("MediaEditorView — frases", () => {
+	it("adicionar frase cria via API e insere na lista", async () => {
 		vi.mocked(createCustomLyric).mockResolvedValue({ id: 99 });
 		const w = await mountEditor();
 		// prepara estado via UI: coletânea + música
@@ -219,13 +219,13 @@ describe("MediaEditorView — estrofes", () => {
 			.findAll("button")
 			.find(
 				(b) =>
-					(b.text() ?? "").includes("Estrofe") ||
-					(b.text() ?? "").includes("estrofe"),
+					(b.text() ?? "").includes("Frase") ||
+					(b.text() ?? "").includes("frase"),
 			);
 		await addBtn?.trigger("click");
 		await flushPromises();
 		expect(createCustomLyric).toHaveBeenCalledWith(10, {
-			lyric: "Nova estrofe",
+			lyric: "Nova frase",
 			time: "00:00",
 		});
 		w.unmount();
@@ -509,7 +509,7 @@ describe("MediaEditorView — import .slja", () => {
 		w.unmount();
 	});
 
-	it("import com estrofes falhando: reporta contagem parcial com erro", async () => {
+	it("import com frases falhando: reporta contagem parcial com erro", async () => {
 		const { createCustomMusic, createCustomLyric } = await import(
 			"../../services/custom-catalog"
 		);
@@ -530,7 +530,7 @@ describe("MediaEditorView — import .slja", () => {
 		const s = w.vm.$.devtoolsRawSetupState as unknown as {
 			statusMessage: { value: string };
 		};
-		expect(s.statusMessage.value).toMatch(/falha|erro|estrofe/i);
+		expect(s.statusMessage.value).toMatch(/falha|erro|frase/i);
 		w.unmount();
 	});
 });
@@ -603,7 +603,7 @@ describe("MediaEditorView — busca oficial e reuso", () => {
 	});
 });
 
-describe("MediaEditorView — player de áudio e estrofes", () => {
+describe("MediaEditorView — player de áudio e frases", () => {
 	function raw(w: Awaited<ReturnType<typeof mountEditor>>) {
 		return w.vm.$.devtoolsRawSetupState as unknown as {
 			selectedCollectionId: { value: number | null };
@@ -628,14 +628,14 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		s.selectedCollectionId.value = 1;
 		s.selectedMusicId.value = 10;
 		s.lyrics.value = [
-			{ id: 1, lyric: "Estrofe A", time: "00:10", imageUrl: "" },
-			{ id: 2, lyric: "Estrofe B", time: "00:30", imageUrl: "" },
-			{ id: 3, lyric: "Estrofe C", time: "", imageUrl: "" },
+			{ id: 1, lyric: "Frase A", time: "00:10", imageUrl: "" },
+			{ id: 2, lyric: "Frase B", time: "00:30", imageUrl: "" },
+			{ id: 3, lyric: "Frase C", time: "", imageUrl: "" },
 		];
 		return s;
 	}
 
-	it("onMarkStanzaTime grava o INÍCIO na estrofe atual, fecha a anterior e NÃO salva no play", async () => {
+	it("onMarkStanzaTime grava o INÍCIO na frase atual, fecha a anterior e NÃO salva no play", async () => {
 		const { updateCustomLyric } = await import("../../services/custom-catalog");
 		vi.mocked(updateCustomLyric).mockResolvedValue(true);
 		const w = await mountEditor();
@@ -660,13 +660,13 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		await s.onMarkStanzaTime(1);
 		await s.onAudioPause();
 		expect(updateCustomLyric).toHaveBeenCalledWith(2, {
-			lyric: "Estrofe B",
+			lyric: "Frase B",
 			time: "01:05.000",
 			time_end: null,
 		});
-		// a estrofe fechada como FIM também entra no lote
+		// a frase fechada como FIM também entra no lote
 		expect(updateCustomLyric).toHaveBeenCalledWith(1, {
-			lyric: "Estrofe A",
+			lyric: "Frase A",
 			time: "00:10",
 			time_end: "01:05.000",
 		});
@@ -691,7 +691,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 			stanzaDurationMs: (i: number) => number | null;
 			stanzaEndMs: (i: number) => number | null;
 		};
-		// Estrofe A começa 00:10; Marcar na B aos 00:19.909
+		// Frase A começa 00:10; Marcar na B aos 00:19.909
 		s.currentTimeMs.value = 19909;
 		await s.onMarkStanzaTime(1);
 		expect(s.lyrics.value[1]?.time).toBe("00:19.909");
@@ -701,7 +701,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		w.unmount();
 	});
 
-	it("sem timeEnd, fim da estrofe = início da próxima (modelo start-time)", async () => {
+	it("sem timeEnd, fim da frase = início da próxima (modelo start-time)", async () => {
 		const w = await mountEditor();
 		const s = withStanza(w) as unknown as {
 			stanzaDurationMs: (i: number) => number | null;
@@ -715,7 +715,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		w.unmount();
 	});
 
-	it("Marcar Fim grava timeEnd na própria estrofe", async () => {
+	it("Marcar Fim grava timeEnd na própria frase", async () => {
 		const w = await mountEditor();
 		const s = withStanza(w) as unknown as {
 			lyrics: { value: { id: number; lyric: string; time: string; timeEnd: string; imageUrl: string }[] };
@@ -724,7 +724,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 			stanzaDurationMs: (i: number) => number | null;
 		};
 		s.currentTimeMs.value = 61234;
-		await s.onMarkStanzaEnd(2); // última estrofe (sem início) → só o fim
+		await s.onMarkStanzaEnd(2); // última frase (sem início) → só o fim
 		expect(s.lyrics.value[2]?.timeEnd).toBe("01:01.234");
 		w.unmount();
 	});
@@ -749,7 +749,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 	it("onAudioPause com estrofe ativa: NÃO grava timing (feedback Rafael 14/11 — pause só controla áudio; Marcar grava)", async () => {
 		const w = await mountEditor();
 		const s = withStanza(w);
-		s.currentTimeMs.value = 35000; // cai na estrofe B (00:30)
+		s.currentTimeMs.value = 35000; // cai na frase B (00:30)
 		const before = s.lyrics.value.map((l: { time: string | null }) => l.time);
 		s.onAudioPlay();
 		s.onAudioPause();
@@ -1099,7 +1099,7 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		};
 	}
 
-	it("stanzaProgress com playback na estrofe ativa calcula progresso", async () => {
+	it("stanzaProgress com playback na frase ativa calcula progresso", async () => {
 		const w = await mountEditor();
 		const s = raw(w);
 		s.lyrics.value = [
@@ -1278,14 +1278,14 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		s.selectedMusicId.value = 10;
 		vi.mocked(createCustomLyric).mockResolvedValue(null as never);
 		await s.onAddStanza();
-		expect(s.statusMessage.value).toBe("Falha ao adicionar estrofe");
+		expect(s.statusMessage.value).toBe("Falha ao adicionar frase");
 		s.lyrics.value = [{ id: null as never, lyric: "x", time: "00:00", imageUrl: "" }];
 		await s.onSaveStanza(0);
 		expect(updateCustomLyric).not.toHaveBeenCalled();
 		s.lyrics.value = [{ id: 1, lyric: "x", time: "00:00", imageUrl: "" }];
 		vi.mocked(updateCustomLyric).mockResolvedValue(false as never);
 		await s.onSaveStanza(0);
-		expect(s.statusMessage.value).toBe("Falha ao salvar estrofe");
+		expect(s.statusMessage.value).toBe("Falha ao salvar frase");
 		w.unmount();
 	});
 
@@ -1498,7 +1498,7 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		w.unmount();
 	});
 
-	it("deletar estrofe: API falha notifica; ok remove da lista", async () => {
+	it("deletar frase: API falha notifica; ok remove da lista", async () => {
 		const { deleteCustomLyric } = await import("../../services/custom-catalog");
 		const w = await mountEditor();
 		const s = raw(w);
@@ -1510,7 +1510,7 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		s.confirmKind.value = "stanza";
 		s.requestDelete("stanza", { stanzaIndex: 0 });
 		await s.onConfirmDelete();
-		expect(s.statusMessage.value).toBe("Falha ao excluir estrofe");
+		expect(s.statusMessage.value).toBe("Falha ao excluir frase");
 		vi.mocked(deleteCustomLyric).mockResolvedValue(true as never);
 		s.requestDelete("stanza", { stanzaIndex: 0 });
 		await s.onConfirmDelete();
@@ -1539,7 +1539,7 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		expect(s.lyrics.value[0].time).toBe("00:01");
 		s.currentTimeMs.value = 6000;
 		await s.onMarkStanzaTime(0);
-		// Marcar preenche o Início da estrofe ATUAL
+		// Marcar preenche o Início da frase ATUAL
 		expect(s.lyrics.value[0].time).toBe("00:06.000");
 		w.unmount();
 	});
@@ -1763,14 +1763,14 @@ describe("MediaEditorView — onMounted query e branches finais", () => {
 		w.unmount();
 	});
 
-	it("áudio: timeupdate sem el não faz; pause sem estrofe não faz; seek sem el não faz", async () => {
+	it("áudio: timeupdate sem el não faz; pause sem frase não faz; seek sem el não faz", async () => {
 		const w = await mountEditor();
 		const s = raw(w);
 		s.audioEl.value = null;
 		s.onAudioTimeUpdate();
 		s.onAudioPause();
 		s.onSeekToStanza(0);
-		// mark sem estrofe
+		// mark sem frase
 		await s.onMarkStanzaTime(9);
 		w.unmount();
 	});
@@ -1963,7 +1963,7 @@ describe("MediaEditorView — interações de estrofe via DOM (sel exatos)", () 
 		return { w, st };
 	}
 
-	it("mark time da estrofe via botão DOM", async () => {
+	it("mark time da frase via botão DOM", async () => {
 		const { w, st } = await prepStanza();
 		const fakeEl = { currentTime: 3 } as unknown as HTMLAudioElement;
 		st.audioEl.value = fakeEl;
@@ -1973,7 +1973,7 @@ describe("MediaEditorView — interações de estrofe via DOM (sel exatos)", () 
 		const mark = w.find(".editor__btn--mark");
 		await mark.trigger("click");
 		await flushPromises();
-		// Marcar na 1ª estrofe grava o instante na 2ª (início dela)
+		// Marcar na 1ª frase grava o instante na 2ª (início dela)
 		expect(st.lyrics.value[0].time).toBe("00:03.000");
 		w.unmount();
 	});
@@ -1993,7 +1993,7 @@ describe("MediaEditorView — interações de estrofe via DOM (sel exatos)", () 
 		vi.mocked(deleteCustomLyric).mockResolvedValue(true as never);
 		const { w, st } = await prepStanza();
 		// Não usar o 1º .editor__btn--danger.editor__btn--icon: esse é o
-		// music-delete-btn do cabeçalho. A lixeira da estrofe vive no stanza-head.
+		// music-delete-btn do cabeçalho. A lixeira da frase vive no stanza-head.
 		const danger = w.find(".editor__stanza-head button.editor__btn--danger.editor__btn--icon");
 		expect(danger.exists()).toBe(true);
 		await danger.trigger("click");
@@ -2005,7 +2005,7 @@ describe("MediaEditorView — interações de estrofe via DOM (sel exatos)", () 
 		w.unmount();
 	});
 
-	it("v-model time/lyric/imageUrl da estrofe + dblclick seek", async () => {
+	it("v-model time/lyric/imageUrl da frase + dblclick seek", async () => {
 		const { w, st } = await prepStanza();
 		const timeInput = w.find("input.editor__input--time");
 		await timeInput.setValue("00:09");
@@ -2568,7 +2568,7 @@ describe("MediaEditorView — gaps finais onda1", () => {
 		const w = await mountEditor();
 		const s = raw(w);
 		s.selectedCollectionId.value = 1;
-		// stanzaProgress: última estrofe sem próxima → end = start + 1
+		// stanzaProgress: última frase sem próxima → end = start + 1
 		(s.lyrics as { value: unknown[] }).value = [{ id: 1, lyric: "A", time: "00:05", imageUrl: "" }];
 		(s.activeStanzaIndex as { value: number }).value = 0;
 		expect(s.stanzaProgress(0)).toBe(0);
@@ -2646,7 +2646,7 @@ describe("MediaEditorView — lote final onda1", () => {
 		const p = s.stanzaProgress(0);
 		expect(p).toBeGreaterThan(0);
 		expect(p).toBeLessThanOrEqual(1);
-		// última estrofe: sem próxima → end = start + 1 (110 arm1)
+		// última frase: sem próxima → end = start + 1 (110 arm1)
 		(s.activeStanzaIndex as { value: number }).value = 1;
 		(s.currentTimeMs as { value: number }).value = 5100;
 		const pLast = s.stanzaProgress(1);

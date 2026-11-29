@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // SPEC-audio-removal v1.2.0 — feedback UX Rafael 14/11: pause NÃO salva o
-// timing da estrofe. Pause = só controlar o áudio (iniciar/parar/tocar do
+// timing da frase. Pause = só controlar o áudio (iniciar/parar/tocar do
 // começo p/ conferir sync). Timing só é gravado via botão "Marcar" explícito.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -84,7 +84,7 @@ beforeEach(() => {
 })
 
 describe('UX timing: pause não salva; Marcar salva', () => {
-	it('onAudioPause NÃO grava timing da estrofe (só alterna isPlaying)', async () => {
+	it('onAudioPause NÃO grava timing da frase (só alterna isPlaying)', async () => {
 		const wrapper = await mountEditor()
 		const vm = wrapper.vm as unknown as {
 			lyrics: Array<{ time: string | null }>

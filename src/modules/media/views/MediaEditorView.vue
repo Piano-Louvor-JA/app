@@ -861,27 +861,16 @@ const pasteOpen = ref(false)
 const pasteText = ref('')
 const newMusicLyrics = ref('')
 const pastePreview = computed<LyricPhrase[]>(() => flattenLyricStanzas(splitLyricText(pasteText.value)))
-const pasteStanzaCount = computed(() => splitLyricText(pasteText.value).length)
 
 function onOpenPaste(): void {
   pasteText.value = ''
   pasteOpen.value = true
 }
 
-/** Confirma o paste: cria 1 registro por frase (modo "frase") ou por estrofe
- * (modo "estrofe"), com o rótulo da seção prefixado quando houver. */
-async function onConfirmPaste(mode: 'frase' | 'estrofe'): Promise<void> {
+/** Confirma o paste: cria 1 registro por frase. */
+async function onConfirmPaste(): Promise<void> {
   if (selectedMusicId.value == null) return
-  const stanzas = splitLyricText(pasteText.value)
-  if (stanzas.length === 0) return
-  const entries: string[] = []
-  for (const s of stanzas) {
-    if (mode === 'estrofe') {
-      entries.push(s.label ? `${s.label}\n${s.phrases.join('\n')}` : s.phrases.join('\n'))
-    } else {
-      for (const p of s.phrases) entries.push(p)
-    }
-  }
+  const entries = flattenLyricStanzas(splitLyricText(pasteText.value)).map((p) => p.text)
   if (entries.length === 0) return
   saving.value = true
   try {
@@ -900,11 +889,11 @@ async function onAddStanza(): Promise<void> {
   saving.value = true
   try {
     const result = await createCustomLyric(selectedMusicId.value, {
-      lyric: 'Nova estrofe',
+      lyric: 'Nova frase',
       time: '00:00',
     })
     if (result) {
-      lyrics.value.push({ id: result.id, lyric: 'Nova estrofe', time: '00:00', timeEnd: '', imageUrl: '' })
+      lyrics.value.push({ id: result.id, lyric: 'Nova frase', time: '00:00', timeEnd: '', imageUrl: '' })
       notify(t('media.editor.stanzaAdded'))
     } else {
       notify(t('media.editor.addStanzaFailed'))
@@ -924,7 +913,7 @@ async function onSaveStanza(index: number): Promise<void> {
       time: stanza.time,
       time_end: stanza.timeEnd || null,
     })
-    notify(ok ? 'Estrofe salva' : 'Falha ao salvar estrofe')
+    notify(ok ? 'Frase salva' : 'Falha ao salvar frase')
   } finally {
     saving.value = false
   }
@@ -1238,11 +1227,11 @@ async function importSingleSlja(file: File): Promise<void> {
     }
     if (failedLyrics > 0) {
       notify(
-        `Importado com falhas: ${importedCount} estrofes OK, ${failedLyrics} falharam — verifique conexão/login`,
+        `Importado com falhas: ${importedCount} frases OK, ${failedLyrics} falharam — verifique conexão/login`,
         true,
       )
     } else if (!statusMessage.value) {
-      notify(`Importado: ${importedCount} estrofes de ${file.name}`)
+      notify(`Importado: ${importedCount} frases de ${file.name}`)
     }
 
     // Pós-import: reflete tudo na UI — sidebar da coletânea, áudio no player,
@@ -1348,7 +1337,7 @@ const confirmPayload = ref<{ stanzaIndex?: number }>({})
 const confirmTitle = computed(() => {
   if (confirmKind.value === 'collection') return 'Excluir coletânea'
   if (confirmKind.value === 'music') return 'Excluir música'
-  return 'Excluir estrofe'
+  return 'Excluir frase'
 })
 
 const confirmMessage = computed(() => {
@@ -1361,7 +1350,7 @@ const confirmMessage = computed(() => {
   if (confirmKind.value === 'music') {
     return `Excluir a música "${musicName.value}"?`
   }
-  return 'Excluir esta estrofe?'
+  return 'Excluir esta frase?'
 })
 
 function requestDelete(kind: ConfirmKind, payload: { stanzaIndex?: number } = {}): void {
@@ -1541,7 +1530,7 @@ async function saveMarkedTimingsBatch(): Promise<void> {
       if (ok) dirtyMarkedIds.delete(stanza.id as number)
       else failed += 1
     }
-    notify(failed === 0 ? 'Timings salvos' : `${failed} estrofe(s) falharam ao salvar`, failed > 0)
+    notify(failed === 0 ? 'Timings salvos' : `${failed} frase(s) falharam ao salvar`, failed > 0)
   } finally {
     saving.value = false
   }
@@ -2141,7 +2130,7 @@ onMounted(async () => {
               class="editor__input editor__input--newlyric"
               rows="4"
               data-testid="new-music-lyrics"
-              placeholder="Letra (opcional) — cole com estrofes separadas por linha em branco; o PIANO já cria os slides por frase"
+              placeholder="Letra (opcional) — — cada linha vira um slide"
             />
             <button
               type="button"
@@ -2435,7 +2424,7 @@ onMounted(async () => {
                   class="ti ti-movie"
                   aria-hidden="true"
                 />
-                <span>Adicione a 1ª estrofe para ver o slide aqui</span>
+                <span>Adicione a 1ª frase para ver o slide aqui</span>
               </div>
 
               <p
@@ -2662,14 +2651,14 @@ onMounted(async () => {
               class="ti ti-plus"
               aria-hidden="true"
             />
-            Nova estrofe
+            Nova frase
           </button>
           <button
             type="button"
             class="editor__btn editor__btn--paste"
             :disabled="saving"
             data-testid="paste-lyric-btn"
-            title="Cole a letra com estrofes separadas por linha em branco — o PIANO separa em frases"
+            title="Cole a letra — cada linha vira uma frase (um slide)"
             @click="onOpenPaste"
           >
             <i
@@ -2700,9 +2689,8 @@ onMounted(async () => {
                 </button>
               </header>
               <p class="paste-lyric__hint">
-                Estrofes separadas por <strong>linha em branco</strong>; cada linha vira uma
-                frase (um slide). Marcadores como <code>[Refrão]</code> ou <code>(Coro)</code>
-                são reconhecidos como rótulo da estrofe.
+                Cada linha vira uma frase (um slide). Linhas em branco são ignoradas.
+                Marcadores como <code>[Refrão]</code> ou <code>(Coro)</code> são pulados.
               </p>
               <textarea
                 v-model="pasteText"
@@ -2716,7 +2704,7 @@ onMounted(async () => {
                 class="paste-lyric__count"
                 data-testid="paste-lyric-count"
               >
-                {{ pasteStanzaCount }} estrofe(s) · {{ pastePreview.length }} frase(s)
+                {{ pastePreview.length }} frase(s)
               </p>
               <ul
                 v-if="pastePreview.length > 0"
@@ -2729,7 +2717,6 @@ onMounted(async () => {
                 >
                   <span class="paste-lyric__num">{{ i + 1 }}</span>
                   <span class="paste-lyric__text">{{ phrase.text }}</span>
-                  <span class="paste-lyric__stanza">estrofe {{ phrase.stanzaIndex + 1 }}</span>
                 </li>
                 <li
                   v-if="pastePreview.length > 8"
@@ -2743,27 +2730,14 @@ onMounted(async () => {
                   type="button"
                   class="editor__btn"
                   :disabled="saving || pastePreview.length === 0"
-                  data-testid="paste-lyric-confirm-frase"
-                  @click="onConfirmPaste('frase')"
+                  data-testid="paste-lyric-confirm"
+                  @click="onConfirmPaste()"
                 >
                   <i
                     class="ti ti-text-recognition"
                     aria-hidden="true"
                   />
                   Criar frases ({{ pastePreview.length }})
-                </button>
-                <button
-                  type="button"
-                  class="editor__btn"
-                  :disabled="saving || pasteStanzaCount === 0"
-                  data-testid="paste-lyric-confirm-estrofe"
-                  @click="onConfirmPaste('estrofe')"
-                >
-                  <i
-                    class="ti ti-stack-2"
-                    aria-hidden="true"
-                  />
-                  Criar estrofes ({{ pasteStanzaCount }})
                 </button>
               </footer>
             </div>
