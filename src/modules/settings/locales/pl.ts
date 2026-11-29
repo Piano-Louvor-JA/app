@@ -388,7 +388,7 @@ export default {
       librasAvatarGuga: "Guga",
       languagePortuguese: "Português (BR)",
       languageEnglish: "English",
-      languageSpanish: "Español",
+      languageSpanish: "Hiszpański",
       languageSyncDownloading:
         "Pobieranie katalogu języka… ekran za chwilę się przeładuje.",
       languageSyncErrorTitle:
@@ -401,8 +401,8 @@ export default {
       languageTurkish: "Turecki",
       languageArabic: "Arabski",
       languageHindi: "Hindi",
-      languageItalian: "Italiano",
-      languageDutch: "Nederlands",
+      languageItalian: "Włoski",
+      languageDutch: "Niderlandzki",
       languagePolish: "Polski",
       languageFrench: "Francuski",
       languageRussian: "Rosyjski",

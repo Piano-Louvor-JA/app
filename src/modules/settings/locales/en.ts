@@ -385,7 +385,7 @@ export default {
       languageHint: "Choose the application interface language.",
       languagePortuguese: "Português (BR)",
       languageEnglish: "English",
-      languageSpanish: "Español",
+      languageSpanish: "Spanish",
       languageSyncDownloading:
         "Downloading language catalog… the screen will reload shortly.",
       languageSyncErrorTitle:
@@ -398,9 +398,9 @@ export default {
       languageTurkish: "Turkish",
       languageArabic: "Arabic",
       languageHindi: "Hindi",
-      languageItalian: "Italiano",
-      languageDutch: "Nederlands",
-      languagePolish: "Polski",
+      languageItalian: "Italian",
+      languageDutch: "Dutch",
+      languagePolish: "Polish",
       languageFrench: "French",
       languageRussian: "Russian",
       dataTitle: "Local Data",
