@@ -104,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           # branch do HEAD da PR (issue_comment não traz head.ref)
-          ref=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq -r '.head.ref')
+          ref=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.head.ref')
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
       - name: Dispatch builds (homologação)
@@ -121,9 +121,10 @@ jobs:
         id: wait
         env:
           GH_TOKEN: ${{ github.token }}
+          REF: ${{ steps.ref.outputs.ref }}  # via env: branch de PR é input externo (CodeQL js/actions)
         run: |
           set -euo pipefail
-          ref="${{ steps.ref.outputs.ref }}"
+          ref="$REF"
           sleep 20
           deadline=$(( $(date +%s) + 2400 ))  # 40 min
           declare -A ids
