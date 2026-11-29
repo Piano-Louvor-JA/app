@@ -4109,6 +4109,18 @@ onMounted(async () => {
   flex-direction: column;
   gap: 0.6rem;
   min-width: 0;
+  /* O player (dentro do preview) NÃO pode sumir ao rolar a lista de frases:
+     a faixa do preview gruda no topo do .editor__main (que é quem rola). */
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: color-mix(
+    in srgb,
+    var(--ds-color-surface-card) var(--ds-glass-fill, 72%),
+    transparent
+  );
+  backdrop-filter: blur(var(--ds-blur-active, 16px)) saturate(140%);
+  padding-top: 0.25rem;
 }
 
 .editor__stage-left {
