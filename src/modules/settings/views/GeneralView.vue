@@ -41,6 +41,7 @@ import LegacyMediaImportCard from "../components/LegacyMediaImportCard.vue";
 import MediaFolderCard from "../components/MediaFolderCard.vue";
 import AppBackupCard from "../components/AppBackupCard.vue";
 import DiagnosticsCard from "../components/DiagnosticsCard.vue";
+import ReportProblemCard from "../components/ReportProblemCard.vue";
 import { ensureCatalogForLocale } from "@modules/starting/services/catalog-locale-service";
 import {
   isLibrasEnabled,
@@ -671,6 +672,7 @@ async function clearAllLocalData() {
     <AppBackupCard />
 
     <DiagnosticsCard />
+    <ReportProblemCard />
 
     <!-- Dados locais -->
     <GlassCard class="general-settings__card" elevated>
