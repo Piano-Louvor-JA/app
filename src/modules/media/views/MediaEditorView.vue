@@ -2437,7 +2437,7 @@ onMounted(async () => {
                     @click="onTogglePlay"
                   >
                     <i
-                      :class="isPlaying ? 'ti ti-player-pause-filled' : 'ti ti-player-play-filled'"
+                      :class="isPlaying ? 'ti ti-player-pause' : 'ti ti-player-play'"
                       aria-hidden="true"
                     />
                   </button>
@@ -2623,7 +2623,7 @@ onMounted(async () => {
                   @click="onMarkStanzaEnd(index)"
                 >
                   <i
-                    class="ti ti-player-stop-filled"
+                    class="ti ti-player-stop"
                     aria-hidden="true"
                   />
                   Fim
