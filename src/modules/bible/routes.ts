@@ -1,12 +1,11 @@
 import type { RouteRecordRaw } from 'vue-router'
 
-import BibleView from './views/BibleView.vue'
 
 export const bibleRoutes: RouteRecordRaw[] = [
   {
     path: 'bible',
     name: 'bible',
-    component: BibleView,
+    component: () => import('./views/BibleView.vue'),
     meta: {
       navKey: 'bible',
     },

@@ -1,18 +1,40 @@
 <script setup lang="ts">
-import AnnouncementsCarouselStage from "@modules/announcements/components/AnnouncementsCarouselStage.vue";
-import BibleProjectionView from "@modules/bible/views/BibleProjectionView.vue";
-import ClockProjectionView from "@modules/clock/views/ClockProjectionView.vue";
-import CountdownProjectionView from "@modules/countdown/views/CountdownProjectionView.vue";
-import LiturgyAnnotationStage from "@modules/liturgy/components/LiturgyAnnotationStage.vue";
-import LiturgyWebProjectionView from "@modules/liturgy/views/LiturgyWebProjectionView.vue";
-import MediaProjectionView from "@modules/media/views/MediaProjectionView.vue";
-import MediaReturnProjectionView from "@modules/media/views/MediaReturnProjectionView.vue";
-import RandomProjectionView from "@modules/random/views/RandomProjectionView.vue";
-import TimerProjectionView from "@modules/timer/views/TimerProjectionView.vue";
-import { computed } from "vue";
+import { defineAsyncComponent, computed } from "vue";
 import { useRoute } from "vue-router";
 
 const route = useRoute();
+// S2/perf: projeção carrega SÓ a view do módulo pedido — popup leve
+// (antes: 10 views estáticas importadas em toda janela de projeção).
+const AnnouncementsCarouselStage = defineAsyncComponent(
+	() => import("@modules/announcements/components/AnnouncementsCarouselStage.vue"),
+);
+const BibleProjectionView = defineAsyncComponent(
+	() => import("@modules/bible/views/BibleProjectionView.vue"),
+);
+const ClockProjectionView = defineAsyncComponent(
+	() => import("@modules/clock/views/ClockProjectionView.vue"),
+);
+const CountdownProjectionView = defineAsyncComponent(
+	() => import("@modules/countdown/views/CountdownProjectionView.vue"),
+);
+const LiturgyAnnotationStage = defineAsyncComponent(
+	() => import("@modules/liturgy/components/LiturgyAnnotationStage.vue"),
+);
+const LiturgyWebProjectionView = defineAsyncComponent(
+	() => import("@modules/liturgy/views/LiturgyWebProjectionView.vue"),
+);
+const MediaProjectionView = defineAsyncComponent(
+	() => import("@modules/media/views/MediaProjectionView.vue"),
+);
+const MediaReturnProjectionView = defineAsyncComponent(
+	() => import("@modules/media/views/MediaReturnProjectionView.vue"),
+);
+const RandomProjectionView = defineAsyncComponent(
+	() => import("@modules/random/views/RandomProjectionView.vue"),
+);
+const TimerProjectionView = defineAsyncComponent(
+	() => import("@modules/timer/views/TimerProjectionView.vue"),
+);
 
 const moduleId = computed(() => {
 	const value = route.query.module;
