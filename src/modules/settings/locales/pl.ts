@@ -386,8 +386,8 @@ export default {
       librasAvatarIcaro: "Ícaro",
       librasAvatarHozana: "Hozana",
       librasAvatarGuga: "Guga",
-      languagePortuguese: "Português (BR)",
-      languageEnglish: "English",
+      languagePortuguese: "Portugalski (Brazylia)",
+      languageEnglish: "Angielski",
       languageSpanish: "Hiszpański",
       languageSyncDownloading:
         "Pobieranie katalogu języka… ekran za chwilę się przeładuje.",

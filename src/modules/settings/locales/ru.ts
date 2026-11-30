@@ -214,8 +214,8 @@ export default {
 
       librasAvatarGuga: "Гуга",
       languageHint: "Выберите язык интерфейса приложения.",
-      languagePortuguese: "Português (BR)",
-      languageEnglish: "English",
+      languagePortuguese: "Португальский (Бразилия)",
+      languageEnglish: "Английский",
       languageSpanish: "Испанский",
       languageUkrainian: "Украинский",
       languageJapanese: "Японский",

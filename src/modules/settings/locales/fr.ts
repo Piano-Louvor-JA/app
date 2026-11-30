@@ -211,8 +211,8 @@ export default {
       librasAvatarHozana: "Hozana",
       librasAvatarGuga: "Guga",
       languageHint: "Choisissez la langue de l'interface de l'application.",
-      languagePortuguese: "Português (BR)",
-      languageEnglish: "English",
+      languagePortuguese: "Portugais (Brésil)",
+      languageEnglish: "Anglais",
       languageSpanish: "Espagnol",
       dataTitle: "Données locales",
       dataHint:

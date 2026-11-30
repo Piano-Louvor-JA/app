@@ -389,8 +389,8 @@ export default {
       librasAvatarHozana: "Hozana",
       librasAvatarGuga: "Guga",
       languageHint: "Elige el idioma de la interfaz de la aplicación.",
-      languagePortuguese: "Português (BR)",
-      languageEnglish: "English",
+      languagePortuguese: "Portugués (Brasil)",
+      languageEnglish: "Inglés",
       languageSpanish: "Español",
       languageSyncDownloading:
         "Descargando catálogo de idiomas… la pantalla se recargará en breve.",
