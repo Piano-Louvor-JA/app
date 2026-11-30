@@ -1177,9 +1177,29 @@ async function importSingleSlja(file: File): Promise<void> {
     // automática (buildMediaSlides, order -1 com o nome da música). Importar
     // o slide de título duplicava a capa na projeção e deslocava a
     // sincronia da letra inteira (relato Rafael 10/09).
-    const slides = [...archive.slides]
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-      .filter((slide) => slide.type !== 'CAPA')
+    const sortedSlides = [...archive.slides].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    // BG do 1º slide (nome da música) = imagem do slide CAPA do .slja (16:9).
+    // Sem isso o título caía no fallback coverUrl (capa quadrada ou nada).
+    // Local: reusa o blob já gravado em IndexedDB pelo mesmo asset; remoto:
+    // reusa a URL já upada. O slide CAPA em si NÃO vira frase.
+    const coverSlide = sortedSlides.find((slide) => slide.type === 'CAPA')
+    if (coverSlide?.image?.name) {
+      const coverAsset = coverSlide.image.name.toLowerCase()
+      if (isLocalMusic) {
+        const match = [...localImageMediaIds.entries()].find(
+          ([path]) => path.toLowerCase().includes(coverAsset) || coverAsset.includes(path.toLowerCase()),
+        )
+        if (match) {
+          await updateLocalMusic(createdMusic.id, { backgroundMediaId: match[1] })
+        }
+      } else {
+        const match = uploadedAssets.value.find(
+          (a) => a.path.toLowerCase().includes(coverAsset) || coverAsset.includes(a.path.toLowerCase()),
+        )
+        if (match) await updateCustomMusic(createdMusic.id, { id_file_image: match.idFile })
+      }
+    }
+    const slides = sortedSlides.filter((slide) => slide.type !== 'CAPA')
     let importedCount = 0
     let failedLyrics = 0
     for (const slide of slides) {

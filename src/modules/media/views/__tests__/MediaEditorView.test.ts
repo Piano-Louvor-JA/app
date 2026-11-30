@@ -536,6 +536,44 @@ describe("MediaEditorView — import .slja", () => {
 		w.unmount();
 	});
 
+	it("import .slja local com slide CAPA com imagem: grava backgroundMediaId (BG do 1º slide)", async () => {
+		const slja = await import("../../../../shared/services/slja");
+		const { createCustomMusic, createCustomLyric } = await import(
+			"../../services/custom-catalog"
+		);
+		const { isLocalId, updateLocalMusic } = await import(
+			"../../services/local-custom-store"
+		);
+		vi.mocked(isLocalId).mockReturnValue(true);
+		vi.mocked(slja.parseSljaFile).mockResolvedValue({
+			title: "Vim Para Adorar-Te",
+			audio: null,
+			images: [],
+			assets: [
+				{ path: "imagens/e2af52f5.png", bytes: new Uint8Array([1, 2, 3]) },
+				{ path: "imagens/4a7da57d.png", bytes: new Uint8Array([4, 5, 6]) },
+			],
+			slides: [
+				{
+					type: "CAPA",
+					order: 1,
+					lyric: "Vim Para Adorar-Te",
+					timeMs: 0,
+					image: { name: "e2af52f5.png", bytes: new Uint8Array([1, 2, 3]) },
+				},
+				{ type: "LETRA", order: 2, lyric: "Luz do mundo vieste", timeMs: 14000 },
+			],
+		} as never);
+		vi.mocked(createCustomMusic).mockResolvedValue({ id: -10 });
+		vi.mocked(createCustomLyric).mockResolvedValue({ id: 900 } as never);
+		const w = await mountEditor();
+		await raw(w).onImportFile(fakeFileEvent("vim.slja", new ArrayBuffer(8)));
+		expect(updateLocalMusic).toHaveBeenCalledWith(-10, {
+			backgroundMediaId: "local-music--10-image-0",
+		});
+		w.unmount();
+	});
+
 	it("import com frases falhando: reporta contagem parcial com erro", async () => {
 		const { createCustomMusic, createCustomLyric } = await import(
 			"../../services/custom-catalog"
