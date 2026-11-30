@@ -574,6 +574,96 @@ describe("MediaEditorView — import .slja", () => {
 		w.unmount();
 	});
 
+	it("import .slja local com 3 BGs: cada frase recebe o SEU imageMediaId e o título o BG da CAPA", async () => {
+		const slja = await import("../../../../shared/services/slja");
+		const { createCustomMusic, createCustomLyric } = await import(
+			"../../services/custom-catalog"
+		);
+		const { isLocalId, updateLocalMusic } = await import(
+			"../../services/local-custom-store"
+		);
+		vi.mocked(isLocalId).mockReturnValue(true);
+		vi.mocked(slja.parseSljaFile).mockResolvedValue({
+			title: "Vim Para Adorar-Te",
+			audio: null,
+			images: [],
+			assets: [
+				{ path: "e2af52f5.png", bytes: new Uint8Array([1]) },
+				{ path: "4a7da57d.png", bytes: new Uint8Array([2]) },
+				{ path: "6e65c108.png", bytes: new Uint8Array([3]) },
+			],
+			slides: [
+				{
+					type: "CAPA", order: 1, lyric: "Vim Para Adorar-Te", timeMs: 0,
+					image: { name: "e2af52f5.png", bytes: new Uint8Array(0) },
+				},
+				{
+					type: "LETRA", order: 2, lyric: "Luz do mundo", timeMs: 14000,
+					image: { name: "e2af52f5.png", bytes: new Uint8Array(0) },
+				},
+				{
+					type: "LETRA", order: 3, lyric: "Tua beleza", timeMs: 26000,
+					image: { name: "4a7da57d.png", bytes: new Uint8Array(0) },
+				},
+				{
+					type: "LETRA", order: 4, lyric: "Santo, santo", timeMs: 180000,
+					image: { name: "6e65c108.png", bytes: new Uint8Array(0) },
+				},
+			],
+		} as never);
+		vi.mocked(createCustomMusic).mockResolvedValue({ id: -11 });
+		vi.mocked(createCustomLyric).mockResolvedValue({ id: 901 } as never);
+		const w = await mountEditor();
+		await raw(w).onImportFile(fakeFileEvent("vim.slja", new ArrayBuffer(8)));
+		expect(updateLocalMusic).toHaveBeenCalledWith(-11, {
+			backgroundMediaId: "local-music--11-image-0",
+		});
+		const images = vi.mocked(createCustomLyric).mock.calls.map(
+			(c) => (c[1] as { imageMediaId?: string }).imageMediaId,
+		);
+		expect(images).toEqual([
+			"local-music--11-image-0",
+			"local-music--11-image-1",
+			"local-music--11-image-2",
+		]);
+		w.unmount();
+	});
+
+	it("import .slja local: asset vazio (diretório) NÃO casa com frases que têm BG", async () => {
+		// Cenário real: parser legado entregava '' como 1º asset (entrada
+		// "imagens/"), e o includes() mandava TODAS as frases pro blob vazio.
+		const slja = await import("../../../../shared/services/slja");
+		const { createCustomMusic, createCustomLyric } = await import(
+			"../../services/custom-catalog"
+		);
+		const { isLocalId } = await import("../../services/local-custom-store");
+		vi.mocked(isLocalId).mockReturnValue(true);
+		vi.mocked(slja.parseSljaFile).mockResolvedValue({
+			title: "Hino",
+			audio: null,
+			images: [],
+			assets: [
+				{ path: "", bytes: new Uint8Array(0) },
+				{ path: "aaa.png", bytes: new Uint8Array([1]) },
+			],
+			slides: [
+				{
+					type: "LETRA", order: 2, lyric: "Frase", timeMs: 0,
+					image: { name: "aaa.png", bytes: new Uint8Array(0) },
+				},
+			],
+		} as never);
+		vi.mocked(createCustomMusic).mockResolvedValue({ id: -12 });
+		vi.mocked(createCustomLyric).mockResolvedValue({ id: 902 } as never);
+		const w = await mountEditor();
+		await raw(w).onImportFile(fakeFileEvent("hino.slja", new ArrayBuffer(8)));
+		const images = vi.mocked(createCustomLyric).mock.calls.map(
+			(c) => (c[1] as { imageMediaId?: string }).imageMediaId,
+		);
+		expect(images).toEqual(["local-music--12-image-1"]);
+		w.unmount();
+	});
+
 	it("import com frases falhando: reporta contagem parcial com erro", async () => {
 		const { createCustomMusic, createCustomLyric } = await import(
 			"../../services/custom-catalog"

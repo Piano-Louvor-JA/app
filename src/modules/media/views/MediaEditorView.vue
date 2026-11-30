@@ -1026,6 +1026,17 @@ function onImportSlja(): void {
   fileInputEl.value?.click()
 }
 
+/** Casa a imagem de um slide do .slja com um asset por NOME EXATO do arquivo
+ * (basename, case-insensitive). O includes() bidirecional casava "" (entrada
+ * de diretório) com qualquer slide e mandava todas as frases pro mesmo blob. */
+function matchAssetPath(imageName: string): (path: string) => boolean {
+  const want = imageName.toLowerCase().replace(/^.*[/\\]/, '')
+  return (path) => {
+    const have = path.toLowerCase().replace(/^.*[/\\]/, '')
+    return have !== '' && (have === want || (want !== '' && (have.endsWith(want) || want.endsWith(have))))
+  }
+}
+
 async function onImportFile(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
   // RF-02: múltiplos arquivos → cada um vira SUA coletânea (nome = título,
@@ -1186,16 +1197,12 @@ async function importSingleSlja(file: File): Promise<void> {
     if (coverSlide?.image?.name) {
       const coverAsset = coverSlide.image.name.toLowerCase()
       if (isLocalMusic) {
-        const match = [...localImageMediaIds.entries()].find(
-          ([path]) => path.toLowerCase().includes(coverAsset) || coverAsset.includes(path.toLowerCase()),
-        )
+        const match = [...localImageMediaIds.entries()].find(([path]) => matchAssetPath(coverAsset)(path))
         if (match) {
           await updateLocalMusic(createdMusic.id, { backgroundMediaId: match[1] })
         }
       } else {
-        const match = uploadedAssets.value.find(
-          (a) => a.path.toLowerCase().includes(coverAsset) || coverAsset.includes(a.path.toLowerCase()),
-        )
+        const match = uploadedAssets.value.find((a) => matchAssetPath(coverAsset)(a.path))
         if (match) await updateCustomMusic(createdMusic.id, { id_file_image: match.idFile })
       }
     }
@@ -1210,15 +1217,11 @@ async function importSingleSlja(file: File): Promise<void> {
       let imageMediaId: string | undefined
       if (slide.image?.name && isLocalMusic && localImageMediaIds.size) {
         const match = [...localImageMediaIds.entries()].find(([path]) =>
-          slide.image!.name.toLowerCase().includes(path.toLowerCase())
-          || path.toLowerCase().includes(slide.image!.name.toLowerCase()),
+          matchAssetPath(slide.image!.name)(path),
         )
         if (match) imageMediaId = match[1]
       } else if (slide.image?.name && uploadedAssets.value.length) {
-        const match = uploadedAssets.value.find((a) =>
-          slide.image!.name.toLowerCase().includes(a.path.toLowerCase())
-          || a.path.toLowerCase().includes(slide.image!.name.toLowerCase()),
-        )
+        const match = uploadedAssets.value.find((a) => matchAssetPath(slide.image!.name)(a.path))
         if (match) imageUrl = match.url
       }
       const created = await createCustomLyric(createdMusic.id, {
