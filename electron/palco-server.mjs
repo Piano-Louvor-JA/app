@@ -708,17 +708,19 @@ class PalcoSlot {
       return
     }
 
-    // Background oficial do stage: /bg/bg-01.png → dist/assets/bg-01-<hash>.png
+    // Background oficial do stage: /bg/bg-01.png → dist/assets/bg-01-<hash>.(png|webp)
     if (p.startsWith('/bg/')) {
       const id = p.slice('/bg/'.length).replace(/[^a-z0-9._-]/gi, '')
       if (id) {
+        const base = id.replace(/\.(png|webp|jpg)$/i, '')
         try {
           const { readdir } = await import('node:fs/promises')
           const files = await readdir(path.join(DIST_DIR, 'assets'))
-          const hit = files.find(f => f.startsWith(id.replace(/\.png$/, '')) && f.endsWith('.png'))
+          // S3: WebP primeiro (build oficial); png/jpg legados ainda resolvidos
+          const hit = files.find(f => f.startsWith(base) && /\.(webp|png|jpg)$/i.test(f))
           if (hit) {
             const buf = await readFile(path.join(DIST_DIR, 'assets', hit))
-            res.setHeader('Content-Type', 'image/png')
+            res.setHeader('Content-Type', hit.endsWith('.webp') ? 'image/webp' : hit.endsWith('.jpg') ? 'image/jpeg' : 'image/png')
             res.setHeader('Cache-Control', 'public, max-age=86400')
             res.end(buf)
             return
@@ -727,11 +729,10 @@ class PalcoSlot {
         // Dev (Vite em memória) ou dist sem hash: serve direto da FONTE
         // src/assets/backgrounds/ — fonte da verdade em dev E prod.
         try {
-          const base = id.replace(/\.png$/, '')
-          for (const cand of [base + '.png', base + '.jpg', base + '.webp']) {
+          for (const cand of [base + '.webp', base + '.png', base + '.jpg']) {
             const buf = await readFile(path.join(__dirname, '..', 'src', 'assets', 'backgrounds', cand)).catch(() => null)
             if (buf) {
-              res.setHeader('Content-Type', cand.endsWith('.jpg') ? 'image/jpeg' : 'image/png')
+              res.setHeader('Content-Type', cand.endsWith('.jpg') ? 'image/jpeg' : cand.endsWith('.webp') ? 'image/webp' : 'image/png')
               res.setHeader('Cache-Control', 'public, max-age=86400')
               res.end(buf)
               return
