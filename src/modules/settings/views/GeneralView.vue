@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { loadLocale } from "@plugins/i18n";
 import { appConfirm } from "@shared/composables/useAppConfirm";
 import {
   hasMediaCustomCatalogBackup,
@@ -274,6 +275,9 @@ async function changeLanguage(lang: string) {
     });
     setUserPreference(USER_PREFERENCE_KEYS.language, lang);
     currentLanguage.value = lang;
+    // S4: locales != pt-BR são chunks lazy — merge ANTES do reload para que
+    // o próximo boot já renderize no idioma alvo (sem piscar em fallback).
+    await loadLocale(lang);
     locale.value = lang;
     // D1: reload controlado do renderer (precedente runFirstBoot) — zera as
     // consts de módulo (ex.: BOOKS_FILE da bíblia) e recarrega os stores com
