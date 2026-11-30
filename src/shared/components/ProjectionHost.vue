@@ -1,40 +1,32 @@
 <script setup lang="ts">
 import { defineAsyncComponent, computed } from "vue";
 import { useRoute } from "vue-router";
+import {
+  loadAnnouncementsCarouselStage,
+  loadBibleProjectionView,
+  loadClockProjectionView,
+  loadCountdownProjectionView,
+  loadLiturgyAnnotationStage,
+  loadLiturgyWebProjectionView,
+  loadMediaProjectionView,
+  loadMediaReturnProjectionView,
+  loadRandomProjectionView,
+  loadTimerProjectionView,
+} from "./projection-view-loaders";
 
 const route = useRoute();
 // S2/perf: projeção carrega SÓ a view do módulo pedido — popup leve
 // (antes: 10 views estáticas importadas em toda janela de projeção).
-const AnnouncementsCarouselStage = defineAsyncComponent(
-	() => import("@modules/announcements/components/AnnouncementsCarouselStage.vue"),
-);
-const BibleProjectionView = defineAsyncComponent(
-	() => import("@modules/bible/views/BibleProjectionView.vue"),
-);
-const ClockProjectionView = defineAsyncComponent(
-	() => import("@modules/clock/views/ClockProjectionView.vue"),
-);
-const CountdownProjectionView = defineAsyncComponent(
-	() => import("@modules/countdown/views/CountdownProjectionView.vue"),
-);
-const LiturgyAnnotationStage = defineAsyncComponent(
-	() => import("@modules/liturgy/components/LiturgyAnnotationStage.vue"),
-);
-const LiturgyWebProjectionView = defineAsyncComponent(
-	() => import("@modules/liturgy/views/LiturgyWebProjectionView.vue"),
-);
-const MediaProjectionView = defineAsyncComponent(
-	() => import("@modules/media/views/MediaProjectionView.vue"),
-);
-const MediaReturnProjectionView = defineAsyncComponent(
-	() => import("@modules/media/views/MediaReturnProjectionView.vue"),
-);
-const RandomProjectionView = defineAsyncComponent(
-	() => import("@modules/random/views/RandomProjectionView.vue"),
-);
-const TimerProjectionView = defineAsyncComponent(
-	() => import("@modules/timer/views/TimerProjectionView.vue"),
-);
+const AnnouncementsCarouselStage = defineAsyncComponent(loadAnnouncementsCarouselStage);
+const BibleProjectionView = defineAsyncComponent(loadBibleProjectionView);
+const ClockProjectionView = defineAsyncComponent(loadClockProjectionView);
+const CountdownProjectionView = defineAsyncComponent(loadCountdownProjectionView);
+const LiturgyAnnotationStage = defineAsyncComponent(loadLiturgyAnnotationStage);
+const LiturgyWebProjectionView = defineAsyncComponent(loadLiturgyWebProjectionView);
+const MediaProjectionView = defineAsyncComponent(loadMediaProjectionView);
+const MediaReturnProjectionView = defineAsyncComponent(loadMediaReturnProjectionView);
+const RandomProjectionView = defineAsyncComponent(loadRandomProjectionView);
+const TimerProjectionView = defineAsyncComponent(loadTimerProjectionView);
 
 const moduleId = computed(() => {
 	const value = route.query.module;

@@ -63,9 +63,11 @@ const i18n = createI18n({
 
 // Preenche o idioma ativo no boot (e o fallback se diferente) sem bloquear
 // o mount: o idioma definitivo e conhecido aqui, chunks ~190KB cada.
-void loadLocaleMessages(initialLocale).then((msgs) => {
-  i18n.global.setLocaleMessage(initialLocale, msgs)
-})
+export const i18nReady: Promise<void> = loadLocaleMessages(initialLocale).then(
+  (msgs) => {
+    i18n.global.setLocaleMessage(initialLocale, msgs)
+  },
+)
 if (initialLocale !== DEFAULT_LOCALE) {
   void loadLocaleMessages(DEFAULT_LOCALE).then((msgs) => {
     i18n.global.setLocaleMessage(DEFAULT_LOCALE, msgs)

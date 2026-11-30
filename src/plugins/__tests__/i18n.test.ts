@@ -13,11 +13,22 @@ import {
   localeToApiPrefix,
   SUPPORTED_LOCALES,
   DEFAULT_LOCALE,
+  i18nReady,
 } from '@plugins/i18n'
 import i18n from '@plugins/i18n'
 
+// S2/perf: mensagens são carregadas sob demanda (chunks por idioma);
+// testes aguardam o load inicial antes de inspecionar messages.
+async function ensureLocale(locale: string) {
+  if (!i18n.global.availableLocales.includes(locale as never)) {
+    const { setLocaleAsync } = await import('@plugins/i18n')
+    await setLocaleAsync(locale as (typeof SUPPORTED_LOCALES)[number])
+  }
+}
+
 describe('i18n message merge', () => {
-  it('preserva sync.downloadQueue.title no locale es após carregar syncEs', () => {
+  it('preserva sync.downloadQueue.title no locale es após carregar syncEs', async () => {
+    await ensureLocale('es')
     expect(i18n.global.t('sync.downloadQueue.title', {}, { locale: 'es' })).toBe('Descargas')
   })
 })
@@ -129,6 +140,8 @@ describe('createI18n config (static mutants)', () => {
   })
 
   it('messages pt-BR contem chaves de modulos', async () => {
+    await i18nReady
+    await ensureLocale('pt-BR')
     const i18n = (await import('@plugins/i18n')).default
     const messages = i18n.global.messages.value['pt-BR']
     // Mutante #144/#147: messages pt-BR -> {}
@@ -137,6 +150,8 @@ describe('createI18n config (static mutants)', () => {
   })
 
   it('messages en contem chaves de modulos', async () => {
+    await i18nReady
+    await ensureLocale('en')
     const i18n = (await import('@plugins/i18n')).default
     const messages = i18n.global.messages.value['en']
     // Mutante #146/#148: messages en -> {}
@@ -145,6 +160,8 @@ describe('createI18n config (static mutants)', () => {
   })
 
   it('messages es contem chaves de modulos', async () => {
+    await i18nReady
+    await ensureLocale('es')
     const i18n = (await import('@plugins/i18n')).default
     const messages = i18n.global.messages.value['es']
     // Mutante #149: messages es -> {}

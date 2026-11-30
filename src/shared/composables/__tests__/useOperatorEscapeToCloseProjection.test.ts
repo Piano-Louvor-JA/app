@@ -2,7 +2,19 @@
 // Cobertura useAppConfirm + useOperatorEscapeToCloseProjection (gaps shared):
 // appConfirm resolve true/false/unmount; ESC guards (input/dialog/projeção),
 // IPC close-requested, externalAlive false, closeLocalProjectionState.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// S2/perf: i18n global agora carrega messages async; o composable usa
+// i18n.global.t. Instância duplicada entre módulos (vitest module graph)
+// deixava t com keys cruas. Mock com t direto do locale real pt-BR.
+vi.mock('@plugins/i18n', async (importActual) => {
+  const real = (await importActual<typeof import('@plugins/i18n')>()) as typeof import('@plugins/i18n')
+  const mod = await import('@locales/pt-BR')
+  real.default.global.setLocaleMessage('pt-BR', { ...(mod.default as object) })
+  real.default.global.locale.value = 'pt-BR'
+  return real
+})
+
 
 const closeUrl = vi.fn()
 let ipcCb: (() => void) | null = null
@@ -68,6 +80,12 @@ async function openConfirm(run: () => Promise<boolean>): Promise<ConfirmApi> {
     },
   }
 }
+
+beforeAll(async () => {
+  const { default: i18n, i18nReady, setLocaleAsync } = await import('@plugins/i18n')
+  await i18nReady
+  await setLocaleAsync('pt-BR')
+})
 
 describe('useAppConfirm', () => {
   it('resolve true no confirm', async () => {

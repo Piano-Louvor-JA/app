@@ -31,11 +31,16 @@ describe("settings routes", () => {
 		expect(children).toContain("settings-transmission");
 	});
 
-	it("a aba Transmissão abre a tela unificada", () => {
+	it("a aba Transmissão abre a tela unificada", async () => {
 		const transmission = settingsRoutes[0].children?.find(
 			(child) => child.name === "settings-transmission",
 		);
-		expect(transmission?.component).toBe(TransmissionView);
+		// S2/perf: rota lazy — valida que o loader resolve exatamente a view
+		// unificada TransmissionView (mesmo componente, agora por import()).
+		const loader = transmission?.component as unknown as () => Promise<typeof TransmissionView>;
+		expect(typeof loader).toBe("function");
+		const resolved = await loader();
+		expect(resolved.default).toBe(TransmissionView);
 	});
 });
 

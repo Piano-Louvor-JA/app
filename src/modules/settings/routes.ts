@@ -73,7 +73,7 @@ export const settingsRoutes: RouteRecordRaw[] = [
         path: 'remote',
         name: 'settings-remote',
         component: isElectronShell()
-          ? RemotePairingView
+          ? () => import('@modules/remote/views/RemotePairingView.vue')
           : () => import('@modules/remote/views/WsPairingView.vue'),
         meta: {
           navKey: 'settings',

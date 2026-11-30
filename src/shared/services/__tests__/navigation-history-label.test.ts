@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import i18n, { SUPPORTED_LOCALES } from '@plugins/i18n'
+import i18n, { SUPPORTED_LOCALES, i18nReady, setLocaleAsync } from '@plugins/i18n'
 import { mainNavRoutes } from '@shared/constants/navigation'
 
 import {
@@ -13,6 +13,11 @@ const t = (key: string) => i18n.global.t(key)
 
 afterEach(() => {
   i18n.global.locale.value = 'pt-BR'
+})
+
+beforeAll(async () => {
+  await i18nReady
+  await setLocaleAsync('pt-BR')
 })
 
 describe('describeHistoryEntry', () => {
