@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import i18n, { SUPPORTED_LOCALES, i18nReady, setLocaleAsync } from '@plugins/i18n'
 import { mainNavRoutes } from '@shared/constants/navigation'
@@ -17,6 +17,10 @@ afterEach(() => {
 
 beforeAll(async () => {
   await i18nReady
+  // carrega todos os locales suportados (messages são async agora)
+  for (const locale of SUPPORTED_LOCALES) {
+    await setLocaleAsync(locale)
+  }
   await setLocaleAsync('pt-BR')
 })
 
