@@ -85,12 +85,10 @@ const i18n = createI18n({
       media: {
         editor: {
           officialHymn: 'Hino oficial',
-          suggestFix: 'Sugerir correção',
-          editOfficialTitle: 'Editar letra/timing (sugestão)',
-          editOfficialHint: 'Sua correção é salva localmente e pode ser publicada para o concilio em Minhas Edições.',
-          editOfficialSaved: 'Correção salva localmente',
+          suggestTitle: 'Sugerir correção — {name}',
+          suggestHint: 'Edite somente letra e timing. Áudio, fundo, capa e metadados continuam oficiais.',
+          saveSuggestion: 'Salvar sugestão local',
           editSavedLocal: 'Correção salva localmente — publique em Minhas Edições (Comunidade)',
-          audioManaged: 'Áudio/fundo/capa continuam oficiais',
         },
       },
       community: { title: 'C', subtitle: 's', back: 'b', ranking: 'r', conductLink: 'c', createCollection: 'cc' },
