@@ -90,18 +90,12 @@ function buildPopupUrl(
     params.set('share', '1')
   }
   const query = params.toString()
-  const useHash =
-    window.location.protocol === 'file:' ||
-    window.location.href.includes('#/') ||
-    Boolean(window.louvorja?.isElectron) ||
-    /Electron/i.test(navigator.userAgent)
-
-  if (useHash) {
-    const base = window.location.href.split('#')[0]
-    return `${base}#/popup?${query}`
-  }
-
-  return `${window.location.origin}/popup?${query}`
+  // Entrada leve (S2): popup de projeção carrega popup.html — runtime de
+  // projeção isolado (sem router/Vuetify/bootstrap). Mesma origem, arquivo
+  // irmão do index.html: funciona em dev (vite), web (history mode) e
+  // Electron (loopback http e file://).
+  const dir = window.location.href.split('#')[0].replace(/[^/]*$/, '')
+  return `${dir}popup.html?${query}`
 }
 
 async function resolveMonitorTargets(

@@ -255,6 +255,8 @@ function isProjectionPopupUrl(url) {
 		const parsed = new URL(url);
 		if (parsed.hash.startsWith("#/popup")) return true;
 		const path = parsed.pathname.replace(/\/+$/, "");
+		// S2: popup leve — arquivo próprio popup.html (dev, loopback http e file://)
+		if (path === "/popup.html" || path.endsWith("/popup.html")) return true;
 		return path === "/popup" || path.endsWith("/popup");
 	} catch {
 		return (

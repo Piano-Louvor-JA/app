@@ -81,6 +81,16 @@ export default defineConfig(({ command }) => ({
     strictPort: true,
     port: 5173,
   },
+  build: {
+    rollupOptions: {
+      // S2: popup de projeção é entrada própria (popup.html) — runtime leve,
+      // sem router/Vuetify/AppShell. index.html segue como SPA principal.
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        popup: fileURLToPath(new URL('./popup.html', import.meta.url)),
+      },
+    },
+  },
   plugins: [
     vue(),
     vueDevTools(),
