@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 /// <reference types="vitest" />
+import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -18,7 +19,9 @@ vi.mock("@shared/services/desktop-bridge", () => ({
 	isDesktopApp: mocks.isDesktopApp,
 }));
 
+import { cacheGet, cacheSet } from "../workspace-cache";
 import {
+	__resetLegacyPurgeForTests,
 	clearWorkspace,
 	readCatalogRecord,
 	resolveDatabaseUrl,
@@ -35,10 +38,13 @@ const bridge = () => ({
 });
 
 describe("readCatalogRecord", () => {
-	beforeEach(() => {
+	beforeEach(async () => {
 		vi.resetAllMocks();
 		mocks.getBrowserItem.mockReturnValue(null);
 		mocks.getDesktopBridge.mockReturnValue(null);
+		__resetLegacyPurgeForTests();
+		// limpa o cache IndexedDB entre testes
+		await cacheSet("db:album_1", null);
 	});
 
 	it("sem cache e sem bridge → null", async () => {
@@ -46,7 +52,7 @@ describe("readCatalogRecord", () => {
 	});
 
 	it("cache hit não consulta o bridge", async () => {
-		mocks.getBrowserItem.mockReturnValue({ cached: true });
+		await cacheSet("db:album_1", { cached: true });
 		const result = await readCatalogRecord("album_1");
 		expect(result).toEqual({ cached: true });
 		expect(mocks.getDesktopBridge).not.toHaveBeenCalled();
@@ -58,7 +64,7 @@ describe("readCatalogRecord", () => {
 		mocks.getDesktopBridge.mockReturnValue(b);
 		const result = await readCatalogRecord("music_10");
 		expect(result).toEqual({ music: "data" });
-		expect(mocks.setBrowserItem).toHaveBeenCalled();
+		expect(await cacheGet("db:music_10")).toEqual({ music: "data" });
 	});
 
 	it("não cacheia quando o bridge retorna null", async () => {
@@ -66,32 +72,41 @@ describe("readCatalogRecord", () => {
 		mocks.getDesktopBridge.mockReturnValue(b);
 		const result = await readCatalogRecord("music_404");
 		expect(result).toBeNull();
-		expect(mocks.setBrowserItem).not.toHaveBeenCalled();
+		expect(await cacheGet("db:music_404")).toBeNull();
+	});
+
+	it("migração: limpa keys db:* do sessionStorage (cache legado de 281MB)", async () => {
+		sessionStorage.setItem("db:pt_musics", "legado");
+		sessionStorage.setItem("user_data", "fica");
+		await readCatalogRecord("album_1");
+		expect(sessionStorage.getItem("db:pt_musics")).toBeNull();
+		expect(sessionStorage.getItem("user_data")).toBe("fica");
 	});
 });
 
 describe("writeCatalogRecord", () => {
 	beforeEach(() => {
 		vi.resetAllMocks();
+		__resetLegacyPurgeForTests();
 	});
 
 	it("sem bridge → false", async () => {
-		expect(await writeCatalogRecord("album_1", { a: 1 })).toBe(false);
+		expect(await writeCatalogRecord("album_w2", { a: 1 })).toBe(false);
 	});
 
 	it("grava via bridge e cacheia", async () => {
 		const b = bridge();
 		mocks.getDesktopBridge.mockReturnValue(b);
-		expect(await writeCatalogRecord("album_1", { a: 1 })).toBe(true);
-		expect(mocks.setBrowserItem).toHaveBeenCalled();
+		expect(await writeCatalogRecord("album_w2", { a: 1 })).toBe(true);
+		expect(await cacheGet("db:album_w2")).toEqual({ a: 1 });
 	});
 
 	it("falha de gravação não cacheia e retorna false", async () => {
 		const b = bridge();
 		b.workspace.saveRecord.mockResolvedValue(false);
 		mocks.getDesktopBridge.mockReturnValue(b);
-		expect(await writeCatalogRecord("album_1", { a: 1 })).toBe(false);
-		expect(mocks.setBrowserItem).not.toHaveBeenCalled();
+		expect(await writeCatalogRecord("album_w3", { a: 1 })).toBe(false);
+		expect(await cacheGet("db:album_w3")).toBeNull();
 	});
 });
 
