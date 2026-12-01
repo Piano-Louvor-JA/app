@@ -1,51 +1,53 @@
 export default {
   "sync": {
-    "downloadAll": "Download All",
-    "cancelAll": "Cancel All",
-    "close": "Close",
-    "download": "Download",
-    "downloadOffline": "Download Offline",
-    "cancel": "Cancel",
-    "retry": "Try Again",
-    "downloaded": "Downloaded",
-    "remove": "Remove",
-    "deleteConfirmTitle": "Remove offline media",
-    "deleteConfirmText": "Are you sure you want to remove \"{name}\"? This will delete the files from your computer.",
-    "deleteConfirmYes": "Remove",
-    "deleteConfirmNo": "Cancel",
+    "downloadAll": "Pobierz wszystko",
+    "cancelAll": "Anuluj wszystko",
+    "close": "Zamknij",
+    "download": "Pobierz",
+    "downloadOffline": "Pobierz offline",
+    "cancel": "Anuluj",
+    "retry": "Spróbuj ponownie",
+    "downloaded": "Pobrano",
+    "remove": "Usuń",
+    "deleteConfirmTitle": "Usuń multimedia offline",
+    "deleteConfirmText": "Czy na pewno chcesz usunąć \"{name}\"? Spowoduje to usunięcie plików z komputera.",
+    "deleteConfirmYes": "Usuń",
+    "deleteConfirmNo": "Anuluj",
     "categories": {
-      "hymnals": "Official Hymnals",
-      "hymnalsSubtitle": "Complete liturgical collections for offline use.",
-      "youthAlbums": "Youth CDs & Collections",
-      "albumsSubtitle": "Annual albums and special productions.",
-      "defaultSubtitle": "Albums and productions for offline use."
+      "hymnals": "Oficjalne Śpiewniki",
+      "hymnalsSubtitle": "Pełne kolekcje liturgiczne do użytku offline.",
+      "youthAlbums": "Płyty Młodzieżowe i Kolekcje",
+      "albumsSubtitle": "Roczne albumy i produkcje specjalne.",
+      "defaultSubtitle": "Albumy i produkcje do użytku offline."
     },
     "hymnal": {
-      "edition1996Name": "Adventist Hymnal - 1996 Edition",
-      "officialSubtitle": "{count} hymns with sheet music and lyrics",
-      "edition1996Subtitle": "Historic - {count} traditional hymns"
+      "cpbYoutubeName": "Hinário Adventista - CPB",
+      "cpbYoutubeSubtitle": "Nowy Śpiewnik Adwentystyczny w wideo\nCasa Publicadora Brasileira",
+      "edition1996Name": "Śpiewnik Adwentystyczny - Edycja 1996",
+      "officialSubtitle": "{count} pieśni z tekstem",
+      "edition1996Subtitle": "Historyczny - {count} tradycyjnych pieśni"
     },
     "progress": {
-      "preparing": "Preparing...",
-      "downloading": "Downloading...",
-      "cancelled": "Cancelled",
-      "offline": "No internet",
-      "serverError": "Server error",
-      "error": "Download failed"
+      "preparing": "Przygotowywanie...",
+      "downloading": "Pobieranie...",
+      "cancelled": "Anulowano",
+      "offline": "Brak internetu",
+      "serverError": "Błąd serwera",
+      "error": "Błąd pobierania"
     },
     "errors": {
-      "loadFailed": "Could not load collections.",
-      "downloadFailureTitle": "Download failed",
-      "downloadOffline": "Could not download files. Check your internet connection.",
-      "downloadServer": "Download stopped after several consecutive failures — the media server appears unavailable. {count} file(s) could not be downloaded. Please try again later.",
-      "downloadUnknown": "An error occurred while downloading the collection.",
-      "batchOffline": "Batch download was cancelled because there is no internet connection."
+      "loadFailed": "Nie udało się załadować kolekcji.",
+      "downloadFailureTitle": "Pobieranie nie powiodło się",
+      "downloadOffline": "Nie udało się pobrać plików. Sprawdź połączenie z internetem.",
+      "downloadServer": "Pobieranie zatrzymane po kilku kolejnych błędach — serwer multimediów wydaje się niedostępny. Nie udało się pobrać {count} pliku(-ów). Spróbuj ponownie później.",
+      "downloadUnknown": "Wystąpił błąd podczas pobierania kolekcji.",
+      "batchOffline": "Pobieranie wsadowe zostało anulowane z powodu braku połączenia z internetem."
     },
     "downloadQueue": {
-      "title": "Downloads",
-      "clearFinished": "Clear finished",
-      "retry": "Try again",
-      "cancel": "Cancel"
+      "title": "Pobrane",
+      "clearFinished": "Wyczyść ukończone",
+      "retry": "Spróbuj ponownie",
+      "cancel": "Anuluj"
     }
   }
 }

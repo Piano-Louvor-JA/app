@@ -144,6 +144,21 @@ export default {
         updateNotAvailable: 'Sem atualizações',
         updateTitle: 'Atualização do app',
       },
+      tickets: {
+        report: {
+          title: 'Reportar problema',
+          hint: 'Descreva o problema — o diagnóstico técnico é anexado automaticamente para a equipe investigar.',
+          placeholder: 'O que aconteceu? Em qual tela?',
+          send: 'Enviar relatório',
+          sending: 'Enviando…',
+          collecting: 'Coletando diagnóstico…',
+          ok: 'Recebido! Protocolo: {protocol}',
+          errorShort: 'Descreva o problema (mínimo 3 caracteres).',
+          errorSend: 'Falha ao enviar:',
+          noDiagnostics: 'Diagnóstico técnico indisponível fora do app desktop.',
+          requesterName: 'Usuário do app PIANO (desktop)',
+        },
+      },
       stage: {
         title: 'Personalizar Palco',
         scopeGlobal: 'Padrão (global)',

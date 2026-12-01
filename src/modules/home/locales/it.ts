@@ -1,9 +1,9 @@
 export default {
   "home": {
-    "districtLabel": "District of",
-    "churchLabel": "Church",
-    "districtPlaceholder": "Type your district name",
-    "churchPlaceholder": "Type the Church/Neighborhood name",
-    "editField": "Edit {field}"
+    "districtLabel": "Distretto di",
+    "churchLabel": "Chiesa",
+    "districtPlaceholder": "Inserisci il nome del tuo distretto",
+    "churchPlaceholder": "Inserisci il nome della Chiesa/Quartiere",
+    "editField": "Modifica {field}"
   }
 }

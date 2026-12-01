@@ -162,6 +162,42 @@ export function chapterRecordKey(
   return `bible_${versionId}_${bookId}_${chapter}`;
 }
 
+/**
+ * SPEC-v2 §4.1: livros das versões novas vivem em faixas de 100 a partir de
+ * 2000 — `2000 + (id_bible_version − 200) × 100 + (book_number − 1)`.
+ * Devolve o id da versão v2 dona do livro, ou `null` se o id está fora das
+ * faixas v2 (= pertence à versão v1 do idioma).
+ */
+export const BIBLE_V2_BOOK_BASE = 2000;
+export const BIBLE_V2_VERSION_BASE = 200;
+export const BIBLE_V2_BOOK_STRIDE = 100;
+/** Última versão v2 cadastrada (213 = Dutch 1917). */
+export const BIBLE_V2_MAX_VERSION = 213;
+
+export function versionIdForBook(bookId: number): number | null {
+  if (!Number.isInteger(bookId)) return null;
+  const offset = bookId - BIBLE_V2_BOOK_BASE;
+  if (offset < 0) return null;
+  const versionId =
+    BIBLE_V2_VERSION_BASE + Math.floor(offset / BIBLE_V2_BOOK_STRIDE);
+  if (versionId > BIBLE_V2_MAX_VERSION) return null;
+  return versionId;
+}
+
+/**
+ * Livros que pertencem à versão selecionada: os da faixa v2 dela (se for v2)
+ * ou, se for v1, todos os que NÃO estão em faixa v2 alguma.
+ */
+export function booksForVersion<T extends { id: number }>(
+  rows: readonly T[],
+  versionId: number,
+): T[] {
+  if (versionId >= BIBLE_V2_VERSION_BASE) {
+    return rows.filter((row) => versionIdForBook(row.id) === versionId);
+  }
+  return rows.filter((row) => versionIdForBook(row.id) === null);
+}
+
 export async function loadBibleBooks(): Promise<BibleBook[]> {
   const filename = await bibleCatalogFile("book");
   if (!filename) return [];
