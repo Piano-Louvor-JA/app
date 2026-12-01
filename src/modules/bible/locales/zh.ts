@@ -12,6 +12,7 @@ export default {
     "browseBooksAndChapters": "浏览书卷与章节",
     "books": "书卷",
     "chapters": "章",
+    "testamentAll": "全部",
     "testamentOld": "旧约",
     "testamentNew": "新约",
     "searchBible": "在圣经中搜索",
