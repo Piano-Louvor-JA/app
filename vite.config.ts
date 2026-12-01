@@ -7,6 +7,7 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import tailwindcss from '@tailwindcss/vite'
 
+import { resolvePartnerKey } from './electron/partner-key.mjs'
 import { BAKED_PROFILE_FILE, rendererApiEnvFor } from './electron/profile.mjs'
 
 const pkg = JSON.parse(
@@ -23,16 +24,23 @@ const rendererDefine = Object.fromEntries(
   Object.entries(rendererEnv).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)]),
 )
 
-/** Grava o perfil em dist/ para o main empacotado (o PC do usuário não tem env). */
+/** Grava perfil + partner key em dist/ para o main empacotado (sem env no PC). */
 function bakeBuildProfile(): Plugin {
   return {
     name: 'piano-bake-build-profile',
     apply: 'build',
     generateBundle() {
+      const partnerKey = resolvePartnerKey(
+        process.env,
+        rendererEnv.VITE_PIANO_PROFILE,
+      )
       this.emitFile({
         type: 'asset',
         fileName: BAKED_PROFILE_FILE,
-        source: `${JSON.stringify({ profile: rendererEnv.VITE_PIANO_PROFILE })}\n`,
+        source: `${JSON.stringify({
+          profile: rendererEnv.VITE_PIANO_PROFILE,
+          ...(partnerKey ? { partnerKey } : {}),
+        })}\n`,
       })
     },
   }

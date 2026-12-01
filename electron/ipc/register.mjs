@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { existsSync, mkdirSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
-import { app, BrowserWindow, dialog, ipcMain, net } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 
 import { detectClassoInstallation, probeClassoRegistry } from '../classo-detect.mjs'
 import {
@@ -30,6 +30,7 @@ import {
 import { ensureWorkspaceDirectories, getWorkspacePaths } from '../paths.mjs'
 import { getBibleStore } from '../bible-store.mjs'
 import { getBibleUpdater } from '../bible-updater.mjs'
+import { pianoNetFetch } from '../piano-fetch.mjs'
 import {
   ensureSorteioDefaultAudio,
   importSorteioCustomAudio,
@@ -723,7 +724,7 @@ export function registerWorkspaceIpc() {
   // Retorna texto ou null em falha.
   ipcMain.handle('workspace:fetch-text', async (_event, url) => {
     try {
-      const response = await net.fetch(String(url))
+      const response = await pianoNetFetch(String(url))
       if (!response.ok) return null
       return await response.text()
     } catch (error) {
@@ -747,7 +748,7 @@ export function registerWorkspaceIpc() {
       if (!safeName || safeName === '.' || safeName === '..') return null
       const destPath = path.join(targetDir, safeName)
       if (!destPath.startsWith(targetDir + path.sep)) return null
-      const response = await net.fetch(String(url))
+      const response = await pianoNetFetch(String(url))
       if (!response.ok) return null
       const buffer = Buffer.from(await response.arrayBuffer())
       // Só `wx`: criação atômica. Se o arquivo já existe, reutiliza o caminho
