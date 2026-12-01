@@ -99,6 +99,7 @@ export default {
       "importedStanzas": "Importato: {count} strofe di {name}",
       "invalidSlja": "File .slja non valido",
       "exportSuccess": "Esportato con successo",
+      "exportSavedTo": "Salvato in: {path}",
       "exportFailed": "Impossibile esportare .slja",
       "confirmDeleteCollection": "Elimina raccolta",
       "confirmDeleteMusic": "Elimina brano",

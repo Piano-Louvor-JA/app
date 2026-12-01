@@ -99,6 +99,7 @@ export default {
       "importedStanzas": "Geïmporteerd: {count} coupletten van {name}",
       "invalidSlja": "Ongeldig .slja-bestand",
       "exportSuccess": "Succesvol geëxporteerd",
+      "exportSavedTo": "Opgeslagen in: {path}",
       "exportFailed": "Exporteren van .slja mislukt",
       "confirmDeleteCollection": "Collectie verwijderen",
       "confirmDeleteMusic": "Nummer verwijderen",

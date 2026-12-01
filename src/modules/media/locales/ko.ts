@@ -99,6 +99,7 @@ export default {
       "importedStanzas": "{name}의 {count}절을 가져왔습니다",
       "invalidSlja": "잘못된 .slja 파일입니다",
       "exportSuccess": "내보내기 성공",
+      "exportSavedTo": "저장 위치: {path}",
       "exportFailed": ".slja 내보내기 실패",
       "confirmDeleteCollection": "컬렉션 삭제",
       "confirmDeleteMusic": "곡 삭제",

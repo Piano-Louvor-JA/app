@@ -322,7 +322,7 @@ describe('MediaEditorView — estrofes, painel de letra e deleção', () => {
       .trigger('click')
     await flushPromises()
     expect(createCustomLyric).toHaveBeenCalled()
-    expect(wrapper.text()).toContain('Estrofe adicionada')
+    expect(wrapper.text()).toContain('Frase adicionada')
   })
 
   it('painel de letra: oculta e restaura (toggle flutuante)', async () => {
@@ -390,7 +390,7 @@ describe('MediaEditorView — estrofes, painel de letra e deleção', () => {
     await flushPromises()
     wrapper.findComponent(AppConfirm).vm.$emit('confirm')
     await flushPromises()
-    expect(wrapper.text()).toContain('Falha ao excluir estrofe')
+    expect(wrapper.text()).toContain('Falha ao excluir frase')
   })
 })
 

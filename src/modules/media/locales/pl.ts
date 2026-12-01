@@ -99,6 +99,7 @@ export default {
       "importedStanzas": "Zaimportowano: {count} zwrotek z {name}",
       "invalidSlja": "Nieprawidłowy plik .slja",
       "exportSuccess": "Wyeksportowano pomyślnie",
+      "exportSavedTo": "Zapisano w: {path}",
       "exportFailed": "Nie udało się wyeksportować .slja",
       "confirmDeleteCollection": "Usuń kolekcję",
       "confirmDeleteMusic": "Usuń utwór",

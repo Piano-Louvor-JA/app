@@ -99,6 +99,7 @@ export default {
       "importedStanzas": "استُورد {count} مقطعًا من {name}",
       "invalidSlja": "ملف .slja غير صالح",
       "exportSuccess": "تم التصدير بنجاح",
+      "exportSavedTo": "تم الحفظ في: {path}",
       "exportFailed": "فشل تصدير .slja",
       "confirmDeleteCollection": "حذف المجموعة",
       "confirmDeleteMusic": "حذف الأغنية",

@@ -99,6 +99,7 @@ export default {
       "importedStanzas": "已导入 {name} 的 {count} 节",
       "invalidSlja": "无效的 .slja 文件",
       "exportSuccess": "导出成功",
+      "exportSavedTo": "已保存至：{path}",
       "exportFailed": "导出 .slja 失败",
       "confirmDeleteCollection": "删除合集",
       "confirmDeleteMusic": "删除歌曲",
