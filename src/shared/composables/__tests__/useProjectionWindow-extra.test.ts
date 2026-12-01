@@ -130,7 +130,8 @@ describe("buildPopupUrl — hash mode (Electron)", () => {
 	it("usar hash quando href tem #/", async () => {
 		window.history.replaceState(null, "", "/app#/config");
 		await openProjectionModule("media");
-		expect(FakePopup.instances[0]?.url).toContain("#/popup?module=media");
+		// S2: entrada leve popup.html — sempre arquivo próprio, sem hash
+		expect(FakePopup.instances[0]?.url).toContain("/popup.html?module=media");
 		window.history.replaceState(null, "", "/");
 	});
 
@@ -141,7 +142,7 @@ describe("buildPopupUrl — hash mode (Electron)", () => {
 			configurable: true,
 		});
 		await openProjectionModule("bible");
-		expect(FakePopup.instances[0]?.url).toContain("#/popup");
+		expect(FakePopup.instances[0]?.url).toContain("/popup.html?module=bible");
 		Object.defineProperty(window.navigator, "userAgent", {
 			value: origUA,
 			configurable: true,

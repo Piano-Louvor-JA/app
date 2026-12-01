@@ -387,8 +387,8 @@ export default {
       librasAvatarHozana: "Hozana",
       librasAvatarGuga: "Guga",
       languagePortuguese: "Português",
-      languageEnglish: "English",
-      languageSpanish: "Español",
+      languageEnglish: "Inglês",
+      languageSpanish: "Espanhol",
       languageSyncDownloading:
         "Baixando catálogo do idioma… a tela vai recarregar em seguida.",
       languageSyncErrorTitle:
@@ -402,8 +402,8 @@ export default {
       languageArabic: "Árabe",
       languageHindi: "Hindi",
       languageItalian: "Italiano",
-      languageDutch: "Nederlands",
-      languagePolish: "Polski",
+      languageDutch: "Holandês",
+      languagePolish: "Polonês",
       languageFrench: "Francês",
       languageRussian: "Russo",
       dataTitle: "Dados locais",

@@ -151,7 +151,7 @@ export default {
     "monitorsInUse": "{device} ({host}) · 모니터 {n}개",
     "palco": "스테이지(TV)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "방송 (OBS/브라우저)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "탭 1개 | 탭 {n}개",
     "inObs": "OBS에서 {n}개",
@@ -205,6 +205,22 @@ export default {
       "updateNotAvailable": "업데이트 없음",
       "updateTitle": "앱 업데이트"
     },
+      "tickets": {
+        "report": {
+          "title": "문제 보고",
+          "hint": "문제를 설명하세요. 기술 진단 정보가 자동으로 첨부되어 팀이 조사할 수 있습니다.",
+          "placeholder": "무슨 일이 있었나요? 어떤 화면에서?",
+          "send": "보고서 보내기",
+          "sending": "전송 중…",
+          "collecting": "진단 정보 수집 중…",
+          "ok": "접수되었습니다! 프로토콜: {protocol}",
+          "errorShort": "문제를 설명하세요(최소 3자).",
+          "errorSend": "전송 실패:",
+          "noDiagnostics": "데스크톱 앱 외부에서는 기술 진단을 사용할 수 없습니다.",
+          "requesterName": "PIANO 앱 사용자(데스크톱)"
+        }
+      },
+
     "stage": {
       "title": "무대 사용자 지정",
       "scopeGlobal": "기본값(전역)",

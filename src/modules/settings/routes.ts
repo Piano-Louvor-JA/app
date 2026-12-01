@@ -1,15 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router'
 
-import AppearanceView from './views/AppearanceView.vue'
-import GeneralView from './views/GeneralView.vue'
-import MediaView from './views/MediaView.vue'
-import ProjectionView from './views/ProjectionView.vue'
-import RemotePairingView from '@modules/remote/views/RemotePairingView.vue'
 import { isElectronShell } from '@shared/services/desktop-bridge'
 import SettingsView from './views/SettingsView.vue'
-import TransmissionView from './views/TransmissionView.vue'
-import PalcoView from './views/PalcoView.vue'
-import ConnectionsView from './views/ConnectionsView.vue'
 
 export const settingsRoutes: RouteRecordRaw[] = [
   {
@@ -23,7 +15,7 @@ export const settingsRoutes: RouteRecordRaw[] = [
       {
         path: 'appearance',
         name: 'settings-appearance',
-        component: AppearanceView,
+        component: () => import('./views/AppearanceView.vue'),
         meta: {
           navKey: 'settings',
         },
@@ -32,7 +24,7 @@ export const settingsRoutes: RouteRecordRaw[] = [
       {
         path: 'general',
         name: 'settings-general',
-        component: GeneralView,
+        component: () => import('./views/GeneralView.vue'),
         meta: {
           navKey: 'settings',
         },
@@ -42,7 +34,7 @@ export const settingsRoutes: RouteRecordRaw[] = [
       {
         path: 'media',
         name: 'settings-media',
-        component: MediaView,
+        component: () => import('./views/MediaView.vue'),
         meta: {
           navKey: 'settings',
         },
@@ -50,7 +42,7 @@ export const settingsRoutes: RouteRecordRaw[] = [
       {
         path: 'projection',
         name: 'settings-projection',
-        component: ProjectionView,
+        component: () => import('./views/ProjectionView.vue'),
         meta: {
           navKey: 'settings',
         },
@@ -58,14 +50,14 @@ export const settingsRoutes: RouteRecordRaw[] = [
       {
         path: 'transmission',
         name: 'settings-transmission',
-        component: TransmissionView,
+        component: () => import('./views/TransmissionView.vue'),
         meta: { navKey: 'settings' },
       },
       // Conexões remotas: agregador de Transmissão, Controle Remoto e Palco.
       {
         path: 'connections',
         name: 'settings-connections',
-        component: ConnectionsView,
+        component: () => import('./views/ConnectionsView.vue'),
         meta: { navKey: 'settings' },
       },
       // Palco: TVs com o app Palco conectadas às transmissões (paridade
@@ -73,7 +65,7 @@ export const settingsRoutes: RouteRecordRaw[] = [
       {
         path: 'palco',
         name: 'settings-palco',
-        component: PalcoView,
+        component: () => import('./views/PalcoView.vue'),
         meta: { navKey: 'settings' },
       },
       // Controle remoto — desktop: WS :48080 (RemotePairingView);
@@ -82,7 +74,7 @@ export const settingsRoutes: RouteRecordRaw[] = [
         path: 'remote',
         name: 'settings-remote',
         component: isElectronShell()
-          ? RemotePairingView
+          ? () => import('@modules/remote/views/RemotePairingView.vue')
           : () => import('@modules/remote/views/WsPairingView.vue'),
         meta: {
           navKey: 'settings',

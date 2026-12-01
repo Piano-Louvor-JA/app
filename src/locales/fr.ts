@@ -89,6 +89,22 @@ export default {
       "updateNotAvailable": "Aucune mise à jour",
       "updateTitle": "Mise à jour de l'appli"
     },
+      "tickets": {
+        "report": {
+          "title": "Signaler un problème",
+          "hint": "Décrivez le problème — le diagnostic technique est joint automatiquement pour que l'équipe enquête.",
+          "placeholder": "Que s'est-il passé ? Sur quel écran ?",
+          "send": "Envoyer le rapport",
+          "sending": "Envoi…",
+          "collecting": "Collecte du diagnostic…",
+          "ok": "Reçu ! Protocole : {protocol}",
+          "errorShort": "Décrivez le problème (3 caractères minimum).",
+          "errorSend": "Échec de l'envoi :",
+          "noDiagnostics": "Diagnostic technique indisponible hors de l'application de bureau.",
+          "requesterName": "Utilisateur de l'app PIANO (bureau)"
+        }
+      },
+
     "stage": {
       "title": "Personnaliser la Scène",
       "scopeGlobal": "Par défaut (global)",
@@ -153,10 +169,10 @@ export default {
     "onHold": "{slot} · en attente"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "Détection et actualisation des connexions OBS…",
     "active": "Connexions à distance",
     "activateHint": "Démarrez une connexion dans Paramètres → Diffusion pour l'utiliser ici.",
-    "title": "OBS connections",
+    "title": "Connexions OBS",
     "activeConnections": "Connexions actives : {count}"
   },
   "floating": {
@@ -170,7 +186,7 @@ export default {
     verifyFailed: "La mise à jour n'a pas pu être vérifiée. Réessayez plus tard.",
     updateFailed: "Échec de la mise à jour. Réessayez plus tard.",
     "downloadMacInstaller": "Télécharger l'installateur macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "Sur macOS, installez cette mise à jour manuellement. Téléchargez le programme d'installation ci-dessous, quittez LouvorJA, ouvrez le DMG et faites glisser l'application vers Applications en remplaçant la version précédente. Vos données et préférences seront conservées.",
     "version": "Version {version}",
     "noReleaseNotes": "Aucunes notes de version.",
     "download": "Télécharger la mise à jour",
