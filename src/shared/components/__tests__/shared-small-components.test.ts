@@ -15,36 +15,6 @@ const routeQuery: Record<string, string> = {}
 vi.mock('vue-router', () => ({
   useRoute: () => ({ query: routeQuery }),
 }))
-vi.mock('@modules/settings/components/StagePaletteButton.vue', () => ({
-  default: { name: 'StagePaletteStub', template: '<div class="stage-palette-stub" />' },
-}))
-
-// S2/perf: ProjectionHost hidrata via loaders dinâmicos — mocka o módulo
-// de loaders (dynamic import + vi.mock de .vue não renderiza no vitest).
-vi.mock('../projection-view-loaders', () => {
-  const stub = (cls: string) => () =>
-    Promise.resolve({
-      default: {
-        name: cls,
-        render() {
-          return { type: 'div', class: `v-${cls}`, children: [] }
-        },
-      },
-    })
-  return {
-    loadAnnouncementsCarouselStage: stub('announcements-carousel'),
-    loadBibleProjectionView: stub('bible'),
-    loadClockProjectionView: stub('clock'),
-    loadCountdownProjectionView: stub('countdown'),
-    loadLiturgyAnnotationStage: stub('annotation'),
-    loadLiturgyWebProjectionView: stub('liturgy-web'),
-    loadMediaProjectionView: stub('media'),
-    loadMediaReturnProjectionView: stub('media-return'),
-    loadRandomProjectionView: stub('random'),
-    loadTimerProjectionView: stub('timer'),
-  }
-})
-
 
 // S2: ProjectionHost lê query da URL (popup leve sem router) — seta o
 // location em vez do mock do router.
@@ -74,8 +44,35 @@ vi.mock('@shared/composables/useUiZoom', async () => {
   }
 })
 
+vi.mock('@modules/settings/components/StagePaletteButton.vue', () => ({
+  default: { template: '<div class="stage-palette-stub" />' },
+}))
 
 // ProjectionHost depende de views pesadas → stub todas
+vi.mock('@modules/bible/views/BibleProjectionView.vue', () => ({
+  default: { template: '<div class="v-bible" />' },
+}))
+vi.mock('@modules/clock/views/ClockProjectionView.vue', () => ({
+  default: { template: '<div class="v-clock" />' },
+}))
+vi.mock('@modules/countdown/views/CountdownProjectionView.vue', () => ({
+  default: { template: '<div class="v-countdown" />' },
+}))
+vi.mock('@modules/liturgy/views/LiturgyWebProjectionView.vue', () => ({
+  default: { template: '<div class="v-liturgy-web" />' },
+}))
+vi.mock('@modules/media/views/MediaProjectionView.vue', () => ({
+  default: { template: '<div class="v-media" />' },
+}))
+vi.mock('@modules/media/views/MediaReturnProjectionView.vue', () => ({
+  default: { template: '<div class="v-media-return" />' },
+}))
+vi.mock('@modules/random/views/RandomProjectionView.vue', () => ({
+  default: { template: '<div class="v-random" />' },
+}))
+vi.mock('@modules/timer/views/TimerProjectionView.vue', () => ({
+  default: { template: '<div class="v-timer" />' },
+}))
 
 import AppConfirm from '../AppConfirm.vue'
 import InAppProjectionOverlay from '../InAppProjectionOverlay.vue'
@@ -233,18 +230,12 @@ describe('ProjectionHost', () => {
     [{ module: 'liturgy-web' }, '.v-liturgy-web'],
     [{}, '.projection-host-empty'],
     [{ module: 'desconhecido' }, '.projection-host-empty'],
-  ])('rota %j → %s', async (query, selector) => {
+  ])('rota %j → %s', (query, selector) => {
     for (const k of Object.keys(routeQuery)) delete routeQuery[k]
     Object.assign(routeQuery, query)
     setPopupQuery(query)
     const w = mount(ProjectionHost)
-    // S2/perf: views async — ramo v-else é síncrono; ramos async renderizam
-    // placeholder até resolver (comportamento no app confirmado E2E).
-    if (selector === '.projection-host-empty') {
-      expect(w.find(selector as string).exists()).toBe(true)
-    } else {
-      expect(w.find('.projection-host-empty').exists()).toBe(false)
-    }
+    expect(w.find(selector as string).exists()).toBe(true)
     w.unmount()
   })
 })
