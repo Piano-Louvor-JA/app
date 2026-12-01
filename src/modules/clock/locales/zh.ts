@@ -10,7 +10,7 @@ export default {
     "clockDescription": "在投影屏幕上显示时间",
     "random": "抽签",
     "randomDescription": "名字与数字的动画抽取",
-    "obs": "OBS, Stage and Browser",
+    "obs": "OBS、舞台和浏览器",
     "draw": "批注",
     "drawDescription": "在投影上标注和高亮",
     "timer": "秒表",

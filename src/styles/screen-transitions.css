@@ -22,6 +22,19 @@
   opacity: 0;
 }
 
+/*
+ * scr-none (transições DESLIGADAS) precisa zerar a duração explicitamente:
+ * o seletor catch-all acima casa com scr-none-* (substring) e injeta
+ * 250ms fantasma — sem mudança de estado nenhum transitionend dispara e
+ * o Vue segura o elemento ~250ms (título da capa "invade" a 1ª frase,
+ * texto sobre texto, em TODO SO, mesmo com transições off).
+ * Especificidade (0,1,0) vence o :where() (0,0,0).
+ */
+.scr-none-enter-active,
+.scr-none-leave-active {
+  transition-duration: 0s;
+}
+
 /* Deslizar para cima */
 .scr-slide-enter-from {
   opacity: 0;

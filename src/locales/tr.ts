@@ -151,7 +151,7 @@ export default {
     "monitorsInUse": "{device} ({host}) · {n} monitör",
     "palco": "Sahne (TV'ler)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "Yayınlar (OBS/tarayıcılar)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "1 sekme | {n} sekme",
     "inObs": "OBS'de {n}",
@@ -205,6 +205,22 @@ export default {
       "updateNotAvailable": "Güncelleme yok",
       "updateTitle": "Uygulama güncellemesi"
     },
+      "tickets": {
+        "report": {
+          "title": "Sorun bildir",
+          "hint": "Sorunu açıklayın — ekibin incelemesi için teknik tanılama otomatik olarak eklenir.",
+          "placeholder": "Ne oldu? Hangi ekranda?",
+          "send": "Raporu gönder",
+          "sending": "Gönderiliyor…",
+          "collecting": "Tanılama toplanıyor…",
+          "ok": "Alındı! Protokol: {protocol}",
+          "errorShort": "Sorunu açıklayın (en az 3 karakter).",
+          "errorSend": "Gönderilemedi:",
+          "noDiagnostics": "Teknik tanılama masaüstü uygulaması dışında kullanılamaz.",
+          "requesterName": "PIANO uygulaması kullanıcısı (masaüstü)"
+        }
+      },
+
     "stage": {
       "title": "Sahneyi Özelleştir",
       "scopeGlobal": "Varsayılan (genel)",
