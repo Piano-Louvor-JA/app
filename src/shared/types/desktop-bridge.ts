@@ -488,6 +488,16 @@ export type DialogApi = {
     options?: OpenFileDialogOptions,
   ) => Promise<string | string[] | null>
   /**
+   * "Salvar como" com bytes prontos (export .slja, backup). Devolve o
+   * caminho final para o renderer mostrar ao usuário onde o arquivo ficou.
+   */
+  saveBinary?: (payload: {
+    fileName: string
+    bytes: Uint8Array
+    title?: string
+    filters?: { name: string; extensions: string[] }[]
+  }) => Promise<{ ok: true; filePath: string } | { ok: false; reason: string }>
+  /**
    * Path absoluto de um File solto no renderer (Electron webUtils).
    * Necessário para persistir o arquivo na liturgia após drag-and-drop.
    */
