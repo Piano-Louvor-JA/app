@@ -169,10 +169,10 @@ export default {
     "onHold": "{slot} · на паузе"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "Обнаружение и обновление подключений OBS…",
     "active": "Удалённые подключения",
     "activateHint": "Запустите подключение в Настройки → Трансляция, чтобы использовать его здесь.",
-    "title": "OBS connections",
+    "title": "Подключения OBS",
     "activeConnections": "Активные подключения: {count}"
   },
   "floating": {
@@ -186,7 +186,7 @@ export default {
     verifyFailed: "Обновление не удалось проверить. Повторите позже.",
     updateFailed: "Ошибка обновления. Повторите позже.",
     "downloadMacInstaller": "Скачать установщик для macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "В macOS установите это обновление вручную. Скачайте установщик ниже, закройте LouvorJA, откройте DMG и перетащите приложение в «Программы», заменив предыдущую версию. Ваши данные и настройки сохранятся.",
     "version": "Версия {version}",
     "noReleaseNotes": "Примечаний к выпуску нет.",
     "download": "Скачать обновление",

@@ -151,7 +151,7 @@ export default {
     "monitorsInUse": "{device} ({host}) · {n} मॉनिटर",
     "palco": "स्टेज (टीवी)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "प्रसारण (OBS/ब्राउज़र)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "1 टैब | {n} टैब",
     "inObs": "OBS में {n}",

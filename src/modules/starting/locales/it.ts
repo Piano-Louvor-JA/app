@@ -1,26 +1,26 @@
 export default {
   "starting": {
-    "titleFirstBoot": "Setting up LouvorJA - PIANO",
-    "titleWarmBoot": "Preparing LouvorJA - PIANO",
-    "subtitle": "We are configuring and getting everything ready for you.",
-    "retry": "Try again",
+    "titleFirstBoot": "Configurazione di LouvorJA - PIANO",
+    "titleWarmBoot": "Preparazione di LouvorJA - PIANO",
+    "subtitle": "Stiamo configurando e preparando tutto per te.",
+    "retry": "Riprova",
     "status": {
-      "booting": "Starting the app…",
-      "preparingInstall": "Preparing the first-time setup…",
-      "preparing": "Setting up your worship environment…",
-      "loading": "Almost there — loading your resources…",
-      "downloading": "Syncing the catalog with the API…",
-      "extracting": "Extracting and preparing local files…",
-      "syncingCovers": "Preparing essential covers and images…",
-      "done": "All set!",
-      "retry": "Trying again…",
-      "error": "Could not finish setup. Please try again.",
-      "errorOffline": "No internet connection. Check your network and try again.",
-      "errorRateLimit": "Too many server requests (Rate Limit). Please try again later.",
-      "errorServer": "Failed to connect to the server. Please try again.",
-      "errorDownload": "Error syncing the catalog with the API. Check your internet and try again.",
-      "errorExtract": "Error preparing local data.",
-      "bridgeMissing": "Could not connect to desktop. Close and reopen the application."
+      "booting": "Avvio dell'applicazione…",
+      "preparingInstall": "Preparazione della prima configurazione…",
+      "preparing": "Organizzazione dell'ambiente di culto…",
+      "loading": "Quasi pronto — caricamento delle risorse…",
+      "downloading": "Sincronizzazione del catalogo con l'API…",
+      "extracting": "Estrazione e preparazione dei file locali…",
+      "syncingCovers": "Preparazione delle copertine e immagini essenziali…",
+      "done": "Tutto pronto!",
+      "retry": "Nuovo tentativo…",
+      "error": "Impossibile completare la preparazione. Riprova.",
+      "errorOffline": "Nessuna connessione Internet. Controlla la rete e riprova.",
+      "errorRateLimit": "Troppe richieste al server (Rate Limit). Riprova più tardi.",
+      "errorServer": "Connessione al server non riuscita. Riprova.",
+      "errorDownload": "Errore durante la sincronizzazione del catalogo con l'API. Controlla Internet e riprova.",
+      "errorExtract": "Errore nella preparazione dei dati locali.",
+      "bridgeMissing": "Impossibile connettersi al desktop. Chiudi e riapri l'applicazione."
     }
   }
 }

@@ -114,6 +114,7 @@ const rootStyle = computed(() => ({
 }))
 
 const transitionName = computed(() => `scr-${effectiveLyricTransition(stage.value)}`)
+const noFx = computed(() => transitionName.value === 'scr-none')
 const contentStyle = computed(() => stageFlexAlign(stage.value))
 
 // Estilo da letra = personalização do usuário; caixa só quando textBox on.
@@ -161,6 +162,7 @@ const projectionFontStyle = useProjectionFont('hymns')
     >
       <Transition
         :name="transitionName"
+        :css="!noFx"
         mode="out-in"
       >
         <div

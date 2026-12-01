@@ -151,7 +151,7 @@ export default {
     "monitorsInUse": "{device}（{host}）· {n} 台显示器",
     "palco": "舞台（电视）",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "广播 (OBS/浏览器)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "1 个标签页 | {n} 个标签页",
     "inObs": "OBS 中 {n} 个",

@@ -1,7 +1,7 @@
 export default {
   "starting": {
-    "titleFirstBoot": "Setting up LouvorJA - PIANO",
-    "titleWarmBoot": "Preparing LouvorJA - PIANO",
+    "titleFirstBoot": "جارٍ إعداد LouvorJA - PIANO",
+    "titleWarmBoot": "جارٍ تجهيز LouvorJA - PIANO",
     "subtitle": "نقوم بالإعداد وتجهيز كل شيء من أجلك.",
     "retry": "حاول مجددًا",
     "status": {
