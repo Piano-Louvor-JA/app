@@ -21,9 +21,6 @@ initUiZoom()
 const stopSystemFont = installSystemFontRuntime()
 if (import.meta.hot) import.meta.hot.dispose(stopSystemFont)
 
-// telemetria de erros (Glitchtip) — no-op sem VITE_TELEMETRIA_DSN
-void startRendererTelemetry()
-
 // Remove splash HTML antes do mount na janela de projeção (evita tela de boot).
 if (isProjectionPopupLocation()) {
   const staticSplash = document.getElementById('boot-splash')
@@ -37,13 +34,31 @@ app.use(router)
 app.use(vuetify)
 app.use(i18n)
 
-// Só na janela principal: controle remoto (APK → desktop) e histórico de
-// navegação (antes do mount, para registrar a navegação inicial).
+// Histórico de navegação antes do mount: registra a navegação inicial.
 if (!isProjectionPopupLocation()) {
-  installRemoteLiturgyBridge({ router })
   installNavigationHistory({ router })
-  // Players (janelas à parte) mostram o seletor de telas igual ao do app.
-  installScreenContextBridge()
 }
 
 app.mount('#app')
+
+// S6 (boot/heap): serviços não-críticos sobem DEPOIS da primeira pintura,
+// via requestIdleCallback — não competem com parse/mount/render do boot.
+function deferNonCritical(fn: () => void): void {
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+  if (typeof idle === 'function') {
+    idle(fn, { timeout: 2500 })
+  } else {
+    window.setTimeout(fn, 350)
+  }
+}
+
+if (!isProjectionPopupLocation()) {
+  // telemetria de erros (Glitchtip) — no-op sem VITE_TELEMETRIA_DSN
+  deferNonCritical(() => {
+    void startRendererTelemetry()
+    // Controle remoto (APK → desktop) — só precisa responder quando o APK conecta.
+    installRemoteLiturgyBridge({ router })
+    // Players (janelas à parte) mostram o seletor de telas igual ao do app.
+    installScreenContextBridge()
+  })
+}
