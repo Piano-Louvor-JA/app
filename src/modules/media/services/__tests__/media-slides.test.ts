@@ -44,6 +44,12 @@ describe('parseSlideTimeToSeconds', () => {
     expect(parseSlideTimeToSeconds('02:30')).toBe(150)
   })
 
+  it('MM:SS.mmm (timing gravado ao vivo no editor) preserva milissegundos', () => {
+    expect(parseSlideTimeToSeconds('01:05.250')).toBe(65.25)
+    expect(parseSlideTimeToSeconds('00:00.500')).toBe(0.5)
+    expect(parseSlideTimeToSeconds('00:03.000')).toBe(3)
+  })
+
   it('partes não numéricas -> 0', () => {
     expect(parseSlideTimeToSeconds('a:b')).toBe(0)
   })

@@ -347,6 +347,7 @@ contextBridge.exposeInMainWorld('louvorja', {
 
   dialog: {
     openFile: (options) => ipcRenderer.invoke('dialog:open-file', options ?? {}),
+    saveBinary: (payload) => ipcRenderer.invoke('dialog:save-binary', payload ?? {}),
     /** Path absoluto de File solto no renderer (drag-and-drop na liturgia). */
     getPathForFile: (file) => {
       try {
