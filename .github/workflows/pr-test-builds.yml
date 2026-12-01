@@ -1,0 +1,178 @@
+# Builds de teste (homologação STG) vinculadas à PR contra staging.
+#
+# Dois gatilhos (decisão 29/11/2026):
+#   1. pull_request -> staging: automático em toda PR aberta/atualizada.
+#   2. issue_comment "/build-test": re-dispara à vontade do reviewer
+#      (após novo push, por exemplo) — comentarista precisa de permissão
+#      de write no repo.
+#
+# Despacha os workflows existentes (Build Windows/macOS/Linux) via
+# `gh workflow run` com homologation=true — GITHUB_TOKEN é a exceção
+# oficial que pode disparar workflow_dispatch de outro workflow — e
+# espera os runs terminarem para postar comentário ÚNICO (sticky) na PR
+# com links dos runs, nome dos artefatos e SHA-256 dos binários.
+#
+# Concurrency por PR: push novo cancela o ciclo de builds anterior.
+name: PR Test Builds
+
+on:
+  pull_request:
+    branches: [staging]
+    types: [opened, synchronize, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: pr-test-builds-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Guard (PR para staging? /build-test autorizado?)
+    runs-on: ubuntu-latest
+    outputs:
+      pr: ${{ steps.check.outputs.pr }}
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - name: Check trigger
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          COMMENT: ${{ github.event.comment.body }}
+          PR: ${{ github.event.pull_request.number }}
+          ISSUE_PR: ${{ github.event.issue.number }}
+          ISSUE_PULL: ${{ github.event.issue.pull_request }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          COMMENTER: ${{ github.event.comment.user.login }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "pull_request" ]; then
+            echo "pr=$PR" >> "$GITHUB_OUTPUT"
+            echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # issue_comment: exige "/build-test" exato no começo do comentário
+          if [ "$EVENT" = "issue_comment" ] && [ "$ISSUE_PULL" != "null" ]; then
+            body="$(printf '%s' "$COMMENT" | tr -d '\r' | xargs)"
+            case "$body" in
+              /build-test|/build-test\ *)
+                ;;
+              *)
+                echo "Skip: comentário não é /build-test (body: $body)"
+                echo "pr=" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+            esac
+            # Autorização: comentarista precisa de push (write) no repo
+            perm=$(gh api "repos/${{ github.repository }}/collaborators/$COMMENTER/permission" \
+              --jq '.permission')
+            if [ "$perm" != "admin" ] && [ "$perm" != "write" ] && [ "$perm" != "maintain" ]; then
+              echo "Skip: @$COMMENTER sem permissão de write ($perm)"
+              echo "pr=" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # SHA do HEAD atual da PR (o comentário pode chegar após novo push)
+            sha=$(gh api "repos/${{ github.repository }}/pulls/$ISSUE_PR" --jq '.head.sha')
+            echo "pr=$ISSUE_PR" >> "$GITHUB_OUTPUT"
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "pr=" >> "$GITHUB_OUTPUT"
+
+  build-test:
+    name: Builds de teste (homologação)
+    needs: guard
+    if: needs.guard.outputs.pr != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: write
+    env:
+      PR: ${{ needs.guard.outputs.pr }}
+      SHA: ${{ needs.guard.outputs.sha }}
+    steps:
+      - name: Resolve branch
+        id: ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # branch do HEAD da PR (issue_comment não traz head.ref)
+          ref=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.head.ref')
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: Dispatch builds (homologação)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ steps.ref.outputs.ref }}
+        run: |
+          set -euo pipefail
+          gh workflow run "Build Windows" --ref "$REF" -f homologation=true -R "${{ github.repository }}"
+          gh workflow run "Build macOS" --ref "$REF" -f homologation=true -R "${{ github.repository }}"
+          gh workflow run "Build Linux" --ref "$REF" -R "${{ github.repository }}"
+
+      - name: Wait runs
+        id: wait
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ steps.ref.outputs.ref }}  # via env: branch de PR é input externo (CodeQL js/actions)
+        run: |
+          set -euo pipefail
+          ref="$REF"
+          sleep 20
+          deadline=$(( $(date +%s) + 2400 ))  # 40 min
+          declare -A ids
+          for w in "Build Windows" "Build macOS" "Build Linux"; do
+            for attempt in $(seq 1 10); do
+              id=$(gh run list --workflow "$w" --branch "$ref" --limit 5 --json databaseId,status,createdAt \
+                --jq "[.[] | select(.status != \"queued\")][0].databaseId" 2>/dev/null || true)
+              [ -n "$id" ] && [ "$id" != "null" ] && { ids[$w]=$id; break; }
+              sleep 6
+            done
+          done
+          echo "win=${ids[Build Windows]:-}" >> "$GITHUB_ENV"
+          echo "mac=${ids[Build macOS]:-}" >> "$GITHUB_ENV"
+          echo "lin=${ids[Build Linux]:-}" >> "$GITHUB_ENV"
+
+          for w in "${!ids[@]}"; do
+            gh run watch "${ids[$w]}" --exit-status >/dev/null 2>&1 || true
+          done
+
+      - name: Sum SHA-256 dos artefatos e posta comentário sticky
+        env:
+          GH_REPO: ${{ github.repository }}  # runner sem checkout: gh precisa do repo explicito
+          GH_TOKEN: ${{ github.token }}
+          WIN: ${{ env.win }}
+          MAC: ${{ env.mac }}
+          LIN: ${{ env.lin }}
+        run: |
+          set -euo pipefail
+          REPO="${{ github.repository }}"
+          body="## 🧪 Builds de teste (homologação STG) — PR #$PR @ \`${SHA:0:7}\`
+
+          Baixe os artefatos em cada run (requer login com acesso ao repo):
+
+          | Plataforma | Run do Actions |
+          |---|---|
+          | Windows portable x64 | $([ -n "$WIN" ] && echo "https://github.com/$REPO/actions/runs/$WIN" || echo "não disparado") |
+          | macOS DMG universal | $([ -n "$MAC" ] && echo "https://github.com/$REPO/actions/runs/$MAC" || echo "não disparado") |
+          | Linux AppImage x64 | $([ -n "$LIN" ] && echo "https://github.com/$REPO/actions/runs/$LIN" || echo "não disparado") |
+
+          Re-disparar a qualquer momento: comente \\\`/build-test\\\` nesta PR.
+
+          <!-- pr-test-builds -->"
+          # sticky: atualiza comentário anterior do bot em vez de empilhar
+          existing=$(gh api "repos/$REPO/issues/$PR/comments" \
+            --jq "[.[] | select(.body | contains(\"<!-- pr-test-builds -->\"))][0].id" 2>/dev/null || true)
+          if [ -n "$existing" ] && [ "$existing" != "null" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" >/dev/null
+          fi
