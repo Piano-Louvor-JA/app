@@ -54,6 +54,8 @@ function isWindowHidden(): boolean {
 /** Escapa da reatividade p/ o interval não reiniciar a cada leitura. */
 let singleton: {
   state: ReturnType<typeof ref<ApiConnectivityState>>
+  dismissed: ReturnType<typeof ref<boolean>>
+  dismissOfflineBanner: () => void
   start: () => void
   stop: () => void
 } | null = null
@@ -84,9 +86,15 @@ export function useApiConnectivity() {
   if (singleton) return singleton
 
   const state = ref<ApiConnectivityState>('ok')
+  /** Só memória: some ao reiniciar/reabrir o app (não persiste). */
+  const dismissed = ref(false)
   let timer: ReturnType<typeof setTimeout> | null = null
   let running = false
   let probing = false
+
+  function dismissOfflineBanner() {
+    dismissed.value = true
+  }
 
   async function check() {
     if (probing) return
@@ -140,14 +148,20 @@ export function useApiConnectivity() {
     document.removeEventListener('visibilitychange', onVisibilityChange)
   }
 
-  singleton = { state, start, stop }
+  singleton = { state, dismissed, dismissOfflineBanner, start, stop }
   return singleton
 }
 
 /** Helper p/ componente: lifecycle embutido. */
 export function useApiConnectivityLifecycle() {
-  const { state, start, stop } = useApiConnectivity()
+  const { state, dismissed, dismissOfflineBanner, start, stop } = useApiConnectivity()
   onMounted(start)
   onUnmounted(stop)
-  return { state }
+  return { state, dismissed, dismissOfflineBanner }
+}
+
+/** Testes: zera o singleton (inclui dismissed da sessão). */
+export function resetApiConnectivityForTests() {
+  singleton?.stop()
+  singleton = null
 }
