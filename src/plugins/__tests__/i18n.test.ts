@@ -99,6 +99,12 @@ describe('loadLocale (S4: locales não-default são lazy)', () => {
     expect(Object.keys(i18n.global.messages.value.es ?? {}).length).toBe(before)
   })
 
+  it('loadLocale preserva settings.tabs.* do módulo (não perde p/ settings parcial de src/locales)', async () => {
+    await loadLocale('hi')
+    expect(i18n.global.te('settings.tabs.appearance', 'hi')).toBe(true)
+    expect(i18n.global.te('settings.tabs.projection', 'hi')).toBe(true)
+  })
+
   it('loadLocale rejeita locale não suportado', async () => {
     await expect(loadLocale('xx' as never)).rejects.toThrow()
   })

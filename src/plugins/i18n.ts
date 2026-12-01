@@ -139,15 +139,20 @@ export async function loadLocale(locale: string): Promise<void> {
   const fileName = localeFileName(locale)
   const promise = (async () => {
     const messages: Record<string, unknown> = {}
-    await Promise.all(
+    // Carrega em paralelo, mas aplica Object.assign na ordem de
+    // LAZY_LOCALE_GLOBS. src/locales tem um `settings` parcial (appearance/
+    // general/stage) que não pode vencer a corrida contra
+    // modules/settings/locales (tabs.* e o restante do módulo).
+    const parts = await Promise.all(
       LAZY_LOCALE_GLOBS.flatMap((glob) =>
         Object.entries(glob)
           .filter(([path]) => path.endsWith(fileName))
-          .map(async ([, load]) => {
-            Object.assign(messages, (await load()).default)
-          }),
+          .map(async ([, load]) => (await load()).default),
       ),
     )
+    for (const part of parts) {
+      Object.assign(messages, part)
+    }
     i18n.global.mergeLocaleMessage(locale, messages)
     loadedLocales.add(locale as SupportedLocale)
   })()
