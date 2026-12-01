@@ -29,6 +29,8 @@ describe('main.ts', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.resetModules()
+    // S6: serviços deferrados via requestIdleCallback — stub síncrono p/ asserts.
+    vi.stubGlobal('requestIdleCallback', (cb: () => void) => { cb(); return 0 })
   })
 
   it('janela principal: monta app, instala bridge remota e histórico de navegação', async () => {
