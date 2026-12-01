@@ -377,7 +377,7 @@ export const STAGE_BG_PRESETS = [
  * entra automaticamente na galeria (sem hardcode).
  * backgroundImage = null → cor; `official:bg-01` → asset oficial.
  */
-const officialBgModules = import.meta.glob('../../../assets/backgrounds/bg-*.png', {
+const officialBgModules = import.meta.glob('../../../assets/backgrounds/bg-*.webp', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -387,7 +387,7 @@ const officialBgModules = import.meta.glob('../../../assets/backgrounds/bg-*.png
 const GALLERY_LEAD_BACKGROUND = 'bg-11'
 
 export const STAGE_OFFICIAL_BACKGROUNDS: readonly string[] = Object.keys(officialBgModules)
-  .map((path) => path.match(/(bg-[\w-]+)\.png$/)?.[1])
+  .map((path) => path.match(/(bg-[\w-]+)\.webp$/)?.[1])
   .filter((id): id is string => Boolean(id))
   .sort((a, b) => {
     if (a === GALLERY_LEAD_BACKGROUND) return -1
@@ -400,7 +400,7 @@ export const OFFICIAL_BG_PREFIX = 'official:'
 
 /** URL pública de um bg oficial (hash de build via import.meta.glob). */
 export function officialBgUrl(id: string): string {
-  return officialBgModules[`../../../assets/backgrounds/${id}.png`] ?? `/backgrounds/${id}.png`
+  return officialBgModules[`../../../assets/backgrounds/${id}.webp`] ?? `/backgrounds/${id}.webp`
 }
 
 /** Resolve o backgroundImage salvo para URL usável em <img>/CSS. */

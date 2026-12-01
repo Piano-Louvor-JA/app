@@ -1,12 +1,11 @@
 import type { RouteRecordRaw } from 'vue-router'
 
 import { isElectronShell } from '@shared/services/desktop-bridge'
-import SettingsView from './views/SettingsView.vue'
 
 export const settingsRoutes: RouteRecordRaw[] = [
   {
     path: 'settings',
-    component: SettingsView,
+    component: () => import('./views/SettingsView.vue'),
     meta: {
       navKey: 'settings',
     },

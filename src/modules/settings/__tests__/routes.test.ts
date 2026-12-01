@@ -37,6 +37,7 @@ describe("settings routes", () => {
 		);
 		// S4: view virou import dinâmico — comparar o módulo resolvido
 		const load = transmission?.component as unknown as () => Promise<{ default: unknown }>;
+		expect(typeof load).toBe("function");
 		const mod = await load();
 		expect(mod.default).toBe(TransmissionView);
 	});
