@@ -205,6 +205,22 @@ export default {
       "updateNotAvailable": "No updates",
       "updateTitle": "App update"
     },
+      "tickets": {
+        "report": {
+          "title": "Report a problem",
+          "hint": "Describe the issue — technical diagnostics are attached automatically so the team can investigate.",
+          "placeholder": "What happened? On which screen?",
+          "send": "Send report",
+          "sending": "Sending…",
+          "collecting": "Collecting diagnostics…",
+          "ok": "Received! Protocol: {protocol}",
+          "errorShort": "Please describe the problem (at least 3 characters).",
+          "errorSend": "Failed to send:",
+          "noDiagnostics": "Technical diagnostics unavailable outside the desktop app.",
+          "requesterName": "PIANO app user (desktop)"
+        }
+      },
+
     "stage": {
       "title": "Customize Stage",
       "scopeGlobal": "Default (global)",

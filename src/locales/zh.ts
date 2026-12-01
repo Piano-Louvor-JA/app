@@ -151,7 +151,7 @@ export default {
     "monitorsInUse": "{device}（{host}）· {n} 台显示器",
     "palco": "舞台（电视）",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "广播 (OBS/浏览器)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "1 个标签页 | {n} 个标签页",
     "inObs": "OBS 中 {n} 个",
@@ -205,6 +205,22 @@ export default {
       "updateNotAvailable": "暂无更新",
       "updateTitle": "应用更新"
     },
+      "tickets": {
+        "report": {
+          "title": "报告问题",
+          "hint": "描述问题 — 系统会自动附上技术诊断信息，供团队排查。",
+          "placeholder": "发生了什么？在哪个界面？",
+          "send": "发送报告",
+          "sending": "发送中…",
+          "collecting": "正在收集诊断信息…",
+          "ok": "已收到！协议号：{protocol}",
+          "errorShort": "请描述问题（至少 3 个字符）。",
+          "errorSend": "发送失败：",
+          "noDiagnostics": "桌面应用之外无法使用技术诊断。",
+          "requesterName": "PIANO 桌面应用用户"
+        }
+      },
+
     "stage": {
       "title": "自定义舞台",
       "scopeGlobal": "默认（全局）",

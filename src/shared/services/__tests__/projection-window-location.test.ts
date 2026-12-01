@@ -25,6 +25,9 @@ describe("isProjectionPopupLocation", () => {
 		["https://app.local/#/popup", "/"],
 		["https://app.local/popup?", "/"],
 		["https://app.local/popup?", "/popup?"],
+		// S2: popup leve — arquivo próprio popup.html
+		["https://app.local/popup.html?module=media", "/popup.html"],
+		["file:///app/popup.html?module=media&fs=1", "/popup.html"],
 	])("detecta popup por href %s / path %s", (href, path) => {
 		setLocation(href, path);
 		expect(isProjectionPopupLocation()).toBe(true);

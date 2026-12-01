@@ -87,6 +87,12 @@ export default defineConfig(({ command }) => ({
     // index-*.js único de 3,2MB). Rotas lazy estão nos routes.ts dos módulos.
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
+      // S2: popup de projeção é entrada própria (popup.html) — runtime leve,
+      // sem router/Vuetify/AppShell. index.html segue como SPA principal.
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        popup: fileURLToPath(new URL('./popup.html', import.meta.url)),
+      },
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined

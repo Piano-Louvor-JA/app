@@ -1,7 +1,7 @@
 export default {
   "starting": {
-    "titleFirstBoot": "Setting up LouvorJA - PIANO",
-    "titleWarmBoot": "Preparing LouvorJA - PIANO",
+    "titleFirstBoot": "LouvorJA - PIANO を準備しています",
+    "titleWarmBoot": "LouvorJA - PIANO を起動しています",
     "subtitle": "アプリを設定し、準備を整えています。",
     "retry": "再試行",
     "status": {
