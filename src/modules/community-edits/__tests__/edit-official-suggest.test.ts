@@ -135,7 +135,8 @@ describe('MediaEditorView — editar música oficial como sugestão (RF-01)', ()
 
     expect((w.find('[data-testid="edit-official-lyric-0"]').element as HTMLTextAreaElement).value).toBe('Estrofe local A');
     expect((w.find('[data-testid="edit-official-lyric-1"]').element as HTMLTextAreaElement).value).toBe('Estrofe local B');
-    expect((w.find('input[type="time"]').element as HTMLInputElement).value).toBe('00:03');
+    // Timing virou text (MM:SS.mmm) — input[type=time] rejeitava milissegundos
+    expect((w.find('.editor__input--time').element as HTMLInputElement).value).toBe('00:03');
   });
 
   it('carrega letra oficial no editor em modo sugestão sem edit local', async () => {

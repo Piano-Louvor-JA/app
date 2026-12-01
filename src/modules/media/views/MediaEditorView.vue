@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 import MediaSlideStage from '../components/MediaSlideStage.vue'
 import AppConfirm from '@shared/components/AppConfirm.vue'
 import { getAuthSession } from '../services/auth-client'
+import { authSession } from '@modules/auth/services/auth-session-ref'
 import { getAuthReadiness } from '@modules/auth/services/firebase-client'
 import { startOutboxLoop } from '../services/outbox-loop'
 import {
   getLocalMusic as getLocalMusicById,
   isLocalId,
+  listLocalCollections,
+  updateLocalCollection,
   updateLocalMusic,
 } from '../services/local-custom-store'
 import { getMedia, putMedia } from '../services/local-media-store'
@@ -47,7 +50,11 @@ import type {
 } from '../services/custom-catalog'
 import PublicationRulesCard from '../components/PublicationRulesCard.vue'
 import { customApiUrl } from '../services/custom-catalog'
+import { flattenLyricStanzas, splitLyricText } from '../services/lyric-split'
+import type { LyricPhrase } from '../services/lyric-split'
 import { buildSlja, parseSljaFile } from '../../../shared/services/slja'
+import type { SljaArchive, SljaSlide } from '../../../shared/services/slja'
+import { getDesktopBridge } from '../../../shared/services/desktop-bridge'
 import { collectionNameForImport } from '../services/import-collection-name'
 
 /**
@@ -62,6 +69,8 @@ type EditorLyric = {
   id: number | null
   lyric: string
   time: string
+  /** Fim da frase (MM:SS.mmm) — vazio = vai até o início da próxima. */
+  timeEnd: string
   imageUrl: string
 }
 
@@ -169,6 +178,7 @@ async function loadOfficialForSuggestion(musicId: number): Promise<void> {
       id: s.order,
       lyric: s.lyric,
       time: s.time ?? '00:00',
+      timeEnd: s.timeEnd ?? '',
       imageUrl: s.imageUrl ?? '',
     }))
     notify('')
@@ -373,6 +383,23 @@ async function onCreateCollection(): Promise<void> {
   }
 }
 
+/** Cria N registros de letra pra uma música já criada (split em frases).
+ * Retorna quantos criou; usado pelo "Colar letra" e pela criação de música. */
+async function createLyricEntries(
+  musicId: number,
+  texts: string[],
+): Promise<number> {
+  let created = 0
+  for (const text of texts) {
+    const result = await createCustomLyric(musicId, { lyric: text, time: '00:00' })
+    if (result) {
+      lyrics.value.push({ id: result.id, lyric: text, time: '00:00', timeEnd: '', imageUrl: '' })
+      created += 1
+    }
+  }
+  return created
+}
+
 async function onCreateMusic(): Promise<void> {
   const name = newMusicName.value.trim()
   if (!name || selectedCollectionId.value == null) return
@@ -381,10 +408,18 @@ async function onCreateMusic(): Promise<void> {
     const result = await createCustomMusic(selectedCollectionId.value, { name })
     if (result) {
       newMusicName.value = ''
+      // Letra colada junto na criação: música já nasce com os slides por frase.
+      const pasted = newMusicLyrics.value
+      newMusicLyrics.value = ''
       await onCollectionChange()
       selectedMusicId.value = result.id
       musicName.value = name
       lyrics.value = []
+      if (pasted.trim()) {
+        const phrases = flattenLyricStanzas(splitLyricText(pasted)).map((p) => p.text)
+        const created = await createLyricEntries(result.id, phrases)
+        notify(`${created} frase(s) criadas`)
+      }
       notify(t('media.editor.musicCreated'))
     } else {
       notify(t('media.editor.createMusicFailed'))
@@ -553,9 +588,108 @@ async function onReuseMusic(music: ReusableMusic): Promise<void> {
 
 const coverInput = ref<HTMLInputElement | null>(null)
 
+// t_c68a47ac (cover privacy, decisão Rafael 27/11): capa fica LOCAL
+// (IndexedDB) enquanto deslogado; ao autenticar, capa local existente →
+// upload pra API com escolha de privacidade (default: privada).
+const pendingCoverUpload = ref(false)
+const pendingCoverPrivacy = ref<'private' | 'public'>('private')
+
 const selectedCollection = computed(
   () => collections.value.find((c) => c.id === selectedCollectionId.value) ?? null,
 )
+
+/** Cover local (IndexedDB) da coletânea local selecionada, se houver. */
+function localCollectionCoverMediaId(collectionId: number | null): string | null {
+  if (collectionId == null || !isLocalId(collectionId)) return null
+  const local = listLocalCollections().find((c) => c.id === collectionId)
+  return local?.coverMediaId ?? null
+}
+
+/**
+ * Upload da cover local pendente: lê o blob do IndexedDB, sobe pra API e
+ * aplica na coletânea com a privacidade escolhida pelo usuário.
+ */
+async function uploadLocalCover(
+  collectionId: number,
+  coverMediaId: string,
+  privacy: 'private' | 'public',
+): Promise<boolean> {
+  const bytes = await getMedia(coverMediaId)
+  if (!bytes) return false
+  const data: Uint8Array =
+    bytes instanceof Uint8Array
+      ? bytes
+      : new Uint8Array(await bytes.arrayBuffer())
+  const uploaded = await uploadCustomFile(data, 'capa.png', 'imagens')
+  if (!uploaded) return false
+  const updated = await updateCustomCollection(collectionId, {
+    cover_url: uploaded.url,
+    cover_private: privacy === 'public' ? false : true,
+  })
+  return !!updated
+}
+
+/** Login chegou: se a coletânea local selecionada tem capa, oferece o upload. */
+async function onAuthMaybeOfferCoverUpload(): Promise<void> {
+  if (!getAuthSession() || selectedCollectionId.value == null) return
+  if (!localCollectionCoverMediaId(selectedCollectionId.value)) return
+  pendingCoverUpload.value = true
+}
+
+/** Confirmou o upload da capa pendente com a privacidade escolhida. */
+async function onConfirmPendingCover(privacy: 'private' | 'public'): Promise<void> {
+  pendingCoverUpload.value = false
+  const collectionId = selectedCollectionId.value
+  const coverMediaId = localCollectionCoverMediaId(collectionId)
+  if (collectionId == null || coverMediaId == null) return
+  saving.value = true
+  try {
+    // Coletânea local ainda não existe na API: cria antes de subir a capa.
+    let targetId = collectionId
+    if (isLocalId(collectionId)) {
+      const current = selectedCollection.value
+      const created = await createCustomCollection(
+        current?.name ?? 'Minha Coletânea',
+        current?.description ?? undefined,
+        undefined,
+        'private',
+      )
+      if (!created) {
+        notify(t('media.editor.coverUploadFailed'), true)
+        return
+      }
+      targetId = created.id
+      await refreshCollections()
+      selectedCollectionId.value = created.id
+    }
+    const ok = await uploadLocalCover(targetId, coverMediaId, privacy)
+    if (ok) {
+      await refreshCollections()
+      notify(privacy === 'public'
+        ? 'Capa enviada — visível para todos'
+        : 'Capa enviada — visível só para você')
+    } else {
+      notify(t('media.editor.coverUploadFailed'), true)
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
+/** Recusa a oferta: mantém a capa local (nada sobe). */
+function onDismissPendingCover(): void {
+  pendingCoverUpload.value = false
+}
+
+// Login/logout em runtime: authSession é ref global do useAuth (singleton
+// de módulo) — login via dialog do header dispara sem recarregar página.
+// t_c68a47ac: ao autenticar com capa local pendente, oferece o upload.
+let lastAuthState = !!getAuthSession()
+watch(authSession, (session) => {
+  const loggedIn = !!session
+  if (loggedIn && !lastAuthState) void onAuthMaybeOfferCoverUpload()
+  lastAuthState = loggedIn
+})
 
 /* ---------- SPEC v3.1 (Rafael 24/11): single ≠ coletânea ----------
  * Música é single ATÉ entrar numa coletânea. A coletânea fixa "Singles" é
@@ -670,6 +804,17 @@ async function onCoverFile(event: Event): Promise<void> {
   saving.value = true
   try {
     const bytes = new Uint8Array(await file.arrayBuffer())
+    // t_c68a47ac: deslogado → capa LOCAL em IndexedDB (nunca sobe).
+    if (isLocalId(selectedCollectionId.value)) {
+      const mediaId = `local-collection-${selectedCollectionId.value}-cover`
+      await putMedia(mediaId, bytes)
+      updateLocalCollection(selectedCollectionId.value, { coverMediaId: mediaId })
+      collections.value = collections.value.map((c) =>
+        c.id === selectedCollectionId.value ? { ...c, coverUrl: mediaId } : c,
+      )
+      notify('Capa salva no aparelho — entre com sua conta para enviar à rede')
+      return
+    }
     const uploaded = await uploadCustomFile(bytes, file.name, 'imagens')
     if (!uploaded) {
       notify(t('media.editor.coverUploadFailed'))
@@ -677,6 +822,8 @@ async function onCoverFile(event: Event): Promise<void> {
     }
     const updated = await updateCustomCollection(selectedCollectionId.value, {
       cover_url: uploaded.url,
+      // default da decisão 27/11: capa privada (opt-in p/ pública)
+      cover_private: true,
     })
     if (!updated) {
       notify(t('media.editor.coverSaveFailed'))
@@ -711,16 +858,44 @@ async function onRemoveCover(): Promise<void> {
   }
 }
 
+/** Caixa "Colar letra": texto cru → split em frases/estrofes → pré-visualização. */
+const pasteOpen = ref(false)
+const pasteText = ref('')
+const newMusicLyrics = ref('')
+const pastePreview = computed<LyricPhrase[]>(() => flattenLyricStanzas(splitLyricText(pasteText.value)))
+
+function onOpenPaste(): void {
+  pasteText.value = ''
+  pasteOpen.value = true
+}
+
+/** Confirma o paste: cria 1 registro por frase. */
+async function onConfirmPaste(): Promise<void> {
+  if (selectedMusicId.value == null) return
+  const entries = flattenLyricStanzas(splitLyricText(pasteText.value)).map((p) => p.text)
+  if (entries.length === 0) return
+  saving.value = true
+  try {
+    const created = await createLyricEntries(selectedMusicId.value, entries)
+    pasteOpen.value = false
+    notify(`${created} frase(s) adicionada(s)`)
+  } catch {
+    notify('Falha ao adicionar frases')
+  } finally {
+    saving.value = false
+  }
+}
+
 async function onAddStanza(): Promise<void> {
   if (selectedMusicId.value == null) return
   saving.value = true
   try {
     const result = await createCustomLyric(selectedMusicId.value, {
-      lyric: 'Nova estrofe',
+      lyric: 'Nova frase',
       time: '00:00',
     })
     if (result) {
-      lyrics.value.push({ id: result.id, lyric: 'Nova estrofe', time: '00:00', imageUrl: '' })
+      lyrics.value.push({ id: result.id, lyric: 'Nova frase', time: '00:00', timeEnd: '', imageUrl: '' })
       notify(t('media.editor.stanzaAdded'))
     } else {
       notify(t('media.editor.addStanzaFailed'))
@@ -738,8 +913,9 @@ async function onSaveStanza(index: number): Promise<void> {
     const ok = await updateCustomLyric(stanza.id, {
       lyric: stanza.lyric,
       time: stanza.time,
+      time_end: stanza.timeEnd || null,
     })
-    notify(ok ? 'Estrofe salva' : 'Falha ao salvar estrofe')
+    notify(ok ? 'Frase salva' : 'Falha ao salvar frase')
   } finally {
     saving.value = false
   }
@@ -778,6 +954,7 @@ async function onSelectMusic(id: number): Promise<void> {
           id: row.id,
           lyric: row.lyric,
           time: row.time ?? '00:00',
+          timeEnd: row.time_end ?? '',
           imageUrl,
         }
       }))
@@ -801,6 +978,7 @@ async function onSelectMusic(id: number): Promise<void> {
           id_lyric: number
           lyric: string
           time: string
+          time_end?: string | null
           image_url?: string | null
         }>
       }
@@ -813,6 +991,7 @@ async function onSelectMusic(id: number): Promise<void> {
         id: row.id_lyric,
         lyric: row.lyric,
         time: row.time ?? '00:00',
+        timeEnd: row.time_end ?? '',
         imageUrl: row.image_url ?? '',
       }))
       loadAudioForMusic(data.audio_url ?? null)
@@ -845,6 +1024,17 @@ const fileInputEl = ref<HTMLInputElement | null>(null)
 
 function onImportSlja(): void {
   fileInputEl.value?.click()
+}
+
+/** Casa a imagem de um slide do .slja com um asset por NOME EXATO do arquivo
+ * (basename, case-insensitive). O includes() bidirecional casava "" (entrada
+ * de diretório) com qualquer slide e mandava todas as frases pro mesmo blob. */
+function matchAssetPath(imageName: string): (path: string) => boolean {
+  const want = imageName.toLowerCase().replace(/^.*[/\\]/, '')
+  return (path) => {
+    const have = path.toLowerCase().replace(/^.*[/\\]/, '')
+    return have !== '' && (have === want || (want !== '' && (have.endsWith(want) || want.endsWith(have))))
+  }
 }
 
 async function onImportFile(event: Event): Promise<void> {
@@ -998,9 +1188,25 @@ async function importSingleSlja(file: File): Promise<void> {
     // automática (buildMediaSlides, order -1 com o nome da música). Importar
     // o slide de título duplicava a capa na projeção e deslocava a
     // sincronia da letra inteira (relato Rafael 10/09).
-    const slides = [...archive.slides]
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-      .filter((slide) => slide.type !== 'CAPA')
+    const sortedSlides = [...archive.slides].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    // BG do 1º slide (nome da música) = imagem do slide CAPA do .slja (16:9).
+    // Sem isso o título caía no fallback coverUrl (capa quadrada ou nada).
+    // Local: reusa o blob já gravado em IndexedDB pelo mesmo asset; remoto:
+    // reusa a URL já upada. O slide CAPA em si NÃO vira frase.
+    const coverSlide = sortedSlides.find((slide) => slide.type === 'CAPA')
+    if (coverSlide?.image?.name) {
+      const coverAsset = coverSlide.image.name.toLowerCase()
+      if (isLocalMusic) {
+        const match = [...localImageMediaIds.entries()].find(([path]) => matchAssetPath(coverAsset)(path))
+        if (match) {
+          await updateLocalMusic(createdMusic.id, { backgroundMediaId: match[1] })
+        }
+      } else {
+        const match = uploadedAssets.value.find((a) => matchAssetPath(coverAsset)(a.path))
+        if (match) await updateCustomMusic(createdMusic.id, { id_file_image: match.idFile })
+      }
+    }
+    const slides = sortedSlides.filter((slide) => slide.type !== 'CAPA')
     let importedCount = 0
     let failedLyrics = 0
     for (const slide of slides) {
@@ -1011,15 +1217,11 @@ async function importSingleSlja(file: File): Promise<void> {
       let imageMediaId: string | undefined
       if (slide.image?.name && isLocalMusic && localImageMediaIds.size) {
         const match = [...localImageMediaIds.entries()].find(([path]) =>
-          slide.image!.name.toLowerCase().includes(path.toLowerCase())
-          || path.toLowerCase().includes(slide.image!.name.toLowerCase()),
+          matchAssetPath(slide.image!.name)(path),
         )
         if (match) imageMediaId = match[1]
       } else if (slide.image?.name && uploadedAssets.value.length) {
-        const match = uploadedAssets.value.find((a) =>
-          slide.image!.name.toLowerCase().includes(a.path.toLowerCase())
-          || a.path.toLowerCase().includes(slide.image!.name.toLowerCase()),
-        )
+        const match = uploadedAssets.value.find((a) => matchAssetPath(slide.image!.name)(a.path))
         if (match) imageUrl = match.url
       }
       const created = await createCustomLyric(createdMusic.id, {
@@ -1041,6 +1243,7 @@ async function importSingleSlja(file: File): Promise<void> {
           id: created.id,
           lyric: text,
           time: formatMsAsTime(slide.timeMs),
+          timeEnd: '',
           imageUrl: stanzaImageUrl,
         })
       } else {
@@ -1050,11 +1253,11 @@ async function importSingleSlja(file: File): Promise<void> {
     }
     if (failedLyrics > 0) {
       notify(
-        `Importado com falhas: ${importedCount} estrofes OK, ${failedLyrics} falharam — verifique conexão/login`,
+        `Importado com falhas: ${importedCount} frases OK, ${failedLyrics} falharam — verifique conexão/login`,
         true,
       )
     } else if (!statusMessage.value) {
-      notify(`Importado: ${importedCount} estrofes de ${file.name}`)
+      notify(`Importado: ${importedCount} frases de ${file.name}`)
     }
 
     // Pós-import: reflete tudo na UI — sidebar da coletânea, áudio no player,
@@ -1089,42 +1292,121 @@ async function onExportSlja(): Promise<void> {
   saving.value = true
   notify('')
   try {
-    const slides = lyrics.value.map((stanza, index) => ({
+    const fileName = `${musicName.value || 'apresentacao'}.slja`
+    const slides: SljaSlide[] = lyrics.value.map((stanza, index) => ({
       lyric: stanza.lyric,
       auxiliaryLyric: '',
       type: (index === 0 ? 'CAPA' : 'LETRA') as 'CAPA' | 'LETRA',
       timeMs: timeToMs(stanza.time),
       order: index + 1,
     }))
-    const archive = {
+    const archive: SljaArchive = {
       title: musicName.value || 'Sem título',
       version: 'piano-web-editor',
       slides,
     }
-    const buffer = await buildSlja(archive as never)
-    const blob = new Blob([buffer], { type: 'application/zip' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `${musicName.value || 'apresentacao'}.slja`
-    anchor.click()
-    URL.revokeObjectURL(url)
-    notify(t('media.editor.exportSuccess'))
+
+    // Áudio da música embarcado (mesma origem do player do editor).
+    try {
+      const audioBytes = await exportAudioBytes()
+      if (audioBytes) {
+        archive.audio = { name: exportAudioName(), bytes: audioBytes }
+      }
+    } catch (error) {
+      console.warn('Export .slja: áudio não embarcado', error)
+    }
+
+    const buffer = await buildSlja(archive)
+    const bytes = new Uint8Array(buffer)
+
+    // Electron: "Salvar como" nativo (usuário escolhe a pasta e VÊ onde fica).
+    const bridge = getDesktopBridge()
+    if (bridge?.dialog?.saveBinary) {
+      const result = await bridge.dialog.saveBinary({
+        fileName,
+        bytes,
+        title: 'Exportar apresentação .slja',
+        filters: [{ name: 'Apresentação LouvorJA', extensions: ['slja'] }],
+      })
+      if (result.ok) notify(t('media.editor.exportSavedTo', { path: result.filePath }))
+      else if (result.reason !== 'cancelled') notify(t('media.editor.exportFailed'), true)
+    } else {
+      // Browser/PWA: download normal (pasta de downloads do navegador).
+      const blob = new Blob([bytes], { type: 'application/zip' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = fileName
+      anchor.click()
+      URL.revokeObjectURL(url)
+      notify(t('media.editor.exportSuccess'))
+    }
   } catch (error) {
     console.error('Falha ao exportar .slja', error)
-    notify(t('media.editor.exportFailed'))
+    notify(t('media.editor.exportFailed'), true)
   } finally {
     saving.value = false
   }
 }
 
-/** HH:MM[:SS] -> ms */
+/** Bytes do áudio da música selecionada (IndexedDB, data URL ou API) — para embarcar no .slja. */
+async function exportAudioBytes(): Promise<Uint8Array | null> {
+  const path = audioUrl.value
+  if (!path) return null
+  const src = audioSrc.value
+  if (!src) return null
+  const local = path.startsWith('local:') ? getLocalMusicById(Number(path.slice('local:'.length))) : null
+  if (local?.audioMediaId) {
+    const blob = await getMedia(local.audioMediaId)
+    return blob ? new Uint8Array(await blob.arrayBuffer()) : null
+  }
+  const response = await fetch(src)
+  if (!response.ok) return null
+  return new Uint8Array(await response.arrayBuffer())
+}
+
+/** Nome do arquivo de áudio dentro do .slja (preserva a extensão original). */
+function exportAudioName(): string {
+  const local = audioUrl.value?.startsWith('local:')
+    ? getLocalMusicById(Number(audioUrl.value.slice('local:'.length)))
+    : null
+  const name = local?.audioName
+  if (name && /\.[a-z0-9]{2,5}$/i.test(name)) return name
+  const ext = audioSrc.value?.startsWith('data:audio/')
+    ? audioSrc.value.slice(5, audioSrc.value.indexOf(';'))
+    : 'mp3'
+  return `audio.${ext}`
+}
+/** Converte "HH:MM:SS[.mmm]", "MM:SS[.mmm]" ou segundos em ms. parseFloat preserva
+ * os milissegundos (parseInt descartava "00:19.909" → 19000). */
 function timeToMs(time: string): number {
-  const parts = time.split(':').map((part) => Number.parseInt(part, 10) || 0)
+  const trimmed = time.trim()
+  if (!trimmed) return 0
+  if (!trimmed.includes(':')) {
+    const n = Number.parseFloat(trimmed)
+    return Number.isFinite(n) ? n * 1000 : 0
+  }
+  const parts = trimmed.split(':').map((part) => Number.parseFloat(part) || 0)
   // "HH:MM:SS" (3 partes) OU "MM:SS" (2 partes, formato do .slja/DB) — nunca HH:MM
   if (parts.length === 3) return (parts[0]! * 3600 + parts[1]! * 60 + parts[2]!) * 1000
   if (parts.length === 2) return (parts[0]! * 60 + parts[1]!) * 1000
   return 0
+}
+
+/** Fim da estrofe `index` em ms: fim explícito (timeEnd) ou o início da próxima. */
+function stanzaEndMs(index: number): number | null {
+  const explicit = lyrics.value[index]?.timeEnd
+  if (explicit) return timeToMs(explicit)
+  const next = lyrics.value[index + 1]
+  return next && next.time ? timeToMs(next.time) : null
+}
+
+/** Duração da estrofe (fim − início), null se não dá pra saber. */
+function stanzaDurationMs(index: number): number | null {
+  const startMs = timeToMs(lyrics.value[index]?.time ?? '')
+  const endMs = stanzaEndMs(index)
+  if (endMs == null || !lyrics.value[index]?.time) return null
+  return Math.max(0, endMs - startMs)
 }
 
 /* ---------- Deleção (coletânea / música / estrofe) — via AppConfirm ---------- */
@@ -1137,7 +1419,7 @@ const confirmPayload = ref<{ stanzaIndex?: number }>({})
 const confirmTitle = computed(() => {
   if (confirmKind.value === 'collection') return 'Excluir coletânea'
   if (confirmKind.value === 'music') return 'Excluir música'
-  return 'Excluir estrofe'
+  return 'Excluir frase'
 })
 
 const confirmMessage = computed(() => {
@@ -1150,7 +1432,7 @@ const confirmMessage = computed(() => {
   if (confirmKind.value === 'music') {
     return `Excluir a música "${musicName.value}"?`
   }
-  return 'Excluir esta estrofe?'
+  return 'Excluir esta frase?'
 })
 
 function requestDelete(kind: ConfirmKind, payload: { stanzaIndex?: number } = {}): void {
@@ -1254,20 +1536,105 @@ function syncStanzaHighlight(): void {
 /** Override manual: marcar estrofe no momento do play (botão "Marcar aqui") */
 const activeStanzaIndexOverride = ref<number | null>(null)
 
+/** MM:SS.mmm — precisão de milissegundos (paridade fmEditorSlides: TEMPO em bytes
+ * BASS). Truncar p/ segundo chega a "roubar" ~1s por marca e acumula drift ao longo
+ * da música. `parseSlideTimeToSeconds` já aceita "MM:SS.mmm". */
 function timeLabelOf(ms: number): string {
-  const s = Math.floor(ms / 1000)
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+  const total = Math.max(0, ms)
+  const s = Math.floor(total / 1000)
+  const milli = Math.floor(total % 1000)
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}.${String(milli).padStart(3, '0')}`
 }
 
 function onAudioPlay(): void {
   isPlaying.value = true
+  // Novo play: destaque volta a seguir o áudio (override era só pro fluxo de marcação).
+  activeStanzaIndexOverride.value = null
+  syncStanzaHighlight()
+  startClockTick()
+}
+
+/** Duração total do áudio (ms) — lida no loadedmetadata pro relógio. */
+const audioDurationMs = ref(0)
+
+function onAudioLoadedMetadata(): void {
+  const el = audioEl.value
+  audioDurationMs.value = el && Number.isFinite(el.duration) ? el.duration * 1000 : 0
+}
+
+/** Play/pause do player próprio. */
+function onTogglePlay(): void {
+  const el = audioEl.value
+  if (!el) return
+  if (el.paused) void el.play()
+  else el.pause()
+}
+
+/** Seek pelo slider do player próprio (ms). */
+function onSeekInput(ev: Event): void {
+  const el = audioEl.value
+  if (!el) return
+  const ms = Number((ev.target as HTMLInputElement).value)
+  if (!Number.isFinite(ms)) return
+  el.currentTime = ms / 1000
+  currentTimeMs.value = ms
+  syncStanzaHighlight()
+}
+
+/** `timeupdate` nativo dispara ~4x/s — insuficiente pra relógio com ms. Enquanto
+ * toca, um rAF alimenta `currentTimeMs` a cada frame. */
+let clockRaf = 0
+function startClockTick(): void {
+  cancelAnimationFrame(clockRaf)
+  const tick = () => {
+    const el = audioEl.value
+    if (el && !el.paused) {
+      currentTimeMs.value = el.currentTime * 1000
+      syncStanzaHighlight()
+      clockRaf = requestAnimationFrame(tick)
+    }
+  }
+  clockRaf = requestAnimationFrame(tick)
 }
 
 function onAudioPause(): void {
   isPlaying.value = false
+  cancelAnimationFrame(clockRaf)
   // Feedback Rafael 14/11: pause é SÓ controle de áudio (parar/tocar do começo
   // p/ conferir sincronia). Timing da estrofe é gravado EXCLUSIVAMENTE pelo
   // botão "Marcar" — auto-fill no pause causava marcas acidentais.
+  // Lote de timings marcados durante o play é persistido AQUI (sem spinner
+  // no meio da reprodução — paridade fmEditorSlides: grava ao vivo, salva depois).
+  void saveMarkedTimingsBatch()
+}
+
+/** Estrofes marcadas no play atual, ainda não persistidas (save em lote). */
+const dirtyMarkedIds = new Set<number>()
+
+/** Ids das estrofes cujo timing foi gravado ao vivo e ainda não persistido. */
+async function saveMarkedTimingsBatch(): Promise<void> {
+  if (dirtyMarkedIds.size === 0) return
+  const dirty = lyrics.value.filter((s) => s.id != null && dirtyMarkedIds.has(s.id))
+  if (dirty.length === 0) {
+    dirtyMarkedIds.clear()
+    return
+  }
+  saving.value = true
+  try {
+    let failed = 0
+    for (const stanza of dirty) {
+      const ok = await updateCustomLyric(stanza.id as number, {
+        lyric: stanza.lyric,
+        time: stanza.time,
+        time_end: stanza.timeEnd || null,
+      })
+      if (ok) dirtyMarkedIds.delete(stanza.id as number)
+      else failed += 1
+    }
+    notify(failed === 0 ? 'Timings salvos' : `${failed} frase(s) falharam ao salvar`, failed > 0)
+  } finally {
+    saving.value = false
+  }
 }
 
 function onAudioTimeUpdate(): void {
@@ -1277,12 +1644,60 @@ function onAudioTimeUpdate(): void {
   syncStanzaHighlight()
 }
 
-/** Marca o timing da estrofe com o instante atual do áudio (sync manual) */
+/** Marca o INÍCIO da frase atual com o instante do áudio e avança o destaque.
+ * O fim da frase é fechado pelo botão "Fim" (ou automaticamente quando a
+ * próxima frase recebe início via Marcar). Não salva no meio do play; o lote
+ * é salvo em onAudioPause. */
 async function onMarkStanzaTime(index: number): Promise<void> {
   const stanza = lyrics.value[index]
   if (!stanza) return
+  const label = timeLabelOf(currentTimeMs.value)
+  // Marcar na frase N fecha a N-1 automaticamente (início da N = fim da N-1).
+  const prev = lyrics.value[index - 1]
+  if (prev && prev.time && !prev.timeEnd) {
+    prev.timeEnd = label
+    if (prev.id != null) dirtyMarkedIds.add(prev.id)
+  }
+  stanza.time = label
+  // Monotonicidade (slide i exibe até TEMPO[i+1]): tempos seguintes <= ao
+  // recém-marcado são limpos — senão a projeção congela em slide repetido.
+  for (let i = index + 1; i < lyrics.value.length; i += 1) {
+    const later = lyrics.value[i]!
+    if (later.time && timeToMs(later.time) <= timeToMs(label ?? '')) {
+      later.time = ''
+      if (later.id != null) dirtyMarkedIds.add(later.id)
+    }
+  }
+  if (stanza.id != null) dirtyMarkedIds.add(stanza.id)
+  activeStanzaIndexOverride.value = index + 1
+  syncStanzaHighlight()
+}
+
+/** Regravar (btGravaR / Violin recordRetroactive): recua o tempo da estrofe
+ * marcada em ~1s, faz seek e regrava a partir dali — permite ajustar quando a
+ * estrofe começou antes do esperado. */
+async function onRemarkStanzaTime(index: number): Promise<void> {
+  const stanza = lyrics.value[index]
+  const el = audioEl.value
+  if (!stanza || !el) return
+  const cur = timeToMs(stanza.time) || currentTimeMs.value
+  const back = Math.max(0, (cur - 1000) / 1000)
+  el.currentTime = back
+  currentTimeMs.value = back * 1000
+  // Regrava a MESMA estrofe (tempo do instante atual do áudio, sem avançar).
   stanza.time = timeLabelOf(currentTimeMs.value)
-  await onSaveStanza(index)
+  if (stanza.id != null) dirtyMarkedIds.add(stanza.id)
+  syncStanzaHighlight()
+}
+
+/** Marca o FIM da frase atual com o instante do áudio (a última frase, ou pra
+ * fechar uma frase que não tem próxima marcada). Início + fim → duração exata. */
+async function onMarkStanzaEnd(index: number): Promise<void> {
+  const stanza = lyrics.value[index]
+  if (!stanza) return
+  stanza.timeEnd = timeLabelOf(currentTimeMs.value)
+  if (stanza.id != null) dirtyMarkedIds.add(stanza.id)
+  syncStanzaHighlight()
 }
 
 /** Salta o áudio pro instante da estrofe */
@@ -1812,6 +2227,13 @@ onMounted(async () => {
               :placeholder="t('media.editor.newMusic')"
               @keyup.enter="onCreateMusic"
             >
+            <textarea
+              v-model="newMusicLyrics"
+              class="editor__input editor__input--newlyric"
+              rows="4"
+              data-testid="new-music-lyrics"
+              placeholder="Letra (opcional) — — cada linha vira um slide"
+            />
             <button
               type="button"
               class="editor__btn"
@@ -2076,14 +2498,52 @@ onMounted(async () => {
                   v-if="audioSrc"
                   ref="audioEl"
                   class="editor__audio"
-                  controls
-                  controlslist="nodownload noplaybackrate"
                   :src="audioSrc"
                   preload="metadata"
                   @play="onAudioPlay"
                   @pause="onAudioPause"
                   @timeupdate="onAudioTimeUpdate"
+                  @loadedmetadata="onAudioLoadedMetadata"
                 />
+                <!-- Player próprio com MM:SS.mmm na barra (o nativo só mostra MM:SS).
+                     <audio> fica oculto como motor; UI = play/pause + seek + tempo. -->
+                <div
+                  v-if="audioSrc"
+                  class="editor__player"
+                  data-testid="editor-player"
+                >
+                  <button
+                    type="button"
+                    class="editor__player-btn"
+                    data-testid="editor-player-toggle"
+                    :title="isPlaying ? 'Pausar' : 'Tocar'"
+                    @click="onTogglePlay"
+                  >
+                    <i
+                      :class="isPlaying ? 'ti ti-player-pause' : 'ti ti-player-play'"
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <span
+                    class="editor__player-time"
+                    data-testid="editor-clock-current"
+                  >{{ timeLabelOf(currentTimeMs) }}</span>
+                  <input
+                    class="editor__player-seek"
+                    type="range"
+                    min="0"
+                    :max="audioDurationMs || 0"
+                    step="1"
+                    :value="Math.round(currentTimeMs)"
+                    data-testid="editor-player-seek"
+                    aria-label="Posição do áudio"
+                    @input="onSeekInput"
+                  >
+                  <span
+                    class="editor__player-time editor__player-time--total"
+                    data-testid="editor-clock-total"
+                  >{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
+                </div>
               </div>
               <div
                 v-else
@@ -2093,7 +2553,7 @@ onMounted(async () => {
                   class="ti ti-movie"
                   aria-hidden="true"
                 />
-                <span>Adicione a 1ª estrofe para ver o slide aqui</span>
+                <span>Adicione a 1ª frase para ver o slide aqui</span>
               </div>
 
               <p
@@ -2159,7 +2619,7 @@ onMounted(async () => {
               :key="`official-${stanza.id ?? index}`"
               class="editor__stanza"
             >
-              <label>Timing <input v-model="stanza.time" type="time" class="editor__input editor__input--time" step="1"></label>
+              <label>Timing <input v-model="stanza.time" type="text" placeholder="MM:SS.mmm" class="editor__input editor__input--time"></label>
               <textarea
                 v-model="stanza.lyric"
                 :data-testid="`edit-official-lyric-${index}`"
@@ -2189,14 +2649,27 @@ onMounted(async () => {
               <div class="editor__stanza-head">
                 <span class="editor__stanza-index">#{{ index + 1 }}</span>
                 <label class="editor__time-label">
-                  Timing
+                  Início
                   <input
                     v-model="stanza.time"
-                    type="time"
+                    type="text"
+                    placeholder="MM:SS.mmm"
                     class="editor__input editor__input--time"
-                    step="1"
                   >
                 </label>
+                <label class="editor__time-label">
+                  Fim
+                  <input
+                    v-model="stanza.timeEnd"
+                    type="text"
+                    placeholder="MM:SS.mmm"
+                    class="editor__input editor__input--time"
+                  >
+                </label>
+                <span
+                  class="editor__duration"
+                  :title="'Duração da frase (fim − início)'"
+                >{{ stanzaDurationMs(index) == null ? '—' : timeLabelOf(stanzaDurationMs(index) ?? 0) }}</span>
                 <button
                   v-if="audioSrc"
                   type="button"
@@ -2210,6 +2683,33 @@ onMounted(async () => {
                     aria-hidden="true"
                   />
                   Marcar
+                </button>
+                <button
+                  v-if="audioSrc"
+                  type="button"
+                  class="editor__btn editor__btn--icon"
+                  :disabled="saving || !isPlaying"
+                  title="Regravar: recua 1s do início marcado e regrava"
+                  @click="onRemarkStanzaTime(index)"
+                >
+                  <i
+                    class="ti ti-arrow-back-up"
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  v-if="audioSrc"
+                  type="button"
+                  class="editor__btn editor__btn--mark editor__btn--end"
+                  :disabled="saving || !isPlaying"
+                  title="Marcar o FIM desta frase com o instante atual do áudio"
+                  @click="onMarkStanzaEnd(index)"
+                >
+                  <i
+                    class="ti ti-player-stop"
+                    aria-hidden="true"
+                  />
+                  Fim
                 </button>
                 <button
                   type="button"
@@ -2280,12 +2780,102 @@ onMounted(async () => {
               class="ti ti-plus"
               aria-hidden="true"
             />
-            Nova estrofe
+            Nova frase
           </button>
+          <button
+            type="button"
+            class="editor__btn editor__btn--paste"
+            :disabled="saving"
+            data-testid="paste-lyric-btn"
+            title="Cole a letra — cada linha vira uma frase (um slide)"
+            @click="onOpenPaste"
+          >
+            <i
+              class="ti ti-clipboard-text"
+              aria-hidden="true"
+            />
+            Colar letra
+          </button>
+          <Teleport to="body">
+            <div
+              v-if="pasteOpen"
+              class="paste-lyric__overlay"
+            data-testid="paste-lyric-modal"
+            @click.self="pasteOpen = false"
+          >
+            <div class="paste-lyric__dialog">
+              <header class="paste-lyric__header">
+                <h3>Colar letra</h3>
+                <button
+                  type="button"
+                  class="paste-lyric__close"
+                  @click="pasteOpen = false"
+                >
+                  <i
+                    class="ti ti-x"
+                    aria-hidden="true"
+                  />
+                </button>
+              </header>
+              <p class="paste-lyric__hint">
+                Cada linha vira uma frase (um slide). Linhas em branco são ignoradas.
+                Marcadores como <code>[Refrão]</code> ou <code>(Coro)</code> são pulados.
+              </p>
+              <textarea
+                v-model="pasteText"
+                class="paste-lyric__textarea"
+                rows="12"
+                data-testid="paste-lyric-textarea"
+                placeholder="Pra celebrar Jesus que veio ao mundo.&#10;Pra se fazer a luz do amor brilhar.&#10;&#10;Hoje é um dia especial.&#10;É dia de louvor."
+              />
+              <p
+                v-if="pastePreview.length > 0"
+                class="paste-lyric__count"
+                data-testid="paste-lyric-count"
+              >
+                {{ pastePreview.length }} frase(s)
+              </p>
+              <ul
+                v-if="pastePreview.length > 0"
+                class="paste-lyric__preview"
+                data-testid="paste-lyric-preview"
+              >
+                <li
+                  v-for="(phrase, i) in pastePreview.slice(0, 8)"
+                  :key="i"
+                >
+                  <span class="paste-lyric__num">{{ i + 1 }}</span>
+                  <span class="paste-lyric__text">{{ phrase.text }}</span>
+                </li>
+                <li
+                  v-if="pastePreview.length > 8"
+                  class="paste-lyric__more"
+                >
+                  … +{{ pastePreview.length - 8 }} frase(s)
+                </li>
+              </ul>
+              <footer class="paste-lyric__footer">
+                <button
+                  type="button"
+                  class="editor__btn"
+                  :disabled="saving || pastePreview.length === 0"
+                  data-testid="paste-lyric-confirm"
+                  @click="onConfirmPaste()"
+                >
+                  <i
+                    class="ti ti-text-recognition"
+                    aria-hidden="true"
+                  />
+                  Criar frases ({{ pastePreview.length }})
+                </button>
+              </footer>
+            </div>
+          </div>
+        </Teleport>
         </template>
         <div
-          v-else
-          class="editor__onboarding"
+        v-else
+        class="editor__onboarding"
           data-testid="editor-onboarding"
         >
           <h2 class="editor__onboarding-title">Comece por aqui</h2>
@@ -2420,6 +3010,82 @@ onMounted(async () => {
             />
             {{ t('media.publishRules.gotIt') }}
           </button>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- t_c68a47ac: capa local pendente → oferta de upload na autenticação -->
+    <Teleport to="body">
+      <div
+        v-if="pendingCoverUpload"
+        class="rules-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Enviar capa para a sua conta"
+      >
+        <div
+          class="rules-dialog__backdrop"
+          aria-hidden="true"
+          @click="onDismissPendingCover"
+        />
+        <div class="rules-dialog__panel">
+          <h2 class="cover-offer__title">
+            Enviar a capa desta coletânea?
+          </h2>
+          <p class="cover-offer__text">
+            A capa está salva só neste aparelho. Ao entrar com sua conta você
+            pode enviá-la para a sua coletânea. Quem pode vê-la?
+          </p>
+          <div class="cover-offer__choices">
+            <button
+              type="button"
+              class="editor__btn cover-offer__choice"
+              :class="{ 'cover-offer__choice--active': pendingCoverPrivacy === 'private' }"
+              data-testid="cover-offer-private"
+              @click="pendingCoverPrivacy = 'private'"
+            >
+              <i
+                class="ti ti-lock"
+                aria-hidden="true"
+              />
+              Só eu
+            </button>
+            <button
+              type="button"
+              class="editor__btn cover-offer__choice"
+              :class="{ 'cover-offer__choice--active': pendingCoverPrivacy === 'public' }"
+              data-testid="cover-offer-public"
+              @click="pendingCoverPrivacy = 'public'"
+            >
+              <i
+                class="ti ti-world"
+                aria-hidden="true"
+              />
+              Todos
+            </button>
+          </div>
+          <div class="cover-offer__actions">
+            <button
+              type="button"
+              class="editor__btn"
+              @click="onDismissPendingCover"
+            >
+              Manter no aparelho
+            </button>
+            <button
+              type="button"
+              class="editor__btn editor__btn--save"
+              data-testid="cover-offer-confirm"
+              :disabled="saving"
+              @click="onConfirmPendingCover(pendingCoverPrivacy)"
+            >
+              <i
+                class="ti ti-upload"
+                aria-hidden="true"
+              />
+              Enviar
+            </button>
+          </div>
         </div>
       </div>
     </Teleport>
@@ -2606,6 +3272,39 @@ onMounted(async () => {
   border: none;
   border-radius: 0;
   background: transparent;
+}
+
+/* t_c68a47ac: oferta de upload da capa local na autenticação */
+.cover-offer__title {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.cover-offer__text {
+  margin: 0 0 1rem;
+  color: var(--text-muted, rgba(255, 255, 255, 0.7));
+  font-size: 0.9rem;
+}
+
+.cover-offer__choices {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.cover-offer__choice {
+  flex: 1;
+  justify-content: center;
+}
+
+.cover-offer__choice--active {
+  outline: 2px solid var(--primary, #4f7cff);
+}
+
+.cover-offer__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .rules-dialog__ok {
@@ -3233,6 +3932,138 @@ onMounted(async () => {
   font-weight: 600;
 }
 
+/* Duração da frase (fim − início), somente leitura */
+.editor__duration {
+  min-width: 96px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--ds-color-primary) 12%, transparent);
+  color: var(--ds-color-primary);
+}
+
+.editor__btn--end {
+  margin-left: 2px;
+}
+
+/* Letra opcional na criação de música (textarea abaixo do nome) */
+.editor__input--newlyric {
+  width: 100%;
+  resize: vertical;
+  min-height: 72px;
+}
+
+/* ── Modal "Colar letra" ─────────────────────────────────────────────── */
+.paste-lyric__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 50%);
+}
+
+.paste-lyric__dialog {
+  width: min(640px, 92vw);
+  max-height: 88vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--ds-color-surface, #fff);
+  color: var(--ds-color-on-surface, inherit);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 30%);
+}
+
+.paste-lyric__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.paste-lyric__header h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.paste-lyric__close {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: inherit;
+}
+
+.paste-lyric__hint {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.paste-lyric__hint code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.paste-lyric__textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-color-outline, #ccc);
+  background: transparent;
+  color: inherit;
+}
+
+.paste-lyric__count {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.paste-lyric__preview {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.paste-lyric__preview li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.paste-lyric__num {
+  min-width: 22px;
+  text-align: right;
+  opacity: 0.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.paste-lyric__stanza {
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.5;
+}
+
+.paste-lyric__more {
+  opacity: 0.5;
+}
+
+.paste-lyric__footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
 .editor__btn--danger {
   background: color-mix(in srgb, #ef4444 14%, transparent);
   color: #f87171;
@@ -3303,6 +4134,18 @@ onMounted(async () => {
   flex-direction: column;
   gap: 0.6rem;
   min-width: 0;
+  /* O player (dentro do preview) NÃO pode sumir ao rolar a lista de frases:
+     a faixa do preview gruda no topo do .editor__main (que é quem rola). */
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: color-mix(
+    in srgb,
+    var(--ds-color-surface-card) var(--ds-glass-fill, 72%),
+    transparent
+  );
+  backdrop-filter: blur(var(--ds-blur-active, 16px)) saturate(140%);
+  padding-top: 0.25rem;
 }
 
 .editor__stage-left {
@@ -3327,19 +4170,67 @@ onMounted(async () => {
 
 .editor__preview--with-player > .editor__audio {
   position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Player próprio (MM:SS.mmm na barra). O <audio> nativo é só o motor oculto. */
+.editor__player {
+  position: absolute;
   left: 0.75rem;
   right: 0.75rem;
   bottom: 0.75rem;
   z-index: 2;
-  width: calc(100% - 1.5rem);
-  opacity: 0;
-  transition: opacity 180ms ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 62%);
+  backdrop-filter: blur(6px);
 }
 
-.editor__preview--with-player:hover > .editor__audio,
-.editor__preview--with-player:focus-within > .editor__audio,
-.editor__preview--with-player.is-playing > .editor__audio {
-  opacity: 1;
+.editor__player-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ds-color-primary, #f59e0b);
+  color: #111;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.editor__player-btn:hover {
+  filter: brightness(1.1);
+}
+
+.editor__player-time {
+  flex: none;
+  min-width: 92px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.editor__player-time--total {
+  text-align: right;
+  opacity: 0.65;
+}
+
+.editor__player-seek {
+  flex: 1;
+  min-width: 60px;
+  height: 6px;
+  margin: 0;
+  accent-color: var(--ds-color-primary, #f59e0b);
+  cursor: pointer;
 }
 
 /* MediaSlideStage preenche o container do preview (estética idêntica à /media) */
