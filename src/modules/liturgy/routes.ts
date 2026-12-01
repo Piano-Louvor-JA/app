@@ -1,12 +1,11 @@
 import type { RouteRecordRaw } from 'vue-router'
 
-import LiturgyView from './views/LiturgyView.vue'
 
 export const liturgyRoutes: RouteRecordRaw[] = [
   {
     path: 'liturgy',
     name: 'liturgy',
-    component: LiturgyView,
+    component: () => import('./views/LiturgyView.vue'),
     meta: {
       navKey: 'liturgy',
     },

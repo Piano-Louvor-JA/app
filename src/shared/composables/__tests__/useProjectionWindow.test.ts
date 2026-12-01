@@ -119,7 +119,9 @@ describe('useProjectionWindow', () => {
     await mod.openProjectionModule('clock', [2])
     const url = String(winOpen.mock.calls[0]![0])
     expect(url.startsWith('http://')).toBe(true)
-    expect(url).toContain('/popup?')
+    // S2: entrada leve popup.html — sem hash, sem rota SPA
+    expect(url).toContain('/popup.html?')
+    expect(url).toContain('module=clock')
     expect(url).not.toContain('#/')
   })
 
@@ -424,7 +426,8 @@ describe('useProjectionWindow', () => {
     const mod = await loadFresh()
     await mod.openProjectionModule('clock', [2])
     const url = String(winOpen.mock.calls[0]![0])
-    expect(url).toContain('#/popup?')
+    // S2: entrada leve popup.html — mesmo com hash no href do operador
+    expect(url).toContain('/popup.html?')
     expect(url).toContain('monitorId=2')
     // restaura href padrão
     Object.defineProperty(window, 'location', {

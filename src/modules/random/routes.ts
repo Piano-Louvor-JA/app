@@ -1,12 +1,11 @@
 import type { RouteRecordRaw } from 'vue-router'
 
-import RandomView from './views/RandomView.vue'
 
 export const randomRoutes: RouteRecordRaw[] = [
   {
     path: 'utilities/random',
     name: 'utilities-random',
-    component: RandomView,
+    component: () => import('./views/RandomView.vue'),
     meta: {
       navKey: 'utilities',
     },

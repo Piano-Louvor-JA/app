@@ -93,9 +93,9 @@ export default {
       "searchEmpty": "곡을 찾을 수 없습니다.",
       "lyricMissing": "이 곡의 가사를 사용할 수 없습니다.",
       "projectionFailed": "설정된 화면에서 투영을 열 수 없습니다.",
-      "deleteCollectionAction": "Delete collection",
-      "deleteCollectionTitle": "Delete “{name}”?",
-      "deleteCollectionText": "The local copy will be deleted. The original in Community is not affected."
+      "deleteCollectionAction": "컬렉션 삭제",
+      "deleteCollectionTitle": "“{name}”을(를) 삭제하시겠습니까?",
+      "deleteCollectionText": "로컬 사본이 삭제됩니다. 커뮤니티의 원본은 영향을 받지 않습니다."
     },
     "disabledAlbums": {
       "badge": "비활성 앨범",

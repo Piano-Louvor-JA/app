@@ -144,6 +144,15 @@ if (process.env.LOUVORJA_DISABLE_GPU === "1") {
 /** Permite autoplay com áudio nas janelas de projeção (YouTube). */
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
+/**
+ * S5: teto do cache de disco do Chromium (256MB). Evidência 29/11: user-data
+ * 2,1GB com Cache 413MB + Code Cache 200MB crescendo sem limite — sem o teto,
+ * o disco do usuário é consumido indefinidamente. O switch limita o cache
+ * simples; o Code Cache respeita o mesmo teto (mesma quota de disk cache).
+ */
+const DISK_CACHE_LIMIT_BYTES = 256 * 1024 * 1024;
+app.commandLine.appendSwitch("disk-cache-size", String(DISK_CACHE_LIMIT_BYTES));
+
 /** CDP p/ debug automatizado (apenas dev). */
 if (process.env.VITE_DEV_SERVER_URL) {
 	// 9222 colide com Chrome do sistema; env PIANO_CDP_PORT permite override.
@@ -312,6 +321,8 @@ function isProjectionPopupUrl(url) {
 		const parsed = new URL(url);
 		if (parsed.hash.startsWith("#/popup")) return true;
 		const path = parsed.pathname.replace(/\/+$/, "");
+		// S2: popup leve — arquivo próprio popup.html (dev, loopback http e file://)
+		if (path === "/popup.html" || path.endsWith("/popup.html")) return true;
 		return path === "/popup" || path.endsWith("/popup");
 	} catch {
 		return (

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { loadLocale } from "@plugins/i18n";
 import { appConfirm } from "@shared/composables/useAppConfirm";
 import {
   hasMediaCustomCatalogBackup,
@@ -41,9 +42,11 @@ import LegacyMediaImportCard from "../components/LegacyMediaImportCard.vue";
 import MediaFolderCard from "../components/MediaFolderCard.vue";
 import AppBackupCard from "../components/AppBackupCard.vue";
 import DiagnosticsCard from "../components/DiagnosticsCard.vue";
+import ReportProblemCard from "../components/ReportProblemCard.vue";
 import { ensureCatalogForLocale } from "@modules/starting/services/catalog-locale-service";
 import {
   isLibrasEnabled,
+  isLibrasAvailable,
   setLibrasEnabled,
   getLibrasAvatar,
   setLibrasAvatar,
@@ -57,6 +60,7 @@ import {
   setLibrasSpeed,
 } from "@modules/libras/services/libras-preferences";
 
+const librasAvailable = isLibrasAvailable();
 const librasOn = ref(isLibrasEnabled());
 const librasAvatar = ref<LibrasAvatar>(getLibrasAvatar());
 const librasSubtitle = ref(isLibrasSubtitleEnabled());
@@ -274,6 +278,9 @@ async function changeLanguage(lang: string) {
     });
     setUserPreference(USER_PREFERENCE_KEYS.language, lang);
     currentLanguage.value = lang;
+    // S4: locales != pt-BR são chunks lazy — merge ANTES do reload para que
+    // o próximo boot já renderize no idioma alvo (sem piscar em fallback).
+    await loadLocale(lang);
     locale.value = lang;
     // D1: reload controlado do renderer (precedente runFirstBoot) — zera as
     // consts de módulo (ex.: BOOKS_FILE da bíblia) e recarrega os stores com
@@ -481,8 +488,8 @@ async function clearAllLocalData() {
       </div>
     </GlassCard>
 
-    <!-- Libras -->
-    <GlassCard class="general-settings__card" elevated>
+    <!-- Libras — só com interface em pt-BR (línguas de sinais de outros países são diferentes) -->
+    <GlassCard v-if="librasAvailable" class="general-settings__card" elevated>
       <div class="general-settings__accent" aria-hidden="true" />
 
       <div class="general-settings__header">
@@ -671,6 +678,7 @@ async function clearAllLocalData() {
     <AppBackupCard />
 
     <DiagnosticsCard />
+    <ReportProblemCard />
 
     <!-- Dados locais -->
     <GlassCard class="general-settings__card" elevated>

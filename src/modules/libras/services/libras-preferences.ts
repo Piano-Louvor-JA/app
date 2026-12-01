@@ -1,6 +1,21 @@
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
 import { getUserPreference, setUserPreference } from '@shared/services/user-preferences'
 
+/**
+ * Libras só faz sentido com a interface em pt-BR: línguas de sinais de outros
+ * países são diferentes (ASL, LSE, DGS…), então o recurso fica escondido e
+ * desativado fora do Brasil. Quando existir uma ferramenta de sinais
+ * multilíngue, basta ligar `SIGN_LANGUAGE_MULTILANGUAGE` — Libras volta a
+ * ficar disponível em todos os idiomas.
+ */
+export const SIGN_LANGUAGE_MULTILANGUAGE = false
+
+export function isLibrasAvailable(): boolean {
+  if (SIGN_LANGUAGE_MULTILANGUAGE) return true
+  const lang = getUserPreference<string>(USER_PREFERENCE_KEYS.language, 'pt-BR')
+  return lang === 'pt-BR'
+}
+
 export const LIBRAS_PREFERENCE_KEYS = {
   enabled: 'libras.enabled',
   avatar: 'libras.avatar',
@@ -56,6 +71,7 @@ export function applyRegionalism(gloss: string): string {
 }
 
 export function isLibrasEnabled(): boolean {
+  if (!isLibrasAvailable()) return false
   return !!getUserPreference<boolean>(LIBRAS_PREFERENCE_KEYS.enabled, false)
 }
 
