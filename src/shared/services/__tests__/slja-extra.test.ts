@@ -19,6 +19,37 @@ function makeSlide(over: Partial<SljaSlide> = {}): SljaSlide {
 	};
 }
 
+describe("parseSlja — zip do Delphi com entrada de diretório", () => {
+	it('"imagens/" (bytes 0) NÃO vira asset — só os PNGs reais', async () => {
+		const lja = [
+			"[Geral]",
+			"slides=2",
+			"",
+			"[Slide:1]",
+			"tipo=CAPA",
+			"letra=Hino",
+			"imagem=imagens/aaa.png",
+			"tempo_hms=00:00:00",
+			"",
+			"[Slide:2]",
+			"tipo=LETRA",
+			"letra=Frase",
+			"imagem=imagens/bbb.png",
+			"tempo_hms=00:00:10",
+			"",
+		].join("\r\n");
+		const zip = zipSync({
+			"slides.lja": strToU8(lja),
+			"imagens/": new Uint8Array(0), // entrada de diretório (Delphi/Explorer)
+			"imagens/aaa.png": new Uint8Array([1, 1, 1]),
+			"imagens/bbb.png": new Uint8Array([2, 2, 2]),
+		});
+		const parsed = await parseSlja(zip);
+		expect(parsed.assets?.map((a) => a.path).sort()).toEqual(["aaa.png", "bbb.png"]);
+		expect(parsed.slides[0]?.image?.name).toBe("aaa.png");
+	});
+});
+
 describe("buildSlja + parseSlja — round-trip", () => {
 	it("arquivo completo com áudio e imagens volta idêntico", async () => {
 		const archive: SljaArchive = {
