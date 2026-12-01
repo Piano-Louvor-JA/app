@@ -99,6 +99,7 @@ export default {
       "importedStanzas": "取り込みました：{name}の{count}節",
       "invalidSlja": "無効な.sljaファイルです",
       "exportSuccess": "書き出しに成功しました",
+      "exportSavedTo": "保存先: {path}",
       "exportFailed": ".sljaの書き出しに失敗",
       "confirmDeleteCollection": "コレクションを削除",
       "confirmDeleteMusic": "曲を削除",

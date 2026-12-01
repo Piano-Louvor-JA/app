@@ -99,6 +99,7 @@ export default {
       "importedStanzas": "{name} için {count} dörtlük içe aktarıldı",
       "invalidSlja": "Geçersiz .slja dosyası",
       "exportSuccess": "Dışa aktarma başarılı",
+      "exportSavedTo": "Şuraya kaydedildi: {path}",
       "exportFailed": ".slja dışa aktarılamadı",
       "confirmDeleteCollection": "Koleksiyonu sil",
       "confirmDeleteMusic": "Şarkıyı sil",

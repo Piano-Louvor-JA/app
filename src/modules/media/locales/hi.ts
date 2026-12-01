@@ -99,6 +99,7 @@ export default {
       "importedStanzas": "{name} के {count} छंद आयातित",
       "invalidSlja": "अमान्य .slja फ़ाइल",
       "exportSuccess": "निर्यात सफल",
+      "exportSavedTo": "यहाँ सहेजा गया: {path}",
       "exportFailed": ".slja निर्यात विफल",
       "confirmDeleteCollection": "संग्रह हटाएँ",
       "confirmDeleteMusic": "गीत हटाएँ",

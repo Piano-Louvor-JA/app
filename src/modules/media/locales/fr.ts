@@ -164,6 +164,7 @@ export default {
       "importedStanzas": "Importé : {count} strophes de {name}",
       "invalidSlja": "Fichier .slja invalide",
       "exportSuccess": "Exporté avec succès",
+      "exportSavedTo": "Enregistré dans : {path}",
       "exportFailed": "Échec de l’export .slja",
       "confirmDeleteCollection": "Supprimer la collection",
       "confirmDeleteMusic": "Supprimer la musique",
