@@ -44,6 +44,7 @@ import DiagnosticsCard from "../components/DiagnosticsCard.vue";
 import { ensureCatalogForLocale } from "@modules/starting/services/catalog-locale-service";
 import {
   isLibrasEnabled,
+  isLibrasAvailable,
   setLibrasEnabled,
   getLibrasAvatar,
   setLibrasAvatar,
@@ -57,6 +58,7 @@ import {
   setLibrasSpeed,
 } from "@modules/libras/services/libras-preferences";
 
+const librasAvailable = isLibrasAvailable();
 const librasOn = ref(isLibrasEnabled());
 const librasAvatar = ref<LibrasAvatar>(getLibrasAvatar());
 const librasSubtitle = ref(isLibrasSubtitleEnabled());
@@ -481,8 +483,8 @@ async function clearAllLocalData() {
       </div>
     </GlassCard>
 
-    <!-- Libras -->
-    <GlassCard class="general-settings__card" elevated>
+    <!-- Libras — só com interface em pt-BR (línguas de sinais de outros países são diferentes) -->
+    <GlassCard v-if="librasAvailable" class="general-settings__card" elevated>
       <div class="general-settings__accent" aria-hidden="true" />
 
       <div class="general-settings__header">

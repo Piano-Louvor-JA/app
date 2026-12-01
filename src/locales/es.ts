@@ -18,10 +18,10 @@ export default {
     "onHold": "{slot} · en espera"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "Detectando y actualizando conexiones de OBS…",
     "active": "Conexiones remotas",
     "activateHint": "Inicie una conexión en Ajustes → Transmisión para usarla aquí.",
-    "title": "OBS connections",
+    "title": "Conexiones OBS",
     "activeConnections": "Conexiones activas: {count}"
   },
   "floating": {
@@ -35,7 +35,7 @@ export default {
     verifyFailed: "La actualización no pudo verificarse. Intente de nuevo más tarde.",
     updateFailed: "Error al actualizar. Intente de nuevo más tarde.",
     "downloadMacInstaller": "Descargar instalador de macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "En macOS, instala esta actualización manualmente. Descarga el instalador abajo, cierra LouvorJA, abre el DMG y arrastra la aplicación a Aplicaciones, reemplazando la versión anterior. Se conservarán tus datos y preferencias.",
     "version": "Versión {version}",
     "noReleaseNotes": "Sin notas de la versión.",
     "download": "Descargar actualización",

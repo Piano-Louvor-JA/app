@@ -1,26 +1,26 @@
 export default {
   "starting": {
-    "titleFirstBoot": "Setting up LouvorJA - PIANO",
-    "titleWarmBoot": "Preparing LouvorJA - PIANO",
-    "subtitle": "We are configuring and getting everything ready for you.",
-    "retry": "Try again",
+    "titleFirstBoot": "LouvorJA - PIANO instellen",
+    "titleWarmBoot": "LouvorJA - PIANO voorbereiden",
+    "subtitle": "We configureren en bereiden alles voor u voor.",
+    "retry": "Opnieuw proberen",
     "status": {
-      "booting": "Starting the app…",
-      "preparingInstall": "Preparing the first-time setup…",
-      "preparing": "Setting up your worship environment…",
-      "loading": "Almost there — loading your resources…",
-      "downloading": "Syncing the catalog with the API…",
-      "extracting": "Extracting and preparing local files…",
-      "syncingCovers": "Preparing essential covers and images…",
-      "done": "All set!",
-      "retry": "Trying again…",
-      "error": "Could not finish setup. Please try again.",
-      "errorOffline": "No internet connection. Check your network and try again.",
-      "errorRateLimit": "Too many server requests (Rate Limit). Please try again later.",
-      "errorServer": "Failed to connect to the server. Please try again.",
-      "errorDownload": "Error syncing the catalog with the API. Check your internet and try again.",
-      "errorExtract": "Error preparing local data.",
-      "bridgeMissing": "Could not connect to desktop. Close and reopen the application."
+      "booting": "Applicatie starten…",
+      "preparingInstall": "Eerste configuratie voorbereiden…",
+      "preparing": "De eredienstomgeving inrichten…",
+      "loading": "Bijna klaar — bronnen laden…",
+      "downloading": "Catalogus synchroniseren met de API…",
+      "extracting": "Lokale bestanden uitpakken en voorbereiden…",
+      "syncingCovers": "Essentiële hoezen en afbeeldingen voorbereiden…",
+      "done": "Alles klaar!",
+      "retry": "Opnieuw proberen…",
+      "error": "Kan de voorbereiding niet voltooien. Probeer het opnieuw.",
+      "errorOffline": "Geen internetverbinding. Controleer uw netwerk en probeer het opnieuw.",
+      "errorRateLimit": "Te veel verzoeken aan de server (Rate Limit). Probeer het later opnieuw.",
+      "errorServer": "Verbinding met de server mislukt. Probeer het opnieuw.",
+      "errorDownload": "Fout bij synchroniseren van de catalogus met de API. Controleer internet en probeer het opnieuw.",
+      "errorExtract": "Fout bij het voorbereiden van lokale gegevens.",
+      "bridgeMissing": "Kan geen verbinding maken met de desktop. Sluit en heropen de applicatie."
     }
   }
 }

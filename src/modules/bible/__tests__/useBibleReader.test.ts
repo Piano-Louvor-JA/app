@@ -4,8 +4,11 @@ import { defineComponent, h } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
-vi.mock('../services/bible-catalog', () => ({
-  requestBibleBundleUpdate: vi.fn(async () => undefined),
+vi.mock('../services/bible-catalog', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/bible-catalog')>()
+  return {
+    ...actual,
+    requestBibleBundleUpdate: vi.fn(async () => undefined),
   loadBibleBooks: vi.fn().mockResolvedValue([
     { id: 1, name: 'Gênesis', abbreviation: 'Gn', chapters: 2, bookNumber: 1, languageId: 'pt' },
   ]),
@@ -15,7 +18,8 @@ vi.mock('../services/bible-catalog', () => ({
   loadChapterVerses: vi.fn().mockResolvedValue({ '1': 'v1', '2': 'v2' }),
   pickDefaultVersionId: vi.fn((v: { id: number }[]) => v[0].id),
   resolveTestament: vi.fn(() => 'ot'),
-}))
+  }
+})
 
 vi.mock('../services/bible-runtime', () => ({
   publishBibleSelection: vi.fn(),

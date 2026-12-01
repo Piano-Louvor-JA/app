@@ -1,51 +1,53 @@
 export default {
   "sync": {
-    "downloadAll": "Download All",
-    "cancelAll": "Cancel All",
-    "close": "Close",
-    "download": "Download",
-    "downloadOffline": "Download Offline",
-    "cancel": "Cancel",
-    "retry": "Try Again",
-    "downloaded": "Downloaded",
-    "remove": "Remove",
-    "deleteConfirmTitle": "Remove offline media",
-    "deleteConfirmText": "Are you sure you want to remove \"{name}\"? This will delete the files from your computer.",
-    "deleteConfirmYes": "Remove",
-    "deleteConfirmNo": "Cancel",
+    "downloadAll": "Alles downloaden",
+    "cancelAll": "Alles annuleren",
+    "close": "Sluiten",
+    "download": "Downloaden",
+    "downloadOffline": "Offline downloaden",
+    "cancel": "Annuleren",
+    "retry": "Opnieuw proberen",
+    "downloaded": "Gedownload",
+    "remove": "Verwijderen",
+    "deleteConfirmTitle": "Offline media verwijderen",
+    "deleteConfirmText": "Weet u zeker dat u \"{name}\" wilt verwijderen? Dit verwijdert de bestanden van uw computer.",
+    "deleteConfirmYes": "Verwijderen",
+    "deleteConfirmNo": "Annuleren",
     "categories": {
-      "hymnals": "Official Hymnals",
-      "hymnalsSubtitle": "Complete liturgical collections for offline use.",
-      "youthAlbums": "Youth CDs & Collections",
-      "albumsSubtitle": "Annual albums and special productions.",
-      "defaultSubtitle": "Albums and productions for offline use."
+      "hymnals": "Officiële Gezangboeken",
+      "hymnalsSubtitle": "Volledige liturgische collecties voor offline gebruik.",
+      "youthAlbums": "Jeugd-cd's en Collecties",
+      "albumsSubtitle": "Jaarlijkse albums en speciale producties.",
+      "defaultSubtitle": "Albums en producties voor offline gebruik."
     },
     "hymnal": {
-      "edition1996Name": "Adventist Hymnal - 1996 Edition",
-      "officialSubtitle": "{count} hymns with sheet music and lyrics",
-      "edition1996Subtitle": "Historic - {count} traditional hymns"
+      "cpbYoutubeName": "Hinário Adventista - CPB",
+      "cpbYoutubeSubtitle": "Nieuw Adventistisch Gezangboek op video\nCasa Publicadora Brasileira",
+      "edition1996Name": "Adventistisch Gezangboek - Editie 1996",
+      "officialSubtitle": "{count} gezangen met tekst",
+      "edition1996Subtitle": "Historisch - {count} traditionele gezangen"
     },
     "progress": {
-      "preparing": "Preparing...",
-      "downloading": "Downloading...",
-      "cancelled": "Cancelled",
-      "offline": "No internet",
-      "serverError": "Server error",
-      "error": "Download failed"
+      "preparing": "Voorbereiden...",
+      "downloading": "Downloaden...",
+      "cancelled": "Geannuleerd",
+      "offline": "Geen internet",
+      "serverError": "Serverfout",
+      "error": "Downloadfout"
     },
     "errors": {
-      "loadFailed": "Could not load collections.",
-      "downloadFailureTitle": "Download failed",
-      "downloadOffline": "Could not download files. Check your internet connection.",
-      "downloadServer": "Download stopped after several consecutive failures — the media server appears unavailable. {count} file(s) could not be downloaded. Please try again later.",
-      "downloadUnknown": "An error occurred while downloading the collection.",
-      "batchOffline": "Batch download was cancelled because there is no internet connection."
+      "loadFailed": "Kan de collecties niet laden.",
+      "downloadFailureTitle": "Download mislukt",
+      "downloadOffline": "Kan bestanden niet downloaden. Controleer uw internetverbinding.",
+      "downloadServer": "Download gestopt na verschillende opeenvolgende fouten — de mediaserver lijkt niet beschikbaar. {count} bestand(en) konden niet worden gedownload. Probeer het later opnieuw.",
+      "downloadUnknown": "Er is een fout opgetreden bij het downloaden van de collectie.",
+      "batchOffline": "Batchdownload is geannuleerd omdat er geen internetverbinding is."
     },
     "downloadQueue": {
       "title": "Downloads",
-      "clearFinished": "Clear finished",
-      "retry": "Try again",
-      "cancel": "Cancel"
+      "clearFinished": "Voltooide wissen",
+      "retry": "Opnieuw proberen",
+      "cancel": "Annuleren"
     }
   }
 }

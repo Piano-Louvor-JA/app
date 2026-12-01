@@ -151,7 +151,7 @@ export default {
     "monitorsInUse": "{device} ({host}) · 모니터 {n}개",
     "palco": "스테이지(TV)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "방송 (OBS/브라우저)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "탭 1개 | 탭 {n}개",
     "inObs": "OBS에서 {n}개",

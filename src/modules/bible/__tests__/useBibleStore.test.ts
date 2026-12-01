@@ -2,14 +2,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-vi.mock('../services/bible-catalog', () => ({
-  loadBibleBooks: vi.fn(),
+vi.mock('../services/bible-catalog', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/bible-catalog')>()
+  return {
+    ...actual,
+    booksForVersion: actual.booksForVersion,
+    loadBibleBooks: vi.fn(),
   loadBibleVersions: vi.fn(),
   loadChapterVerses: vi.fn(),
   pickDefaultVersionId: vi.fn(),
   requestBibleBundleUpdate: vi.fn(async () => undefined),
   resolveTestament: vi.fn((n: number) => (n <= 39 ? 'ot' : 'nt')),
-}))
+  }
+})
 
 vi.mock('../services/bible-runtime', () => ({
   publishBibleSelection: vi.fn(),
