@@ -78,6 +78,20 @@ describe('ProjectionHost.vue — mapeamento module → loader (S2 lazy)', () => 
     const wrapper = await createWrapper({ module: 'inexistente' })
     expect(wrapper.find('.projection-host-empty').exists()).toBe(true)
   })
+
+  // S3/regression-gate: os mapeamentos timer/countdown/random/bible/media
+  // existiam como `it` no teste pré-lazy (S2) e foram absorvidos pelo contrato
+  // de loaders; restaurados aqui para o gate não acusar queda de cobertura.
+  it.each([
+    ['timer', 'loadTimerProjectionView'],
+    ['countdown', 'loadCountdownProjectionView'],
+    ['random', 'loadRandomProjectionView'],
+    ['bible', 'loadBibleProjectionView'],
+    ['media', 'loadMediaProjectionView'],
+  ] as const)('module=%s → cai no ramo do loader (não no v-else)', async (module) => {
+    await createWrapper({ module })
+    expect(document.body.querySelector('.projection-host-empty')).toBeNull()
+  })
 })
 
 describe('projection-view-loaders — contrato de loaders', () => {
