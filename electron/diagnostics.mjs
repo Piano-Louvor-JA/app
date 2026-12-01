@@ -10,6 +10,7 @@ import path from 'node:path'
 import { app, ipcMain, session, shell, screen } from 'electron'
 import { API_HOSTS, ESSENTIAL_FILES, ENDPOINTS, TIMEOUT_MS, computeVerdict, dnsProbe, elapsed, folderSize, generalProbes, httpProbe, maskToken, rawError, readHostsOverrides, reproduceBootstrap, reportText, sanitizeProxyEnv, socketProbe, tlsConnectStrict } from './diagnostics-core.mjs'
 import { collectLogs, crashHistory, diskFreeMb, dnsSanity, essentialHeaders, memorySnapshot, storageHealth, userDataWriteProbe, windowsAntivirus } from './diagnostics-v2-collectors.mjs'
+import { detectCoexistingInstallations } from './install-detect.mjs'
 import { createChildProcessGone, createLatencyAggregator, createNetTransitionLog, createWsTelemetry, computeNtpOffsetMs, sanitizeAudioDevices, sanitizeJank } from './diagnostics-v3-telemetry.mjs'
 import { setLatencyObserver, setServerDateObserver } from './diagnostics-latency-hook.mjs'
 import {
@@ -414,6 +415,8 @@ async function runDiagnostics() {
   }
   const headersTruncados = Object.entries(installation.headersEssenciais).some(([, v]) => v && typeof v === 'object' && 'bytes' in v && v.bytes < 512)
   const gpuBloqueada = Boolean(gpuFeatures && Object.values(gpuFeatures).some((s) => typeof s === 'string' && ['disabled', 'blocked', 'error'].includes(s.toLowerCase())))
+  // Instalações coexistentes (nsis+snap+flatpak): causa clássica de "2 PIANOs abertos".
+  const instalacoesCoexistentes = await detectCoexistingInstallations({ all: true })
   const extra = { storage, crashes, memoria, arvoreMemoria, antivirus, dnsSuspeito, escritaUserData: installation.escritaUserData, headersTruncados, gpuBloqueada }
   const reproduction = await reproduceBootstrap(token)
   const report = {
@@ -421,7 +424,7 @@ async function runDiagnostics() {
     ambiente: { os: process.platform, osRelease: os.release(), arch: process.arch, electron: process.versions.electron, chrome: process.versions.chrome, locale: app.getLocale(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, online: general['1.1.1.1:443'].ok || general['google.com:443'].ok },
     rede: { proxy: { resolveProxyPorOrigem: proxy, env: sanitizeProxyEnv(process.env) }, hostsOverrides, conectividadeGeral: general, apis, reproducaoBootstrap: reproduction, mediaReal: mediaProbe, dnsSuspeito },
     instalacaoReal: installation,
-    triage: { storage, crashes, memoria, arvoreMemoria, discoLivreMb, antivirus, logs, gpuFeatures, monitores: monitoresDetalhes(), versaoInstalacaoReal, rendererErrors, downloadFailures },
+    triage: { storage, crashes, memoria, arvoreMemoria, discoLivreMb, antivirus, logs, gpuFeatures, monitores: monitoresDetalhes(), versaoInstalacaoReal, instalacoesCoexistentes, rendererErrors, downloadFailures },
     telemetria: telemetrySnapshot(),
     controleRemoto,
   }

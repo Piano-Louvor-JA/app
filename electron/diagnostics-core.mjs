@@ -295,6 +295,12 @@ export function reportText(report) {
       `  Processos filhos: ${report.telemetria.processosFilhos?.count ?? 0} mortes; transições rede: ${(report.telemetria.transicoesRede ?? []).length}`,
       '',
     ] : []),
+    ...(report.triage?.instalacoesCoexistentes ? [
+      'Instalações PIANO coexistentes:',
+      `  Canal atual: ${report.triage.instalacoesCoexistentes.atual}; ${report.triage.instalacoesCoexistentes.coexistem ? 'MÚLTIPLAS INSTALAÇÕES DETECTADAS' : 'instalação única'}`,
+      ...report.triage.instalacoesCoexistentes.instalacoes.map((i) => `  ${i.channel}: ${i.source} (versão ${i.version ?? 'desconhecida'})`),
+      '',
+    ] : []),
     `Arquivo JSON completo: ${report.meta.arquivoJson}`,
   ]
   return lines.join('\n')
