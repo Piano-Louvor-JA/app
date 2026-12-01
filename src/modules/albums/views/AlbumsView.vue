@@ -77,6 +77,7 @@ const playlistHintParts = computed(() => {
 
 const {
   categories,
+  previewCategories,
   hubSearchQuery,
   musicIndex,
   hubSearchResults,
@@ -1023,11 +1024,44 @@ async function runAction(
       v-else-if="!isLoadingCatalog && categories.length === 0 && !isHubSearching"
       class="albums-view__convite"
     >
+      <!-- Preview pt-BR (não interativo) desfocado atrás do convite. -->
+      <div
+        v-if="(previewCategories?.length ?? 0) > 0"
+        aria-hidden="true"
+        class="albums-view__convite-backdrop"
+      >
+        <section
+          v-for="category in previewCategories"
+          :key="`preview-${String(category.id)}`"
+          class="albums-view__category"
+        >
+          <header class="albums-view__category-header">
+            <div>
+              <h2 class="albums-view__category-title">{{ categoryTitle(category) }}</h2>
+              <p class="albums-view__category-subtitle">{{ categorySubtitle(category) }}</p>
+            </div>
+          </header>
+          <GlassCard class="albums-view__grid-wrap" :padding="false" elevated>
+            <div class="albums-view__grid">
+              <AlbumCollectionCard
+                v-for="collection in category.collections"
+                :key="`preview-${String(collection.id)}`"
+                :collection="collection"
+                :library-album="undefined"
+                :show-download-controls="false"
+                tabindex="-1"
+              />
+            </div>
+          </GlassCard>
+        </section>
+      </div>
+
       <!-- Convite premium em cima do preview. -->
       <div class="albums-view__convite-card">
         <i class="ti ti-seedling" aria-hidden="true" />
         <h2>{{ t('albums.messages.convite_titulo') }}</h2>
         <p>{{ t('albums.messages.convite_catalogo') }}</p>
+        <span class="albums-view__convite-hint">{{ t('albums.messages.convite_hint') }}</span>
       </div>
     </div>
 

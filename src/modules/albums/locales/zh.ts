@@ -93,9 +93,9 @@ export default {
       "searchEmpty": "未找到歌曲。",
       "lyricMissing": "该曲目暂无歌词。",
       "projectionFailed": "无法在配置的屏幕上打开投影。",
-      "deleteCollectionAction": "Delete collection",
-      "deleteCollectionTitle": "Delete “{name}”?",
-      "deleteCollectionText": "The local copy will be deleted. The original in Community is not affected."
+      "deleteCollectionAction": "删除合集",
+      "deleteCollectionTitle": "删除“{name}”？",
+      "deleteCollectionText": "本地副本将被删除。社区中的原件不受影响。"
     },
     "disabledAlbums": {
       "badge": "专辑已停用",

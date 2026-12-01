@@ -71,8 +71,8 @@ export default {
     "placeholderDisplay": "- - - -",
     "chromeDragHint": "Перетащите, чтобы переместить · двойной клик возвращает в угол",
     "openRandom": "Открыть жеребьёвку",
-    "drawnSize": "Drawn list font size",
-    "decreaseDrawn": "Shrink drawn list",
-    "increaseDrawn": "Enlarge drawn list"
+    "drawnSize": "Размер шрифта выбранных",
+    "decreaseDrawn": "Уменьшить список выбранных",
+    "increaseDrawn": "Увеличить список выбранных"
   }
 }

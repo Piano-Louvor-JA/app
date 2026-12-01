@@ -93,9 +93,9 @@ export default {
       "searchEmpty": "曲が見つかりません。",
       "lyricMissing": "この曲の歌詞は利用できません。",
       "projectionFailed": "設定された画面で投影を開けませんでした。",
-      "deleteCollectionAction": "Delete collection",
-      "deleteCollectionTitle": "Delete “{name}”?",
-      "deleteCollectionText": "The local copy will be deleted. The original in Community is not affected."
+      "deleteCollectionAction": "コレクションを削除",
+      "deleteCollectionTitle": "「{name}」を削除しますか？",
+      "deleteCollectionText": "ローカルのコピーが削除されます。コミュニティの元のデータには影響しません。"
     },
     "disabledAlbums": {
       "badge": "無効のアルバム",
