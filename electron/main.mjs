@@ -35,6 +35,8 @@ import { buildProjectionWindowBounds } from "./projection-display.mjs";
 import { createIndependentProjectionRegistry, isIndependentProjectionUrl } from "./independent-projection.mjs";
 import { createSharedProjectionLayout, isSharedProjectionUrl } from "./shared-projection.mjs";
 import { X11_RELAUNCH_MARKER, buildX11Relaunch, consumeX11RelaunchMarker, shouldRelaunchWithX11 } from "./linux-display-backend.mjs";
+import { acquireGlobalLock, requestFocusFromSecondInstance, SINGLE_INSTANCE_EXIT_CODE, shouldBypassGlobalLock } from "./single-instance.mjs";
+import { detectCoexistingInstallations, formatInstallWarning, uninstallPanelTarget } from "./install-detect.mjs";
 import { initUpdater } from "./updater.mjs";
 import { getBibleUpdater } from "./bible-updater.mjs";
 import { loadWindowState, trackWindowState } from "./window-state.mjs";
@@ -142,6 +144,15 @@ if (process.env.LOUVORJA_DISABLE_GPU === "1") {
 /** Permite autoplay com áudio nas janelas de projeção (YouTube). */
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
+/**
+ * S5: teto do cache de disco do Chromium (256MB). Evidência 29/11: user-data
+ * 2,1GB com Cache 413MB + Code Cache 200MB crescendo sem limite — sem o teto,
+ * o disco do usuário é consumido indefinidamente. O switch limita o cache
+ * simples; o Code Cache respeita o mesmo teto (mesma quota de disk cache).
+ */
+const DISK_CACHE_LIMIT_BYTES = 256 * 1024 * 1024;
+app.commandLine.appendSwitch("disk-cache-size", String(DISK_CACHE_LIMIT_BYTES));
+
 /** CDP p/ debug automatizado (apenas dev). */
 if (process.env.VITE_DEV_SERVER_URL) {
 	// 9222 colide com Chrome do sistema; env PIANO_CDP_PORT permite override.
@@ -152,7 +163,25 @@ if (process.env.VITE_DEV_SERVER_URL) {
 // encontraria o lock ocupado e fecharia.
 const gotLock = relaunchingForX11 || app.requestSingleInstanceLock();
 if (!gotLock) {
-	app.quit();
+  app.quit();
+}
+
+// Lock GLOBAL de instância única — independente de user-data-dir. O lock do
+// Electron acima não cobre builds com user-data diferente (dev, snap+nsis+
+// flatpak coexistindo). Bypass consciente: PIANO_MULTI_INSTANCE=1 (dev/CI).
+// Exit 23 = "outra instância detém o lock global".
+/** @type {{ release: () => void, onFocus: (cb: () => void) => void } | null} */
+let globalInstanceLock = null;
+if (gotLock && !relaunchingForX11 && !shouldBypassGlobalLock()) {
+  const lock = await acquireGlobalLock();
+  if (!lock.ok) {
+    console.info("[single-instance] lock global ocupado por outra instância — focando-a e saindo");
+    await requestFocusFromSecondInstance();
+    app.exit(SINGLE_INSTANCE_EXIT_CODE);
+  } else {
+    globalInstanceLock = lock;
+    lock.onFocus(() => focusMainWindow());
+  }
 }
 
 
@@ -292,6 +321,8 @@ function isProjectionPopupUrl(url) {
 		const parsed = new URL(url);
 		if (parsed.hash.startsWith("#/popup")) return true;
 		const path = parsed.pathname.replace(/\/+$/, "");
+		// S2: popup leve — arquivo próprio popup.html (dev, loopback http e file://)
+		if (path === "/popup.html" || path.endsWith("/popup.html")) return true;
 		return path === "/popup" || path.endsWith("/popup");
 	} catch {
 		return (
@@ -953,6 +984,31 @@ function createWindow(locale = 'pt-BR') {
 
 let isQuitting = false;
 
+/**
+ * Detecta instalações PIANO coexistentes (canais distintos) e avisa o usuário
+ * leigo com opção de abrir o painel de desinstalação. Só em build empacotado:
+ * dev/CI têm canais mistos por natureza.
+ */
+async function warnCoexistingInstallations(locale) {
+  if (!app.isPackaged) return;
+  try {
+    const detection = await detectCoexistingInstallations();
+    if (!detection.coexistem) return;
+    console.warn("[install-detect] instalações coexistentes:", detection.instalacoes.map((i) => `${i.channel}@${i.version ?? "?"}`).join(", "));
+    const target = uninstallPanelTarget(process.platform);
+    const { response } = await dialog.showMessageBox({
+      type: "warning",
+      title: APP_PRODUCT_NAME,
+      message: formatInstallWarning(detection, locale),
+      buttons: target ? ["Abrir painel de apps", "Agora não"] : ["OK"],
+      defaultId: 0,
+    });
+    if (response === 0 && target) void shell.openExternal(target);
+  } catch (error) {
+    console.warn("[install-detect] falha (ignorada):", error?.message ?? error);
+  }
+}
+
 app.whenReady().then(async () => {
   // Origem http válida p/ Firebase Auth (popup Google) — ver renderer-server.mjs.
   // file:// (loadFile) nunca estará nos authorizedDomains → popup abre e fecha na hora.
@@ -992,6 +1048,10 @@ app.whenReady().then(async () => {
 			return;
 		}
 		bootMark("eula");
+
+		// Aviso para usuário leigo com 2+ PIANOs instalados (nsis+snap+flatpak).
+		// Não-bloqueante: falha de detecção nunca atrasa o boot.
+		void warnCoexistingInstallations(locale);
 
 		registerWorkspaceIpc();
 		await registerDesktopFonts();
@@ -1070,10 +1130,14 @@ app.whenReady().then(async () => {
 	});
 });
 
+function focusMainWindow() {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+}
+
 app.on("second-instance", () => {
-	if (!mainWindow) return;
-	if (mainWindow.isMinimized()) mainWindow.restore();
-	mainWindow.focus();
+  focusMainWindow();
 });
 
 // Stop receivers before Electron starts closing the player windows.
@@ -1090,6 +1154,8 @@ app.on("will-quit", () => {
   globalShortcut.unregisterAll();
   onlineVideo?.dispose();
   void onlineVideo?.manager.cancelAll().catch(() => {});
+  // Libera o lock global ANTES de encerrar: evita lock órfão na próxima sessão.
+  globalInstanceLock?.release();
 });
 
 app.on("window-all-closed", () => {

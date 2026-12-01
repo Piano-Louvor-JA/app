@@ -11,24 +11,15 @@ import { getUserPreference } from '@shared/services/user-preferences'
 import {
   detectInitialLocale,
   localeToApiPrefix,
+  loadLocale,
   SUPPORTED_LOCALES,
   DEFAULT_LOCALE,
-  i18nReady,
 } from '@plugins/i18n'
 import i18n from '@plugins/i18n'
 
-// S2/perf: mensagens são carregadas sob demanda (chunks por idioma);
-// testes aguardam o load inicial antes de inspecionar messages.
-async function ensureLocale(locale: string) {
-  if (!i18n.global.availableLocales.includes(locale as never)) {
-    const { setLocaleAsync } = await import('@plugins/i18n')
-    await setLocaleAsync(locale as (typeof SUPPORTED_LOCALES)[number])
-  }
-}
-
 describe('i18n message merge', () => {
-  it('preserva sync.downloadQueue.title no locale es após carregar syncEs', async () => {
-    await ensureLocale('es')
+  it('preserva sync.downloadQueue.title no locale es após loadLocale (lazy S4)', async () => {
+    await loadLocale('es')
     expect(i18n.global.t('sync.downloadQueue.title', {}, { locale: 'es' })).toBe('Descargas')
   })
 })
@@ -90,6 +81,35 @@ describe('detectInitialLocale', () => {
   })
 })
 
+describe('loadLocale (S4: locales não-default são lazy)', () => {
+  it('pt-BR já vem carregado (default+fallback, eager no boot)', () => {
+    expect(Object.keys(i18n.global.messages.value['pt-BR'] ?? {}).length).toBeGreaterThan(0)
+  })
+
+  it('locale não-default não vem no boot: vazio até loadLocale', () => {
+    // fr não é carregado por nenhum teste anterior; es já teria sido (lazy S4)
+    expect(Object.keys(i18n.global.messages.value.fr ?? {}).length).toBe(0)
+  })
+
+  it('loadLocale("es") mescla as mensagens de todos os módulos (idempotente)', async () => {
+    await loadLocale('es')
+    expect(i18n.global.t('sync.downloadQueue.title', {}, { locale: 'es' })).toBe('Descargas')
+    const before = Object.keys(i18n.global.messages.value.es ?? {}).length
+    await loadLocale('es')
+    expect(Object.keys(i18n.global.messages.value.es ?? {}).length).toBe(before)
+  })
+
+  it('loadLocale preserva settings.tabs.* do módulo (não perde p/ settings parcial de src/locales)', async () => {
+    await loadLocale('hi')
+    expect(i18n.global.te('settings.tabs.appearance', 'hi')).toBe(true)
+    expect(i18n.global.te('settings.tabs.projection', 'hi')).toBe(true)
+  })
+
+  it('loadLocale rejeita locale não suportado', async () => {
+    await expect(loadLocale('xx' as never)).rejects.toThrow()
+  })
+})
+
 describe('localeToApiPrefix', () => {
   it('converte pt-BR -> pt', () => {
     expect(localeToApiPrefix('pt-BR')).toBe('pt')
@@ -140,8 +160,6 @@ describe('createI18n config (static mutants)', () => {
   })
 
   it('messages pt-BR contem chaves de modulos', async () => {
-    await i18nReady
-    await ensureLocale('pt-BR')
     const i18n = (await import('@plugins/i18n')).default
     const messages = i18n.global.messages.value['pt-BR']
     // Mutante #144/#147: messages pt-BR -> {}
@@ -149,10 +167,8 @@ describe('createI18n config (static mutants)', () => {
     expect(Object.keys(messages).length).toBeGreaterThan(0)
   })
 
-  it('messages en contem chaves de modulos', async () => {
-    await i18nReady
-    await ensureLocale('en')
-    const i18n = (await import('@plugins/i18n')).default
+  it('messages en contem chaves de modulos (após loadLocale — lazy S4)', async () => {
+    await loadLocale('en')
     const messages = i18n.global.messages.value['en']
     // Mutante #146/#148: messages en -> {}
     expect(messages).toBeDefined()
@@ -160,8 +176,6 @@ describe('createI18n config (static mutants)', () => {
   })
 
   it('messages es contem chaves de modulos', async () => {
-    await i18nReady
-    await ensureLocale('es')
     const i18n = (await import('@plugins/i18n')).default
     const messages = i18n.global.messages.value['es']
     // Mutante #149: messages es -> {}

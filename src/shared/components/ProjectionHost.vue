@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { defineAsyncComponent, computed } from "vue";
-import { useRoute } from "vue-router";
 import {
   loadAnnouncementsCarouselStage,
   loadBibleProjectionView,
@@ -14,7 +13,23 @@ import {
   loadTimerProjectionView,
 } from "./projection-view-loaders";
 
-const route = useRoute();
+/**
+ * Query params (module/layout) lidos direto da URL — mesma fonte do router
+ * (a rota `#/popup?module=...` espelha o location), então funciona com
+ * router (popup legada dentro da app) e sem router (popup.html leve).
+ * Electron file://: hash `popup.html#/popup?...` ou query `popup.html?...`.
+ */
+function readQueryParam(key: string): string {
+	if (typeof window === "undefined") return ""
+	const search = new URLSearchParams(
+		window.location.hash.includes("?")
+			? window.location.hash.slice(window.location.hash.indexOf("?"))
+			: window.location.search,
+	)
+	const value = search.get(key)
+	return typeof value === "string" ? value : ""
+}
+
 // S2/perf: projeção carrega SÓ a view do módulo pedido — popup leve
 // (antes: 10 views estáticas importadas em toda janela de projeção).
 const AnnouncementsCarouselStage = defineAsyncComponent(loadAnnouncementsCarouselStage);
@@ -28,15 +43,9 @@ const MediaReturnProjectionView = defineAsyncComponent(loadMediaReturnProjection
 const RandomProjectionView = defineAsyncComponent(loadRandomProjectionView);
 const TimerProjectionView = defineAsyncComponent(loadTimerProjectionView);
 
-const moduleId = computed(() => {
-	const value = route.query.module;
-	return typeof value === "string" ? value : "";
-});
+const moduleId = computed(() => readQueryParam("module"));
 
-const layout = computed(() => {
-	const value = route.query.layout;
-	return typeof value === "string" ? value : "";
-});
+const layout = computed(() => readQueryParam("layout"));
 </script>
 
 <template>

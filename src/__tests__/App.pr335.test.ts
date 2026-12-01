@@ -124,6 +124,9 @@ function mountApp() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // S6: App.vue deferra serviços do boot via requestIdleCallback; jsdom não
+  // tem — stub executa o callback de forma síncrona p/ asserts de boot.
+  vi.stubGlobal("requestIdleCallback", (cb: () => void) => { cb(); return 0; });
   routeState.route = { meta: {}, name: "home" };
   themeState.theme = { mode: "dark" };
   projectionState.isPopup = false;

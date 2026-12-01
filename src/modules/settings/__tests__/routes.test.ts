@@ -35,12 +35,11 @@ describe("settings routes", () => {
 		const transmission = settingsRoutes[0].children?.find(
 			(child) => child.name === "settings-transmission",
 		);
-		// S2/perf: rota lazy — valida que o loader resolve exatamente a view
-		// unificada TransmissionView (mesmo componente, agora por import()).
-		const loader = transmission?.component as unknown as () => Promise<typeof TransmissionView>;
-		expect(typeof loader).toBe("function");
-		const resolved = await loader();
-		expect(resolved.default).toBe(TransmissionView);
+		// S4: view virou import dinâmico — comparar o módulo resolvido
+		const load = transmission?.component as unknown as () => Promise<{ default: unknown }>;
+		expect(typeof load).toBe("function");
+		const mod = await load();
+		expect(mod.default).toBe(TransmissionView);
 	});
 });
 

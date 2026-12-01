@@ -1,5 +1,4 @@
 import type { RouteRecordRaw } from "vue-router";
-import { loadAlbumCollectionView } from "@modules/albums/routes";
 
 // D3 (SPEC louvorja-community-copies v1.0.0): cópias da Comunidade REUSAM
 // a tela de detalhe da Central (mesma UX), mas vivem em rota da aba Comunidade.
@@ -16,7 +15,7 @@ export const communityRoutes: RouteRecordRaw[] = [
 	{
 		path: "community/copies/:collectionId",
 		name: "community-copy",
-		component: loadAlbumCollectionView,
+		component: () => import("@modules/albums/views/AlbumCollectionView.vue"),
 		meta: {
 			navKey: "community",
 		},
@@ -36,7 +35,7 @@ export const communityRoutes: RouteRecordRaw[] = [
 		// da Central (mesma UX das cópias, D3), resolvidas sob demanda.
 		path: "community/custom/:collectionId",
 		name: "community-custom",
-		component: loadAlbumCollectionView,
+		component: () => import("@modules/albums/views/AlbumCollectionView.vue"),
 		meta: {
 			navKey: "community",
 		},

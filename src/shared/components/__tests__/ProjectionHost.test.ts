@@ -39,8 +39,12 @@ async function createWrapper(query: Record<string, string> = {}) {
     history: createMemoryHistory(),
     routes: [{ path: '/', component: ProjectionHost }],
   })
-  router.push({ path: '/', query })
-  await router.isReady()
+  await router.push({ path: '/', query })
+  // S2: ProjectionHost lê a query da URL (popup leve sem router) — o
+  // createMemoryHistory não toca no location do jsdom, então setamos
+  // o hash aqui para espelhar a query acima.
+  const search = new URLSearchParams(query).toString()
+  window.location.hash = `#/popup${search ? `?${search}` : ''}`
   const host = document.createElement('div')
   document.body.appendChild(host)
   const wrapper = mount(ProjectionHost, { attachTo: host, global: { plugins: [router] } })

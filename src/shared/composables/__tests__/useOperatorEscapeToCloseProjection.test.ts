@@ -2,7 +2,7 @@
 // Cobertura useAppConfirm + useOperatorEscapeToCloseProjection (gaps shared):
 // appConfirm resolve true/false/unmount; ESC guards (input/dialog/projeção),
 // IPC close-requested, externalAlive false, closeLocalProjectionState.
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // S2/perf: i18n global agora carrega messages async; o composable usa
 // i18n.global.t. Instância duplicada entre módulos (vitest module graph)
@@ -80,12 +80,6 @@ async function openConfirm(run: () => Promise<boolean>): Promise<ConfirmApi> {
     },
   }
 }
-
-beforeAll(async () => {
-  const { default: i18n, i18nReady, setLocaleAsync } = await import('@plugins/i18n')
-  await i18nReady
-  await setLocaleAsync('pt-BR')
-})
 
 describe('useAppConfirm', () => {
   it('resolve true no confirm', async () => {

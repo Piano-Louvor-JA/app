@@ -104,7 +104,7 @@ async function onPublishMusic(): Promise<void> {
   const { publishLocalMusic } = await import('../services/local-custom-store')
   if (publishLocalMusic(id)) {
     musicStatus.value = 'published'
-    notify(`“${musicName.value}” publicada — disponível neste dispositivo`)
+    notify(t('media.editor.publishedLocal', { name: musicName.value }))
   } else {
     notify(t('media.editor.publishFailed'))
   }
@@ -371,8 +371,8 @@ async function onCreateCollection(): Promise<void> {
       await onCollectionChange()
       notify(
         localOnly
-          ? 'Coletânea criada localmente (entre com sua conta para publicar)'
-          : `Coletânea criada como ${newCollectionVisibility.value === 'public' ? 'pública' : 'privada'}`,
+          ? t('media.editor.createdLocally')
+          : t('media.editor.createdVisibility', { visibility: newCollectionVisibility.value === 'public' ? t('media.visibility.public') : t('media.visibility.private') }),
       )
       newCollectionVisibility.value = 'private'
     } else {
@@ -469,7 +469,7 @@ async function onCreateSingle(): Promise<void> {
       selectedMusicId.value = result.id
       musicName.value = name
       lyrics.value = []
-      notify(`Single “${name}” criado${getAuthSession() ? '' : ' localmente'}`)
+      notify(getAuthSession() ? t('media.editor.singleCreated', { name }) : t('media.editor.singleCreatedLocal', { name }))
     } else {
       notify(t('media.editor.singleCreateFailed'))
     }
@@ -505,7 +505,7 @@ async function onAddOfficial(officialMusicId: number, name: string): Promise<voi
       officialSearch.value = ''
       officialSearchResults.value = []
       await onCollectionChange()
-      notify(`“${name}” adicionada à coletânea`)
+      notify(t('media.editor.addedToCollection', { name }))
     } else {
       notify(t('media.editor.addHymnFailed'))
     }
@@ -776,8 +776,8 @@ async function onChangeVisibility(next: CollectionVisibility): Promise<void> {
     // Local (sem auth): só alterna o estado da UI (nada sobe pra rede).
     current.visibility = next
     notify(next === 'public'
-      ? 'Coletânea local marcada como pública — entre com sua conta para publicar na rede'
-      : 'Coletânea local marcada como privada')
+      ? t('media.editor.createdLocalPublic')
+      : t('media.editor.createdLocalPrivate'))
     return
   }
   visibilityBusy.value = true
@@ -786,10 +786,10 @@ async function onChangeVisibility(next: CollectionVisibility): Promise<void> {
     if (updated) {
       current.visibility = next
       notify(next === 'public'
-        ? 'Coletânea pública — visível para toda a rede PIANO'
-        : 'Coletânea privada — só você vê')
+        ? t('media.editor.publicVisible')
+        : t('media.editor.privateVisible'))
     } else {
-      notify('Falha ao alterar privacidade (API indisponível?)', true)
+      notify(t('media.editor.privacyFailed'), true)
     }
   } finally {
     visibilityBusy.value = false
@@ -891,11 +891,11 @@ async function onAddStanza(): Promise<void> {
   saving.value = true
   try {
     const result = await createCustomLyric(selectedMusicId.value, {
-      lyric: 'Nova frase',
+      lyric: t('media.editor.addStanza'),
       time: '00:00',
     })
     if (result) {
-      lyrics.value.push({ id: result.id, lyric: 'Nova frase', time: '00:00', timeEnd: '', imageUrl: '' })
+      lyrics.value.push({ id: result.id, lyric: t('media.editor.addStanza'), time: '00:00', timeEnd: '', imageUrl: '' })
       notify(t('media.editor.stanzaAdded'))
     } else {
       notify(t('media.editor.addStanzaFailed'))
@@ -915,7 +915,7 @@ async function onSaveStanza(index: number): Promise<void> {
       time: stanza.time,
       time_end: stanza.timeEnd || null,
     })
-    notify(ok ? 'Frase salva' : 'Falha ao salvar frase')
+    notify(ok ? t('media.editor.stanzaSaved') : t('media.editor.saveStanzaFailed'))
   } finally {
     saving.value = false
   }
@@ -1141,7 +1141,7 @@ async function importSingleSlja(file: File): Promise<void> {
           audioName: archive.audio.name,
         })
         localAudioPath = `local:${createdMusic.id}`
-        notify(`Importado: ${file.name} (com áudio local)`)
+        notify(t('media.editor.importedLocalAudio', { name: file.name }))
       } else {
         uploadedAudio = await uploadCustomFile(
           archive.audio.bytes,
@@ -1150,14 +1150,14 @@ async function importSingleSlja(file: File): Promise<void> {
         )
         if (uploadedAudio) {
           await updateCustomMusic(createdMusic.id, { id_file_audio: uploadedAudio.idFile })
-          notify(`Importado: ${file.name} (com áudio)`)
+          notify(t('media.editor.importedAudio', { name: file.name }))
         } else {
           console.error('Falha no upload de áudio do .slja', { file: archive.audio.name })
-          notify(`Importado: ${file.name} (áudio falhou no upload — verifique conexão/login)`, true)
+          notify(t('media.editor.importedAudioFailed', { name: file.name }), true)
         }
       }
     } else if (hasSession) {
-      notify(`Importado: ${file.name}`)
+      notify(t('media.editor.imported', { name: file.name }))
     }
 
     if (archive.assets?.length) {
@@ -1257,7 +1257,7 @@ async function importSingleSlja(file: File): Promise<void> {
         true,
       )
     } else if (!statusMessage.value) {
-      notify(`Importado: ${importedCount} frases de ${file.name}`)
+      notify(t('media.editor.importedStanzas', { count: importedCount, name: file.name }))
     }
 
     // Pós-import: reflete tudo na UI — sidebar da coletânea, áudio no player,
@@ -1417,22 +1417,22 @@ const confirmKind = ref<ConfirmKind>('collection')
 const confirmPayload = ref<{ stanzaIndex?: number }>({})
 
 const confirmTitle = computed(() => {
-  if (confirmKind.value === 'collection') return 'Excluir coletânea'
-  if (confirmKind.value === 'music') return 'Excluir música'
-  return 'Excluir frase'
+  if (confirmKind.value === 'collection') return t('media.editor.confirmDeleteCollection')
+  if (confirmKind.value === 'music') return t('media.editor.confirmDeleteMusic')
+  return t('media.editor.confirmDeleteStanza')
 })
 
 const confirmMessage = computed(() => {
   if (confirmKind.value === 'collection') {
     const current = collections.value.find((c) => c.id === selectedCollectionId.value)
     return current
-      ? `Excluir a coletânea "${current.name}" e TODAS as suas músicas?`
-      : 'Excluir esta coletânea?'
+      ? t('media.editor.confirmCollectionNamed', { name: current.name })
+      : t('media.editor.confirmCollection')
   }
   if (confirmKind.value === 'music') {
-    return `Excluir a música "${musicName.value}"?`
+    return t('media.editor.confirmMusic', { name: musicName.value })
   }
-  return 'Excluir esta frase?'
+  return t('media.editor.confirmStanza')
 })
 
 function requestDelete(kind: ConfirmKind, payload: { stanzaIndex?: number } = {}): void {
@@ -1460,7 +1460,7 @@ async function doDeleteCollection(): Promise<void> {
       lyrics.value = []
       musicName.value = ''
       await refreshCollections()
-      notify(`Coletânea "${current.name}" excluída`)
+      notify(t('media.editor.collectionDeleted', { name: current.name }))
     } else {
       notify(t('media.editor.deleteCollectionFailed'), true)
     }
@@ -1776,7 +1776,7 @@ async function onAudioFile(event: Event): Promise<void> {
         audioName: file.name,
       })
       loadAudioForMusic(`local:${musicId}`)
-      notify(`Áudio "${file.name}" vinculado (local)`)
+      notify(t('media.editor.audioLinkedLocal', { name: file.name }))
       return
     }
 
@@ -1791,7 +1791,7 @@ async function onAudioFile(event: Event): Promise<void> {
       return
     }
     loadAudioForMusic(uploaded.url)
-    notify(`Áudio "${file.name}" vinculado`)
+    notify(t('media.editor.audioLinked', { name: file.name }))
   } finally {
     saving.value = false
   }
@@ -1875,10 +1875,10 @@ onMounted(async () => {
           class="ti ti-arrow-left"
           aria-hidden="true"
         />
-        Voltar
+        {{ t('media.editor.back') }}
       </button>
       <h1 class="editor__title">
-        Editor de Letras
+        {{ t('media.editor.editorTitle') }}
       </h1>
       <input
         ref="fileInputEl"
@@ -1898,7 +1898,7 @@ onMounted(async () => {
           class="ti ti-file-import"
           aria-hidden="true"
         />
-        Importar .slja
+        {{ t('media.editor.importSljaBtn') }}
       </button>
       <button
         type="button"
@@ -1911,7 +1911,7 @@ onMounted(async () => {
           class="ti ti-file-export"
           aria-hidden="true"
         />
-        Exportar .slja
+        {{ t('media.editor.exportSljaBtn') }}
       </button>
     </header>
 
@@ -1937,7 +1937,7 @@ onMounted(async () => {
       <button
         type="button"
         class="editor__aside-toggle"
-        :title="asideCollapsed ? 'Mostrar painéis' : 'Ocultar painéis'"
+        :title="asideCollapsed ? t('media.editor.showPanels') : t('media.editor.hidePanels')"
         @click="asideCollapsed = !asideCollapsed"
       >
         <i
@@ -1961,7 +1961,7 @@ onMounted(async () => {
               type="button"
               class="editor__btn editor__btn--icon"
               data-testid="add-menu-btn"
-              title="Adicionar…"
+              :title="t('media.editor.addMenu')"
               @click="addMenuOpen = !addMenuOpen"
             >
               <i
@@ -1983,7 +1983,7 @@ onMounted(async () => {
                 <i
                   class="ti ti-disc"
                   aria-hidden="true"
-                />Nova coletânea
+                />{{ t('media.editor.addMenuCollection') }}
               </button>
               <button
                 type="button"
@@ -1994,7 +1994,7 @@ onMounted(async () => {
                 <i
                   class="ti ti-music"
                   aria-hidden="true"
-                />Novo single
+                />{{ t('media.editor.addMenuSingle') }}
               </button>
               <button
                 type="button"
@@ -2005,7 +2005,7 @@ onMounted(async () => {
                 <i
                   class="ti ti-book"
                   aria-hidden="true"
-                />Hino oficial
+                />{{ t('media.editor.addMenuOfficial') }}
               </button>
             </div>
           </div>
@@ -2042,7 +2042,7 @@ onMounted(async () => {
             type="text"
             class="editor__input"
             data-testid="new-single-input"
-            placeholder="Nome do single"
+            :placeholder="t('media.editor.singleNamePlaceholder')"
             @keyup.enter="onCreateSingle"
           >
           <button
@@ -2050,7 +2050,7 @@ onMounted(async () => {
             class="editor__btn"
             data-testid="new-single-btn"
             :disabled="saving || !newSingleName.trim()"
-            title="Cria um single (música avulsa)"
+            :title="t('media.editor.createSingleTitle')"
             @click="onCreateSingle"
           >
             <i
@@ -2077,7 +2077,7 @@ onMounted(async () => {
               type="button"
               class="editor__btn editor__btn--icon editor__kebab"
               data-testid="collection-kebab"
-              :title="`Ações para ${collection.name}`"
+              :title="t('media.editor.kebabActions', { name: collection.name })"
               @click.stop="kebabOpenId = kebabOpenId === collection.id ? null : collection.id"
             >
               <i
@@ -2099,7 +2099,7 @@ onMounted(async () => {
                 <i
                   class="ti ti-photo"
                   aria-hidden="true"
-                />Editar capa
+                />{{ t('media.editor.editCover') }}
               </button>
               <button
                 type="button"
@@ -2110,7 +2110,7 @@ onMounted(async () => {
                 <i
                   class="ti ti-pencil"
                   aria-hidden="true"
-                />Renomear
+                />{{ t('media.editor.renameMenu') }}
               </button>
               <!-- Visibilidade: só logado (SPEC AC1: deslogado zero UI de rede)
                    e só na coletânea selecionada -->
@@ -2158,7 +2158,7 @@ onMounted(async () => {
                 <i
                   class="ti ti-trash"
                   aria-hidden="true"
-                />Excluir
+                />{{ t('media.editor.delete') }}
               </button>
             </div>
             <!-- Inline rename (aberto pelo menu ⋮ → Renomear) -->
@@ -2171,14 +2171,14 @@ onMounted(async () => {
                 type="text"
                 class="editor__input"
                 data-testid="collection-rename-input"
-                placeholder="Novo nome"
+                :placeholder="t('media.editor.renamePlaceholderNew')"
                 @keyup.enter="onRenameCollection"
               >
               <button
                 type="button"
                 class="editor__btn"
                 :disabled="saving || !renameCollectionDraft.trim()"
-                title="Salvar nome"
+                :title="t('media.editor.saveName')"
                 @click="onRenameCollection"
               >
                 <i
@@ -2214,7 +2214,7 @@ onMounted(async () => {
              single já É a música completa. Lista permanece (seleção p/ edição). -->
         <template v-if="selectedCollectionId != null">
           <h2 class="editor__section-title">
-            {{ isSinglesView ? 'Singles' : 'Músicas' }}
+            {{ isSinglesView ? t('media.editor.singlesTitle') : t('media.editor.musicsTitle') }}
           </h2>
           <div
             v-if="!isSinglesView"
@@ -2272,8 +2272,8 @@ onMounted(async () => {
                   class="editor__list-item editor__list-item--search"
                   :disabled="saving || music.isCurrent"
                   :title="music.isCurrent
-                    ? 'Já está nesta coletânea'
-                    : `Copiar “${music.name}” (com letra e áudio) para esta coletânea`"
+                    ? t('media.editor.alreadyInCollection')
+                    : t('media.editor.copyReuseTitle', { name: music.name })"
                   @click="onReuseMusic(music)"
                 >
                   <i
@@ -2285,12 +2285,12 @@ onMounted(async () => {
                     <span
                       v-if="music.status === 'draft'"
                       class="editor__draft-badge"
-                      title="Rascunho — a cópia também nasce como rascunho"
-                    >Rascunho</span>
+                      :title="t('media.editor.draftCopyBadge')"
+                    >{{ t('media.editor.draft') }}</span>
                     <small
                       v-if="music.collectionName"
                       class="editor__list-item-sub"
-                    >em {{ music.collectionName }}</small>
+                    >{{ t('media.editor.reuseIn', { name: music.collectionName }) }}</small>
                   </span>
                 </button>
               </li>
@@ -2308,7 +2308,7 @@ onMounted(async () => {
                 type="text"
                 class="editor__input"
                 data-testid="official-search"
-                placeholder="Buscar hino oficial (nº ou nome)"
+                :placeholder="t('media.editor.searchOfficialPlaceholder')"
                 @input="onOfficialSearchInput"
                 @keyup.enter="onAddOfficialFromSearch"
               >
@@ -2337,7 +2337,7 @@ onMounted(async () => {
                   type="button"
                   class="editor__list-item editor__list-item--search"
                   :disabled="saving"
-                  :title="`Adicionar “${result.name}” à coletânea`"
+                  :title="t('media.editor.addOfficialTitle', { name: result.name })"
                   @click="onAddOfficial(result.musicId, result.displayTitle || result.name)"
                 >
                   <i
@@ -2372,8 +2372,8 @@ onMounted(async () => {
                 <span
                   v-if="music.status === 'draft'"
                   class="editor__draft-badge"
-                  title="Rascunho — só existe neste dispositivo até ser publicada"
-                >Rascunho</span>
+                  :title="t('media.editor.draftMusicBadge')"
+                >{{ t('media.editor.draft') }}</span>
               </button>
             </li>
           </ul>
@@ -2384,20 +2384,20 @@ onMounted(async () => {
             type="button"
             class="editor__btn editor__btn--publish"
             :disabled="saving"
-            title="Publica a música — deixa de ser rascunho neste dispositivo"
+            :title="t('media.editor.publishTitle')"
             @click="onPublishMusic"
           >
             <i
               class="ti ti-upload"
               aria-hidden="true"
             />
-            Publicar
+            {{ t('media.editor.publish') }}
           </button>
           <p
             v-if="!loading && musics.length === 0"
             class="editor__hint"
           >
-            Nenhuma música nesta coletânea. Crie ou adicione acima.
+            {{ t('media.editor.noMusicHint') }}
           </p>
         </template>
       </aside>
@@ -2406,7 +2406,7 @@ onMounted(async () => {
         <template v-if="hasSelection">
           <div class="editor__music-head">
             <h2 class="editor__section-title">
-              {{ musicName || 'Música' }}
+              {{ musicName || t('media.editor.musicTitle') }}
             </h2>
             <!-- v3.1: ações da MÚSICA no cabeçalho da edição — é aqui que o
                  usuário trabalha. Single tem excluir (realocado da coluna) e
@@ -2418,7 +2418,7 @@ onMounted(async () => {
                 accept="image/*"
                 class="editor__file-input"
                 data-testid="music-cover-input"
-                aria-label="Alterar capa do single"
+                :aria-label="t('media.editor.musicCoverLabel')"
                 @change="onMusicCoverFile"
               >
               <button
@@ -2427,7 +2427,7 @@ onMounted(async () => {
                 class="editor__btn editor__btn--icon"
                 data-testid="music-cover-btn"
                 :disabled="saving"
-                title="Capa desta música (aparece na projeção e nas listas)"
+                :title="t('media.editor.musicCoverTitle')"
                 @click="musicCoverInput?.click()"
               >
                 <i
@@ -2553,14 +2553,14 @@ onMounted(async () => {
                   class="ti ti-movie"
                   aria-hidden="true"
                 />
-                <span>Adicione a 1ª frase para ver o slide aqui</span>
+                <span>{{ t('media.editor.emptyPreviewHint') }}</span>
               </div>
 
               <p
                 v-if="!audioSrc && activeStanza"
                 class="editor__hint editor__hint--compact"
               >
-                Esta música não tem áudio vinculado.
+                {{ t('media.editor.noAudioHint') }}
               </p>
 
               <!-- MP3 avulso: adicionar/remover (logado = API, deslogado = local) -->
@@ -2587,7 +2587,7 @@ onMounted(async () => {
                     class="ti ti-music"
                     aria-hidden="true"
                   />
-                  Adicionar áudio
+                  {{ t('media.editor.addAudio') }}
                 </button>
                 <button
                   v-else
@@ -2601,7 +2601,7 @@ onMounted(async () => {
                     class="ti ti-music-off"
                     aria-hidden="true"
                   />
-                  Remover áudio
+                  {{ t('media.editor.removeAudioBtn') }}
                 </button>
               </div>
             </div>
@@ -2612,8 +2612,8 @@ onMounted(async () => {
             class="editor__official-suggestion"
             data-testid="edit-official-panel"
           >
-            <h2>Sugerir correção — {{ musicName }}</h2>
-            <p>Edite somente letra e timing. Áudio, fundo, capa e metadados continuam oficiais.</p>
+            <h2>{{ t('media.editor.suggestTitle', { name: musicName }) }}</h2>
+            <p>{{ t('media.editor.suggestHint') }}</p>
             <div
               v-for="(stanza, index) in lyrics"
               :key="`official-${stanza.id ?? index}`"
@@ -2632,7 +2632,7 @@ onMounted(async () => {
               class="editor__btn editor__btn--save"
               data-testid="edit-official-save"
               @click="onSaveOfficialSuggestion"
-            >Salvar sugestão local</button>
+            >{{ t('media.editor.saveSuggestion') }}</button>
           </section>
 
           <!-- Estrofes na MESMA visão: tocar, marcar, adicionar — tudo junto -->
@@ -2682,7 +2682,7 @@ onMounted(async () => {
                     class="ti ti-point-filled"
                     aria-hidden="true"
                   />
-                  Marcar
+                  {{ t('media.editor.markBtn') }}
                 </button>
                 <button
                   v-if="audioSrc"
@@ -2721,7 +2721,7 @@ onMounted(async () => {
                     class="ti ti-device-floppy"
                     aria-hidden="true"
                   />
-                  Salvar
+                  {{ t('media.editor.saveBtn') }}
                 </button>
                 <button
                   type="button"
@@ -2759,12 +2759,12 @@ onMounted(async () => {
                   />
                 </div>
                 <label class="editor__bg-label">
-                  Background (URL da imagem)
+                  {{ t('media.editor.bgLabel') }}
                   <input
                     v-model="stanza.imageUrl"
                     type="url"
                     class="editor__input"
-                    placeholder="https://…/imagem.jpg"
+                    :placeholder="t('media.editor.bgPlaceholder')"
                   >
                 </label>
               </div>
@@ -2780,7 +2780,7 @@ onMounted(async () => {
               class="ti ti-plus"
               aria-hidden="true"
             />
-            Nova frase
+            {{ t('media.editor.addStanza') }}
           </button>
           <button
             type="button"
@@ -2878,9 +2878,9 @@ onMounted(async () => {
         class="editor__onboarding"
           data-testid="editor-onboarding"
         >
-          <h2 class="editor__onboarding-title">Comece por aqui</h2>
+          <h2 class="editor__onboarding-title">{{ t('media.editor.onboardingTitle') }}</h2>
           <p class="editor__onboarding-sub">
-            Escolha uma das opções — funciona mesmo sem conta (fica salvo neste dispositivo).
+            {{ t('media.editor.onboardingSub') }}
           </p>
           <div class="editor__onboarding-actions">
             <button
@@ -2893,7 +2893,7 @@ onMounted(async () => {
                 class="ti ti-disc"
                 aria-hidden="true"
               />
-              Criar coletânea
+              {{ t('media.editor.onboardingCollection') }}
             </button>
             <button
               type="button"
@@ -2905,7 +2905,7 @@ onMounted(async () => {
                 class="ti ti-music"
                 aria-hidden="true"
               />
-              Novo single
+              {{ t('media.editor.onboardingSingle') }}
             </button>
             <button
               type="button"
@@ -2917,7 +2917,7 @@ onMounted(async () => {
                 class="ti ti-file-import"
                 aria-hidden="true"
               />
-              Importar .slja
+              {{ t('media.editor.onboardingImport') }}
             </button>
           </div>
         </div>
@@ -2929,7 +2929,7 @@ onMounted(async () => {
         class="editor__lyric-pane"
       >
         <div class="editor__lyric-pane-head">
-          <h2 class="editor__lyric-pane-title">Letra</h2>
+          <h2 class="editor__lyric-pane-title">{{ t('media.editor.lyricPaneTitle') }}</h2>
           <button
             type="button"
             class="editor__lyric-pane-toggle"

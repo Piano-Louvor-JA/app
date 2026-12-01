@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { i18nReady, setLocaleAsync } from '@plugins/i18n'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUpdateChecker } from '../useUpdateChecker'
 
 // Mock electronAPI global
@@ -13,11 +12,6 @@ const mockUpdater = {
   onDownloaded: vi.fn(),
   onError: vi.fn(),
 }
-
-beforeAll(async () => {
-  await i18nReady
-  await setLocaleAsync('pt-BR')
-})
 
 describe('useUpdateChecker', () => {
   it('download manual não fica aguardando progresso nem permite instalação automática', async () => {

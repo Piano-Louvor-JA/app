@@ -1,6 +1,6 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import i18n, { SUPPORTED_LOCALES, i18nReady, setLocaleAsync } from '@plugins/i18n'
+import i18n, { loadLocale, SUPPORTED_LOCALES } from '@plugins/i18n'
 import { mainNavRoutes } from '@shared/constants/navigation'
 
 import {
@@ -15,14 +15,10 @@ afterEach(() => {
   i18n.global.locale.value = 'pt-BR'
 })
 
-beforeAll(async () => {
-  await i18nReady
-  // carrega todos os locales suportados (messages são async agora)
-  for (const locale of SUPPORTED_LOCALES) {
-    await setLocaleAsync(locale)
-  }
-  await setLocaleAsync('pt-BR')
-})
+// S4: locales != pt-BR são chunks lazy — carregar sob demanda nos testes
+async function loadAllLocales() {
+  await Promise.all(SUPPORTED_LOCALES.map((locale) => loadLocale(locale)))
+}
 
 describe('describeHistoryEntry', () => {
   it('usa o label do dock pelo navKey', () => {
@@ -55,7 +51,8 @@ describe('describeHistoryEntry', () => {
     expect(describeHistoryEntry({ fullPath: '/x', name: 'x', navKey: 'nao-existe' }, t)).toBe('Início')
   })
 
-  it('segue o idioma ativo', () => {
+  it('segue o idioma ativo', async () => {
+    await loadAllLocales()
     i18n.global.locale.value = 'en'
     expect(
       describeHistoryEntry({ fullPath: '/settings/remote', name: 'settings-remote', navKey: 'settings' }, t),
@@ -65,7 +62,8 @@ describe('describeHistoryEntry', () => {
 })
 
 describe('chaves i18n do histórico', () => {
-  it('existem nos três idiomas', () => {
+  it('existem nos três idiomas', async () => {
+    await loadAllLocales()
     const keys = [
       ...Object.values(HISTORY_NAV_KEYS),
       ...Object.values(HISTORY_DETAIL_KEYS),

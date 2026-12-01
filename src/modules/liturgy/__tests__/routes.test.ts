@@ -9,7 +9,7 @@ describe("liturgy routes", () => {
 		expect(route.path).toBe("liturgy");
 		expect(route.name).toBe("liturgy");
 		expect(route.meta).toEqual({ navKey: "liturgy" });
-		// S2/perf: componentes de rota agora são lazy — () => import(...)
-  expect(typeof route.component).toBe("function");
+		// S4: view virou import dinâmico — component é loader function
+		expect(typeof route.component).toBe("function");
 	});
 });

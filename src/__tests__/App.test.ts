@@ -130,6 +130,9 @@ function makeRouter(withPopup = false) {
 
 beforeEach(async () => {
   setActivePinia(createPinia())
+  // S6: main.ts/App.vue deferram serviços via requestIdleCallback; jsdom não
+  // tem — stub executa o callback de forma síncrona p/ asserts de boot.
+  vi.stubGlobal('requestIdleCallback', (cb: () => void) => { cb(); return 0 })
   hideMock.mockClear()
   updateCheckerMock.init.mockClear()
   palcoBridgeMock.startPalcoBridge.mockClear()
@@ -143,6 +146,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   window.history.replaceState({}, '', '/')
 })
 

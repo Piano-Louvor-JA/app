@@ -93,9 +93,9 @@ export default {
       "searchEmpty": "Şarkı bulunamadı.",
       "lyricMissing": "Bu parça için sözler mevcut değil.",
       "projectionFailed": "Projeksiyon yapılandırılan ekranlarda açılamadı.",
-      "deleteCollectionAction": "Delete collection",
-      "deleteCollectionTitle": "Delete “{name}”?",
-      "deleteCollectionText": "The local copy will be deleted. The original in Community is not affected."
+      "deleteCollectionAction": "Koleksiyonu sil",
+      "deleteCollectionTitle": "“{name}” silinsin mi?",
+      "deleteCollectionText": "Yerel kopya silinecek. Topluluktaki orijinal etkilenmez."
     },
     "disabledAlbums": {
       "badge": "Albüm kapalı",

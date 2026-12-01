@@ -1,8 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
 
-// S2/perf: loader único — reusado por community (mesma view, mesmo chunk).
-export const loadAlbumCollectionView = () =>
-  import('./views/AlbumCollectionView.vue')
 
 export const albumsRoutes: RouteRecordRaw[] = [
   {
@@ -16,7 +13,7 @@ export const albumsRoutes: RouteRecordRaw[] = [
   {
     path: 'albums/:collectionId',
     name: 'albums-collection',
-    component: loadAlbumCollectionView,
+    component: () => import('./views/AlbumCollectionView.vue'),
     meta: {
       navKey: 'albums',
     },

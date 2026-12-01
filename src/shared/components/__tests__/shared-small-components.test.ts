@@ -46,6 +46,13 @@ vi.mock('../projection-view-loaders', () => {
 })
 
 
+// S2: ProjectionHost lê query da URL (popup leve sem router) — seta o
+// location em vez do mock do router.
+function setPopupQuery(query: Record<string, string>): void {
+  const search = new URLSearchParams(query).toString()
+  window.location.hash = `#/popup${search ? `?${search}` : ''}`
+}
+
 const zoomApi = {
   zoomPercent: 100,
   canZoomIn: true,
@@ -229,6 +236,7 @@ describe('ProjectionHost', () => {
   ])('rota %j → %s', async (query, selector) => {
     for (const k of Object.keys(routeQuery)) delete routeQuery[k]
     Object.assign(routeQuery, query)
+    setPopupQuery(query)
     const w = mount(ProjectionHost)
     // S2/perf: views async — ramo v-else é síncrono; ramos async renderizam
     // placeholder até resolver (comportamento no app confirmado E2E).

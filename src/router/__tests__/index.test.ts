@@ -10,7 +10,6 @@ vi.mock("@modules/home/routes", () => ({
 	],
 }));
 vi.mock("@modules/albums/routes", () => ({
-	loadAlbumCollectionView: () => Promise.resolve({ default: { template: "<div />" } }),
 	albumsRoutes: [
 		{ path: "/albuns", name: "x-albuns", component: { template: "<div />" } },
 	],
