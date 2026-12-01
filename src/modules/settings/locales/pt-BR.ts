@@ -387,7 +387,7 @@ export default {
       librasAvatarHozana: "Hozana",
       librasAvatarGuga: "Guga",
       languagePortuguese: "Português",
-      languageEnglish: "English",
+      languageEnglish: "Inglês",
       languageSpanish: "Espanhol",
       languageSyncDownloading:
         "Baixando catálogo do idioma… a tela vai recarregar em seguida.",

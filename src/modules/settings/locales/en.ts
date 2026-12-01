@@ -383,7 +383,7 @@ export default {
       librasAvatarHozana: "Hozana",
       librasAvatarGuga: "Guga",
       languageHint: "Choose the application interface language.",
-      languagePortuguese: "Português (BR)",
+      languagePortuguese: "Portuguese (Brazil)",
       languageEnglish: "English",
       languageSpanish: "Spanish",
       languageSyncDownloading:
