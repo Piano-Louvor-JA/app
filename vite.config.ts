@@ -82,12 +82,25 @@ export default defineConfig(({ command }) => ({
     port: 5173,
   },
   build: {
+    // S4 code splitting: vendor estável em chunks separados melhora cache e
+    // reduz o custo de parse/eval do chunk inicial no boot (evidência 29/11:
+    // index-*.js único de 3,2MB). Rotas lazy estão nos routes.ts dos módulos.
+    chunkSizeWarningLimit: 1600,
     rollupOptions: {
       // S2: popup de projeção é entrada própria (popup.html) — runtime leve,
       // sem router/Vuetify/AppShell. index.html segue como SPA principal.
       input: {
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
         popup: fileURLToPath(new URL('./popup.html', import.meta.url)),
+      },
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('vue-i18n')) return 'vendor-i18n'
+          if (id.includes('/vuetify/') || id.includes('vuetify')) return 'vendor-vuetify'
+          if (id.includes('/@vue/') || /node_modules\/vue\//.test(id) || id.includes('vue-router') || id.includes('pinia')) return 'vendor-vue'
+          return 'vendor-misc'
+        },
       },
     },
   },
