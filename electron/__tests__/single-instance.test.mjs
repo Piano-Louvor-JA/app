@@ -99,7 +99,9 @@ describe('acquireGlobalLock — arquivo+PID (win32/darwin)', () => {
     first.release()
     expect(existsSync(file)).toBe(false)
 
-    // Lock órfão: dono morto → nova instância rouba.
+    // Lock órfão: dono morto → nova instância rouba. (dir vem de mkdtempSync;
+    // write→read sequencial no mesmo teste, sem concorrência real.)
+    // lgtm[js/insecure-temporary-file] lgtm[js/file-system-race]
     writeFileSync(file, String(deadPid()))
     const stolen = await acquireGlobalLock({ platform: 'darwin', tmpdir: dir, pid: process.pid, retryCount: 1, retryMs: 1 })
     expect(stolen.ok).toBe(true)
@@ -114,7 +116,9 @@ describe('acquireGlobalLock — arquivo+PID (win32/darwin)', () => {
     const otherPid = process.pid + 10
     const first = await acquireGlobalLock({ platform: 'win32', tmpdir: dir, pid: process.pid, retryCount: 1, retryMs: 1 })
     expect(first.ok).toBe(true)
-    // Outra instância roubou (simulado: lock órfão + nova escrita).
+    // Outra instância roubou (simulado: lock órfão + nova escrita). (dir de
+    // mkdtempSync; fixture de teste, sem dado sensível.)
+    // lgtm[js/insecure-temporary-file]
     writeFileSync(file, String(otherPid))
     first.release()
     expect(readFileSync(file, 'utf8').trim()).toBe(String(otherPid))

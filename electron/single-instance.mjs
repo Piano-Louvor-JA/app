@@ -73,9 +73,12 @@ function tryFileLock(fsImpl, file, pid, killCheck = isPidAlive) {
     return false // dono vivo
   }
   // Lock órfão ou ausente: escreve atômico (tmp+rename) e confere posse.
-  const tmp = `${file}.${pid}.tmp`
+  // Nome fixo é INTENCIONAL: o lock precisa ser previsível para coordenar
+  // processos distintos. Conteúdo = apenas PID (não sensível); escrita 0600
+  // e rename atômico mitigam ataque de symlink no tmpdir.
+  const tmp = `${file}.${pid}.tmp` // lgtm[js/insecure-temporary-file]
   fsImpl.mkdirSync(path.dirname(file), { recursive: true })
-  fsImpl.writeFileSync(tmp, String(pid))
+  fsImpl.writeFileSync(tmp, String(pid), { mode: 0o600 })
   fsImpl.renameSync(tmp, file)
   return readLockOwner(fsImpl, file) === String(pid)
 }
