@@ -112,6 +112,7 @@ const stageStyle = computed(() => ({
 }))
 
 const transitionName = computed(() => `scr-${effectiveLyricTransition(stage.value)}`)
+const noFx = computed(() => transitionName.value === 'scr-none')
 
 // BG custom do Palco tem prioridade sobre a capa do álbum (como o APK).
 const bgImage = computed(
@@ -233,6 +234,7 @@ const projectionFontStyle = useProjectionFont('hymns')
     >
       <Transition
         :name="transitionName"
+        :css="!noFx"
         mode="out-in"
       >
         <div
@@ -270,6 +272,7 @@ const projectionFontStyle = useProjectionFont('hymns')
       </Transition>
       <Transition
         :name="transitionName"
+        :css="!noFx"
         mode="out-in"
       >
         <p

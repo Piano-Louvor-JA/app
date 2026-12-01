@@ -344,6 +344,7 @@ const stageStyle = computed(() => ({
 
 /** Com transições ligadas usa scr-*; desligadas = troca seca (o flyer cuida). */
 const transitionName = computed(() => `scr-${effectiveLyricTransition(stage.value)}`)
+const noFx = computed(() => transitionName.value === 'scr-none')
 
 const bgImage = computed(() => {
   if (ret.value.bgMode === 'color') return null
@@ -405,6 +406,7 @@ const projectionFontStyle = useProjectionFont('hymns')
         <Transition
           v-if="shownCover"
           :name="transitionName"
+          :css="!noFx"
           mode="out-in"
         >
           <p
@@ -431,6 +433,7 @@ const projectionFontStyle = useProjectionFont('hymns')
             <!-- Transições ligadas: scr-*. Desligadas: flyer "próximo sobe". -->
             <Transition
               :name="transitionName"
+              :css="!noFx"
               mode="out-in"
             >
               <p
@@ -467,6 +470,7 @@ const projectionFontStyle = useProjectionFont('hymns')
         <span class="media-return__next-label">{{ t('media.returnNext') }}</span>
         <Transition
           :name="transitionName"
+          :css="!noFx"
           mode="out-in"
         >
           <p
