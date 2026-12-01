@@ -1,6 +1,7 @@
-import { readFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
+import path from 'node:path'
 
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 
 /**
  * @typedef {{ name: string, extensions: string[] }} FileFilter
@@ -24,6 +25,35 @@ export function registerDialogIpc() {
     } catch (error) {
       console.error('[ipc] dialog:open-file', error)
       return null
+    }
+  })
+
+  // "Salvar como" com bytes prontos (export .slja, backup etc.). Devolve o
+  // caminho final para o renderer mostrar ao usuário ONDE o arquivo ficou.
+  ipcMain.handle('dialog:save-binary', async (event, payload = {}) => {
+    try {
+      const fileName = String(payload?.fileName || 'arquivo').replace(/[\\/]/g, '_')
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const filters = Array.isArray(payload?.filters) && payload.filters.length > 0
+        ? payload.filters
+        : [{ name: 'Apresentação LouvorJA', extensions: ['slja'] }]
+      const result = await dialog.showSaveDialog(win ?? undefined, {
+        title: payload?.title || 'Salvar arquivo',
+        defaultPath: path.join(app.getPath('documents'), fileName),
+        filters,
+      })
+      if (result.canceled || !result.filePath) {
+        return { ok: false, reason: 'cancelled' }
+      }
+      let dest = result.filePath
+      const ext = `.${filters[0].extensions[0]}`
+      if (!dest.toLowerCase().endsWith(ext)) dest = `${dest}${ext}`
+      const bytes = payload?.bytes
+      await writeFile(dest, Buffer.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(0)))
+      return { ok: true, filePath: dest }
+    } catch (error) {
+      console.error('[ipc] dialog:save-binary', error)
+      return { ok: false, reason: String(error?.message || error) }
     }
   })
 }
