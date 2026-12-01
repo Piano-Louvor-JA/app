@@ -122,6 +122,12 @@ jobs:
       - run: npm ci
       # O type-check já foi executado no job anterior.
       - run: npm run build-only
+      # S5 perf budgets (Rafael 30/11): assets ≤30MB, bg ≤2MB, JS inicial ≤1,8MB.
+      # Falha de budget = CI vermelho (mesma política do coverage gate).
+      - name: Performance budgets
+        run: node scripts/perf-budget-gate.mjs --dist dist
+      - name: Perf-gate unit tests (node:test)
+        run: node --test scripts/perf-budget-gate.test.mjs
 
   paridade:
     name: Paridade app↔web (anti-deriva S1)
