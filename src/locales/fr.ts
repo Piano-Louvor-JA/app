@@ -89,6 +89,22 @@ export default {
       "updateNotAvailable": "Aucune mise à jour",
       "updateTitle": "Mise à jour de l'appli"
     },
+      "tickets": {
+        "report": {
+          "title": "Signaler un problème",
+          "hint": "Décrivez le problème — le diagnostic technique est joint automatiquement pour que l'équipe enquête.",
+          "placeholder": "Que s'est-il passé ? Sur quel écran ?",
+          "send": "Envoyer le rapport",
+          "sending": "Envoi…",
+          "collecting": "Collecte du diagnostic…",
+          "ok": "Reçu ! Protocole : {protocol}",
+          "errorShort": "Décrivez le problème (3 caractères minimum).",
+          "errorSend": "Échec de l'envoi :",
+          "noDiagnostics": "Diagnostic technique indisponible hors de l'application de bureau.",
+          "requesterName": "Utilisateur de l'app PIANO (bureau)"
+        }
+      },
+
     "stage": {
       "title": "Personnaliser la Scène",
       "scopeGlobal": "Par défaut (global)",
