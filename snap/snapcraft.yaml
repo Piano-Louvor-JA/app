@@ -1,6 +1,6 @@
 name: louvorja-piano
 title: LouvorJA PIANO
-version: "1.29.1"
+adopt-info: louvorja-piano
 summary: Projeção de louvor, hinários e mídia para cultos
 description: |
   LouvorJA - PIANO é um aplicativo desktop para projeção de louvor em
@@ -53,12 +53,13 @@ parts:
   louvorja-piano:
     plugin: dump
     source: .
+    build-snaps:
+      - node/22/stable
     override-build: |
       set -e
-      if [ ! -d dist-electron/linux-unpacked ]; then
-        echo "ERRO: gere dist-electron/linux-unpacked antes (npm run build:linux || electron-builder --linux dir)" >&2
-        exit 1
-      fi
+      craftctl set version="$(node -p "require('./package.json').version")"
+      npm ci --no-audit --no-fund
+      npx electron-builder --linux dir --publish never
       mkdir -p "$SNAPCRAFT_PART_INSTALL/louvorja-piano"
       cp -r dist-electron/linux-unpacked/. "$SNAPCRAFT_PART_INSTALL/louvorja-piano/"
       chmod +x "$SNAPCRAFT_PART_INSTALL/louvorja-piano/louvorja-piano"
