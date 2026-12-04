@@ -235,6 +235,7 @@ export default {
       "changePresentationButton": "プレゼンを変更",
       "changeFilesButton": "画像を変更",
       "filesSelected": "選択した画像：{count} 枚",
+      "timelineFilesCount": "{count} ファイル",
       "fileDesktopOnly": "ファイル選択はデスクトップ版のみ対応しています。",
       "book": "書",
       "chapter": "章",

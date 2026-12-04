@@ -276,6 +276,7 @@ export default {
       "changePresentationButton": "Change presentation",
       "changeFilesButton": "Change images",
       "filesSelected": "{count} images selected",
+      "timelineFilesCount": "{count} files",
       "fileDesktopOnly": "File selection is only available in the desktop version.",
       "book": "Book",
       "chapter": "Chapter",
