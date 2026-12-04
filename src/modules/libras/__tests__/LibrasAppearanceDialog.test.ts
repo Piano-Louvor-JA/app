@@ -46,7 +46,7 @@ describe('LibrasAppearanceDialog', () => {
     expect(document.body.querySelector('[data-testid="libras-appearance-dialog"]')).toBeNull()
   })
 
-  it('emite update ao escolher tamanho, canto e fundo', async () => {
+  it('emite update ao escolher tamanho e canto; não oferece fundo', async () => {
     const dialog = mountDialog()
     q('[data-testid="libras-size-xl"]').click()
     expect(dialog.emitted('update:appearance')?.at(-1)?.[0]).toMatchObject({ size: 'xl' })
@@ -54,15 +54,13 @@ describe('LibrasAppearanceDialog', () => {
     q('[data-testid="libras-corner-top-left"]').click()
     expect(dialog.emitted('update:appearance')?.at(-1)?.[0]).toMatchObject({ corner: 'top-left' })
 
-    q('[data-testid="libras-backdrop-soft"]').click()
-    expect(dialog.emitted('update:appearance')?.at(-1)?.[0]).toMatchObject({ backdrop: 'soft' })
+    expect(document.body.querySelector('[data-testid^="libras-backdrop-"]')).toBeNull()
   })
 
   it('reset volta ao padrão e done/close fecham', async () => {
     const dialog = mountDialog(true, {
       size: 'xl',
       corner: 'top-left',
-      backdrop: 'solid',
     })
     q('[data-testid="libras-appearance-reset"]').click()
     expect(dialog.emitted('update:appearance')?.at(-1)?.[0]).toEqual(DEFAULT_LIBRAS_APPEARANCE)

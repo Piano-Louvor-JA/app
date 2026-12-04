@@ -27,7 +27,6 @@ import {
   getLibrasSpeed,
   getLibrasSize,
   getLibrasCorner,
-  getLibrasBackdrop,
 } from '../../libras/services/libras-preferences'
 import { BROWSER_STORAGE_KEYS } from '@shared/constants/storage-keys'
 
@@ -58,7 +57,6 @@ const librasSubtitle = ref(isLibrasSubtitleEnabled())
 const librasSpeed = ref(getLibrasSpeed())
 const librasSize = ref(getLibrasSize())
 const librasCorner = ref(getLibrasCorner())
-const librasBackdrop = ref(getLibrasBackdrop())
 function refreshLibrasPrefs(): void {
   librasEnabled.value = isLibrasEnabled()
   librasAvatar.value = getLibrasAvatar()
@@ -66,7 +64,6 @@ function refreshLibrasPrefs(): void {
   librasSpeed.value = getLibrasSpeed()
   librasSize.value = getLibrasSize()
   librasCorner.value = getLibrasCorner()
-  librasBackdrop.value = getLibrasBackdrop()
   if (!librasEnabled.value) unityPlayer.value?.stop()
 }
 const unityPlayer = ref<InstanceType<typeof VLibrasUnityPlayer> | null>(null)
@@ -320,7 +317,6 @@ const projectionFontStyle = useProjectionFont('hymns')
     :speed="librasSpeed"
     :size="librasSize"
     :corner="librasCorner"
-    :backdrop="librasBackdrop"
   />
 </template>
 

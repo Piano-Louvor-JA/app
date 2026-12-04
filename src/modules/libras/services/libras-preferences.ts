@@ -25,7 +25,6 @@ export const LIBRAS_PREFERENCE_KEYS = {
   /** Personalização do boneco na projeção. */
   size: 'libras.size',
   corner: 'libras.corner',
-  backdrop: 'libras.backdrop',
 } as const
 
 /** Escala do intérprete na projeção (md = tamanho atual). */
@@ -41,20 +40,14 @@ const CORNERS: readonly LibrasCorner[] = [
   'top-left',
 ]
 
-/** Placa atrás do boneco (o canvas Unity já é transparente). */
-export type LibrasBackdrop = 'none' | 'soft' | 'solid'
-const BACKDROPS: readonly LibrasBackdrop[] = ['none', 'soft', 'solid']
-
 export type LibrasAppearance = {
   size: LibrasSize
   corner: LibrasCorner
-  backdrop: LibrasBackdrop
 }
 
 export const DEFAULT_LIBRAS_APPEARANCE: LibrasAppearance = {
   size: 'md',
   corner: 'bottom-right',
-  backdrop: 'none',
 }
 
 export type LibrasAvatar = 'icaro' | 'hozana' | 'guga'
@@ -167,30 +160,16 @@ export function setLibrasCorner(corner: LibrasCorner): void {
   )
 }
 
-export function getLibrasBackdrop(): LibrasBackdrop {
-  const v = getUserPreference<string>(LIBRAS_PREFERENCE_KEYS.backdrop, DEFAULT_LIBRAS_APPEARANCE.backdrop)
-  return BACKDROPS.includes(v as LibrasBackdrop) ? (v as LibrasBackdrop) : DEFAULT_LIBRAS_APPEARANCE.backdrop
-}
-
-export function setLibrasBackdrop(backdrop: LibrasBackdrop): void {
-  setUserPreference(
-    LIBRAS_PREFERENCE_KEYS.backdrop,
-    BACKDROPS.includes(backdrop) ? backdrop : DEFAULT_LIBRAS_APPEARANCE.backdrop,
-  )
-}
-
 export function getLibrasAppearance(): LibrasAppearance {
   return {
     size: getLibrasSize(),
     corner: getLibrasCorner(),
-    backdrop: getLibrasBackdrop(),
   }
 }
 
 export function setLibrasAppearance(next: Partial<LibrasAppearance>): LibrasAppearance {
   if (next.size) setLibrasSize(next.size)
   if (next.corner) setLibrasCorner(next.corner)
-  if (next.backdrop) setLibrasBackdrop(next.backdrop)
   return getLibrasAppearance()
 }
 
@@ -226,17 +205,5 @@ export function librasCornerCss(corner: LibrasCorner): Record<string, string> {
     case 'bottom-right':
     default:
       return { right: gap, bottom: gap, left: 'auto', top: 'auto' }
-  }
-}
-
-export function librasBackdropCss(backdrop: LibrasBackdrop): string {
-  switch (backdrop) {
-    case 'soft':
-      return 'color-mix(in srgb, #000 40%, transparent)'
-    case 'solid':
-      return 'rgba(0, 0, 0, 0.82)'
-    case 'none':
-    default:
-      return 'transparent'
   }
 }

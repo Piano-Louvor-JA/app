@@ -7,7 +7,6 @@ import { GlassCard } from '@design-system/index'
 import {
   DEFAULT_LIBRAS_APPEARANCE,
   type LibrasAppearance,
-  type LibrasBackdrop,
   type LibrasCorner,
   type LibrasSize,
 } from '../services/libras-preferences'
@@ -64,12 +63,6 @@ const corners: { value: LibrasCorner; labelKey: string; icon: string }[] = [
   { value: 'top-right', labelKey: 'settings.general.librasCornerTopRight', icon: 'ti-box-align-top-right' },
   { value: 'bottom-left', labelKey: 'settings.general.librasCornerBottomLeft', icon: 'ti-box-align-bottom-left' },
   { value: 'bottom-right', labelKey: 'settings.general.librasCornerBottomRight', icon: 'ti-box-align-bottom-right' },
-]
-
-const backdrops: { value: LibrasBackdrop; labelKey: string }[] = [
-  { value: 'none', labelKey: 'settings.general.librasBackdropNone' },
-  { value: 'soft', labelKey: 'settings.general.librasBackdropSoft' },
-  { value: 'solid', labelKey: 'settings.general.librasBackdropSolid' },
 ]
 </script>
 
@@ -169,27 +162,6 @@ const backdrops: { value: LibrasBackdrop; labelKey: string }[] = [
                     :class="option.icon"
                     aria-hidden="true"
                   />
-                </button>
-              </div>
-            </section>
-
-            <section class="libras-appear__section">
-              <h3>{{ t('settings.general.librasBackdropLabel') }}</h3>
-              <div
-                class="libras-appear__chips"
-                role="group"
-                :aria-label="t('settings.general.librasBackdropLabel')"
-              >
-                <button
-                  v-for="option in backdrops"
-                  :key="option.value"
-                  type="button"
-                  class="libras-appear__chip"
-                  :class="{ 'libras-appear__chip--active': draft.backdrop === option.value }"
-                  :data-testid="`libras-backdrop-${option.value}`"
-                  @click="patch({ backdrop: option.value })"
-                >
-                  {{ t(option.labelKey) }}
                 </button>
               </div>
             </section>

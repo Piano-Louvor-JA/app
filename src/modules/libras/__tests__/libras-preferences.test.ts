@@ -15,13 +15,10 @@ import {
   setLibrasSize,
   getLibrasCorner,
   setLibrasCorner,
-  getLibrasBackdrop,
-  setLibrasBackdrop,
   getLibrasAppearance,
   setLibrasAppearance,
   librasSizeCss,
   librasCornerCss,
-  librasBackdropCss,
   DEFAULT_LIBRAS_APPEARANCE,
 } from '../services/libras-preferences'
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
@@ -86,39 +83,33 @@ describe('libras-preferences', () => {
     expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.enabled, false)
   })
 
-  describe('aparência do intérprete (tamanho / canto / fundo)', () => {
+  describe('aparência do intérprete (tamanho / canto)', () => {
     it('defaults estáveis quando chaves ausentes', () => {
       mockedGet.mockImplementation(((_key: string, def: unknown) => def) as typeof mockedGet)
       expect(getLibrasAppearance()).toEqual(DEFAULT_LIBRAS_APPEARANCE)
       expect(getLibrasSize()).toBe('md')
       expect(getLibrasCorner()).toBe('bottom-right')
-      expect(getLibrasBackdrop()).toBe('none')
     })
 
     it('rejeita valores inválidos e volta ao padrão', () => {
       mockedGet.mockImplementation(((key: string, def: unknown) => {
         if (key === LIBRAS_PREFERENCE_KEYS.size) return 'gigante'
         if (key === LIBRAS_PREFERENCE_KEYS.corner) return 'center'
-        if (key === LIBRAS_PREFERENCE_KEYS.backdrop) return 'neon'
         return def
       }) as typeof mockedGet)
       expect(getLibrasSize()).toBe('md')
       expect(getLibrasCorner()).toBe('bottom-right')
-      expect(getLibrasBackdrop()).toBe('none')
     })
 
     it('persiste aparência válida', () => {
       setLibrasSize('xl')
       setLibrasCorner('top-left')
-      setLibrasBackdrop('soft')
       expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.size, 'xl')
       expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.corner, 'top-left')
-      expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.backdrop, 'soft')
 
-      setLibrasAppearance({ size: 'sm', corner: 'bottom-left', backdrop: 'solid' })
+      setLibrasAppearance({ size: 'sm', corner: 'bottom-left' })
       expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.size, 'sm')
       expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.corner, 'bottom-left')
-      expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.backdrop, 'solid')
     })
 
     it('css helpers cobrem cantos e tamanhos', () => {
@@ -127,8 +118,6 @@ describe('libras-preferences', () => {
       expect(librasSizeCss('xl').minHeight).toBe('520px')
       expect(librasCornerCss('top-left')).toMatchObject({ left: '1.2vmin', top: '1.2vmin' })
       expect(librasCornerCss('bottom-right')).toMatchObject({ right: '1.2vmin', bottom: '1.2vmin' })
-      expect(librasBackdropCss('none')).toBe('transparent')
-      expect(librasBackdropCss('solid')).toContain('0.82')
     })
   })
 })

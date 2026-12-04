@@ -7,11 +7,9 @@ import {
   DEFAULT_LIBRAS_APPEARANCE,
   librasSizeCss,
   librasCornerCss,
-  librasBackdropCss,
   type LibrasAvatar,
   type LibrasSize,
   type LibrasCorner,
-  type LibrasBackdrop,
 } from '../services/libras-preferences'
 import { prepareGlossForPlayback } from '../services/libras-trie'
 
@@ -25,7 +23,6 @@ const props = defineProps<{
   speed?: number
   size?: LibrasSize
   corner?: LibrasCorner
-  backdrop?: LibrasBackdrop
 }>()
 const ready = ref(false)
 const iframeEl = ref<HTMLIFrameElement | null>(null)
@@ -38,9 +35,6 @@ let playingGloss = ''
 const avatar = (): LibrasAvatar => props.avatar ?? getLibrasAvatar()
 const subtitle = (): boolean => props.subtitle ?? isLibrasSubtitleEnabled()
 const speed = (): number => props.speed ?? getLibrasSpeed()
-const effectiveBackdrop = computed(
-  () => props.backdrop ?? DEFAULT_LIBRAS_APPEARANCE.backdrop,
-)
 
 const compactStyle = computed(() => {
   if (!props.compact) return undefined
@@ -49,14 +43,14 @@ const compactStyle = computed(() => {
   return {
     ...librasSizeCss(size),
     ...librasCornerCss(corner),
-    background: librasBackdropCss(effectiveBackdrop.value),
+    background: 'transparent',
   }
 })
 
 /**
  * O build WebGL do VLibras limpa a câmera em branco opaco mesmo com
  * alpha:true no JSON. `darken` faz o branco sumir e revela o fundo da
- * projeção (ou a placa soft/solid atrás do iframe).
+ * projeção.
  */
 const punchWhite = computed(() => Boolean(props.compact))
 
