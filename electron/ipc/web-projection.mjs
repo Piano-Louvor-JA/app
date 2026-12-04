@@ -13,6 +13,7 @@ import { readWorkspaceRecord, writeWorkspaceRecord } from '../workspace.mjs'
 import { getPalcoManager } from '../palco-server.mjs'
 import { addProjectionWindowProvider, ensureProjectionHotkey, releaseProjectionHotkey } from '../projection-hotkey.mjs'
 import { projectionPowerSaveAcquire, projectionPowerSaveRelease } from '../projection-power-save.mjs'
+import { sharedVideoCompat } from '../video-compat.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PRELOAD_PATH = path.join(__dirname, '../preload.mjs')
@@ -2174,6 +2175,21 @@ let currentSourceAudioOnly = false
  */
 let pendingAutoProject = false
 let currentSourceFilePath = ''
+
+/**
+ * Vídeo local que o Chromium não decodifica (mp4v, MPEG-2, WMV, Theora…) abre
+ * pela cópia MP4 convertida; sem conversão possível, segue o original.
+ * Não espera baixar o FFmpeg (isso fica para a pré-conversão).
+ */
+async function playableVideoInput(input) {
+  const mode = input.mode ?? 'video'
+  const filePath = typeof input.filePath === 'string' ? input.filePath.trim() : ''
+  if (mode !== 'video' || !filePath || AUDIO_FILE_EXT.test(filePath)) return input
+  const compat = sharedVideoCompat()
+  if (!compat) return input
+  const playable = await compat.ensurePlayable(filePath, { install: false })
+  return playable.converted ? { ...input, filePath: playable.path } : input
+}
 let currentSourceTitle = ''
 let currentSourceYoutubeId = null
 let currentSourceCaptionsHidden = false
@@ -2187,6 +2203,7 @@ export async function openWebProjectionWindows(payload) {
   currentSourceCaptionsHidden = false
   currentSourceHasCaptions = Boolean(currentSourceYoutubeId)
 
+  effective = await playableVideoInput(effective)
   currentSourceFilePath =
     typeof effective.filePath === 'string' ? effective.filePath.trim() : ''
   currentSourceTitle =

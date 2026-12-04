@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "التنقل الرئيسي"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "لا يوجد اتصال بالخدمة — تحقق من اتصالك بالإنترنت",
     "retrying": "جارٍ محاولة إعادة الاتصال..."

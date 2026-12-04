@@ -8,10 +8,11 @@ import {
 import { defineStore } from 'pinia'
 import { getCurrentApiPrefix } from '@modules/sync/services/api-prefix'
 import { useScheduledStore } from './useScheduledStore'
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { Router } from 'vue-router'
 
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
+import { prepareLiturgyVideos } from '../services/video-prepare'
 
 /** Motor PPTX global (Configurações → Mídia & Player): auto|powerpoint|libreoffice. */
 async function getPresentationEnginePref(): Promise<
@@ -94,6 +95,19 @@ export const useLiturgyStore = defineStore('liturgy', () => {
   const dayNotes = ref<WeekdayNotes>(initialState.dayNotes)
   const daySessionTimes = ref<WeekdaySessionTimes>(initialState.daySessionTimes)
   const customLiturgies = ref<CustomLiturgy[]>(initialState.customLiturgies)
+
+  // Vídeo que o player do Piano não decodifica já é convertido em segundo
+  // plano, de todos os dias e avulsas (SPEC video-compat RF-05).
+  watch(
+    [weekdays, customLiturgies],
+    () => {
+      prepareLiturgyVideos([
+        ...Object.values(weekdays.value).flat(),
+        ...customLiturgies.value.flatMap((custom) => custom.items ?? []),
+      ])
+    },
+    { deep: true, immediate: true },
+  )
   const deletionLocks = ref<Record<string, boolean>>(initialState.deletionLocks)
 
   const selectedDay = ref<LiturgyDayKey>(todayWeekday())

@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "메인 내비게이션"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "서비스에 연결할 수 없습니다 — 인터넷 연결을 확인하세요",
     "retrying": "다시 연결을 시도하는 중..."

@@ -19,6 +19,7 @@ import { isProjectionPopupLocation } from '@shared/services/projection-window-lo
 import { useOperatorEscapeToCloseProjection } from '@shared/composables/useOperatorEscapeToCloseProjection'
 import { useMediaPlayerHotkeys } from '@modules/media/composables/useMediaPlayerHotkeys'
 import ApiStatusBanner from '@shared/components/ApiStatusBanner.vue'
+import VideoCompatBanner from '@shared/components/VideoCompatBanner.vue'
 import UpdateBanner from '@shared/components/UpdateBanner.vue'
 import UpdateDialog from '@shared/components/UpdateDialog.vue'
 import { useUpdateChecker } from '@shared/composables/useUpdateChecker'
@@ -126,6 +127,7 @@ function handleViewNotes() {
     :class="{ 'app-frame--projection': isProjectionWindow }"
   >
     <ApiStatusBanner v-if="!isProjectionWindow" />
+    <VideoCompatBanner v-if="!isProjectionWindow" />
     <UpdateBanner v-if="!isProjectionWindow" @view-notes="handleViewNotes" />
     <AppTitlebar />
     <div class="app-frame__body">
