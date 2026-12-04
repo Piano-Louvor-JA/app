@@ -22,7 +22,40 @@ export const LIBRAS_PREFERENCE_KEYS = {
   regionalism: 'libras.regionalism',
   subtitle: 'libras.subtitle',
   speed: 'libras.speed',
+  /** Personalização do boneco na projeção. */
+  size: 'libras.size',
+  corner: 'libras.corner',
+  backdrop: 'libras.backdrop',
 } as const
+
+/** Escala do intérprete na projeção (md = tamanho atual). */
+export type LibrasSize = 'sm' | 'md' | 'lg' | 'xl'
+const SIZES: readonly LibrasSize[] = ['sm', 'md', 'lg', 'xl']
+
+/** Posição só nos cantos da projeção. */
+export type LibrasCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
+const CORNERS: readonly LibrasCorner[] = [
+  'bottom-right',
+  'bottom-left',
+  'top-right',
+  'top-left',
+]
+
+/** Placa atrás do boneco (o canvas Unity já é transparente). */
+export type LibrasBackdrop = 'none' | 'soft' | 'solid'
+const BACKDROPS: readonly LibrasBackdrop[] = ['none', 'soft', 'solid']
+
+export type LibrasAppearance = {
+  size: LibrasSize
+  corner: LibrasCorner
+  backdrop: LibrasBackdrop
+}
+
+export const DEFAULT_LIBRAS_APPEARANCE: LibrasAppearance = {
+  size: 'md',
+  corner: 'bottom-right',
+  backdrop: 'none',
+}
 
 export type LibrasAvatar = 'icaro' | 'hozana' | 'guga'
 const AVATARS: readonly LibrasAvatar[] = ['icaro', 'hozana', 'guga']
@@ -111,4 +144,99 @@ export function getLibrasSpeed(): number {
 
 export function setLibrasSpeed(speed: number): void {
   setUserPreference(LIBRAS_PREFERENCE_KEYS.speed, SPEEDS.includes(speed) ? speed : 1)
+}
+
+export function getLibrasSize(): LibrasSize {
+  const v = getUserPreference<string>(LIBRAS_PREFERENCE_KEYS.size, DEFAULT_LIBRAS_APPEARANCE.size)
+  return SIZES.includes(v as LibrasSize) ? (v as LibrasSize) : DEFAULT_LIBRAS_APPEARANCE.size
+}
+
+export function setLibrasSize(size: LibrasSize): void {
+  setUserPreference(LIBRAS_PREFERENCE_KEYS.size, SIZES.includes(size) ? size : DEFAULT_LIBRAS_APPEARANCE.size)
+}
+
+export function getLibrasCorner(): LibrasCorner {
+  const v = getUserPreference<string>(LIBRAS_PREFERENCE_KEYS.corner, DEFAULT_LIBRAS_APPEARANCE.corner)
+  return CORNERS.includes(v as LibrasCorner) ? (v as LibrasCorner) : DEFAULT_LIBRAS_APPEARANCE.corner
+}
+
+export function setLibrasCorner(corner: LibrasCorner): void {
+  setUserPreference(
+    LIBRAS_PREFERENCE_KEYS.corner,
+    CORNERS.includes(corner) ? corner : DEFAULT_LIBRAS_APPEARANCE.corner,
+  )
+}
+
+export function getLibrasBackdrop(): LibrasBackdrop {
+  const v = getUserPreference<string>(LIBRAS_PREFERENCE_KEYS.backdrop, DEFAULT_LIBRAS_APPEARANCE.backdrop)
+  return BACKDROPS.includes(v as LibrasBackdrop) ? (v as LibrasBackdrop) : DEFAULT_LIBRAS_APPEARANCE.backdrop
+}
+
+export function setLibrasBackdrop(backdrop: LibrasBackdrop): void {
+  setUserPreference(
+    LIBRAS_PREFERENCE_KEYS.backdrop,
+    BACKDROPS.includes(backdrop) ? backdrop : DEFAULT_LIBRAS_APPEARANCE.backdrop,
+  )
+}
+
+export function getLibrasAppearance(): LibrasAppearance {
+  return {
+    size: getLibrasSize(),
+    corner: getLibrasCorner(),
+    backdrop: getLibrasBackdrop(),
+  }
+}
+
+export function setLibrasAppearance(next: Partial<LibrasAppearance>): LibrasAppearance {
+  if (next.size) setLibrasSize(next.size)
+  if (next.corner) setLibrasCorner(next.corner)
+  if (next.backdrop) setLibrasBackdrop(next.backdrop)
+  return getLibrasAppearance()
+}
+
+/**
+ * Dimensões CSS do modo compacto.
+ * Escala pedida: Pequeno = antigo Grande; demais sobem a partir daí.
+ */
+export function librasSizeCss(size: LibrasSize): { width: string; height: string; minWidth: string; minHeight: string } {
+  switch (size) {
+    case 'sm':
+      return { width: '18vmin', height: '24vmin', minWidth: '200px', minHeight: '260px' }
+    case 'md':
+      return { width: '24vmin', height: '32vmin', minWidth: '260px', minHeight: '340px' }
+    case 'lg':
+      return { width: '30vmin', height: '40vmin', minWidth: '320px', minHeight: '420px' }
+    case 'xl':
+      return { width: '38vmin', height: '50vmin', minWidth: '400px', minHeight: '520px' }
+    default:
+      return { width: '24vmin', height: '32vmin', minWidth: '260px', minHeight: '340px' }
+  }
+}
+
+/** Âncora absoluta nos cantos (inset). */
+export function librasCornerCss(corner: LibrasCorner): Record<string, string> {
+  const gap = '1.2vmin'
+  switch (corner) {
+    case 'bottom-left':
+      return { left: gap, bottom: gap, right: 'auto', top: 'auto' }
+    case 'top-right':
+      return { right: gap, top: gap, left: 'auto', bottom: 'auto' }
+    case 'top-left':
+      return { left: gap, top: gap, right: 'auto', bottom: 'auto' }
+    case 'bottom-right':
+    default:
+      return { right: gap, bottom: gap, left: 'auto', top: 'auto' }
+  }
+}
+
+export function librasBackdropCss(backdrop: LibrasBackdrop): string {
+  switch (backdrop) {
+    case 'soft':
+      return 'color-mix(in srgb, #000 40%, transparent)'
+    case 'solid':
+      return 'rgba(0, 0, 0, 0.82)'
+    case 'none':
+    default:
+      return 'transparent'
+  }
 }

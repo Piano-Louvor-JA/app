@@ -14,8 +14,6 @@ vi.mock('../services/libras-trie', () => ({
 }))
 import VLibrasUnityPlayer from '../components/VLibrasUnityPlayer.vue'
 
-const UNITY_URL = '/vlibras/index.html'
-
 function mountPlayer() {
   const w = mount(VLibrasUnityPlayer)
   const iframeEl = w.find('iframe').element as HTMLIFrameElement
@@ -52,9 +50,32 @@ describe('F-B.1 — VLibrasUnityPlayer', () => {
     const { w } = mountPlayer()
     const iframe = w.find('iframe')
     expect(iframe.exists()).toBe(true)
-    expect(iframe.attributes('src')).toBe(UNITY_URL)
+    expect(iframe.attributes('src')).toContain('/vlibras/index.html')
     expect(iframe.attributes('sandbox')).toContain('allow-scripts')
     expect(iframe.attributes('sandbox')).toContain('allow-same-origin')
+  })
+
+  it('modo compacto aplica punch-white para remover o fundo branco do Unity', () => {
+    const w = mount(VLibrasUnityPlayer, { props: { compact: true } })
+    expect(w.get('[data-testid="vlibras-unity-player"]').classes()).toContain('vlibras-unity--punch-white')
+    w.unmount()
+  })
+
+  it('modo compacto aplica tamanho, canto e fundo via style', () => {
+    const w = mount(VLibrasUnityPlayer, {
+      props: {
+        compact: true,
+        size: 'xl',
+        corner: 'top-left',
+        backdrop: 'solid',
+      },
+    })
+    const style = w.get('[data-testid="vlibras-unity-player"]').attributes('style') ?? ''
+    expect(style).toContain('38vmin')
+    expect(style).toMatch(/top:\s*1\.2vmin|inset:\s*1\.2vmin/)
+    expect(style).toMatch(/left:\s*1\.2vmin|inset:[^;]*1\.2vmin/)
+    expect(style).toContain('0.82')
+    w.unmount()
   })
 
   it('não está ready antes de on_load_player', () => {

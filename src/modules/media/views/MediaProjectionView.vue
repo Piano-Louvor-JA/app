@@ -20,7 +20,15 @@ import type { MediaProjectionRuntime } from '../types/media'
 import { DEFAULT_MEDIA_PROJECTION } from '../types/media'
 import VLibrasUnityPlayer from '../../libras/components/VLibrasUnityPlayer.vue'
 import { useLibrasLive } from '../../libras/composables/useLibrasLive'
-import { isLibrasEnabled, getLibrasAvatar, isLibrasSubtitleEnabled, getLibrasSpeed } from '../../libras/services/libras-preferences'
+import {
+  isLibrasEnabled,
+  getLibrasAvatar,
+  isLibrasSubtitleEnabled,
+  getLibrasSpeed,
+  getLibrasSize,
+  getLibrasCorner,
+  getLibrasBackdrop,
+} from '../../libras/services/libras-preferences'
 import { BROWSER_STORAGE_KEYS } from '@shared/constants/storage-keys'
 
 const runtime = ref<MediaProjectionRuntime>({ ...DEFAULT_MEDIA_PROJECTION })
@@ -48,11 +56,17 @@ const librasEnabled = ref(isLibrasEnabled())
 const librasAvatar = ref(getLibrasAvatar())
 const librasSubtitle = ref(isLibrasSubtitleEnabled())
 const librasSpeed = ref(getLibrasSpeed())
+const librasSize = ref(getLibrasSize())
+const librasCorner = ref(getLibrasCorner())
+const librasBackdrop = ref(getLibrasBackdrop())
 function refreshLibrasPrefs(): void {
   librasEnabled.value = isLibrasEnabled()
   librasAvatar.value = getLibrasAvatar()
   librasSubtitle.value = isLibrasSubtitleEnabled()
   librasSpeed.value = getLibrasSpeed()
+  librasSize.value = getLibrasSize()
+  librasCorner.value = getLibrasCorner()
+  librasBackdrop.value = getLibrasBackdrop()
   if (!librasEnabled.value) unityPlayer.value?.stop()
 }
 const unityPlayer = ref<InstanceType<typeof VLibrasUnityPlayer> | null>(null)
@@ -304,6 +318,9 @@ const projectionFontStyle = useProjectionFont('hymns')
     :avatar="librasAvatar"
     :subtitle="librasSubtitle"
     :speed="librasSpeed"
+    :size="librasSize"
+    :corner="librasCorner"
+    :backdrop="librasBackdrop"
   />
 </template>
 

@@ -1,10 +1,32 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
-import { getLibrasAvatar, isLibrasSubtitleEnabled, getLibrasSpeed, type LibrasAvatar } from '../services/libras-preferences'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import {
+  getLibrasAvatar,
+  isLibrasSubtitleEnabled,
+  getLibrasSpeed,
+  DEFAULT_LIBRAS_APPEARANCE,
+  librasSizeCss,
+  librasCornerCss,
+  librasBackdropCss,
+  type LibrasAvatar,
+  type LibrasSize,
+  type LibrasCorner,
+  type LibrasBackdrop,
+} from '../services/libras-preferences'
 import { prepareGlossForPlayback } from '../services/libras-trie'
 
-const VLIBRAS_UNITY_URL = '/vlibras/index.html'
-const props = defineProps<{ compact?: boolean; avatar?: LibrasAvatar; visible?: boolean; subtitle?: boolean; speed?: number }>()
+/** Cache-bust: index.html/playerweb.json mudam sem hash no Vite public/. */
+const VLIBRAS_UNITY_URL = '/vlibras/index.html?v=transparent-3'
+const props = defineProps<{
+  compact?: boolean
+  avatar?: LibrasAvatar
+  visible?: boolean
+  subtitle?: boolean
+  speed?: number
+  size?: LibrasSize
+  corner?: LibrasCorner
+  backdrop?: LibrasBackdrop
+}>()
 const ready = ref(false)
 const iframeEl = ref<HTMLIFrameElement | null>(null)
 const fingerspellingCaption = ref('')
@@ -16,6 +38,27 @@ let playingGloss = ''
 const avatar = (): LibrasAvatar => props.avatar ?? getLibrasAvatar()
 const subtitle = (): boolean => props.subtitle ?? isLibrasSubtitleEnabled()
 const speed = (): number => props.speed ?? getLibrasSpeed()
+const effectiveBackdrop = computed(
+  () => props.backdrop ?? DEFAULT_LIBRAS_APPEARANCE.backdrop,
+)
+
+const compactStyle = computed(() => {
+  if (!props.compact) return undefined
+  const size = props.size ?? DEFAULT_LIBRAS_APPEARANCE.size
+  const corner = props.corner ?? DEFAULT_LIBRAS_APPEARANCE.corner
+  return {
+    ...librasSizeCss(size),
+    ...librasCornerCss(corner),
+    background: librasBackdropCss(effectiveBackdrop.value),
+  }
+})
+
+/**
+ * O build WebGL do VLibras limpa a câmera em branco opaco mesmo com
+ * alpha:true no JSON. `darken` faz o branco sumir e revela o fundo da
+ * projeção (ou a placa soft/solid atrás do iframe).
+ */
+const punchWhite = computed(() => Boolean(props.compact))
 
 function sendToUnity(object: string, method: string, param: string | number = '') {
   iframeEl.value?.contentWindow?.postMessage({ type: 'unity', object, method, params: param }, '*')
@@ -93,18 +136,56 @@ defineExpose({ ready, playGloss, stop })
 <template>
   <div
     class="vlibras-unity"
-    :class="{ 'vlibras-unity--compact': props.compact, 'vlibras-unity--hidden': props.visible === false }"
+    :class="{
+      'vlibras-unity--compact': props.compact,
+      'vlibras-unity--hidden': props.visible === false,
+      'vlibras-unity--punch-white': punchWhite,
+    }"
+    :style="compactStyle"
     data-testid="vlibras-unity-player"
   >
-    <iframe ref="iframeEl" :src="VLIBRAS_UNITY_URL" sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="autoplay" title="Intérprete VLibras (Ícaro)" class="vlibras-unity-iframe" />
+    <iframe
+      ref="iframeEl"
+      :src="VLIBRAS_UNITY_URL"
+      sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+      allow="autoplay"
+      allowtransparency="true"
+      title="Intérprete VLibras (Ícaro)"
+      class="vlibras-unity-iframe"
+    />
     <span v-if="fingerspellingCaption" class="sr-only" aria-live="polite">{{ fingerspellingCaption }}</span>
   </div>
 </template>
 
 <style scoped>
 .vlibras-unity { position: relative; width: 100%; aspect-ratio: 4 / 3; background: transparent; border-radius: 8px; overflow: hidden; }
-.vlibras-unity--compact { position: absolute; right: 1.2vmin; bottom: 1.2vmin; width: 14vmin; height: 18vmin; min-width: 160px; min-height: 200px; aspect-ratio: auto; border-radius: clamp(12px, 1.6vmin, 20px); z-index: 5; pointer-events: none; }
+.vlibras-unity--compact {
+  position: absolute;
+  right: 1.2vmin;
+  bottom: 1.2vmin;
+  width: 14vmin;
+  height: 18vmin;
+  min-width: 160px;
+  min-height: 200px;
+  aspect-ratio: auto;
+  border-radius: clamp(12px, 1.6vmin, 20px);
+  z-index: 5;
+  pointer-events: none;
+}
 .vlibras-unity--hidden { visibility: hidden; opacity: 0; }
-.vlibras-unity-iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vlibras-unity-iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent !important;
+  background-color: transparent !important;
+  color-scheme: only light;
+}
+/* Build Unity do gov pinta branco opaco; darken descarta o branco. */
+.vlibras-unity--punch-white .vlibras-unity-iframe {
+  mix-blend-mode: darken;
+}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 </style>
