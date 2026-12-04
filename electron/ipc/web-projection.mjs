@@ -959,6 +959,17 @@ function detachControlBar() {
   }
 }
 
+/** Query da barra de controle; consome o `pendingAutoProject` (uma vez por abertura). */
+function controlBarQuery() {
+  const params = new URLSearchParams()
+  if (currentSourceAudioOnly) params.set('audioOnly', '1')
+  else if (currentDocumentIsText) params.set('kind', 'text')
+  if (pendingAutoProject) params.set('autoProject', '1')
+  pendingAutoProject = false
+  const query = params.toString()
+  return query ? `?${query}` : ''
+}
+
 /**
  * Controles do operador fora do webContents capturado — não aparecem nas projeções.
  * @param {import('electron').BrowserWindow} win
@@ -995,7 +1006,7 @@ function attachControlBar(win) {
             currentProjectionMode === 'presentation'
           ? PDF_CONTROL_BAR_HTML
           : CONTROL_BAR_HTML,
-    ).href + (currentSourceAudioOnly ? '?audioOnly=1' : currentDocumentIsText ? '?kind=text' : ''),
+    ).href + controlBarQuery(),
   )
   controlBarView = view
   unsubscribeControlReceiverEvents = onReceiverEvent(message => {
@@ -1033,7 +1044,7 @@ function attachSiteControlBar(win) {
     width: contentWidth,
     height: SITE_CONTROL_BAR_HEIGHT,
   })
-  void view.webContents.loadURL(pathToFileURL(SITE_CONTROL_BAR_HTML).href)
+  void view.webContents.loadURL(pathToFileURL(SITE_CONTROL_BAR_HTML).href + controlBarQuery())
   controlBarView = view
   unsubscribeControlReceiverEvents = onReceiverEvent(message => {
     if (!view.webContents.isDestroyed()) view.webContents.send('palco:event', message)
@@ -2157,6 +2168,11 @@ function openSiteScreensOnTargets(loadUrl, targets) {
 }
 
 let currentSourceAudioOnly = false
+/**
+ * Projetar automaticamente (preferência do operador): a barra de controle
+ * aberta a seguir "clica" em Projetar sozinha. Vale uma vez por abertura.
+ */
+let pendingAutoProject = false
 let currentSourceFilePath = ''
 let currentSourceTitle = ''
 let currentSourceYoutubeId = null
@@ -2269,6 +2285,7 @@ export async function openWebProjectionWindows(payload) {
             : 'video'
   currentSourceAudioOnly = mode === 'video' && (new URL(loadUrl).searchParams.get('audio') === '1' || AUDIO_FILE_EXT.test(currentSourceFilePath))
   const withScreens = !currentSourceAudioOnly && effective.withScreens !== false
+  pendingAutoProject = !withScreens && !currentSourceAudioOnly && input.autoProject === true
   currentImagePaths = mode === 'image' && Array.isArray(effective.filePaths)
     ? effective.filePaths.map((entry) => String(entry))
     : []

@@ -167,6 +167,11 @@ export default {
       "tipDark": "다크 모드는 OLED 화면 전력을 아끼고 예배 중 눈의 피로를 줄여줍니다.",
       "tipLight": "라이트 모드는 밝은 장소에서 낮 예배의 가독성을 높여줍니다."
     },
+    "autoProject": {
+      "title": "Project automatically when the player opens",
+      "description": "When you play a liturgy item, the Piano player opens already projecting to the configured screens and connections, without clicking Project.",
+      "warning": "Use with care: with this option on, content goes straight to the screens, with no pause to review. Before playing, check the selected monitors, TVs, sound output and screen sharing in the player.",
+    },
     "externalPlayer": {
       "title": "외부 플레이어",
       "description": "영상과 오디오를 시스템 플레이어로 재생합니다(운영자 모니터에서 미리보기). 프로젝션 화면은 계속 앱을 사용합니다.",

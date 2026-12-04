@@ -191,6 +191,11 @@ export default {
       tipLight:
         "El Modo claro ofrece mejor legibilidad en ambientes muy iluminados durante cultos diurnos.",
     },
+    autoProject: {
+      title: "Proyectar automáticamente al abrir el reproductor",
+      description: "Al reproducir un ítem de la liturgia, el reproductor de Piano ya se abre proyectando en las pantallas y conexiones configuradas, sin necesidad de hacer clic en Proyectar.",
+      warning: "Úsala con cuidado: con esta opción activada, el contenido va directo a las pantallas, sin la pausa para revisar. Antes de reproducir, revisa en el reproductor los monitores marcados, los televisores, la salida de sonido y el uso compartido de pantalla.",
+    },
     externalPlayer: {
       title: "Reproductor externo",
       description:

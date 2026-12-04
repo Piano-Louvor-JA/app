@@ -56,6 +56,11 @@ export default {
       media: "Настройки звука, видео и плеера скоро появятся.",
       projection: "Настройки проецирования и экранов скоро появятся.",
     },
+    autoProject: {
+      title: "Project automatically when the player opens",
+      description: "When you play a liturgy item, the Piano player opens already projecting to the configured screens and connections, without clicking Project.",
+      warning: "Use with care: with this option on, content goes straight to the screens, with no pause to review. Before playing, check the selected monitors, TVs, sound output and screen sharing in the player.",
+    },
     externalPlayer: {
       title: "Внешний плеер",
       description:

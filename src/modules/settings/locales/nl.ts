@@ -167,6 +167,11 @@ export default {
       "tipDark": "De donkere modus vermindert het energieverbruik op OLED-schermen en vermindert vermoeidheid van de ogen tijdens diensten.",
       "tipLight": "De lichte modus biedt betere leesbaarheid in sterk verlichte ruimtes tijdens diensten overdag."
     },
+    "autoProject": {
+      "title": "Project automatically when the player opens",
+      "description": "When you play a liturgy item, the Piano player opens already projecting to the configured screens and connections, without clicking Project.",
+      "warning": "Use with care: with this option on, content goes straight to the screens, with no pause to review. Before playing, check the selected monitors, TVs, sound output and screen sharing in the player.",
+    },
     "externalPlayer": {
       "title": "Externe speler",
       "description": "Speelt video en audio af in uw systeemspeler (voorbeluistering op het bedieningsscherm). Projectie op schermen blijft via de app lopen.",

@@ -167,6 +167,11 @@ export default {
       "tipDark": "ダークモードは OLED 画面の消費電力を抑え、礼拝での目の疲れを軽減します。",
       "tipLight": "ライトモードは明るい会場での昼の礼拝で読みやすさが向上します。"
     },
+    "autoProject": {
+      "title": "Project automatically when the player opens",
+      "description": "When you play a liturgy item, the Piano player opens already projecting to the configured screens and connections, without clicking Project.",
+      "warning": "Use with care: with this option on, content goes straight to the screens, with no pause to review. Before playing, check the selected monitors, TVs, sound output and screen sharing in the player.",
+    },
     "externalPlayer": {
       "title": "外部プレーヤー",
       "description": "動画や音声をシステムのプレーヤーで再生します（操作者のモニターでプレビュー）。投影画面は引き続きアプリを使用します。",

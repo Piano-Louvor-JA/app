@@ -167,6 +167,11 @@ export default {
       "tipDark": "Koyu mod OLED ekranlarda güç tüketimini azaltır ve ibadette göz yorgunluğunu hafifletir.",
       "tipLight": "Açık mod, aydınlık ortamlarda gündüz ibadlerinde okunabilirliği artırır."
     },
+    "autoProject": {
+      "title": "Project automatically when the player opens",
+      "description": "When you play a liturgy item, the Piano player opens already projecting to the configured screens and connections, without clicking Project.",
+      "warning": "Use with care: with this option on, content goes straight to the screens, with no pause to review. Before playing, check the selected monitors, TVs, sound output and screen sharing in the player.",
+    },
     "externalPlayer": {
       "title": "Harici oynatıcı",
       "description": "Video ve sesi sistem oynatıcısında çalar (operatör monitöründe önizleme). Projeksiyon ekranı uygulamada kalır.",

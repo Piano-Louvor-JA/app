@@ -193,6 +193,11 @@ export default {
       media: "Configurações de áudio, vídeo e player em breve.",
       projection: "Configurações de projeção e telas em breve.",
     },
+    autoProject: {
+      title: "Projetar automaticamente ao abrir o player",
+      description: "Ao tocar um item da liturgia, o player do Piano já abre projetando nas telas e conexões configuradas, sem precisar clicar em Projetar.",
+      warning: "Use com cuidado: com esta opção ligada, o conteúdo vai direto para as telas, sem a pausa para revisar. Antes de tocar, confira no player os monitores marcados, as TVs, a saída de som e o compartilhamento de tela.",
+    },
     externalPlayer: {
       title: "Player externo",
       description:

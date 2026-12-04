@@ -582,6 +582,11 @@ export type OpenUrlProjectionPayload = {
   /** Modo texto (avisos): conteúdo e cores do Palco. */
   text?: { title: string; html: string; titleColor?: string; textColor?: string; backgroundColor?: string }
   withScreens?: boolean
+  /**
+   * Com `withScreens: false`: a barra de controle clica em Projetar sozinha
+   * ao abrir (preferência "Projetar automaticamente").
+   */
+  autoProject?: boolean
   /** Engine de conversão para este item (sobrepõe o setting global). */
   presentationEngine?: PresentationEngine
 }
