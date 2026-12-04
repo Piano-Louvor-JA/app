@@ -40,6 +40,7 @@ export default {
       "playAllHint": "प्लेलिस्ट चलाएँ: सभी गीत क्रम से",
       "shuffle": "शफ़ल चलाएँ",
       "playTrack": "{title} मिनी प्लेयर में चलाएँ",
+      "trackCount": "{count} गीत",
       "reorder": "खींचकर पुनः क्रमित करें (या ऊपर/नीचे तीर कुंजियाँ)",
       "title": "प्लेलिस्ट",
       "newPlaceholder": "नया प्लेलिस्ट नाम…",

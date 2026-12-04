@@ -59,6 +59,7 @@ export default {
       "playAllHint": "Lire la playlist : lire tous les chants en séquence",
       "shuffle": "Lecture aléatoire",
       "playTrack": "Lire {title} dans le mini-lecteur",
+      "trackCount": "{count} piste(s)",
       "reorder": "Glisser pour réordonner (ou utiliser les flèches vers le haut et vers le bas)",
       "playInstrumental": "Lire {name} avec accompagnement (instrumental)",
       "playInstrumentalHint": "Accompagnement : lit tous les chants avec l'instrumental seulement",

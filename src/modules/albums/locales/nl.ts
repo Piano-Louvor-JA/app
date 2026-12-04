@@ -57,6 +57,7 @@ export default {
       "playAllHint": "Afspeellijst afspelen: alle nummers achter elkaar afspelen",
       "shuffle": "Willekeurig afspelen",
       "playTrack": "{title} afspelen in minispeler",
+      "trackCount": "{count} nummer(s)",
       "reorder": "Sleep om te herschikken (of gebruik de pijltjestoetsen omhoog en omlaag)",
       "title": "Afspeellijsten",
       "newPlaceholder": "Naam van nieuwe afspeellijst...",

@@ -40,6 +40,7 @@ export default {
       "playAllHint": "재생목록 재생: 모든 곡을 순서대로 재생",
       "shuffle": "셔플 재생",
       "playTrack": "{title} 미니 플레이어에서 재생",
+      "trackCount": "{count}곡",
       "reorder": "드래그하여 재정렬(또는 위/아래 화살표 키 사용)",
       "title": "재생목록",
       "newPlaceholder": "새 재생목록 이름…",

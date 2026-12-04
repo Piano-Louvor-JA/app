@@ -57,6 +57,7 @@ export default {
       "playAllHint": "Tocar playlist: reproduzir todas as músicas em sequência",
       "shuffle": "Tocar aleatoriamente",
       "playTrack": "Tocar {title} no miniplayer",
+      "trackCount": "{count} faixa(s)",
       "reorder": "Arrastar para reordenar (ou usar as setas para cima e para baixo)",
       "title": "Playlists",
       "newPlaceholder": "Nome da nova playlist...",

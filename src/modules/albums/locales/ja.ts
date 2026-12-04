@@ -40,6 +40,7 @@ export default {
       "playAllHint": "プレイリスト再生：全曲を順番に再生",
       "shuffle": "シャッフル再生",
       "playTrack": "{title} をミニプレーヤーで再生",
+      "trackCount": "{count} 曲",
       "reorder": "ドラッグで並べ替え（または上下矢印キー）",
       "title": "プレイリスト",
       "newPlaceholder": "新しいプレイリスト名…",

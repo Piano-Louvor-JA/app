@@ -40,6 +40,7 @@ export default {
       "playAllHint": "Listeyi çal: tüm şarkıları sırayla çal",
       "shuffle": "Karışık çal",
       "playTrack": "{title} şarkısını mini oynatıcıda çal",
+      "trackCount": "{count} parça",
       "reorder": "Yeniden sıralamak için sürükleyin (veya yukarı/aşağı ok tuşlarını kullanın)",
       "title": "Çalma Listeleri",
       "newPlaceholder": "Yeni çalma listesi adı…",

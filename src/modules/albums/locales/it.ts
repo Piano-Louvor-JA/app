@@ -57,6 +57,7 @@ export default {
       "playAllHint": "Riproduci playlist: riproduci tutti i brani in sequenza",
       "shuffle": "Riproduzione casuale",
       "playTrack": "Riproduci {title} nel miniplayer",
+      "trackCount": "{count} brano/i",
       "reorder": "Trascina per riordinare (o usa i tasti freccia su e giù)",
       "title": "Playlist",
       "newPlaceholder": "Nome della nuova playlist...",

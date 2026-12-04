@@ -40,6 +40,7 @@ export default {
       "playAllHint": "Reproducir playlist: reproducir todas las canciones en secuencia",
       "shuffle": "Reproducir aleatoriamente",
       "playTrack": "Reproducir {title} en el minirreproductor",
+      "trackCount": "{count} pista(s)",
       "reorder": "Arrastrar para reordenar (o usar las flechas arriba y abajo)",
       "title": "Playlists",
       "newPlaceholder": "Nombre de la nueva playlist...",

@@ -40,6 +40,7 @@ export default {
       "playAllHint": "列表播放：按顺序播放所有歌曲",
       "shuffle": "随机播放",
       "playTrack": "在迷你播放器中播放 {title}",
+      "trackCount": "{count} 首",
       "reorder": "拖动重新排序（或使用上下方向键）",
       "title": "播放列表",
       "newPlaceholder": "新播放列表名称…",

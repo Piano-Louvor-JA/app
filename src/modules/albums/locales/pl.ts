@@ -57,6 +57,7 @@ export default {
       "playAllHint": "Odtwórz listę: odtwarzaj wszystkie utwory po kolei",
       "shuffle": "Odtwarzaj losowo",
       "playTrack": "Odtwórz {title} w miniodtwarzaczu",
+      "trackCount": "{count} utwór(y)",
       "reorder": "Przeciągnij, aby zmienić kolejność (lub użyj strzałek w górę i w dół)",
       "title": "Listy odtwarzania",
       "newPlaceholder": "Nazwa nowej listy odtwarzania...",
