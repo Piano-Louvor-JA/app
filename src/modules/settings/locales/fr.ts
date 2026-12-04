@@ -523,6 +523,7 @@ export default {
         random: "Aléatoire",
         clock: "Horloge",
         countdown: "Compte à rebours",
+        sabbathSchool: "École du sabbat",
       },
       inheritingHint:
         "Ce module hérite de la valeur globale par défaut. Toute modification ici crée sa propre personnalisation.",

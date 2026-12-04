@@ -711,7 +711,8 @@ export default {
         "timer": "Stopwatch",
         "random": "Loting",
         "clock": "Klok",
-        "countdown": "Aftellen"
+        "countdown": "Aftellen",
+        "sabbathSchool": "Sabbatschool"
       },
       "inheritingHint": "Deze module erft de globale standaard. Elke wijziging hier maakt een eigen aanpassing.",
       "backgroundColor": "Achtergrondkleur",

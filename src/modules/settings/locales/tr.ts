@@ -711,7 +711,8 @@ export default {
         "timer": "Zamanlayıcı",
         "random": "Rastgele",
         "clock": "Saat",
-        "countdown": "Geri sayım"
+        "countdown": "Geri sayım",
+        "sabbathSchool": "Sebt Okulu"
       },
       "inheritingHint": "Bu modül genel varsayılanları devralır. Burada değiştirirseniz kendi özelleştirmeniz oluşur.",
       "backgroundColor": "Arka plan rengi",

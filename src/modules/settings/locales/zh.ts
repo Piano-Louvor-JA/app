@@ -822,6 +822,7 @@ export default {
         random: "随机",
         clock: "时钟",
         countdown: "倒计时",
+        sabbathSchool: "安息日学",
       },
       inheritingHint:
         "此模块正在继承全局默认设置。在这里做的任何更改都会创建单独的自定义。",

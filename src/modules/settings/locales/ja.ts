@@ -711,7 +711,8 @@ export default {
         "timer": "タイマー",
         "random": "ランダム",
         "clock": "時計",
-        "countdown": "カウントダウン"
+        "countdown": "カウントダウン",
+        "sabbathSchool": "安息日学校"
       },
       "inheritingHint": "このモジュールはグローバルの既定値を継承しています。ここで変更すると独自のカスタマイズが作成されます。",
       "backgroundColor": "背景色",

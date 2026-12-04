@@ -711,7 +711,8 @@ export default {
         "timer": "Cronometro",
         "random": "Sorteggio",
         "clock": "Orologio",
-        "countdown": "Conto alla rovescia"
+        "countdown": "Conto alla rovescia",
+        "sabbathSchool": "Scuola del Sabato"
       },
       "inheritingHint": "Questo modulo eredita il predefinito globale. Qualsiasi modifica qui crea una personalizzazione propria.",
       "backgroundColor": "Colore di sfondo",

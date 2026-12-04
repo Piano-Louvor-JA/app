@@ -113,8 +113,11 @@ const readRuntime = vi.fn(() => ({
 vi.mock('../services/countdown-runtime', () => ({
   COUNTDOWN_RUNTIME_CHANNEL: 'countdown-runtime',
   COUNTDOWN_RUNTIME_STORAGE_KEY: 'countdown-runtime',
+  COUNTDOWN_STAGE_SCOPE_CHANNEL: 'countdown-stage-scope',
+  COUNTDOWN_STAGE_SCOPE_STORAGE_KEY: 'countdown-stage-scope',
   normalizeCountdownRuntime: (data: unknown) => data,
   readCountdownRuntimeFromStorage: () => readRuntime(),
+  readCountdownStageScope: () => 'countdown',
 }))
 
 import CountdownProjectionView from '../views/CountdownProjectionView.vue'
@@ -189,9 +192,10 @@ describe('CountdownProjectionView', () => {
   it('BroadcastChannel: mensagens de config e runtime atualizam estado; unmount fecha', async () => {
     const wrapper = mount(CountdownProjectionView)
     await flushPromises()
-    expect(FakeBroadcastChannel.instances.filter(channel => channel.name !== 'louvorja-fonts-changed')).toHaveLength(2)
+    expect(FakeBroadcastChannel.instances.filter(channel => channel.name !== 'louvorja-fonts-changed')).toHaveLength(3)
     const configCh = FakeBroadcastChannel.instances.find((c) => c.name === 'countdown-config')
     const runtimeCh = FakeBroadcastChannel.instances.find((c) => c.name === 'countdown-runtime')
+    const scopeCh = FakeBroadcastChannel.instances.find((c) => c.name === 'countdown-stage-scope')
     configCh!.emit({ timeFormat: 'hh:mm:ss.ms', bgColor: '#000', textColor: '#fff' })
     runtimeCh!.emit({
       status: 'idle',
@@ -202,10 +206,12 @@ describe('CountdownProjectionView', () => {
       finished: false,
       projecting: true,
     })
+    scopeCh!.emit('sabbathSchool')
     await flushPromises()
     wrapper.unmount()
     expect(configCh!.closed).toBe(true)
     expect(runtimeCh!.closed).toBe(true)
+    expect(scopeCh!.closed).toBe(true)
   })
 
   it('callback de stage settings atualiza palco; unmount desinscreve', async () => {

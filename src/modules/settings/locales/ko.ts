@@ -711,7 +711,8 @@ export default {
         "timer": "타이머",
         "random": "랜덤",
         "clock": "시계",
-        "countdown": "카운트다운"
+        "countdown": "카운트다운",
+        "sabbathSchool": "안식일학교"
       },
       "inheritingHint": "이 모듈은 전역 기본값을 상속합니다. 여기서 변경하면 고유한 사용자 지정이 만들어집니다.",
       "backgroundColor": "배경색",

@@ -816,6 +816,7 @@ export default {
         random: "Random",
         clock: "Clock",
         countdown: "Countdown",
+        sabbathSchool: "Sabbath School",
       },
       inheritingHint:
         "This module is inheriting the global default. Any change here creates its own customization.",

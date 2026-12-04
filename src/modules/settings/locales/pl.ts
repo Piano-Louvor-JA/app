@@ -822,6 +822,7 @@ export default {
         random: "Losowanie",
         clock: "Zegar",
         countdown: "Odliczanie",
+        sabbathSchool: "Szkoła Sabatnia",
       },
       inheritingHint:
         "Ten moduł dziedziczy ustawienia globalne. Każda zmiana tutaj tworzy własną personalizację.",

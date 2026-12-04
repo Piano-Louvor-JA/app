@@ -822,6 +822,7 @@ export default {
         random: "السحب",
         clock: "الساعة",
         countdown: "العد التنازلي",
+        sabbathSchool: "مدرسة السبت",
       },
       inheritingHint:
         "ترث هذه الوحدة الإعداد العام الافتراضي. أي تغيير هنا ينشئ تخصيصًا خاصًا بها.",

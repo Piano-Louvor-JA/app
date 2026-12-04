@@ -32,13 +32,21 @@ function viewNameToScope(fileName: string): string | null {
   return name.charAt(0).toLowerCase() + name.slice(1)
 }
 
+/**
+ * Escopos extras sem *ProjectionView própria.
+ * Escola Sabatina projeta pela tela de contagem, mas o fundo/palco é
+ * independente do Timer (countdown) — não pode herdar o mesmo storage.
+ */
+const EXTRA_STAGE_MODULE_SCOPES = ['sabbathSchool'] as const
+
 /** Scopes descobertos (ordenados), sem duplicatas. */
 export const STAGE_MODULE_SCOPES: readonly string[] = [
-  ...new Set(
-    Object.keys(projectionViewModules)
+  ...new Set([
+    ...Object.keys(projectionViewModules)
       .map((p) => viewNameToScope(p.split('/').pop() ?? ''))
       .filter((s): s is string => Boolean(s)),
-  ),
+    ...EXTRA_STAGE_MODULE_SCOPES,
+  ]),
 ].sort()
 
 export type StageModuleScope = (typeof STAGE_MODULE_SCOPES)[number]
