@@ -132,18 +132,18 @@ export function setLibrasSubtitleEnabled(enabled: boolean): void {
 
 /**
  * Velocidade do intérprete (PlayerManager.setSlider — Player.setSpeed oficial).
- * 0.5 = lenta … 2 = rápida; default 1. Valores do widget: slider 0–1 (?)
- * mapeado linearmente — mantemos o multiplicador humano [0.5, 2].
+ * 0.5 = lenta … 3 = máxima; default 3 (máxima). Multiplicador humano [0.5, 3].
  */
-const SPEEDS: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2]
+const SPEEDS: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3]
+export const DEFAULT_LIBRAS_SPEED = 3
 
 export function getLibrasSpeed(): number {
-  const v = getUserPreference<number | null>(LIBRAS_PREFERENCE_KEYS.speed, 1) ?? 1
-  return SPEEDS.includes(v) ? v : 1
+  const v = getUserPreference<number | null>(LIBRAS_PREFERENCE_KEYS.speed, DEFAULT_LIBRAS_SPEED) ?? DEFAULT_LIBRAS_SPEED
+  return SPEEDS.includes(v) ? v : DEFAULT_LIBRAS_SPEED
 }
 
 export function setLibrasSpeed(speed: number): void {
-  setUserPreference(LIBRAS_PREFERENCE_KEYS.speed, SPEEDS.includes(speed) ? speed : 1)
+  setUserPreference(LIBRAS_PREFERENCE_KEYS.speed, SPEEDS.includes(speed) ? speed : DEFAULT_LIBRAS_SPEED)
 }
 
 export function getLibrasSize(): LibrasSize {

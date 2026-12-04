@@ -605,6 +605,8 @@ async function clearAllLocalData() {
           <option :value="1.25">1.25×</option>
           <option :value="1.5">Rápida (1.5×)</option>
           <option :value="2">Muito rápida (2×)</option>
+          <option :value="2.5">2.5×</option>
+          <option :value="3">Máxima (3×)</option>
         </select>
       </label>
 
