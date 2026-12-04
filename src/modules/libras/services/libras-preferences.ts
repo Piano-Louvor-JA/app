@@ -121,9 +121,9 @@ export function setLibrasAvatar(avatar: LibrasAvatar): void {
   setUserPreference(LIBRAS_PREFERENCE_KEYS.avatar, avatar)
 }
 
-/** Legenda (gloss textual) no player Unity — default ligada (comportamento widget oficial). */
+/** Legenda (gloss textual) no player Unity — default desligada; só liga se o usuário marcar. */
 export function isLibrasSubtitleEnabled(): boolean {
-  return getUserPreference<boolean>(LIBRAS_PREFERENCE_KEYS.subtitle, true) !== false
+  return getUserPreference<boolean>(LIBRAS_PREFERENCE_KEYS.subtitle, false) === true
 }
 
 export function setLibrasSubtitleEnabled(enabled: boolean): void {

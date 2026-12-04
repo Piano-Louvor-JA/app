@@ -64,6 +64,14 @@ function sendToUnity(object: string, method: string, param: string | number = ''
   iframeEl.value?.contentWindow?.postMessage({ type: 'unity', object, method, params: param }, '*')
 }
 
+/**
+ * O Unity não tem `toggleSubtitle`: no player oficial isso é JS que guarda o
+ * estado e manda `setSubtitlesState` com 0/1. Enviar o estado absoluto.
+ */
+function applySubtitle(enabled: boolean) {
+  sendToUnity('PlayerManager', 'setSubtitlesState', enabled ? 1 : 0)
+}
+
 /** Único ponto de envio: idempotente por glosa (nunca reenvia a mesma em execução). */
 function playPreparedGloss(gloss: string) {
   if (gloss === playingGloss && (ready.value || pendingGloss === gloss)) return
@@ -99,7 +107,7 @@ function onUnityMessage(event: MessageEvent) {
     ready.value = true
     sendToUnity('PlayerManager', 'setBaseUrl', 'https://dicionario2.vlibras.gov.br/2018.3.1/WEBGL/BR/')
     sendToUnity('PlayerManager', 'Change', avatar())
-    if (!subtitle()) sendToUnity('PlayerManager', 'toggleSubtitle')
+    applySubtitle(subtitle())
     if (pendingGloss) {
       const gloss = pendingGloss
       pendingGloss = ''
@@ -111,13 +119,15 @@ function onUnityMessage(event: MessageEvent) {
     if (data?.[0] === 'True' && !settingsApplied) {
       settingsApplied = true
       sendToUnity('PlayerManager', 'setSlider', speed())
+      // Unity reaplica ajustes no 1º play (mesmo motivo do setSlider aqui).
+      applySubtitle(subtitle())
     }
   }
 }
 
 watch(() => props.avatar, (next) => { if (next && ready.value) sendToUnity('PlayerManager', 'Change', next) })
 watch(() => props.speed, (next) => { if (next !== undefined && ready.value) sendToUnity('PlayerManager', 'setSlider', Number(next)) })
-watch(() => props.subtitle, (next) => { if (next !== undefined && ready.value) sendToUnity('PlayerManager', 'toggleSubtitle') })
+watch(() => props.subtitle, (next) => { if (next !== undefined && ready.value) applySubtitle(next) })
 
 function playGloss(gloss: string) {
   void prepareAndPlay(gloss)
