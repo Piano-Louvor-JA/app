@@ -179,6 +179,7 @@ export default {
       interactionDynamic: "Dynamiczne",
       interactionSoft: "Miękkie",
       interactionMist: "Mgła",
+      interactionNone: "Bez przejść",
       preview: "Podgląd",
       previewHint:
         "To przykład tego, jak będzie wyglądał Twój interfejs podczas prezentacji.",

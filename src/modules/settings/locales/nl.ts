@@ -161,6 +161,7 @@ export default {
       "interactionDynamic": "Dynamisch",
       "interactionSoft": "Zacht",
       "interactionMist": "Nevel",
+      "interactionNone": "Geen overgang",
       "preview": "Voorbeeld",
       "previewHint": "Dit is een voorbeeld van hoe uw interface eruitziet tijdens presentaties.",
       "tipTitle": "Prestatietip",

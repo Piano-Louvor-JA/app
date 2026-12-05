@@ -179,6 +179,7 @@ export default {
       interactionDynamic: "ديناميكي",
       interactionSoft: "ناعم",
       interactionMist: "ضبابي",
+      interactionNone: "بدون انتقال",
       preview: "معاينة",
       previewHint:
         "هذا مثال لكيفية ظهور واجهتك أثناء العروض.",

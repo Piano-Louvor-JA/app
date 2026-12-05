@@ -161,6 +161,7 @@ export default {
       "interactionDynamic": "ダイナミック",
       "interactionSoft": "ソフト",
       "interactionMist": "ミスト",
+      "interactionNone": "トランジションなし",
       "preview": "プレビュー",
       "previewHint": "プレゼン中のインターフェースの見え方の例です。",
       "tipTitle": "パフォーマンスのヒント",

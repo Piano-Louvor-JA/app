@@ -161,6 +161,7 @@ export default {
       "interactionDynamic": "Dinamik",
       "interactionSoft": "Yumuşak",
       "interactionMist": "Puslu",
+      "interactionNone": "Geçişsiz",
       "preview": "Önizleme",
       "previewHint": "İbadet sırasında arayüzün nasıl görüneceğine dair örnek.",
       "tipTitle": "Performans ipucu",

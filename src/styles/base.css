@@ -164,6 +164,14 @@ body {
   transform: scale(0.98);
 }
 
+/* Sem transição (Interações): troca de tela, hovers e aberturas instantâneos.
+   Animações contínuas (spinners de carregamento) seguem rodando. */
+:root[data-motion='none'] *,
+:root[data-motion='none'] *::before,
+:root[data-motion='none'] *::after {
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-fade-enter-active,
   .page-fade-leave-active,

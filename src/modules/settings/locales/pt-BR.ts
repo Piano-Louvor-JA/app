@@ -179,6 +179,7 @@ export default {
       interactionDynamic: "Dinâmico",
       interactionSoft: "Suave",
       interactionMist: "Névoa",
+      interactionNone: "Sem transição",
       preview: "Pré-visualização",
       previewHint:
         "Este é um exemplo de como sua interface será exibida em apresentações.",

@@ -161,6 +161,7 @@ export default {
       "interactionDynamic": "Dinamico",
       "interactionSoft": "Morbido",
       "interactionMist": "Nebbia",
+      "interactionNone": "Senza transizione",
       "preview": "Anteprima",
       "previewHint": "Questo è un esempio di come apparirà la tua interfaccia nelle presentazioni.",
       "tipTitle": "Consiglio sulle prestazioni",

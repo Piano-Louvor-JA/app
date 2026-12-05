@@ -39,6 +39,7 @@ export default {
       interactionDynamic: "Динамичные",
       interactionSoft: "Мягкие",
       interactionMist: "Дымка",
+      interactionNone: "Без перехода",
       preview: "Предпросмотр",
       previewHint:
         "Пример того, как будет выглядеть интерфейс во время служений.",

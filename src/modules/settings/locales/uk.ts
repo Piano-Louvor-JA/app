@@ -39,6 +39,7 @@ export default {
       interactionDynamic: "Динамічні",
       interactionSoft: "М'які",
       interactionMist: "Імла",
+      interactionNone: "Без переходу",
       preview: "Перегляд",
       previewHint:
         "Приклад того, як виглядатиме інтерфейс під час богослужінь.",

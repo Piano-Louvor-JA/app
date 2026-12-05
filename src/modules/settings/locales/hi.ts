@@ -179,6 +179,7 @@ export default {
       interactionDynamic: "डायनामिक",
       interactionSoft: "हल्का",
       interactionMist: "धुंध",
+      interactionNone: "बिना ट्रांज़िशन",
       preview: "पूर्वावलोकन",
       previewHint:
         "यह एक उदाहरण है कि प्रस्तुति में आपका इंटरफ़ेस कैसे दिखेगा।",

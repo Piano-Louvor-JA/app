@@ -161,6 +161,7 @@ export default {
       "interactionDynamic": "다이내믹",
       "interactionSoft": "소프트",
       "interactionMist": "미스트",
+      "interactionNone": "전환 없음",
       "preview": "미리보기",
       "previewHint": "예배 중 인터페이스가 어떻게 보이는지에 대한 예시입니다.",
       "tipTitle": "성능 팁",

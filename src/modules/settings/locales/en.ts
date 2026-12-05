@@ -179,6 +179,7 @@ export default {
       interactionDynamic: "Dynamic",
       interactionSoft: "Soft",
       interactionMist: "Mist",
+      interactionNone: "No transition",
       preview: "Preview",
       previewHint:
         "This is an example of how your interface will look during presentations.",

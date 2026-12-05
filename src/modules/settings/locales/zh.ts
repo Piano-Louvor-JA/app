@@ -179,6 +179,7 @@ export default {
       interactionDynamic: "动态",
       interactionSoft: "柔和",
       interactionMist: "薄雾",
+      interactionNone: "无过渡",
       preview: "预览",
       previewHint:
         "这是您的界面在演示中的显示效果示例。",

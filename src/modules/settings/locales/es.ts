@@ -182,6 +182,7 @@ export default {
       interactionDynamic: "Dinámica",
       interactionSoft: "Suave",
       interactionMist: "Neblina",
+      interactionNone: "Sin transición",
       preview: "Vista previa",
       previewHint:
         "Este es un ejemplo de cómo se verá tu interfaz durante las presentaciones.",

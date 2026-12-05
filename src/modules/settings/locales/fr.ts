@@ -39,6 +39,7 @@ export default {
       interactionDynamic: "Dynamique",
       interactionSoft: "Douce",
       interactionMist: "Brume",
+      interactionNone: "Sans transition",
       preview: "Aperçu",
       previewHint:
         "Voici un exemple de l'apparence de votre interface pendant les présentations.",
