@@ -265,6 +265,9 @@ export const useMediaStore = defineStore('media', () => {
       nextIsCover: nextSlide?.isCover === true,
       progressRatio: progressRatio.value,
       slideProgressRatio: slideProgressRatio.value,
+      isRepeated: slide.isRepeated === true,
+      isPause: slide.isPause === true,
+      auxLyric: slide.auxLyric ?? '',
     }
   }
 
