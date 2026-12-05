@@ -286,12 +286,21 @@ const projectionFontStyle = useProjectionFont('hymns')
         :css="!noFx"
         mode="out-in"
       >
-        <p
+        <div
           v-if="lyric && !runtime.isCover"
           :key="`lyric|${lyric}`"
-          class="media-projection__lyric"
-          :style="[lyricStyle, boxStyle]"
-        >{{ lyric }}</p>
+          class="media-projection__lyric-wrap"
+        >
+          <p
+            class="media-projection__lyric"
+            :class="{ 'media-projection__lyric--repeated': runtime.isRepeated }"
+            :style="[lyricStyle, boxStyle]"
+          >{{ lyric }}</p>
+          <p
+            v-if="runtime.auxLyric"
+            class="media-projection__lyric-aux"
+          >{{ runtime.auxLyric }}</p>
+        </div>
       </Transition>
     </div>
   </div>
@@ -363,6 +372,14 @@ const projectionFontStyle = useProjectionFont('hymns')
 /* Reflexo das personalizações (05/10 Rafael): fonte/cor/sombra/caixa vêm
    das settings via :style (lyricStyle/titleStyle/boxStyle) — o CSS aqui só
    dá o esqueleto. NADA fixo de cor/borda/fundo que compita com o :style. */
+.media-projection__lyric-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2vmin;
+  max-width: 100%;
+}
+
 .media-projection__title,
 .media-projection__lyric {
   margin: 0;
@@ -378,6 +395,30 @@ const projectionFontStyle = useProjectionFont('hymns')
   /* Ezequias/web: quebras \n viram linhas; o resto flui até a max-width */
   white-space: pre-line;
 }
+
+/* RF-1 (SPEC rep-pausas-vozes v1.0.0): estrofe repetida — cor "texto
+   repetido" do Delphi ($000b4ef ~ azul menos saturado). :style de settings
+   vence se definir cor. */
+.media-projection__lyric--repeated {
+  color: rgb(79 132 235) !important;
+  opacity: 0.72;
+}
+
+/* RF-3: linha auxiliar de vozes (HOMENS:/MULHERES:/TODOS:) — abaixo da
+   letra, ~55% do corpo, cor repetido (paridade Delphi LETRA_AUX). */
+.media-projection__lyric-aux {
+  margin: 0;
+  max-width: 100%;
+  color: rgb(79 132 235);
+  font-size: 55%;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: pre-line;
+}
+
 
 .media-projection__title--cover {
   border: none;
