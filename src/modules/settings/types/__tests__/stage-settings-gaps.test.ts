@@ -68,7 +68,7 @@ describe('stage-settings — parse/serialize gaps', () => {
   })
 
   it('officialBgUrl: desconhecido cai no fallback', () => {
-    expect(officialBgUrl('definitivamente-inexistente-xyz')).toBe('/backgrounds/definitivamente-inexistente-xyz.png')
+    expect(officialBgUrl('definitivamente-inexistente-xyz')).toBe('/backgrounds/definitivamente-inexistente-xyz.webp')
   })
 
   it('serialize+parse roundtrip preserva campos principais', () => {

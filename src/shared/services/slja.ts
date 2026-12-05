@@ -153,7 +153,9 @@ export async function parseSlja(zipBuffer: ArrayBuffer): Promise<SljaArchive> {
   // 4. Assets (imagens)
   const assets: SljaAsset[] = []
   for (const [path, bytes] of Object.entries(zipEntries)) {
-    if (path.startsWith('imagens/')) {
+    // Entrada de diretório ("imagens/", bytes 0) NÃO é asset — viraria blob
+    // vazio que casa com qualquer slide no includes() do import.
+    if (path.startsWith('imagens/') && !path.endsWith('/') && bytes.length > 0) {
       assets.push({ path: path.replace('imagens/', ''), bytes })
     }
   }

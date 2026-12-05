@@ -9,6 +9,7 @@ describe("home routes", () => {
 		expect(route.path).toBe("");
 		expect(route.name).toBe("home");
 		expect(route.meta).toEqual({ navKey: "home" });
-		expect(typeof route.component).toBe("object");
+		// S2/perf: componentes de rota agora são lazy — () => import(...)
+  expect(typeof route.component).toBe("function");
 	});
 });

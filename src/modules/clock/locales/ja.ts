@@ -10,7 +10,7 @@ export default {
     "clockDescription": "投影画面に時刻を表示",
     "random": "くじ引き",
     "randomDescription": "名前と数字のアニメーションくじ引き",
-    "obs": "OBS, Stage and Browser",
+    "obs": "OBS・ステージ・ブラウザ",
     "draw": "描画",
     "drawDescription": "投影上に注釈とハイライト",
     "timer": "ストップウォッチ",

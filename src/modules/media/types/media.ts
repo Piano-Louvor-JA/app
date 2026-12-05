@@ -18,6 +18,9 @@ export type MediaLyricSlide = {
   lyric: string
   showSlide: boolean
   time: string
+  /** Fim da frase (MM:SS.mmm) — quando presente, define a duração explícita do
+   * slide (início → fim). Ausente = vai até o início do próximo. */
+  timeEnd?: string | null
   instrumentalTime: string
   imageUrl: string | null
   imagePosition: string | null
@@ -47,6 +50,9 @@ export type MediaTrackRecord = {
   instrumentalUrl: string | null
   coverUrl: string | null
   coverPosition: string | null
+  /** BG 16:9 da projeção (ex: 1º asset do .slja) — NUNCA é a cover quadrada.
+   * Ausente (tracks remotos) = fallback para coverUrl (comportamento legado). */
+  backgroundUrl?: string | null
   albums: MediaAlbumRef[]
   categories: string[]
   lyrics: MediaLyricSlide[]
@@ -100,6 +106,7 @@ export type MediaProjectionRuntime = {
   isPause: boolean
   /** RF-3: linha auxiliar de vozes (HOMENS:/MULHERES:/TODOS:) abaixo da letra. */
   auxLyric: string
+  seq?: number
 }
 
 export type MediaOpenResult =

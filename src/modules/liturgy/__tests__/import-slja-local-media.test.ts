@@ -86,7 +86,9 @@ describe("import .slja local — blobs em IndexedDB (não localStorage)", () => 
 		expect(music?.audioBase64 ?? null).toBeNull();
 		expect(music?.image_url ?? "").not.toMatch(/^data:/);
 		expect(music?.audioMediaId).toBe(`slja-${hash}-audio`);
-		expect(music?.coverMediaId).toBe(`slja-${hash}-cover`);
+		// BG do .slja (16:9) vive em backgroundMediaId — coverMediaId (1:1) fica
+		// pro single/capa quadrada, separados pela regra BG×cover.
+		expect(music?.backgroundMediaId).toBe(`slja-${hash}-cover`);
 		expect(music?.audioName).toBe("encontro.wav");
 	});
 
@@ -191,7 +193,7 @@ describe("import .slja local — blobs em IndexedDB (não localStorage)", () => 
 		const music = getLocalMusic(second.musicId);
 		expect(music?.lyrics).toHaveLength(32);
 		expect(music?.audioMediaId).toMatch(/-audio$/);
-		expect(music?.coverMediaId).toMatch(/-cover$/);
+		expect(music?.backgroundMediaId).toMatch(/-cover$/);
 
 		// sem duplicar música nem blobs
 		expect(listLocalMusics(importCollection.id)).toHaveLength(1);

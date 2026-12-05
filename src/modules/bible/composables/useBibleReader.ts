@@ -9,6 +9,7 @@ export function useBibleReader() {
   const store = useBibleStore()
   const {
     books,
+    versionBooks,
     versions,
     selectedVersionId,
     selectedBookId,
@@ -76,6 +77,7 @@ export function useBibleReader() {
 
   return {
     books,
+    versionBooks,
     versions,
     selectedVersionId,
     selectedBookId,

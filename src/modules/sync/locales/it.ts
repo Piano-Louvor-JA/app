@@ -1,51 +1,53 @@
 export default {
   "sync": {
-    "downloadAll": "Download All",
-    "cancelAll": "Cancel All",
-    "close": "Close",
-    "download": "Download",
-    "downloadOffline": "Download Offline",
-    "cancel": "Cancel",
-    "retry": "Try Again",
-    "downloaded": "Downloaded",
-    "remove": "Remove",
-    "deleteConfirmTitle": "Remove offline media",
-    "deleteConfirmText": "Are you sure you want to remove \"{name}\"? This will delete the files from your computer.",
-    "deleteConfirmYes": "Remove",
-    "deleteConfirmNo": "Cancel",
+    "downloadAll": "Scarica tutto",
+    "cancelAll": "Annulla tutto",
+    "close": "Chiudi",
+    "download": "Scarica",
+    "downloadOffline": "Scarica offline",
+    "cancel": "Annulla",
+    "retry": "Riprova",
+    "downloaded": "Scaricato",
+    "remove": "Rimuovi",
+    "deleteConfirmTitle": "Rimuovi file offline",
+    "deleteConfirmText": "Sei sicuro di voler rimuovere \"{name}\"? Questo eliminerà i file dal tuo computer.",
+    "deleteConfirmYes": "Rimuovi",
+    "deleteConfirmNo": "Annulla",
     "categories": {
-      "hymnals": "Official Hymnals",
-      "hymnalsSubtitle": "Complete liturgical collections for offline use.",
-      "youthAlbums": "Youth CDs & Collections",
-      "albumsSubtitle": "Annual albums and special productions.",
-      "defaultSubtitle": "Albums and productions for offline use."
+      "hymnals": "Innari Ufficiali",
+      "hymnalsSubtitle": "Raccolte liturgiche complete per uso offline.",
+      "youthAlbums": "CD Giovani e Raccolte",
+      "albumsSubtitle": "Album annuali e produzioni speciali.",
+      "defaultSubtitle": "Album e produzioni per uso offline."
     },
     "hymnal": {
-      "edition1996Name": "Adventist Hymnal - 1996 Edition",
-      "officialSubtitle": "{count} hymns with sheet music and lyrics",
-      "edition1996Subtitle": "Historic - {count} traditional hymns"
+      "cpbYoutubeName": "Hinário Adventista - CPB",
+      "cpbYoutubeSubtitle": "Nuovo Innario Avventista in video\nCasa Publicadora Brasileira",
+      "edition1996Name": "Innario Avventista - Edizione 1996",
+      "officialSubtitle": "{count} inni con testi",
+      "edition1996Subtitle": "Storico - {count} inni tradizionali"
     },
     "progress": {
-      "preparing": "Preparing...",
-      "downloading": "Downloading...",
-      "cancelled": "Cancelled",
-      "offline": "No internet",
-      "serverError": "Server error",
-      "error": "Download failed"
+      "preparing": "Preparazione...",
+      "downloading": "Download in corso...",
+      "cancelled": "Annullato",
+      "offline": "Nessuna connessione",
+      "serverError": "Errore del server",
+      "error": "Errore di download"
     },
     "errors": {
-      "loadFailed": "Could not load collections.",
-      "downloadFailureTitle": "Download failed",
-      "downloadOffline": "Could not download files. Check your internet connection.",
-      "downloadServer": "Download stopped after several consecutive failures — the media server appears unavailable. {count} file(s) could not be downloaded. Please try again later.",
-      "downloadUnknown": "An error occurred while downloading the collection.",
-      "batchOffline": "Batch download was cancelled because there is no internet connection."
+      "loadFailed": "Impossibile caricare le raccolte.",
+      "downloadFailureTitle": "Download non riuscito",
+      "downloadOffline": "Impossibile scaricare i file. Controlla la connessione Internet.",
+      "downloadServer": "Download interrotto dopo diversi errori consecutivi — il server multimediale sembra non disponibile. {count} file non possono essere scaricati. Riprova più tardi.",
+      "downloadUnknown": "Si è verificato un errore durante il download della raccolta.",
+      "batchOffline": "Il download in batch è stato annullato perché non c'è connessione Internet."
     },
     "downloadQueue": {
-      "title": "Downloads",
-      "clearFinished": "Clear finished",
-      "retry": "Try again",
-      "cancel": "Cancel"
+      "title": "Download",
+      "clearFinished": "Cancella completati",
+      "retry": "Riprova",
+      "cancel": "Annulla"
     }
   }
 }

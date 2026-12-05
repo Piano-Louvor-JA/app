@@ -19,6 +19,20 @@ vi.mock('@plugins/i18n', () => ({
   localeToApiPrefix: { pt: 'pt', es: 'es', en: 'en' },
 }))
 
+// Bridge de desktop mockado: readCatalogRecord agora consulta o bridge quando
+// o cache IndexedDB não tem o registro (perf S1: cache migrou sessionStorage→IDB).
+vi.mock('@shared/services/desktop-bridge', () => ({
+  getDesktopBridge: vi.fn(() => null),
+  isDesktopApp: vi.fn(() => false),
+}))
+
+// workspace-cache mockado para testes de integração: cache IDB desativado
+vi.mock('@shared/services/workspace-cache', () => ({
+  cacheGet: vi.fn().mockResolvedValue(null),
+  cacheSet: vi.fn().mockResolvedValue(undefined),
+  purgeLegacySessionCache: vi.fn().mockResolvedValue(0),
+}))
+
 // Mock remote-catalog with implementation based on filename
 const fetchRemoteCatalogJsonMock = vi.fn((filename: string) => {
   if (filename === 'pt_hymnal') {

@@ -71,8 +71,8 @@ export default {
     "placeholderDisplay": "- - - -",
     "chromeDragHint": "Glissez pour déplacer · double-clic pour revenir au coin",
     "openRandom": "Ouvrir le tirage au sort",
-    "drawnSize": "Drawn list font size",
-    "decreaseDrawn": "Shrink drawn list",
-    "increaseDrawn": "Enlarge drawn list"
+    "drawnSize": "Taille de police des tirés",
+    "decreaseDrawn": "Réduire la liste des tirés",
+    "increaseDrawn": "Agrandir la liste des tirés"
   }
 }

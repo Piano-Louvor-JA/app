@@ -43,6 +43,17 @@ export const useStartingStore = defineStore('starting', () => {
     if (staticSplash) {
       staticSplash.hidden = true
     }
+
+    // S6: marker de boot p/ probes de performance (performance.now() desde nav start).
+    // Best-effort: jsdom/testes podem não ter window.
+    try {
+      if (typeof window !== 'undefined') {
+        ;(window as unknown as Record<string, unknown>).__PIANO_BOOT_DONE__ =
+          Math.round(performance.now())
+      }
+    } catch {
+      // no-op
+    }
   }
 
   function revealOverlay() {

@@ -187,6 +187,9 @@ export class Track {
     this.#state = state
     this.error = error
     this.#controller.abort()
+    // fecha o FileHandle aqui: workers podem estar aguardando fetch e não
+    // fechariam o arquivo até GC (Node >= 22 vira ERR_INVALID_STATE)
+    void this.#closeFile()
     for (const waiter of this.#waiters) waiter.reject(error)
     this.#waiters.clear()
     this.#rejectDone(error)

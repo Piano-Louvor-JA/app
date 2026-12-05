@@ -31,11 +31,15 @@ describe("settings routes", () => {
 		expect(children).toContain("settings-transmission");
 	});
 
-	it("a aba Transmissão abre a tela unificada", () => {
+	it("a aba Transmissão abre a tela unificada", async () => {
 		const transmission = settingsRoutes[0].children?.find(
 			(child) => child.name === "settings-transmission",
 		);
-		expect(transmission?.component).toBe(TransmissionView);
+		// S4: view virou import dinâmico — comparar o módulo resolvido
+		const load = transmission?.component as unknown as () => Promise<{ default: unknown }>;
+		expect(typeof load).toBe("function");
+		const mod = await load();
+		expect(mod.default).toBe(TransmissionView);
 	});
 });
 
