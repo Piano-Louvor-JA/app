@@ -112,7 +112,8 @@ describe('stage-settings (paridade APK)', () => {
 
   it('parse clampa valores fora de faixa (como o APK)', () => {
     const s = parseStageSettings({ size: 999, tsBlur: 99, boxBg: 5 })
-    expect(s.fontSize).toBe(160)
+    // Temporizadores aceitam até 600px @1920 (o número ocupa a tela).
+    expect(s.fontSize).toBe(600)
     expect(s.shadowBlur).toBe(5)
     expect(s.boxOpacity).toBeCloseTo(0.9)
   })

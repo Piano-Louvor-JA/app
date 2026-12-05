@@ -58,6 +58,13 @@ export type StageVerticalAlign = 'top' | 'middle' | 'bottom'
 export type StageFontWeight = 400 | 600 | 800
 export type StageTextTransform = 'none' | 'uppercase' | 'capitalize'
 
+/** Tamanho máximo da fonte (px @1920) no slider dos módulos de texto. */
+export const STAGE_FONT_SIZE_MAX_TEXT = 160
+/** Temporizadores (relógio, timer, contagem, Escola Sabatina): número ocupa a tela. */
+export const STAGE_FONT_SIZE_MAX = 600
+/** Escopos de temporizador que aceitam fonte acima de 160px. */
+export const STAGE_TIMER_SCOPES: readonly string[] = ['clock', 'timer', 'countdown', 'sabbathSchool']
+
 export type StageSettings = {
   /**
    * Cor de fundo do palco. null = NÃO SETADO (padrão de fábrica):
@@ -74,7 +81,7 @@ export type StageSettings = {
    * storage/palco se for escolha explícita. Mesmo contrato do backgroundColor.
    */
   textColor: string | null
-  fontSize: number // px @1920 (60–160)
+  fontSize: number // px @1920 (60–160; temporizadores até STAGE_FONT_SIZE_MAX)
   fontWeight: StageFontWeight
   margin: number
   textShadow: boolean
@@ -567,7 +574,7 @@ export function parseStageSettings(raw: unknown): StageSettings {
         ? s['bg']
         : null,
     textColor: asColorOrNull(s['fg']),
-    fontSize: clamp(asNumber(s['size'], 96), 60, 160),
+    fontSize: clamp(asNumber(s['size'], 96), 60, STAGE_FONT_SIZE_MAX),
     fontWeight: WEIGHTS.includes(weight) ? weight : 600,
     margin: clamp(asNumber(s['margin'], 120), 0, 480),
     textShadow: typeof s['tsOn'] === 'boolean' ? s['tsOn'] : true,
