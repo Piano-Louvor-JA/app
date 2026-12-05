@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import type { StageSettings } from '../../settings/types/stage-settings'
 import type { ClockConfig } from '../types/clock'
 import { useClockDisplay } from '../composables/useClock'
+import { fitTimerFontSize } from '@modules/settings/services/timer-font-fit'
 
 const props = withDefaults(
   defineProps<{
@@ -32,7 +33,7 @@ const {
 } = useClockDisplay(() => props.config)
 
 const digitalFontSize = computed(() =>
-  computeDigitalFontSize(props.stage, sizeWidth.value, sizeHeight.value, config.value.showSeconds),
+  computeDigitalFontSize(props.stage, sizeWidth.value, sizeHeight.value, config.value.showSeconds, !config.value.format24h),
 )
 
 const analogSize = computed(() => computeAnalogSize(props.stage, sizeWidth.value, sizeHeight.value))
@@ -52,9 +53,13 @@ function computeDigitalFontSize(
   sizeWidth: number,
   sizeHeight: number,
   showSeconds: boolean,
+  hasAmpm = false,
 ): number {
   if (st && sizeWidth > 0) {
-    return Math.max(16, (st.fontSize / 1920) * sizeWidth)
+    const requested = Math.max(16, (st.fontSize / 1920) * sizeWidth)
+    // "HH:MM" + segundos (metade do tamanho) + AM/PM (30%), em caracteres equivalentes.
+    const chars = 5 + (showSeconds ? 1.1 : 0) + (hasAmpm ? 0.7 : 0)
+    return fitTimerFontSize(requested, sizeWidth, sizeHeight, chars)
   }
   const v = Math.min(sizeWidth, sizeHeight)
   const ratio = showSeconds ? 0.35 : 0.4

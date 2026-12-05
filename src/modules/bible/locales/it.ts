@@ -11,6 +11,7 @@ export default {
     "browseBooksAndChapters": "Sfoglia libri e capitoli",
     "books": "Libri",
     "chapters": "Cap.",
+    "testamentAll": "Tutti",
     "testamentOld": "AT",
     "testamentNew": "NT",
     "searchBible": "Cerca nella Bibbia",

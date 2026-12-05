@@ -243,6 +243,7 @@ export default {
       "changePresentationButton": "تغيير العرض",
       "changeFilesButton": "تغيير الصور",
       "filesSelected": "تم اختيار {count} صور",
+      "timelineFilesCount": "{count} ملفات",
       "fileDesktopOnly": "اختيار الملفات متاح فقط في إصدار سطح المكتب.",
       "book": "السفر",
       "chapter": "الأصحاح",

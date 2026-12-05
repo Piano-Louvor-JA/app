@@ -11,12 +11,11 @@ import {
 import path from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { net } from 'electron'
-
 export const MEDIA_DOWNLOAD_STALL_TIMEOUT_MS = 15_000
 
 import { resolveMediaFetchUrl } from './api-base.mjs'
 import { API_BASE_URL } from './constants.mjs'
+import { pianoNetFetch } from './piano-fetch.mjs'
 import { obfuscateText, revealText } from './crypto.mjs'
 import {
   ensureWorkspaceDirectories,
@@ -174,7 +173,7 @@ export async function downloadMediaFile(requestedUrl, mediaType, filename) {
     mkdirSync(path.dirname(filePath), { recursive: true })
     apiUrl = resolveMediaFetchUrl(requestedUrl, buildApiMediaUrl(mediaType, decodedFilename), API_BASE_URL)
     resetStallTimer()
-    const response = await net.fetch(apiUrl, { signal: controller.signal })
+    const response = await pianoNetFetch(apiUrl, { signal: controller.signal })
     status = response.status
     if (!response.ok) {
       if (response.body) {

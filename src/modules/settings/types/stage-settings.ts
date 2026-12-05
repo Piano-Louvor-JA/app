@@ -32,13 +32,21 @@ function viewNameToScope(fileName: string): string | null {
   return name.charAt(0).toLowerCase() + name.slice(1)
 }
 
+/**
+ * Escopos extras sem *ProjectionView própria.
+ * Escola Sabatina projeta pela tela de contagem, mas o fundo/palco é
+ * independente do Timer (countdown) — não pode herdar o mesmo storage.
+ */
+const EXTRA_STAGE_MODULE_SCOPES = ['sabbathSchool'] as const
+
 /** Scopes descobertos (ordenados), sem duplicatas. */
 export const STAGE_MODULE_SCOPES: readonly string[] = [
-  ...new Set(
-    Object.keys(projectionViewModules)
+  ...new Set([
+    ...Object.keys(projectionViewModules)
       .map((p) => viewNameToScope(p.split('/').pop() ?? ''))
       .filter((s): s is string => Boolean(s)),
-  ),
+    ...EXTRA_STAGE_MODULE_SCOPES,
+  ]),
 ].sort()
 
 export type StageModuleScope = (typeof STAGE_MODULE_SCOPES)[number]
@@ -49,6 +57,13 @@ export type StageVerticalAlign = 'top' | 'middle' | 'bottom'
 /** Peso da fonte do texto principal (mesmos passos do APK). */
 export type StageFontWeight = 400 | 600 | 800
 export type StageTextTransform = 'none' | 'uppercase' | 'capitalize'
+
+/** Tamanho máximo da fonte (px @1920) no slider dos módulos de texto. */
+export const STAGE_FONT_SIZE_MAX_TEXT = 160
+/** Temporizadores (relógio, timer, contagem, Escola Sabatina): número ocupa a tela. */
+export const STAGE_FONT_SIZE_MAX = 600
+/** Escopos de temporizador que aceitam fonte acima de 160px. */
+export const STAGE_TIMER_SCOPES: readonly string[] = ['clock', 'timer', 'countdown', 'sabbathSchool']
 
 export type StageSettings = {
   /**
@@ -66,7 +81,7 @@ export type StageSettings = {
    * storage/palco se for escolha explícita. Mesmo contrato do backgroundColor.
    */
   textColor: string | null
-  fontSize: number // px @1920 (60–160)
+  fontSize: number // px @1920 (60–160; temporizadores até STAGE_FONT_SIZE_MAX)
   fontWeight: StageFontWeight
   margin: number
   textShadow: boolean
@@ -559,7 +574,7 @@ export function parseStageSettings(raw: unknown): StageSettings {
         ? s['bg']
         : null,
     textColor: asColorOrNull(s['fg']),
-    fontSize: clamp(asNumber(s['size'], 96), 60, 160),
+    fontSize: clamp(asNumber(s['size'], 96), 60, STAGE_FONT_SIZE_MAX),
     fontWeight: WEIGHTS.includes(weight) ? weight : 600,
     margin: clamp(asNumber(s['margin'], 120), 0, 480),
     textShadow: typeof s['tsOn'] === 'boolean' ? s['tsOn'] : true,

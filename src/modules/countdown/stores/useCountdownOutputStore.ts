@@ -1,7 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-import { publishCountdownRuntime } from '../services/countdown-runtime'
+import {
+  publishCountdownRuntime,
+  stageScopeForOutputSource,
+  writeCountdownStageScope,
+} from '../services/countdown-runtime'
 import type { CountdownRuntimeState } from '../types/countdown'
 
 /** Módulos que projetam pela tela de contagem (janela, prévia, TVs e OBS). */
@@ -16,10 +20,12 @@ export const useCountdownOutputStore = defineStore('countdownOutput', () => {
 
   function claim(source: CountdownOutputSource) {
     owner.value = source
+    writeCountdownStageScope(stageScopeForOutputSource(source))
   }
 
   function publish(source: CountdownOutputSource, state: CountdownRuntimeState): boolean {
     if (owner.value !== source) return false
+    writeCountdownStageScope(stageScopeForOutputSource(source))
     publishCountdownRuntime(state)
     return true
   }

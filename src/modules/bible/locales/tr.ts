@@ -12,6 +12,7 @@ export default {
     "browseBooksAndChapters": "Kitapları ve Bölümleri Göz At",
     "books": "Kitaplar",
     "chapters": "Böl.",
+    "testamentAll": "Tümü",
     "testamentOld": "AT",
     "testamentNew": "YT",
     "searchBible": "Kutsal Kitap'ta ara",

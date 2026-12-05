@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, computed } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PageBackStack from '@shared/components/PageBackStack.vue'
 import { useMinimizablePage } from '@shared/composables/useMinimizablePage'
 
 import { GlassCard } from '@design-system/index'
-import { resolveBackgroundImage, stageBgCss } from '../../settings/types/stage-settings'
-
 
 import StageCustomizationDialog from '../../settings/components/StageCustomizationDialog.vue'
 import CountdownDurationInput from '../components/CountdownDurationInput.vue'
 import CountdownSavedList from '../components/CountdownSavedList.vue'
 import { useCountdownFeature } from '../composables/useCountdown'
-import { useCountdownStage } from '../composables/useCountdownStage'
 
 const { t } = useI18n()
 
@@ -62,17 +59,6 @@ onUnmounted(() => {
   unsubPopupsClosed?.()
   unsubPopupsClosed = null
 })
-
-const { stage } = useCountdownStage(config)
-
-const stageBg = computed(() => ({
-  backgroundColor: stageBgCss(stage.value.backgroundColor),
-  backgroundImage: resolveBackgroundImage(stage.value.backgroundImage)
-    ? `url(${resolveBackgroundImage(stage.value.backgroundImage)})`
-    : undefined,
-  backgroundSize: 'cover',
-  backgroundPosition: 'center',
-}))
 </script>
 
 <template>
@@ -129,10 +115,8 @@ const stageBg = computed(() => ({
                         </div>
 
 
-          <div
-            class="countdown-view__preview"
-            :style="stageBg"
-          >
+          <!-- Fundo do palco só na prévia/projeção — aqui ficam só os campos. -->
+          <div class="countdown-view__preview">
             <div class="countdown-view__duration">
                           <CountdownDurationInput
                             :duration-ms="runtime.durationMs"

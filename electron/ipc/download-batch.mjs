@@ -7,7 +7,7 @@
 //   download-item-failed, download-item-cancelled, download-batch-done.
 import { mkdirSync, readFileSync, renameSync, writeFileSync, statSync, fstatSync, ftruncateSync, constants, openSync, writeSync, closeSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
-import { net } from 'electron'
+import { pianoNetFetch } from '../piano-fetch.mjs'
 
 const QUEUE_VERSION = 1
 
@@ -43,7 +43,7 @@ function saveQueue(queuePath, queue) {
 
 export function createDownloadBatch({ mediaDir, queuePath, sender, fetch, retries = 3 }) {
   const targetDir = path.join(mediaDir, 'provai-e-vede')
-  const doFetch = fetch || ((url, init) => net.fetch(url, init))
+  const doFetch = fetch || ((url, init) => pianoNetFetch(url, init))
 
   const queue = loadQueue(queuePath)
   let processing = false

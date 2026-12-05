@@ -157,10 +157,12 @@ describe('useBibleStore', () => {
   })
 
   describe('filtros e busca', () => {
-    it('setTestamentFilter troca ot/nt', () => {
+    it('setTestamentFilter troca ot/nt/all', () => {
       const store = useBibleStore()
       store.setTestamentFilter('nt')
       expect(store.testamentFilter).toBe('nt')
+      store.setTestamentFilter('all')
+      expect(store.testamentFilter).toBe('all')
     })
 
     it('setters de busca atualizam queries', () => {

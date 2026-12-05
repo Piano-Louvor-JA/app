@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "मुख्य नेविगेशन"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "सेवा से कनेक्शन नहीं — अपना इंटरनेट जाँचें",
     "retrying": "पुनः कनेक्ट करने का प्रयास जारी..."
