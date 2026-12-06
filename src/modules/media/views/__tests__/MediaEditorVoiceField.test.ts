@@ -24,7 +24,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: tPtBR, locale: { value: 'pt-BR' } }),
 }))
 
-vi.mock('../../components/MediaSlideStage.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('../../components/MediaStageRenderer.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../../components/MediaAccountBar.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../../components/PublicationRulesCard.vue', () => ({
   default: { template: '<div class="pub-rules" />' },

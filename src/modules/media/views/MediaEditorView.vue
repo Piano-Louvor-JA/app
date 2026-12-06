@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
-import MediaSlideStage from '../components/MediaSlideStage.vue'
+import MediaStageRenderer from '../components/MediaStageRenderer.vue'
 import AppConfirm from '@shared/components/AppConfirm.vue'
 import { getAuthSession } from '../services/auth-client'
 import { authSession } from '@modules/auth/services/auth-session-ref'
@@ -2594,14 +2594,18 @@ onMounted(async () => {
           <!-- Faixa superior: slide com player INTEGRADO (hover), mesmo tamanho da /media -->
           <div class="editor__stage-row">
             <div class="editor__stage-left">
-              <!-- Preview estilo /media: MediaSlideStage REAL (mesma estética do player) -->
+              <!-- Preview WYSIWYG: MediaStageRenderer (o MESMO da projeção, escala por container) -->
               <div
                 v-if="activeStanza"
                 class="editor__preview editor__preview--with-player"
                 :class="{ 'is-playing': isPlaying }"
               >
-                <MediaSlideStage
+                <!-- Preview WYSIWYG: MediaStageRenderer (o MESMO da projeção,
+                     RF-2.1 — mesma árvore/estilos, só a escala do container) -->
+                <MediaStageRenderer
+                  variant="operator"
                   :lyric="activeStanza.lyric"
+                  :aux-lyric="activeStanza.auxLyric || ''"
                   :title="musicName || ''"
                   :image-url="activeStanza.imageUrl ? customFileUrl(activeStanza.imageUrl) : null"
                   :is-cover="false"
@@ -4469,7 +4473,7 @@ onMounted(async () => {
   cursor: pointer;
 }
 
-/* MediaSlideStage preenche o container do preview (estética idêntica à /media) */
+/* MediaStageRenderer preenche o container do preview (estética idêntica à projeção) */
 .editor__preview :deep(.media-slide-stage) {
   width: 100%;
   height: 100%;
