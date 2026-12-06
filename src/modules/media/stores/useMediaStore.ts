@@ -842,6 +842,11 @@ export const useMediaStore = defineStore('media', () => {
     }
 
     await refreshResolvedSlideImage()
+    // FIX (06/12/2026): goToSlide não publicava o runtime — navegação manual
+    // (next/previous/clique em slide) deixava a projeção defasada; só o
+    // auto-advance do áudio (timeupdate) publicava. Publica AQUI, depois de
+    // resolver a imagem do slide, para projeção e receivers ficarem em sync.
+    publishProjectionState()
   }
 
   // ===== Fila (spec playlist RF-03) =====

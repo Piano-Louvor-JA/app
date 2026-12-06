@@ -22,6 +22,8 @@ const props = defineProps<{
   imageUrl: string | null
   subtitle?: string
   isCover?: boolean
+  /** Vozes: label auxiliar (ex.: "Mulheres:") — paridade com a projeção. */
+  auxLyric?: string
   /** Hinário: número do hino (capa). */
   hymnNumber?: number | null
 }>()
@@ -208,10 +210,14 @@ const projectionFontStyle = useProjectionFont('hymns')
              estável. Sintoma: view /media congela no slide de título. -->
         <div
           v-else
-          :key="`lyric|${displayText}`"
+          :key="`lyric|${auxLyric ?? ''}|${displayText}`"
           class="media-slide-stage__lyric"
           :style="lyricStyle"
         >
+          <p
+            v-if="auxLyric"
+            class="media-slide-stage__aux"
+          >{{ auxLyric }}</p>
           {{ displayText }}
         </div>
       </Transition>
@@ -267,6 +273,18 @@ const projectionFontStyle = useProjectionFont('hymns')
 .media-slide-stage__lyric {
   margin: 0;
   max-width: 100%;
+
+  & .media-slide-stage__aux {
+    /* Vozes (ex.: "Mulheres:") — mesma cara da projeção (paridade). */
+    margin: 0 0 0.4em;
+    color: rgb(79 132 235);
+    font-size: 55%;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-align: center;
+  }
+
   /* Caixa/typo/uppercase vêm do lyricStyle (StageSettings do scope) —
      paridade total com projeção/receiver. Nada hardcoded aqui. */
   line-height: 1.4;

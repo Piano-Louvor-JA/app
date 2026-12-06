@@ -406,6 +406,7 @@ async function onToggleFullscreen() {
           :image-url="stageImage"
           :is-cover="isCover"
           :hymn-number="session?.hymnNumber ?? null"
+          :aux-lyric="currentSlide?.auxLyric ?? ''"
         />
 
         <div v-show="controlsVisible" class="media-window__pill-wrap">

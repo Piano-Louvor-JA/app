@@ -123,7 +123,8 @@ const stageStyle = computed(() => ({
 }))
 
 const transitionName = computed(() => `scr-${effectiveLyricTransition(stage.value)}`)
-const noFx = computed(() => transitionName.value === 'scr-none')
+// noFx: removido do :css do <Transition> (deadlock out-in quando css=false —
+// mesmo fix do c563f834 no MediaSlideStage). scr-none resolve via CSS.
 
 // BG custom do Palco tem prioridade sobre a capa do álbum (como o APK).
 const bgImage = computed(
@@ -245,7 +246,6 @@ const projectionFontStyle = useProjectionFont('hymns')
     >
       <Transition
         :name="transitionName"
-        :css="!noFx"
         mode="out-in"
       >
         <div
@@ -283,7 +283,6 @@ const projectionFontStyle = useProjectionFont('hymns')
       </Transition>
       <Transition
         :name="transitionName"
-        :css="!noFx"
         mode="out-in"
       >
         <div
