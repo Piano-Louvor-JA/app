@@ -249,3 +249,88 @@ describe('SPEC vozes T3 — massa textual reconhece marcadores de voz', () => {
     expect('aux_lyric' in payload ? payload['aux_lyric'] : undefined).toBeFalsy()
   })
 })
+
+describe('SPEC vozes T4 — round-trip .slja preserva a voz', () => {
+  function raw(w: Awaited<ReturnType<typeof mountEditor>>) {
+    return w.vm.$.devtoolsRawSetupState as unknown as {
+      selectedCollectionId: { value: number | null }
+      selectedMusicId: { value: number | null }
+      musicName: { value: string }
+      lyrics: { value: Array<Record<string, unknown>> }
+      onExportSlja: () => Promise<void>
+      onImportFile: (ev: Event) => Promise<void>
+    }
+  }
+
+  function fakeFileEvent(name: string, buffer: ArrayBuffer): Event {
+    const file = new File([buffer], name)
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => buffer })
+    const input = document.createElement('input')
+    Object.defineProperty(input, 'files', { value: [file] })
+    const ev = new Event('change')
+    Object.defineProperty(ev, 'target', { value: input })
+    return ev
+  }
+
+  it('export grava auxiliaryLyric da estrofe (vazio → undefined)', async () => {
+    const { buildSlja } = await import('../../../../shared/services/slja')
+    vi.mocked(buildSlja).mockClear()
+    vi.mocked(buildSlja).mockResolvedValue(new ArrayBuffer(8) as never)
+    const createObjectURL = vi.fn(() => 'blob:fake')
+    vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL: vi.fn() })
+
+    const w = await mountEditor()
+    const s = raw(w)
+    s.selectedCollectionId.value = 3
+    s.selectedMusicId.value = 7
+    s.musicName.value = 'Round Trip'
+    s.lyrics.value = [
+      { id: 11, lyric: 'Verso com voz', auxLyric: 'Homens:', time: '00:01', timeEnd: '', imageUrl: '' },
+      { id: 12, lyric: 'Verso sem voz', auxLyric: '', time: '00:05', timeEnd: '', imageUrl: '' },
+    ]
+    await s.onExportSlja()
+
+    expect(buildSlja).toHaveBeenCalled()
+    const archive = vi.mocked(buildSlja).mock.calls[0]![0] as {
+      slides: Array<{ lyric: string; auxiliaryLyric?: string; type: string }>
+    }
+    const withVoice = archive.slides.find((sl) => sl.lyric === 'Verso com voz')!
+    expect(withVoice).toBeDefined()
+    expect(withVoice.auxiliaryLyric).toBe('Homens:')
+    const withoutVoice = archive.slides.find((sl) => sl.lyric === 'Verso sem voz')!
+    expect(withoutVoice.auxiliaryLyric).toBeFalsy()
+
+    w.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('import de .slja com letra_aux cria estrofe com voz (aux_lyric no create)', async () => {
+    const { parseSljaFile, buildSlja } = await import('../../../../shared/services/slja')
+    vi.mocked(buildSlja).mockClear()
+    vi.mocked(parseSljaFile).mockResolvedValue({
+      title: 'Hino Vozes',
+      version: 'piano-web-editor',
+      audio: null,
+      images: [],
+      slides: [
+        { order: 1, type: 'CAPA', lyric: 'Hino Vozes', timeMs: 0 },
+        { order: 2, type: 'LETRA', lyric: 'Verso importado', timeMs: 5000, auxiliaryLyric: 'Homens:' },
+      ],
+    } as never)
+    vi.mocked(createCustomLyric).mockClear()
+    vi.mocked(createCustomLyric).mockResolvedValue({ id: 21 } as never)
+
+    const w = await mountEditor()
+    await raw(w).onImportFile(fakeFileEvent('hino-vozes.slja', new ArrayBuffer(8)))
+    await flushPromises()
+
+    expect(createCustomLyric).toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.objectContaining({ lyric: 'Verso importado', aux_lyric: 'Homens:' }),
+    )
+    const inputs = w.findAll('input[data-testid="stanza-voice-input"]')
+    const imported = inputs.find((i) => (i.element as HTMLInputElement).value === 'Homens:')
+    expect(imported).toBeDefined()
+    w.unmount()
+  })
+})

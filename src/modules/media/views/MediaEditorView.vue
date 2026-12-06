@@ -1338,6 +1338,7 @@ async function importSingleSlja(file: File): Promise<void> {
       }
       const created = await createCustomLyric(createdMusic.id, {
         lyric: text,
+        ...(slide.auxiliaryLyric?.trim() ? { aux_lyric: slide.auxiliaryLyric.trim() } : {}),
         time: formatMsAsTime(slide.timeMs),
         id_file_image: imageIdByUrl.get(imageUrl),
         imageMediaId,
@@ -1354,7 +1355,7 @@ async function importSingleSlja(file: File): Promise<void> {
         lyrics.value.push({
           id: created.id,
           lyric: text,
-          auxLyric: '',
+          auxLyric: slide.auxiliaryLyric?.trim() ?? '',
           time: formatMsAsTime(slide.timeMs),
           timeEnd: '',
           imageUrl: stanzaImageUrl,
@@ -1408,7 +1409,7 @@ async function onExportSlja(): Promise<void> {
     const fileName = `${musicName.value || 'apresentacao'}.slja`
     const slides: SljaSlide[] = lyrics.value.map((stanza, index) => ({
       lyric: stanza.lyric,
-      auxiliaryLyric: '',
+      auxiliaryLyric: (stanza.auxLyric ?? '').trim() || undefined,
       type: (index === 0 ? 'CAPA' : 'LETRA') as 'CAPA' | 'LETRA',
       timeMs: timeToMs(stanza.time),
       order: index + 1,
