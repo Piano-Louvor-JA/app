@@ -69,6 +69,8 @@ import { collectionNameForImport } from '../services/import-collection-name'
 type EditorLyric = {
   id: number | null
   lyric: string
+  /** Voz/label opcional (ex.: "Homens", "Coro") — persiste como aux_lyric. */
+  auxLyric: string
   time: string
   /** Fim da frase (MM:SS.mmm) — vazio = vai até o início da próxima. */
   timeEnd: string
@@ -178,6 +180,7 @@ async function loadOfficialForSuggestion(musicId: number): Promise<void> {
     lyrics.value = (track.lyrics ?? []).map((s) => ({
       id: s.order,
       lyric: s.lyric,
+      auxLyric: s.auxLyric ?? '',
       time: s.time ?? '00:00',
       timeEnd: s.timeEnd ?? '',
       imageUrl: s.imageUrl ?? '',
@@ -394,7 +397,7 @@ async function createLyricEntries(
   for (const text of texts) {
     const result = await createCustomLyric(musicId, { lyric: text, time: '00:00' })
     if (result) {
-      lyrics.value.push({ id: result.id, lyric: text, time: '00:00', timeEnd: '', imageUrl: '' })
+      lyrics.value.push({ id: result.id, lyric: text, auxLyric: '', time: '00:00', timeEnd: '', imageUrl: '' })
       created += 1
     }
   }
@@ -896,7 +899,7 @@ async function onAddStanza(): Promise<void> {
       time: '00:00',
     })
     if (result) {
-      lyrics.value.push({ id: result.id, lyric: t('media.editor.addStanza'), time: '00:00', timeEnd: '', imageUrl: '' })
+      lyrics.value.push({ id: result.id, lyric: t('media.editor.addStanza'), auxLyric: '', time: '00:00', timeEnd: '', imageUrl: '' })
       notify(t('media.editor.stanzaAdded'))
     } else {
       notify(t('media.editor.addStanzaFailed'))
@@ -1003,6 +1006,7 @@ async function onSaveStanza(index: number): Promise<void> {
   try {
     const ok = await updateCustomLyric(stanza.id, {
       lyric: stanza.lyric,
+      aux_lyric: (stanza.auxLyric ?? '').trim(),
       time: stanza.time,
       time_end: stanza.timeEnd || null,
     })
@@ -1044,6 +1048,7 @@ async function onSelectMusic(id: number): Promise<void> {
         return {
           id: row.id,
           lyric: row.lyric,
+          auxLyric: row.aux_lyric ?? '',
           time: row.time ?? '00:00',
           timeEnd: row.time_end ?? '',
           imageUrl,
@@ -1068,6 +1073,7 @@ async function onSelectMusic(id: number): Promise<void> {
         lyrics?: Array<{
           id_lyric: number
           lyric: string
+          lyric_aux?: string | null
           time: string
           time_end?: string | null
           image_url?: string | null
@@ -1081,6 +1087,7 @@ async function onSelectMusic(id: number): Promise<void> {
       lyrics.value = (data.lyrics ?? []).map((row) => ({
         id: row.id_lyric,
         lyric: row.lyric,
+        auxLyric: row.lyric_aux ?? '',
         time: row.time ?? '00:00',
         timeEnd: row.time_end ?? '',
         imageUrl: row.image_url ?? '',
@@ -1333,6 +1340,7 @@ async function importSingleSlja(file: File): Promise<void> {
         lyrics.value.push({
           id: created.id,
           lyric: text,
+          auxLyric: '',
           time: formatMsAsTime(slide.timeMs),
           timeEnd: '',
           imageUrl: stanzaImageUrl,
@@ -2834,6 +2842,16 @@ onMounted(async () => {
                 :placeholder="t('media.editor.lyricPlaceholder')"
                 @dblclick="onSeekToStanza(index)"
               />
+              <input
+                v-if="editOfficialId == null"
+                v-model="stanza.auxLyric"
+                type="text"
+                class="editor__voice-input"
+                data-testid="stanza-voice-input"
+                :placeholder="t('media.editor.voicePlaceholder')"
+                :aria-label="t('media.editor.voiceLabel')"
+                :title="t('media.editor.voiceHint')"
+              >
               <div class="editor__stanza-media">
                 <div
                   class="editor__stanza-thumb"
@@ -4021,6 +4039,25 @@ onMounted(async () => {
   transition:
     border-color var(--ds-motion-duration, 200ms) var(--ds-motion-easing, ease),
     box-shadow var(--ds-motion-duration, 200ms) var(--ds-motion-easing, ease);
+}
+
+.editor__voice-input {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px dashed var(--ds-color-outline-strong);
+  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
+  background: color-mix(in srgb, var(--ds-color-surface) 40%, transparent);
+  color: var(--ds-color-on-surface);
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.editor__voice-input:focus {
+  outline: none;
+  border-style: solid;
+  border-color: var(--ds-color-primary);
 }
 
 .editor__textarea:focus {
