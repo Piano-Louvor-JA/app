@@ -77,7 +77,21 @@ describe("MediaSlideStage — paridade StageSettings (scope hymns)", () => {
 		const w = mountStage({ lyric: "", title: "Maranata", isCover: true });
 		const style = w.find(".media-slide-stage__lyric--cover").attributes("style") ?? "";
 		expect(style).toContain("0.14em 0.28em");
-		expect(style).toContain("color-mix(in srgb, rgb(246, 195, 42) 40%, transparent");
+		// cor passa pelo titleColor sem normalização (#f6c32a ≡ rgb(246,195,42))
+		expect(style).toContain("color-mix(in srgb, #f6c32a 40%, transparent");
+	});
+
+	it("vozes: auxLyric renderiza label acima da letra (paridade com projeção)", () => {
+		settingsMock.current = {};
+		const w = mountStage({ lyric: "A minha esperança", title: "112", auxLyric: "Mulheres:" });
+		expect(w.find(".media-slide-stage__aux").text()).toBe("Mulheres:");
+		expect(w.find(".media-slide-stage__lyric").text()).toContain("A minha esperança");
+	});
+
+	it("vozes: sem auxLyric não renderiza o elemento aux", () => {
+		settingsMock.current = {};
+		const w = mountStage({ lyric: "A minha esperança", title: "112", auxLyric: "" });
+		expect(w.find(".media-slide-stage__aux").exists()).toBe(false);
 	});
 
 	it("capa: sombra desligada não desenha o halo", () => {
