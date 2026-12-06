@@ -66,6 +66,13 @@ const isDev = Boolean(VITE_DEV_SERVER_URL);
 const PRELOAD_PATH = path.join(__dirname, "preload.mjs");
 const bootT0 = Date.now();
 const mainLog = createMainLogger(() => app.getPath('userData'));
+// Renderers mortos (crash/OOM) voltam sozinhos com guarda anti crash-loop;
+// sem isto a janela congela até reiniciar o app (caso 06/12). Precisa ficar
+// no top-level: web-contents-created não retroage para janelas já criadas.
+watchRendererRevive(app, (message) => {
+  console.log(`[${new Date().toISOString()}] ${message}`)
+  mainLog.info(message)
+});
 
 function bootMark(label) {
 	console.log(`[boot +${Date.now() - bootT0}ms] ${label}`);
@@ -546,9 +553,6 @@ function attachProjectionWindowHandlers(parentWindow) {
     getProjectionWindows: collectAliveProjectionWindows,
     getDisplays: () => screen.getAllDisplays(),
   })
-  // Renderers mortos (crash/OOM) voltam sozinhos com guarda anti crash-loop;
-  // sem isto a janela congela até reiniciar o app (caso 06/12).
-  watchRendererRevive(app, (message) => mainLog.info(message))
   app.on('browser-window-created', (_event, win) => {
     if (win === parentWindow) return
     independentPopups.watch(win)
