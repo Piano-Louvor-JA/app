@@ -20,6 +20,7 @@ import { registerWorkspaceIpc } from "./ipc/register.mjs";
 import { registerDownloadBatchIpc } from "./ipc/download-batch-ipc.mjs";
 import { registerDiagnosticsIpc, setClockSkewProvider, setDiagnosticsToken } from "./diagnostics.mjs";
 import { createMainLogger } from "./main-log.mjs";
+import { watchRendererRevive } from "./renderer-revive.mjs";
 import { attachHistoryAppCommand, attachWindowStateEvents, mainWindowChromeOptions, registerWindowIpc } from "./ipc/window.mjs";
 import { registerScreenContextIpc } from "./ipc/screen-context.mjs";
 import { registerSystemInfoIpc } from "./ipc/system-info.mjs";
@@ -545,6 +546,9 @@ function attachProjectionWindowHandlers(parentWindow) {
     getProjectionWindows: collectAliveProjectionWindows,
     getDisplays: () => screen.getAllDisplays(),
   })
+  // Renderers mortos (crash/OOM) voltam sozinhos com guarda anti crash-loop;
+  // sem isto a janela congela até reiniciar o app (caso 06/12).
+  watchRendererRevive(app, (message) => mainLog.info(message))
   app.on('browser-window-created', (_event, win) => {
     if (win === parentWindow) return
     independentPopups.watch(win)
