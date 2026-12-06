@@ -160,9 +160,13 @@ const projectionFontStyle = useProjectionFont('hymns')
       :class="{ 'media-slide-stage__content--cover': isCover }"
       :style="isCover ? undefined : contentStyle"
     >
+      <!-- FIX (06/12/2026): :css="!noFx" com mode="out-in" e SEM hooks JS
+           deixava o leave pendente (done() nunca chamado) → próximo slide
+           nunca entra e a view congela vazia. Com css=true, nome sem regras
+           CSS (scr-none) resolve instantaneamente — swap imediato, mesmo
+           efeito visual, sem deadlock. -->
       <Transition
         :name="transitionName"
-        :css="!noFx"
         mode="out-in"
       >
         <div
@@ -197,14 +201,19 @@ const projectionFontStyle = useProjectionFont('hymns')
             {{ displayText }}
           </p>
         </div>
-        <p
+        <!-- FIX crash Vue (parentNode null, 06/12/2026): Transition mode="out-in"
+             com troca de TAG entre branches (div titlecard ↔ p lyric) quebra o
+             render ao desmontar durante leave (css=false + troca rápida de
+             slide). Mesma tag nas duas branches + keys distintas = padrão
+             estável. Sintoma: view /media congela no slide de título. -->
+        <div
           v-else
           :key="`lyric|${displayText}`"
           class="media-slide-stage__lyric"
           :style="lyricStyle"
         >
           {{ displayText }}
-        </p>
+        </div>
       </Transition>
     </div>
   </div>
