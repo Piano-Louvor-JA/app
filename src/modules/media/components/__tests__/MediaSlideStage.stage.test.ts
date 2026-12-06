@@ -77,8 +77,9 @@ describe("MediaSlideStage — paridade StageSettings (scope hymns)", () => {
 		const w = mountStage({ lyric: "", title: "Maranata", isCover: true });
 		const style = w.find(".media-slide-stage__lyric--cover").attributes("style") ?? "";
 		expect(style).toContain("0.14em 0.28em");
-		// cor passa pelo titleColor sem normalização (#f6c32a ≡ rgb(246,195,42))
-		expect(style).toContain("color-mix(in srgb, #f6c32a 40%, transparent");
+		// cor passa pelo titleColor; jsdom pode serializar como #f6c32a ou
+		// rgb(246, 195, 42) conforme versão — aceita ambas
+		expect(style).toMatch(/color-mix\(in srgb, (?:#f6c32a|rgb\(246, 195, 42\)) 40%, transparent/);
 	});
 
 	it("vozes: auxLyric renderiza label acima da letra (paridade com projeção)", () => {
