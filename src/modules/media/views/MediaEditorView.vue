@@ -51,7 +51,7 @@ import type {
 } from '../services/custom-catalog'
 import PublicationRulesCard from '../components/PublicationRulesCard.vue'
 import { customApiUrl } from '../services/custom-catalog'
-import { flattenLyricStanzas, splitLyricText } from '../services/lyric-split'
+import { flattenLyricStanzas, splitLyricText, splitVoicePrefix } from '../services/lyric-split'
 import type { LyricPhrase } from '../services/lyric-split'
 import { buildSlja, parseSljaFile } from '../../../shared/services/slja'
 import type { SljaArchive, SljaSlide } from '../../../shared/services/slja'
@@ -388,16 +388,30 @@ async function onCreateCollection(): Promise<void> {
 }
 
 /** Cria N registros de letra pra uma música já criada (split em frases).
- * Retorna quantos criou; usado pelo "Colar letra" e pela criação de música. */
+ * Retorna quantos criou; usado pelo "Colar letra" e pela criação de música.
+ * Linhas com marcador de voz (Homens:/Mulheres:/Todos:/Coro:) viram
+ * aux_lyric separado — a lyric nasce SEM o prefixo (RF-1.3). */
 async function createLyricEntries(
   musicId: number,
   texts: string[],
 ): Promise<number> {
   let created = 0
-  for (const text of texts) {
-    const result = await createCustomLyric(musicId, { lyric: text, time: '00:00' })
+  for (const raw of texts) {
+    const { voice, text } = splitVoicePrefix(raw)
+    const result = await createCustomLyric(musicId, {
+      lyric: text,
+      time: '00:00',
+      ...(voice ? { aux_lyric: voice } : {}),
+    })
     if (result) {
-      lyrics.value.push({ id: result.id, lyric: text, auxLyric: '', time: '00:00', timeEnd: '', imageUrl: '' })
+      lyrics.value.push({
+        id: result.id,
+        lyric: text,
+        auxLyric: voice ?? '',
+        time: '00:00',
+        timeEnd: '',
+        imageUrl: '',
+      })
       created += 1
     }
   }
@@ -2999,6 +3013,8 @@ onMounted(async () => {
               <p class="paste-lyric__hint">
                 Cada linha vira uma frase (um slide). Linhas em branco são ignoradas.
                 Marcadores como <code>[Refrão]</code> ou <code>(Coro)</code> são pulados.
+                Prefixo de voz (ex.: <code>Homens:</code>, <code>Mulheres:</code>) vira o
+                campo "Voz" do slide, separado da letra.
               </p>
               <textarea
                 v-model="pasteText"

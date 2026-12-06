@@ -93,7 +93,7 @@ vi.mock('../../services/custom-catalog', () => ({
 }))
 
 import MediaEditorView from '../MediaEditorView.vue'
-import { updateCustomLyric } from '../../services/custom-catalog'
+import { createCustomLyric, updateCustomLyric } from '../../services/custom-catalog'
 
 vi.mocked(updateCustomLyric).mockResolvedValue(true)
 
@@ -170,5 +170,82 @@ describe('SPEC vozes T2 — campo Voz/label por slide', () => {
     await flushPromises()
 
     expect(updateCustomLyric).toHaveBeenCalledWith(11, expect.objectContaining({ aux_lyric: 'Mulheres' }))
+  })
+
+  it('limpar o campo e salvar envia aux_lyric vazio (ADR-5)', async () => {
+    const w = await mountEditor()
+    await btn(w, 'Adoração')!.trigger('click')
+    await flushPromises()
+    await btn(w, 'Louvai a Deus')!.trigger('click')
+    await flushPromises()
+
+    const inputs = w.findAll('input[data-testid="stanza-voice-input"]')
+    await inputs[0]!.setValue('')
+
+    const saveButtons = w.findAll('button').filter((b) => b.text().includes('Salvar'))
+    await saveButtons[0]!.trigger('click')
+    await flushPromises()
+
+    expect(updateCustomLyric).toHaveBeenCalledWith(11, expect.objectContaining({ aux_lyric: '' }))
+  })
+})
+
+describe('SPEC vozes T3 — massa textual reconhece marcadores de voz', () => {
+  beforeEach(async () => {
+    vi.mocked(createCustomLyric).mockClear()
+    vi.mocked(createCustomLyric).mockResolvedValue({ id: 20 } as never)
+  })
+
+  it('"Homens: A\\nMulheres: B" cria 2 frases com aux_lyric separado e lyric SEM prefixo', async () => {
+    const w = await mountEditor()
+    await btn(w, 'Adoração')!.trigger('click')
+    await flushPromises()
+    await btn(w, 'Louvai a Deus')!.trigger('click')
+    await flushPromises()
+
+    await w.find('[data-testid="paste-lyric-btn"]').trigger('click')
+    const textarea = document.querySelector<HTMLTextAreaElement>('[data-testid="paste-lyric-textarea"]')!
+    textarea.value = 'Homens: A\nMulheres: B'
+    textarea.dispatchEvent(new Event('input'))
+    await flushPromises()
+    ;(document.querySelector('[data-testid="paste-lyric-confirm"]') as HTMLElement).click()
+    await flushPromises()
+
+    expect(createCustomLyric).toHaveBeenCalledTimes(2)
+    expect(createCustomLyric).toHaveBeenNthCalledWith(1, 7, expect.objectContaining({
+      lyric: 'A',
+      aux_lyric: 'Homens:',
+    }))
+    expect(createCustomLyric).toHaveBeenNthCalledWith(2, 7, expect.objectContaining({
+      lyric: 'B',
+      aux_lyric: 'Mulheres:',
+    }))
+
+    // push local também carrega a voz para o campo exibir
+    const inputs = w.findAll('input[data-testid="stanza-voice-input"]')
+    const last2 = inputs.slice(-2)
+    expect((last2[0]!.element as HTMLInputElement).value).toBe('Homens:')
+    expect((last2[1]!.element as HTMLInputElement).value).toBe('Mulheres:')
+  })
+
+  it('linha sem marcador cria frase sem aux_lyric (vox vazia)', async () => {
+    const w = await mountEditor()
+    await btn(w, 'Adoração')!.trigger('click')
+    await flushPromises()
+    await btn(w, 'Louvai a Deus')!.trigger('click')
+    await flushPromises()
+
+    await w.find('[data-testid="paste-lyric-btn"]').trigger('click')
+    const textarea = document.querySelector<HTMLTextAreaElement>('[data-testid="paste-lyric-textarea"]')!
+    textarea.value = 'frase normal'
+    textarea.dispatchEvent(new Event('input'))
+    await flushPromises()
+    ;(document.querySelector('[data-testid="paste-lyric-confirm"]') as HTMLElement).click()
+    await flushPromises()
+
+    expect(createCustomLyric).toHaveBeenCalledTimes(1)
+    const payload = vi.mocked(createCustomLyric).mock.calls[0]![1] as Record<string, unknown>
+    expect(payload['lyric']).toBe('frase normal')
+    expect('aux_lyric' in payload ? payload['aux_lyric'] : undefined).toBeFalsy()
   })
 })
