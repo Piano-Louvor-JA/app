@@ -594,9 +594,9 @@ describe('SPEC-voz-label-personalizavel T3 — seção Vozes (escopo hymns)', ()
     const w = await mountCard({ onlyScope: 'hymns' })
     mounted = w
     const store = useStageSettingsStore()
-    const swatches = w.findAll('.stage-custom__swatch')
-    const voiceAuto = swatches.find((s) => s.attributes('aria-label') === 'settings.stage.autoText')
-    expect(voiceAuto).toBeTruthy()
+    // swatch AUTO da SEÇÃO de voz (não o da letra)
+    const voiceAuto = w.find('.stage-custom__section--voice .stage-custom__swatch--auto')
+    expect(voiceAuto.exists()).toBe(true)
     // estado inicial: auto (null)
     expect(store.settings.voiceTextColor).toBeNull()
     // picker aplica cor
@@ -604,7 +604,7 @@ describe('SPEC-voz-label-personalizavel T3 — seção Vozes (escopo hymns)', ()
     await picker.setValue('#FFE9A8')
     expect(store.settings.voiceTextColor).toBe('#ffe9a8') // input color devolve minúsculo
     // voltar no auto limpa
-    await voiceAuto!.trigger('click')
+    await voiceAuto.trigger('click')
     await flushPromises()
     expect(store.settings.voiceTextColor).toBeNull()
   })

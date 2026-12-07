@@ -1006,7 +1006,7 @@ const confirmReset = ref(false)
         </div>
 
         <!-- Vozes (label de voz) — SPEC-voz-label-personalizavel v1.0.0 -->
-        <div class="stage-custom__section">
+        <div class="stage-custom__section stage-custom__section--voice">
           <p class="stage-custom__label">{{ t('settings.stage.voice.title') }}</p>
           <p class="stage-custom__hint">{{ t('settings.stage.voice.hint') }}</p>
 
