@@ -1202,6 +1202,10 @@ export async function updateCustomLyric(
     time?: string
     time_end?: string | null
     order?: number
+    /** Background da estrofe via asset /custom/... (upload). */
+    id_file_image?: number
+    /** Apenas local: blob de background no IndexedDB. */
+    imageMediaId?: string
   },
 ): Promise<boolean> {
   if (isLocalId(lyricId)) return updateLocalLyric(lyricId, input)
