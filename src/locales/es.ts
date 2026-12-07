@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "Navegación principal"
   },
+  "videoCompat": {
+    "loading": "Cargando medio…",
+    "converting": "Convirtiendo y adaptando el medio para el reproductor de Piano. Espera, esto ocurre solo la primera vez.",
+    "failed": "No se pudo convertir “{name}”; el reproductor usará el archivo original.",
+  },
   "apiOffline": {
     "message": "Sin conexión al servicio — compruebe su Internet",
     "retrying": "Intentando reconectar..."

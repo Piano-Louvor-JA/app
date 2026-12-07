@@ -11,6 +11,7 @@ export default {
     "browseBooksAndChapters": "Просмотр книг и глав",
     "books": "Книги",
     "chapters": "Гл.",
+    "testamentAll": "Все",
     "testamentOld": "ВЗ",
     "testamentNew": "НЗ",
     "searchBible": "Поиск по Библии",

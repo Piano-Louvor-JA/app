@@ -12,6 +12,7 @@ export default {
     "browseBooksAndChapters": "성경책과 장 찾아보기",
     "books": "성경책",
     "chapters": "장",
+    "testamentAll": "전체",
     "testamentOld": "구약",
     "testamentNew": "신약",
     "searchBible": "성경에서 검색",

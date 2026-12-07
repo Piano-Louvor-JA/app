@@ -235,6 +235,7 @@ export default {
       "changePresentationButton": "Sunumu değiştir",
       "changeFilesButton": "Görselleri değiştir",
       "filesSelected": "Seçilen görsel: {count}",
+      "timelineFilesCount": "{count} dosya",
       "fileDesktopOnly": "Dosya seçimi yalnızca masaüstü sürümünde kullanılabilir.",
       "book": "Kitap",
       "chapter": "Bölüm",

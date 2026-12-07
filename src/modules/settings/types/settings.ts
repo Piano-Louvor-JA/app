@@ -10,7 +10,7 @@ export type SettingsSectionId =
 
 export type ThemeMode = 'light' | 'dark'
 
-export type AppearanceInteraction = 'dynamic' | 'soft' | 'mist'
+export type AppearanceInteraction = 'dynamic' | 'soft' | 'mist' | 'none'
 
 export interface SettingsSection {
   id: SettingsSectionId

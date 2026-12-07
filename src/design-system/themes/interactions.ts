@@ -22,6 +22,13 @@ export const interactions = {
     easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
     pageTransition: 'page-mist',
   },
+  /** Sem transição: troca de tela e interações instantâneas (mais rápido). */
+  none: {
+    id: 'none',
+    duration: '0ms',
+    easing: 'linear',
+    pageTransition: 'page-none',
+  },
 } as const
 
 export type InteractionKey = keyof typeof interactions

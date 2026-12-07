@@ -204,6 +204,11 @@ export default {
   "a11y": {
     "mainNav": "Основная навигация"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "Нет соединения с сервисом — проверьте интернет",
     "retrying": "Попытка переподключения..."
