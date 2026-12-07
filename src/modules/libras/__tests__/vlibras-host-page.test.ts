@@ -12,7 +12,8 @@ const HOST_PAGE = resolve(process.cwd(), 'public/vlibras/index.html')
 
 function inlineScript(): string {
   const html = readFileSync(HOST_PAGE, 'utf8')
-  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1])
+  // Flag `i`: CodeQL exige casar também <SCRIPT> maiúsculo (js/bad-html-filtering-regexp).
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map((m) => m[1])
   expect(inline).toHaveLength(1)
   return inline[0]
 }
