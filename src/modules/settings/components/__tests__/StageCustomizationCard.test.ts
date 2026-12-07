@@ -605,6 +605,7 @@ describe('SPEC-voz-label-personalizavel T3 — seção Vozes (escopo hymns)', ()
     expect(store.settings.voiceTextColor).toBe('#ffe9a8') // input color devolve minúsculo
     // voltar no auto limpa
     await voiceAuto!.trigger('click')
+    await flushPromises()
     expect(store.settings.voiceTextColor).toBeNull()
   })
 
