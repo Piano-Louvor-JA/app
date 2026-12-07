@@ -409,10 +409,14 @@ export function updateLocalLyric(
 	lyricId: number,
 	patch: {
 		lyric?: string;
-		aux_lyric?: string;
+		aux_lyric?: string | null;
 		time?: string;
 		time_end?: string | null;
 		order?: number;
+		/** Fundo remoto/data URL legado (null limpa). */
+		image_url?: string | null;
+		/** Blob de fundo no IndexedDB (null limpa). */
+		imageMediaId?: string | null;
 	},
 ): boolean {
 	const db = loadDb();
@@ -424,6 +428,8 @@ export function updateLocalLyric(
 		if (patch.time !== undefined) lyric.time = patch.time;
 		if (patch.time_end !== undefined) lyric.time_end = patch.time_end;
 		if (patch.order != null) lyric.order = patch.order;
+		if (patch.image_url !== undefined) lyric.image_url = patch.image_url;
+		if (patch.imageMediaId !== undefined) lyric.imageMediaId = patch.imageMediaId;
 		music.lyrics.sort((a, b) => a.order - b.order);
 		saveDb(db);
 		return true;
