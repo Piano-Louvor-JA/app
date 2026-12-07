@@ -169,13 +169,19 @@ const lyricStyle = computed(() => {
   }
 })
 
-// Label de voz (aux) — SPEC-voz-label-personalizavel v1.0.0: defaults = CSS
-// de fábrica (55% relativo, peso 700, cor azul) → zero regressão visual (CA-1).
-const auxStyle = computed(() => ({
-  fontSize: `${stage.value.voiceScalePercent ?? 55}%`,
-  fontWeight: String(stage.value.voiceWeight ?? 700),
-  ...(stage.value.voiceTextColor ? { color: stage.value.voiceTextColor } : {}),
-}))
+// Label de voz (aux) — SPEC-voz-label-personalizavel v1.0.0: vSize é %
+// RELATIVO à fonte da letra (escala junto — RF-2). CSS % resolveria contra o
+// root (16px), invisível; calculamos em cqw a partir da fonte efetiva da letra.
+const auxStyle = computed(() => {
+  const st = stage.value
+  const lyricPx = st.lyricFontSize ?? st.fontSize
+  const pct = st.voiceScalePercent ?? 55
+  return {
+    fontSize: `${+(((lyricPx * pct) / 100 / 1920) * 100).toFixed(4)}cqw`,
+    fontWeight: String(st.voiceWeight ?? 700),
+    ...(st.voiceTextColor ? { color: st.voiceTextColor } : {}),
+  }
+})
 
 const projectionFontStyle = useProjectionFont('hymns')
 </script>
@@ -351,7 +357,9 @@ const projectionFontStyle = useProjectionFont('hymns')
   margin: 0;
   max-width: 100%;
   color: rgb(79 132 235);
-  font-size: 55%;
+  /* Fallback inline (auxStyle): 55% da fonte da letra — o auxStyle calcula
+     em cqw a partir da fonte efetiva; este valor só cobre pré-hidratação. */
+  font-size: 2.75cqw;
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.2;
