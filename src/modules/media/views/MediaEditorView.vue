@@ -1606,6 +1606,8 @@ const audioSrc = ref<string | null>(null)
 const isPlaying = ref(false)
 const currentTimeMs = ref(0)
 const activeStanzaIndex = ref(-1)
+/** Miniatura: prévia compacta por padrão (não esconde as frases); expandir = palco 16:9. */
+const previewExpanded = ref(false)
 
 /** Índice da estrofe ativa no tempo atual (última com time <= currentTime). */
 const computedActiveIndex = computed(() => {
@@ -2575,7 +2577,11 @@ onMounted(async () => {
               <div
                 v-if="activeStanza"
                 class="editor__preview editor__preview--with-player"
-                :class="{ 'is-playing': isPlaying }"
+                :class="{
+                  'is-playing': isPlaying,
+                  'editor__preview--compact': !previewExpanded,
+                }"
+                data-testid="editor-preview"
               >
                 <MediaSlideStage
                   :lyric="activeStanza.lyric"
@@ -2583,7 +2589,21 @@ onMounted(async () => {
                   :image-url="activeStanza.imageUrl ? customFileUrl(activeStanza.imageUrl) : null"
                   :is-cover="false"
                 />
-                <!-- Player embutido: aparece no hover, igual player da /media -->
+                <!-- Miniatura/expandir: a prévia não pode ocupar a tela toda e
+                     esconder as frases que o usuário está sincronizando. -->
+                <button
+                  type="button"
+                  class="editor__preview-expand"
+                  data-testid="editor-preview-expand"
+                  :title="previewExpanded ? 'Minimizar prévia' : 'Expandir prévia'"
+                  :aria-label="previewExpanded ? 'Minimizar prévia' : 'Expandir prévia'"
+                  @click="previewExpanded = !previewExpanded"
+                >
+                  <i
+                    :class="previewExpanded ? 'ti ti-minimize-2' : 'ti ti-maximize-2'"
+                    aria-hidden="true"
+                  />
+                </button>
                 <!-- Player embutido: só o <audio> nativo, posicionado sobre a base do slide -->
                 <audio
                   v-if="audioSrc"
@@ -4419,6 +4439,66 @@ onMounted(async () => {
 .editor__preview :deep(.media-slide-stage) {
   width: 100%;
   height: 100%;
+}
+
+/* Botão expandir/minimizar (canto superior direito da prévia) */
+.editor__preview-expand {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ds-color-outline-strong, rgb(255 255 255 / 0.35));
+  border-radius: 8px;
+  background: rgb(0 0 0 / 55%);
+  backdrop-filter: blur(6px);
+  color: rgb(255 255 255 / 0.85);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.editor__preview-expand:hover {
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+}
+
+/* MINIATURA (default): prévia compacta em linha — palco pequeno + player na base.
+   O usuário sincroniza frases; a prévia não pode comer a tela. */
+.editor__preview--compact {
+  aspect-ratio: auto;
+  width: 100%;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  background: rgb(255 255 255 / 0.03);
+}
+
+.editor__preview--compact :deep(.media-slide-stage) {
+  width: 168px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  flex: none;
+  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
+}
+
+/* Na miniatura o player sai de cima do palco e vira linha própria ao lado */
+.editor__preview--compact .editor__player {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  padding: 8px 12px;
+}
+
+.editor__preview--compact .editor__preview-expand {
+  position: absolute;
 }
 
 /* Busca de hino oficial */
