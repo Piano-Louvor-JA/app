@@ -14,6 +14,7 @@ import {
   isLocalId,
   listLocalCollections,
   updateLocalCollection,
+  updateLocalLyric,
   updateLocalMusic,
 } from '../services/local-custom-store'
 import { getMedia, putMedia } from '../services/local-media-store'
@@ -899,6 +900,96 @@ async function onAddStanza(): Promise<void> {
       notify(t('media.editor.stanzaAdded'))
     } else {
       notify(t('media.editor.addStanzaFailed'))
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
+/* ---------- SPEC editor-letras-bg-upload (2026-12-07): RF-1/RF-2 ----------
+ * Upload LOCAL de background por estrofe (file picker) — reuso do asset
+ * pipeline /custom/... (uploadCustomFile 'imagens'); campo URL permanece.
+ * Local (id negativo): blob no IndexedDB (imageMediaId), nunca sobe. */
+const stanzaBgInput = ref<HTMLInputElement | null>(null)
+const stanzaBgAllInput = ref<HTMLInputElement | null>(null)
+const stanzaBgMultiInput = ref<HTMLInputElement | null>(null)
+let stanzaBgTargetIndex = 0
+
+/** Sobe 1 imagem e aplica às estrofes dadas. Retorna nº de estrofes OK. */
+async function applyStanzaBackground(stanzas: EditorLyric[], file: File): Promise<number> {
+  const valid = stanzas.filter((s): s is EditorLyric & { id: number } => s.id != null)
+  if (valid.length === 0) return 0
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let uploaded: { idFile: number; url: string } | null | undefined
+  let okCount = 0
+  for (const stanza of valid) {
+    if (isLocalId(stanza.id)) {
+      // Local: 1 blob no IndexedDB por estrofe (mesmo asset repetido = mesmo id).
+      const mediaId = `local-lyric-${stanza.id}-bg`
+      await putMedia(mediaId, bytes)
+      if (updateLocalLyric(stanza.id, { imageMediaId: mediaId })) {
+        stanza.imageUrl = URL.createObjectURL(file)
+        okCount++
+      }
+    } else {
+      // Remoto: sobe 1x (cache) e persiste id_file_image em cada estrofe.
+      if (uploaded === undefined) uploaded = await uploadCustomFile(bytes, file.name, 'imagens')
+      if (uploaded && (await updateCustomLyric(stanza.id, { id_file_image: uploaded.idFile }))) {
+        stanza.imageUrl = uploaded.url
+        okCount++
+      }
+    }
+  }
+  return okCount
+}
+
+async function onStanzaBgFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  const stanza = lyrics.value[stanzaBgTargetIndex]
+  if (!file || !stanza) return
+  saving.value = true
+  try {
+    const ok = await applyStanzaBackground([stanza], file)
+    notify(ok > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), ok === 0)
+  } finally {
+    saving.value = false
+  }
+}
+
+/** RF-2 "usar em todas": 1 imagem sobrescreve todas as estrofes. */
+async function onStanzaBgAllFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || lyrics.value.length === 0) return
+  saving.value = true
+  try {
+    const ok = await applyStanzaBackground(lyrics.value, file)
+    notify(ok > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), ok === 0)
+  } finally {
+    saving.value = false
+  }
+}
+
+/** RF-2 múltiplos: N imagens → atribuição sequencial; excedentes ignorados. */
+async function onStanzaBgMultiFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? [])
+  input.value = ''
+  if (files.length === 0 || lyrics.value.length === 0) return
+  saving.value = true
+  try {
+    const excess = Math.max(0, files.length - lyrics.value.length)
+    let okCount = 0
+    for (let i = 0; i < Math.min(files.length, lyrics.value.length); i++) {
+      okCount += await applyStanzaBackground([lyrics.value[i]], files[i])
+    }
+    notify(okCount > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), okCount === 0)
+    if (excess > 0) {
+      // Aviso separado: imagens além do nº de estrofes são descartadas.
+      notify(t('media.editor.bgMultiExcess', { n: excess }), true)
     }
   } finally {
     saving.value = false
@@ -2767,9 +2858,79 @@ onMounted(async () => {
                     :placeholder="t('media.editor.bgPlaceholder')"
                   >
                 </label>
+                <button
+                  type="button"
+                  class="editor__btn editor__btn--icon"
+                  data-testid="stanza-bg-upload"
+                  :aria-label="t('media.editor.bgUpload')"
+                  :title="t('media.editor.bgUpload')"
+                  :disabled="saving"
+                  @click="stanzaBgTargetIndex = index; stanzaBgInput?.click()"
+                >
+                  <i
+                    class="ti ti-upload"
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
             </li>
           </ul>
+          <!-- RF-2 (SPEC editor-letras-bg-upload): aplicar a todas + múltiplos -->
+          <div class="editor__stanza-bg-actions">
+            <button
+              type="button"
+              class="editor__btn editor__btn--icon"
+              data-testid="stanza-bg-all-btn"
+              :aria-label="t('media.editor.bgAllBtn')"
+              :title="t('media.editor.bgAllBtn')"
+              :disabled="saving || lyrics.length === 0"
+              @click="stanzaBgAllInput?.click()"
+            >
+              <i
+                class="ti ti-photo-up"
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              type="button"
+              class="editor__btn editor__btn--icon"
+              data-testid="stanza-bg-multi-btn"
+              :aria-label="t('media.editor.bgMultiBtn')"
+              :title="t('media.editor.bgMultiBtn')"
+              :disabled="saving || lyrics.length === 0"
+              @click="stanzaBgMultiInput?.click()"
+            >
+              <i
+                class="ti ti-photo-plus"
+                aria-hidden="true"
+              />
+            </button>
+            <input
+              ref="stanzaBgInput"
+              type="file"
+              accept="image/*"
+              class="sr-only"
+              data-testid="stanza-bg-input"
+              @change="onStanzaBgFile"
+            >
+            <input
+              ref="stanzaBgAllInput"
+              type="file"
+              accept="image/*"
+              class="sr-only"
+              data-testid="stanza-bg-all-input"
+              @change="onStanzaBgAllFile"
+            >
+            <input
+              ref="stanzaBgMultiInput"
+              type="file"
+              accept="image/*"
+              multiple
+              class="sr-only"
+              data-testid="stanza-bg-multi-input"
+              @change="onStanzaBgMultiFile"
+            >
+          </div>
           <button
             type="button"
             class="editor__btn editor__btn--add"
@@ -3824,10 +3985,31 @@ onMounted(async () => {
   align-items: stretch;
 }
 
+/* RF-2: ações de background (aplicar a todas / vários) + inputs ocultos */
+.editor__stanza-bg-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.editor__stanza-bg-actions .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .editor__textarea {
   width: 100%;
   min-height: 72px;
   padding: 0.45rem 0.55rem;
+  /* RF-3 (SPEC editor-letras-bg-upload): altura limitada — o card de estrofe
+   * não cresce na rolagem (≥20 estrofes continuam compactos e legíveis). */
+  resize: none;
+  max-height: 108px;
+  overflow-y: auto;
   border: 1px solid var(--ds-color-outline-strong);
   border-radius: var(--ds-radius-sm, 8px 0 8px 0);
   background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
