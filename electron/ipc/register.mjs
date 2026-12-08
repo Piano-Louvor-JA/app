@@ -154,7 +154,8 @@ function sanitizeFundosName(name) {
 function resolveFundosMusicaisDirs() {
   const paths = getWorkspacePaths()
   return {
-    sistema: paths.fundosMusicaisSistema,
+    // Defaults no mesmo path da VPS: Media/modulos/fundos-musicais/
+    sistema: paths.fundosMusicais,
     usuario: paths.fundosMusicaisUsuario,
   }
 }
@@ -866,7 +867,7 @@ export function registerWorkspaceIpc() {
       if (!existsSync(sistema)) mkdirSync(sistema, { recursive: true, mode: 0o700 })
       const safeRelative = String(relativePath || '').replace(/^\/+/, '')
       const safeFile = path.basename(String(fileName || '')).replace(/[\\/:*?"<>|]/g, '_')
-      // VPS: só {MEDIA_DIR}/modulos/fundos-musicais/<arquivo>.mp3 (sem subpasta sistemas).
+      // Local e VPS: modulos/fundos-musicais/<arquivo>.mp3 (sem subpasta).
       const remotePrefix = `${WORKSPACE_DIRS.modulos}/${WORKSPACE_DIRS.fundosMusicais}/`
       if (!safeRelative.startsWith(remotePrefix)) return { ok: false, reason: 'invalid_path' }
       if (safeRelative.slice(remotePrefix.length) !== safeFile) return { ok: false, reason: 'invalid_path' }
