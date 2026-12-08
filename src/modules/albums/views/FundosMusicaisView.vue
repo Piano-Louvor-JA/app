@@ -200,12 +200,18 @@ onMounted(() => {
 
 <style scoped>
 .fundos-view {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
   padding: 0.75rem var(--ds-spacing-page, 2rem) 1rem;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 1rem;
+  overflow: hidden;
 }
 
 .fundos-view__header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -227,6 +233,7 @@ onMounted(() => {
 
 .fundos-view__actions,
 .fundos-view__youtube {
+  flex-shrink: 0;
   display: flex;
   gap: 0.65rem;
   flex-wrap: wrap;
@@ -272,31 +279,43 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
-.fundos-view__message {
+.fundos-view__message,
+.fundos-view__loading {
+  flex-shrink: 0;
   margin: 0;
+}
+
+.fundos-view__message {
   color: var(--ds-color-primary);
 }
 
 .fundos-view__loading {
-  margin: 0;
   color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
 }
 
 .fundos-view__grid {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
   gap: 0.85rem;
+  overflow: hidden;
 }
 
 .fundos-view__card {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--ds-color-outline, rgba(255, 255, 255, 0.08));
   border-radius: 0.9rem;
   padding: 0.9rem 1rem;
   background: color-mix(in srgb, var(--ds-color-surface-card, #201f1f) 82%, transparent);
   color: var(--ds-color-on-surface, #e8e4df);
+  overflow: hidden;
 }
 
 .fundos-view__card h2 {
+  flex-shrink: 0;
   margin: 0 0 0.7rem;
   font-size: 1rem;
   color: var(--ds-color-on-surface, #e8e4df);
@@ -304,10 +323,13 @@ onMounted(() => {
 
 .fundos-view__list {
   margin: 0;
-  padding: 0;
+  padding: 0 0.15rem 0.25rem 0;
   list-style: none;
   display: grid;
   gap: 0.55rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .fundos-view__list li {
