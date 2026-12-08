@@ -290,7 +290,6 @@ onMounted(() => {
                 <i class="ti ti-cloud-download" aria-hidden="true" />
                 Baixar
               </button>
-              <span v-if="systemSet.has(item.fileName)" class="fundos-view__done">Disponível</span>
             </div>
           </li>
         </ul>
