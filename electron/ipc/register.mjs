@@ -866,7 +866,10 @@ export function registerWorkspaceIpc() {
       if (!existsSync(sistema)) mkdirSync(sistema, { recursive: true, mode: 0o700 })
       const safeRelative = String(relativePath || '').replace(/^\/+/, '')
       const safeFile = path.basename(String(fileName || '')).replace(/[\\/:*?"<>|]/g, '_')
-      if (!safeRelative.startsWith(`${WORKSPACE_DIRS.modulos}/${WORKSPACE_DIRS.fundosMusicais}/`)) return { ok: false, reason: 'invalid_path' }
+      // VPS: só {MEDIA_DIR}/modulos/fundos-musicais/<arquivo>.mp3 (sem subpasta sistemas).
+      const remotePrefix = `${WORKSPACE_DIRS.modulos}/${WORKSPACE_DIRS.fundosMusicais}/`
+      if (!safeRelative.startsWith(remotePrefix)) return { ok: false, reason: 'invalid_path' }
+      if (safeRelative.slice(remotePrefix.length) !== safeFile) return { ok: false, reason: 'invalid_path' }
       if (!safeFile.toLowerCase().endsWith('.mp3')) return { ok: false, reason: 'invalid_file' }
       const dest = path.join(sistema, safeFile)
       if (existsSync(dest)) return { ok: true, fileName: safeFile, skipped: true }

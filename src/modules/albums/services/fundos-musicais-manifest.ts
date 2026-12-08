@@ -5,7 +5,8 @@ export type FundoMusicalDefault = {
   remotePath: string
 }
 
-const BASE = 'modulos/fundos-musicais/sistemas'
+/** Path remoto na VPS (`{MEDIA_DIR}/modulos/fundos-musicais/*.mp3`). Sem subpasta sistemas. */
+const BASE = 'modulos/fundos-musicais'
 
 export const FUNDOS_MUSICAIS_DEFAULTS: FundoMusicalDefault[] = [
   { id: 'eu-me-rendo', title: 'Eu Me Rendo', fileName: '01-eu-me-rendo.mp3', remotePath: `${BASE}/01-eu-me-rendo.mp3` },
