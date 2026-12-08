@@ -1005,6 +1005,26 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  ipcMain.handle('fundos-musicais:delete-user', async (_event, fileName) => {
+    try {
+      const { usuario } = resolveFundosMusicaisDirs()
+      const raw = String(fileName || '').trim()
+      const safeName = path.basename(raw)
+      if (!safeName || safeName !== raw || safeName.includes('..')) {
+        return { ok: false, reason: 'invalid_file' }
+      }
+      if (!safeName.toLowerCase().endsWith('.mp3')) return { ok: false, reason: 'invalid_file' }
+      const target = path.join(usuario, safeName)
+      if (!target.startsWith(usuario + path.sep)) return { ok: false, reason: 'invalid_path' }
+      if (!existsSync(target)) return { ok: true, missing: true }
+      await unlink(target)
+      return { ok: true, fileName: safeName }
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:delete-user', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
   ipcMain.handle('random:ensure-default-audio', () => {
     try {
       const { media } = getWorkspacePaths()

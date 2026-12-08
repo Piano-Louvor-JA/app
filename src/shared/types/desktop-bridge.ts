@@ -805,6 +805,12 @@ export type FundosMusicaisApi = {
     reason?: 'invalid_url' | 'ytdlp_missing' | 'ffmpeg_missing' | 'download_failed' | 'convert_failed' | 'error'
     details?: string
   }>
+  deleteUser: (fileName: string) => Promise<{
+    ok: boolean
+    fileName?: string
+    missing?: boolean
+    reason?: 'invalid_file' | 'invalid_path' | 'error' | string
+  }>
 }
 
 export type AnnouncementFileKind = 'images' | 'video' | 'presentation'

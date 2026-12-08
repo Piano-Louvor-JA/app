@@ -221,6 +221,7 @@ contextBridge.exposeInMainWorld('louvorja', {
       ipcRenderer.invoke('fundos-musicais:download-system', relativePath, fileName),
     importUserFile: () => ipcRenderer.invoke('fundos-musicais:import-user-file'),
     importUserYoutube: (youtubeUrl) => ipcRenderer.invoke('fundos-musicais:import-user-youtube', youtubeUrl),
+    deleteUser: (fileName) => ipcRenderer.invoke('fundos-musicais:delete-user', fileName),
   },
 
   random: {

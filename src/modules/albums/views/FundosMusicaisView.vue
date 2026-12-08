@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
+import { appConfirm } from '@shared/composables/useAppConfirm'
 import PageBackStack from '@shared/components/PageBackStack.vue'
 import { FUNDOS_MUSICAIS_DEFAULTS } from '../services/fundos-musicais-manifest'
 import {
@@ -43,7 +44,13 @@ function labelOf(fileName: string): string {
 
 function apiOrWarn() {
   const api = getDesktopBridge()?.fundosMusicais
-  if (!api?.list || !api.downloadSystem || !api.importUserFile || !api.importUserYoutube) {
+  if (
+    !api?.list ||
+    !api.downloadSystem ||
+    !api.importUserFile ||
+    !api.importUserYoutube ||
+    !api.deleteUser
+  ) {
     message.value = 'Reinicie o app desktop para ativar os Fundos Musicais (preload desatualizado).'
     return null
   }
@@ -186,6 +193,34 @@ function cancelRename() {
   renamingKey.value = null
 }
 
+async function deleteUserFile(fileName: string) {
+  const api = apiOrWarn()
+  if (!api) return
+  const name = labelOf(fileName)
+  const confirmed = await appConfirm({
+    title: 'Excluir fundo',
+    message: `Deseja excluir “${name}”? O arquivo será removido dos fundos do usuário.`,
+    confirmLabel: 'Excluir',
+    cancelLabel: 'Cancelar',
+    danger: true,
+  })
+  if (!confirmed) return
+  busyId.value = `delete-${fileName}`
+  message.value = ''
+  try {
+    const result = await api.deleteUser(fileName)
+    if (!result?.ok) {
+      message.value = `Falha ao excluir${result?.reason ? ` (${result.reason})` : ''}.`
+      return
+    }
+    labels.value = await saveFundoLabel(fileName, '')
+    message.value = `Excluído: ${name}`
+    await reload()
+  } finally {
+    busyId.value = null
+  }
+}
+
 onMounted(() => {
   void reload()
 })
@@ -235,7 +270,6 @@ onMounted(() => {
             <div class="fundos-view__meta">
               <form v-if="renamingKey === item.fileName" class="fundos-view__rename" @submit.prevent="commitRename">
                 <input
-                  ref="renameInput"
                   v-model="renameDraft"
                   maxlength="120"
                   aria-label="Nome do fundo"
@@ -282,7 +316,6 @@ onMounted(() => {
             <div class="fundos-view__meta">
               <form v-if="renamingKey === file.fileName" class="fundos-view__rename" @submit.prevent="commitRename">
                 <input
-                  ref="renameInput"
                   v-model="renameDraft"
                   maxlength="120"
                   aria-label="Nome do fundo"
@@ -306,6 +339,16 @@ onMounted(() => {
                 @click="startRename(file.fileName)"
               >
                 <i class="ti ti-pencil" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                class="fundos-view__icon-btn fundos-view__icon-btn--danger"
+                title="Excluir"
+                aria-label="Excluir"
+                :disabled="busyId !== null"
+                @click="deleteUserFile(file.fileName)"
+              >
+                <i class="ti ti-trash" aria-hidden="true" />
               </button>
             </div>
           </li>
@@ -389,6 +432,12 @@ onMounted(() => {
 
 .fundos-view__icon-btn {
   padding: 0.4rem 0.55rem;
+}
+
+.fundos-view__icon-btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, #e35d5d 18%, transparent);
+  border-color: color-mix(in srgb, #e35d5d 45%, transparent);
+  color: #ffb4b0;
 }
 
 .fundos-view__btn:hover:not(:disabled),
