@@ -8,7 +8,6 @@ import { FUNDOS_MUSICAIS_DEFAULTS } from '../services/fundos-musicais-manifest'
 type ListedFile = { fileName: string; bytes: number; modifiedAt: number }
 
 const router = useRouter()
-const bridge = getDesktopBridge()
 const loading = ref(false)
 const busyId = ref<string | null>(null)
 const youtubeUrl = ref('')
@@ -28,11 +27,21 @@ function formatBytes(value: number): string {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`
 }
 
+function apiOrWarn() {
+  const api = getDesktopBridge()?.fundosMusicais
+  if (!api?.list || !api.downloadSystem || !api.importUserFile || !api.importUserYoutube) {
+    message.value = 'Reinicie o app desktop para ativar os Fundos Musicais (preload desatualizado).'
+    return null
+  }
+  return api
+}
+
 async function reload() {
-  if (!bridge?.fundosMusicais?.list) return
+  const api = apiOrWarn()
+  if (!api) return
   loading.value = true
   try {
-    const result = await bridge.fundosMusicais.list()
+    const result = await api.list()
     if (result?.ok) {
       systemFiles.value = result.systemFiles ?? []
       userFiles.value = result.userFiles ?? []
@@ -43,12 +52,15 @@ async function reload() {
 }
 
 async function downloadOne(fileName: string, remotePath: string) {
-  if (!bridge?.fundosMusicais?.downloadSystem) return
+  const api = apiOrWarn()
+  if (!api) return
   busyId.value = fileName
   message.value = ''
   try {
-    const result = await bridge.fundosMusicais.downloadSystem(remotePath, fileName)
-    message.value = result?.ok ? `Baixado: ${fileName}` : `Falha ao baixar ${fileName}`
+    const result = await api.downloadSystem(remotePath, fileName)
+    message.value = result?.ok
+      ? (result.skipped ? `Já existia: ${fileName}` : `Baixado: ${fileName}`)
+      : `Falha ao baixar ${fileName}${result?.reason ? ` (${result.reason})` : ''}`
     await reload()
   } finally {
     busyId.value = null
@@ -56,15 +68,16 @@ async function downloadOne(fileName: string, remotePath: string) {
 }
 
 async function downloadAll() {
-  if (!bridge?.fundosMusicais?.downloadSystem) return
+  const api = apiOrWarn()
+  if (!api) return
   busyId.value = 'all'
   message.value = ''
   try {
     for (const item of pendingDefaults.value) {
       // Sequencial para não sobrecarregar a API local em conexões lentas.
-      const result = await bridge.fundosMusicais.downloadSystem(item.remotePath, item.fileName)
+      const result = await api.downloadSystem(item.remotePath, item.fileName)
       if (!result?.ok) {
-        message.value = `Falhou em: ${item.fileName}`
+        message.value = `Falhou em: ${item.fileName}${result?.reason ? ` (${result.reason})` : ''}`
         break
       }
     }
@@ -76,14 +89,15 @@ async function downloadAll() {
 }
 
 async function importUserFile() {
-  if (!bridge?.fundosMusicais?.importUserFile) return
+  const api = apiOrWarn()
+  if (!api) return
   busyId.value = 'import-file'
   message.value = ''
   try {
-    const result = await bridge.fundosMusicais.importUserFile()
+    const result = await api.importUserFile()
     if (!result?.ok) {
       if (result?.reason === 'cancelled') return
-      message.value = 'Falha ao importar arquivo.'
+      message.value = `Falha ao importar arquivo${result?.reason ? ` (${result.reason})` : ''}.`
       return
     }
     message.value = result.fileName ? `Importado: ${result.fileName}` : 'Arquivo importado.'
@@ -94,7 +108,8 @@ async function importUserFile() {
 }
 
 async function importYoutube() {
-  if (!bridge?.fundosMusicais?.importUserYoutube) return
+  const api = apiOrWarn()
+  if (!api) return
   const value = youtubeUrl.value.trim()
   if (!value) {
     message.value = 'Cole uma URL do YouTube.'
@@ -103,7 +118,7 @@ async function importYoutube() {
   busyId.value = 'import-youtube'
   message.value = ''
   try {
-    const result = await bridge.fundosMusicais.importUserYoutube(value)
+    const result = await api.importUserYoutube(value)
     if (!result?.ok) {
       message.value = `Falha ao importar YouTube (${result?.reason ?? 'erro'}).`
       return
