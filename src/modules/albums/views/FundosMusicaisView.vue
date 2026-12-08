@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
 import { appConfirm } from '@shared/composables/useAppConfirm'
 import { useMinimizablePage } from '@shared/composables/useMinimizablePage'
+import { resolveMediaUrl } from '@shared/services/workspace-api'
 import PageBackStack from '@shared/components/PageBackStack.vue'
 import { FUNDOS_MUSICAIS_DEFAULTS } from '../services/fundos-musicais-manifest'
 import {
@@ -44,6 +45,79 @@ const pendingDefaults = computed(() =>
   FUNDOS_MUSICAIS_DEFAULTS.filter((item) => !systemSet.value.has(item.fileName)),
 )
 const youtubeDownloading = computed(() => busyId.value === 'import-youtube')
+
+type FundoScope = 'system' | 'user'
+const playingKey = ref<string | null>(null)
+const playing = ref(false)
+let previewAudio: HTMLAudioElement | null = null
+
+function previewKey(scope: FundoScope, fileName: string): string {
+  return `${scope}:${fileName}`
+}
+
+function relativePathFor(scope: FundoScope, fileName: string): string {
+  return scope === 'system'
+    ? `modulos/fundos-musicais/${fileName}`
+    : `modulos/fundos-musicais/usuario/${fileName}`
+}
+
+function stopPreview() {
+  if (previewAudio) {
+    previewAudio.pause()
+    previewAudio.src = ''
+    previewAudio = null
+  }
+  playingKey.value = null
+  playing.value = false
+}
+
+async function togglePreview(scope: FundoScope, fileName: string) {
+  const key = previewKey(scope, fileName)
+  if (playingKey.value === key && previewAudio) {
+    if (playing.value) {
+      previewAudio.pause()
+      playing.value = false
+    } else {
+      try {
+        await previewAudio.play()
+        playing.value = true
+      } catch {
+        message.value = 'Não foi possível retomar a reprodução.'
+      }
+    }
+    return
+  }
+
+  stopPreview()
+  const audio = new Audio(resolveMediaUrl(relativePathFor(scope, fileName)))
+  audio.preload = 'auto'
+  audio.addEventListener('ended', () => {
+    if (playingKey.value === key) {
+      playing.value = false
+      playingKey.value = null
+      previewAudio = null
+    }
+  })
+  audio.addEventListener('error', () => {
+    if (playingKey.value === key) {
+      message.value = 'Não foi possível tocar este fundo.'
+      stopPreview()
+    }
+  })
+  previewAudio = audio
+  playingKey.value = key
+  try {
+    await audio.play()
+    playing.value = true
+  } catch {
+    message.value = 'Não foi possível tocar este fundo.'
+    stopPreview()
+  }
+}
+
+function isPreviewPlaying(scope: FundoScope, fileName: string): boolean {
+  return playing.value && playingKey.value === previewKey(scope, fileName)
+}
 
 function formatBytes(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0 B'
@@ -227,6 +301,7 @@ async function deleteUserFile(fileName: string) {
       message.value = `Falha ao excluir${result?.reason ? ` (${result.reason})` : ''}.`
       return
     }
+    if (playingKey.value === previewKey('user', fileName)) stopPreview()
     labels.value = await saveFundoLabel(fileName, '')
     message.value = `Excluído: ${name}`
     await reload()
@@ -240,6 +315,10 @@ if (restored?.youtubeUrl) youtubeUrl.value = restored.youtubeUrl
 
 onMounted(() => {
   void reload()
+})
+
+onUnmounted(() => {
+  stopPreview()
 })
 </script>
 
@@ -280,6 +359,31 @@ onMounted(() => {
               <strong>{{ labelOf(item.fileName) }}</strong>
             </div>
             <div class="fundos-view__row-actions">
+              <button
+                type="button"
+                class="fundos-view__icon-btn"
+                :class="{ 'fundos-view__icon-btn--active': isPreviewPlaying('system', item.fileName) }"
+                :disabled="busyId !== null || !systemSet.has(item.fileName)"
+                :title="systemSet.has(item.fileName) ? (isPreviewPlaying('system', item.fileName) ? 'Pausar' : 'Tocar') : 'Baixe antes de ouvir'"
+                :aria-label="isPreviewPlaying('system', item.fileName) ? 'Pausar' : 'Tocar'"
+                @click="togglePreview('system', item.fileName)"
+              >
+                <i
+                  class="ti"
+                  :class="isPreviewPlaying('system', item.fileName) ? 'ti-player-pause' : 'ti-player-play'"
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                type="button"
+                class="fundos-view__icon-btn"
+                title="Parar"
+                aria-label="Parar"
+                :disabled="busyId !== null || playingKey !== previewKey('system', item.fileName)"
+                @click="stopPreview"
+              >
+                <i class="ti ti-player-stop" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 class="fundos-view__mini-btn"
@@ -352,6 +456,31 @@ onMounted(() => {
               </template>
             </div>
             <div v-if="renamingKey !== file.fileName" class="fundos-view__row-actions">
+              <button
+                type="button"
+                class="fundos-view__icon-btn"
+                :class="{ 'fundos-view__icon-btn--active': isPreviewPlaying('user', file.fileName) }"
+                :disabled="busyId !== null"
+                :title="isPreviewPlaying('user', file.fileName) ? 'Pausar' : 'Tocar'"
+                :aria-label="isPreviewPlaying('user', file.fileName) ? 'Pausar' : 'Tocar'"
+                @click="togglePreview('user', file.fileName)"
+              >
+                <i
+                  class="ti"
+                  :class="isPreviewPlaying('user', file.fileName) ? 'ti-player-pause' : 'ti-player-play'"
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                type="button"
+                class="fundos-view__icon-btn"
+                title="Parar"
+                aria-label="Parar"
+                :disabled="busyId !== null || playingKey !== previewKey('user', file.fileName)"
+                @click="stopPreview"
+              >
+                <i class="ti ti-player-stop" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 class="fundos-view__icon-btn"
@@ -531,6 +660,12 @@ onMounted(() => {
   background: color-mix(in srgb, #e35d5d 18%, transparent);
   border-color: color-mix(in srgb, #e35d5d 45%, transparent);
   color: #ffb4b0;
+}
+
+.fundos-view__icon-btn--active {
+  background: color-mix(in srgb, var(--ds-color-primary) 22%, transparent);
+  border-color: color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
+  color: var(--ds-color-primary);
 }
 
 .fundos-view__btn:hover:not(:disabled),
