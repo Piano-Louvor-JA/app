@@ -199,22 +199,134 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.fundos-view { padding: 16px; display: grid; gap: 16px; }
-.fundos-view__header { display: flex; align-items: center; gap: 12px; }
-.fundos-view__title { margin: 0; }
-.fundos-view__subtitle { margin: 0; opacity: .8; }
-.fundos-view__actions, .fundos-view__youtube { display: flex; gap: 8px; flex-wrap: wrap; }
-.fundos-view__youtube input { min-width: 280px; padding: 8px 10px; border-radius: 8px; border: 1px solid #3a3a4f; background: #171723; color: #fff; }
-.fundos-view__btn, .fundos-view__mini-btn, .fundos-view__back { border: 1px solid #3a3a4f; background: #1f1f2c; color: #fff; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
-.fundos-view__btn:disabled, .fundos-view__mini-btn:disabled { opacity: .6; cursor: not-allowed; }
-.fundos-view__message { margin: 0; color: #8fd1ff; }
-.fundos-view__loading { margin: 0; opacity: .8; }
-.fundos-view__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
-.fundos-view__card { border: 1px solid #2f2f45; border-radius: 12px; padding: 12px; background: #141420; }
-.fundos-view__card h2 { margin: 0 0 8px; font-size: 1rem; }
-.fundos-view__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.fundos-view__list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.fundos-view__list strong { display: block; }
-.fundos-view__list small { opacity: .75; }
-.fundos-view__done { font-size: .8rem; color: #7fd391; }
+.fundos-view {
+  padding: 0.75rem var(--ds-spacing-page, 2rem) 1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.fundos-view__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.fundos-view__title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--ds-color-on-surface, #e8e4df);
+}
+
+.fundos-view__subtitle {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ds-color-primary);
+}
+
+.fundos-view__actions,
+.fundos-view__youtube {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.fundos-view__youtube input {
+  min-width: 280px;
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--ds-radius-lg, 12px);
+  border: 1px solid var(--ds-color-outline-strong, rgba(255, 255, 255, 0.12));
+  background: color-mix(in srgb, var(--ds-color-surface-card, #201f1f) 82%, transparent);
+  color: var(--ds-color-on-surface, #e8e4df);
+}
+
+.fundos-view__youtube input::placeholder {
+  color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.55));
+}
+
+.fundos-view__btn,
+.fundos-view__mini-btn,
+.fundos-view__back {
+  border: 1px solid var(--ds-color-outline, rgba(255, 255, 255, 0.08));
+  background: color-mix(in srgb, var(--ds-color-surface-card, #201f1f) 70%, transparent);
+  color: var(--ds-color-on-surface, #e8e4df);
+  border-radius: 0.7rem;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.fundos-view__btn:hover:not(:disabled),
+.fundos-view__mini-btn:hover:not(:disabled),
+.fundos-view__back:hover {
+  background: color-mix(in srgb, var(--ds-color-primary) 16%, transparent);
+  border-color: color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
+}
+
+.fundos-view__btn:disabled,
+.fundos-view__mini-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fundos-view__message {
+  margin: 0;
+  color: var(--ds-color-primary);
+}
+
+.fundos-view__loading {
+  margin: 0;
+  color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
+}
+
+.fundos-view__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 0.85rem;
+}
+
+.fundos-view__card {
+  border: 1px solid var(--ds-color-outline, rgba(255, 255, 255, 0.08));
+  border-radius: 0.9rem;
+  padding: 0.9rem 1rem;
+  background: color-mix(in srgb, var(--ds-color-surface-card, #201f1f) 82%, transparent);
+  color: var(--ds-color-on-surface, #e8e4df);
+}
+
+.fundos-view__card h2 {
+  margin: 0 0 0.7rem;
+  font-size: 1rem;
+  color: var(--ds-color-on-surface, #e8e4df);
+}
+
+.fundos-view__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.fundos-view__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.fundos-view__list strong {
+  display: block;
+}
+
+.fundos-view__list small {
+  color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
+}
+
+.fundos-view__done {
+  font-size: 0.8rem;
+  color: var(--ds-color-primary);
+}
 </style>
