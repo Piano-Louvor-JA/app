@@ -65,7 +65,7 @@ export default {
       "appearance": "外観の設定",
       "general": "一般設定",
       "media": "プレーヤーとプレゼン",
-      "mediaData": "インポートとエクスポート",
+      "mediaData": "データとメディア",
       "projection": "投影と画面",
       "remote": "リモート",
       "remoteP2p": "P2P 操作"
@@ -139,7 +139,7 @@ export default {
       "appearance": "外観",
       "general": "一般",
       "media": "プレーヤーとプレゼン",
-      "mediaData": "インポートとエクスポート",
+      "mediaData": "データとメディア",
       "projection": "投影と画面",
       "remote": "リモート"
     },

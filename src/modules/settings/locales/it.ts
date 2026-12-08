@@ -65,7 +65,7 @@ export default {
       "appearance": "Impostazioni Aspetto",
       "general": "Impostazioni Generali",
       "media": "Lettore e presentazione",
-      "mediaData": "Importazione ed esportazione",
+      "mediaData": "Dati e media",
       "projection": "Proiezione e Schermi",
       "remote": "Telecomando",
       "remoteP2p": "Controllo P2P"
@@ -139,7 +139,7 @@ export default {
       "appearance": "Aspetto",
       "general": "Generali",
       "media": "Lettore e presentazione",
-      "mediaData": "Importazione ed esportazione",
+      "mediaData": "Dati e media",
       "projection": "Proiezione e Schermi",
       "remote": "Telecomando"
     },

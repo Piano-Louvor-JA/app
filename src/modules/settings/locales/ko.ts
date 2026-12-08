@@ -65,7 +65,7 @@ export default {
       "appearance": "화면 설정",
       "general": "일반 설정",
       "media": "플레이어 및 발표",
-      "mediaData": "가져오기 및 내보내기",
+      "mediaData": "데이터 및 미디어",
       "projection": "프로젝션 및 화면",
       "remote": "원격",
       "remoteP2p": "P2P 조작"
@@ -139,7 +139,7 @@ export default {
       "appearance": "화면",
       "general": "일반",
       "media": "플레이어 및 발표",
-      "mediaData": "가져오기 및 내보내기",
+      "mediaData": "데이터 및 미디어",
       "projection": "프로젝션 및 화면",
       "remote": "원격"
     },

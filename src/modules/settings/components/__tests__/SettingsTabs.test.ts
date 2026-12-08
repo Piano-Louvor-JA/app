@@ -18,7 +18,7 @@ const i18n = createI18n({
 			"settings.tabs.general": "Geral",
 			"settings.tabs.appearance": "Aparência",
 			"settings.tabs.media": "Player & Apresentação",
-			"settings.tabs.mediaData": "Importação & Exportação",
+			"settings.tabs.mediaData": "Dados & Mídia",
 			"settings.tabs.projection": "Projeção",
 			"settings.tabs.remote": "Remoto",
 			"settings.tabs.transmission": "Transmissão",

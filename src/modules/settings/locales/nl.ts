@@ -65,7 +65,7 @@ export default {
       "appearance": "Weergave-instellingen",
       "general": "Algemene instellingen",
       "media": "Speler & presentatie",
-      "mediaData": "Importeren & exporteren",
+      "mediaData": "Gegevens & media",
       "projection": "Projectie & Schermen",
       "remote": "Afstandsbediening",
       "remoteP2p": "P2P-bediening"
@@ -139,7 +139,7 @@ export default {
       "appearance": "Weergave",
       "general": "Algemeen",
       "media": "Speler & presentatie",
-      "mediaData": "Importeren & exporteren",
+      "mediaData": "Gegevens & media",
       "projection": "Projectie & Schermen",
       "remote": "Afstandsbediening"
     },

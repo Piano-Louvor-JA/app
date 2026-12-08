@@ -65,7 +65,7 @@ export default {
       "appearance": "Görünüm ayarları",
       "general": "Genel ayarlar",
       "media": "Oynatıcı ve sunum",
-      "mediaData": "İçe ve dışa aktarma",
+      "mediaData": "Veri ve medya",
       "projection": "Projeksiyon ve ekranlar",
       "remote": "Uzaktan kumanda",
       "remoteP2p": "P2P kontrol"
@@ -139,7 +139,7 @@ export default {
       "appearance": "Görünüm",
       "general": "Genel",
       "media": "Oynatıcı ve sunum",
-      "mediaData": "İçe ve dışa aktarma",
+      "mediaData": "Veri ve medya",
       "projection": "Projeksiyon ve ekranlar",
       "remote": "Uzaktan kumanda"
     },

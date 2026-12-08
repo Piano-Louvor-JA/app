@@ -33,7 +33,7 @@ export type MediaPackApiResponse = {
 }
 
 /**
- * Importação de mídia (Configurações → Importação & Exportação). Fica na store, não no card:
+ * Importação de mídia (Configurações → Dados & Mídia). Fica na store, não no card:
  * sair da página não interrompe nada — o main segue copiando, o progresso
  * continua chegando aqui e, no fim, a Central de Mídia é atualizada. Ao
  * voltar, o card mostra o estado atual.
