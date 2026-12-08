@@ -116,7 +116,7 @@ async function importYoutube() {
     return
   }
   busyId.value = 'import-youtube'
-  message.value = ''
+  message.value = 'Baixando do YouTube (mesmo fluxo do módulo YouTube)...'
   try {
     const result = await api.importUserYoutube(value)
     if (!result?.ok) {
@@ -126,8 +126,8 @@ async function importYoutube() {
     }
     youtubeUrl.value = ''
     message.value = result.fileName
-      ? `YouTube importado: ${result.fileName}`
-      : 'YouTube importado para os fundos do usuário.'
+      ? `Adicionado aos fundos do usuário: ${result.fileName}`
+      : 'Adicionado aos fundos do usuário.'
     await reload()
   } finally {
     busyId.value = null

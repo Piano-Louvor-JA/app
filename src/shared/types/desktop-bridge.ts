@@ -800,7 +800,7 @@ export type FundosMusicaisApi = {
   importUserYoutube: (youtubeUrl: string) => Promise<{
     ok: boolean
     fileName?: string
-    reason?: 'invalid_url' | 'ytdlp_missing' | 'ffmpeg_missing' | 'download_failed' | 'error'
+    reason?: 'invalid_url' | 'ytdlp_missing' | 'ffmpeg_missing' | 'download_failed' | 'convert_failed' | 'error'
     details?: string
   }>
 }

@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
-import { readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { readdir, stat, unlink, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 
@@ -180,28 +180,6 @@ function ffmpegPathOrNull() {
   return FFMPEG_CANDIDATES.find((candidate) => existsSync(candidate)) ?? null
 }
 
-function systemYtdlpPathOrNull() {
-  return ['/usr/bin/yt-dlp', '/usr/local/bin/yt-dlp', '/opt/homebrew/bin/yt-dlp'].find((candidate) => existsSync(candidate)) ?? null
-}
-
-/** Preferência: yt-dlp/ffmpeg gerenciados pelo app (atualizados); fallback ao sistema. */
-async function resolveFundosYoutubeTools() {
-  const service = getSharedOnlineVideoService()
-  if (service?.tools && !service.hidden) {
-    try {
-      const paths = await service.tools.ensure()
-      if (paths?.ytdlp && paths?.ffmpeg) return { ytdlp: paths.ytdlp, ffmpeg: paths.ffmpeg }
-    } catch (error) {
-      console.warn('[fundos-musicais] tools gerenciados indisponíveis', error)
-    }
-  }
-  const ytdlp = systemYtdlpPathOrNull()
-  const ffmpeg = ffmpegPathOrNull()
-  if (!ytdlp) return { ytdlp: null, ffmpeg: null, reason: 'ytdlp_missing' }
-  if (!ffmpeg) return { ytdlp, ffmpeg: null, reason: 'ffmpeg_missing' }
-  return { ytdlp, ffmpeg }
-}
-
 function extractYoutubeVideoId(rawUrl) {
   try {
     const url = new URL(String(rawUrl || '').trim())
@@ -222,6 +200,51 @@ function extractYoutubeVideoId(rawUrl) {
     // URL inválida
   }
   return null
+}
+
+function delayMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** Espera o mesmo pipeline do módulo YouTube (prefetch → ready/error). */
+async function waitOnlineVideoReady(service, id, timeoutMs = 15 * 60 * 1000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const st = service.manager.status(id)
+    if (st.state === 'ready' && service.cache.has(id)) return { ok: true, status: st }
+    if (st.state === 'error') {
+      return { ok: false, reason: 'download_failed', details: st.message || st.code || 'erro' }
+    }
+    await delayMs(400)
+  }
+  return { ok: false, reason: 'download_failed', details: 'tempo esgotado' }
+}
+
+async function convertVideoToFundosMp3(service, videoId, usuarioDir) {
+  const ffmpeg = service.tools.paths().ffmpeg || ffmpegPathOrNull()
+  if (!ffmpeg) return { ok: false, reason: 'ffmpeg_missing' }
+  const mp4 = service.cache.videoPath(videoId)
+  if (!existsSync(mp4)) return { ok: false, reason: 'download_failed', details: 'video-ausente' }
+  const entry = service.cache.get(videoId)
+  const base = sanitizeFundosName(videoFileBase(entry?.title || videoId, videoId).replace(/\s+/g, '-'))
+  let fileName = `${base}.mp3`
+  let dest = path.join(usuarioDir, fileName)
+  let i = 2
+  while (existsSync(dest)) {
+    fileName = `${base}-${i}.mp3`
+    dest = path.join(usuarioDir, fileName)
+    i += 1
+  }
+  const result = await runSpawn(ffmpeg, ['-y', '-i', mp4, '-vn', '-codec:a', 'libmp3lame', '-q:a', '2', dest])
+  if (result.code !== 0 || !existsSync(dest)) {
+    if (existsSync(dest)) await unlink(dest).catch(() => {})
+    return {
+      ok: false,
+      reason: 'convert_failed',
+      details: result.stderr.trim().split('\n').filter(Boolean).at(-1) || 'ffmpeg-error',
+    }
+  }
+  return { ok: true, fileName }
 }
 
 function runSpawn(bin, args) {
@@ -957,52 +980,28 @@ export function registerWorkspaceIpc() {
 
   ipcMain.handle('fundos-musicais:import-user-youtube', async (_event, youtubeUrl) => {
     try {
-      const url = String(youtubeUrl || '').trim()
-      const videoId = extractYoutubeVideoId(url)
+      const videoId = extractYoutubeVideoId(String(youtubeUrl || '').trim())
       if (!videoId) return { ok: false, reason: 'invalid_url' }
-      const tools = await resolveFundosYoutubeTools()
-      if (!tools.ytdlp) return { ok: false, reason: tools.reason || 'ytdlp_missing' }
-      if (!tools.ffmpeg) return { ok: false, reason: tools.reason || 'ffmpeg_missing' }
+
+      // Mesmo pipeline do módulo YouTube: OnlineVideoService.download → cache mp4 → extrai mp3.
+      const service = getSharedOnlineVideoService()
+      if (!service || service.hidden || !service.tools?.available) {
+        return { ok: false, reason: 'ytdlp_missing', details: 'serviço-youtube-indisponivel' }
+      }
+
       const { usuario } = resolveFundosMusicaisDirs()
       if (!existsSync(usuario)) mkdirSync(usuario, { recursive: true, mode: 0o700 })
 
-      const watchUrl = `https://www.youtube.com/watch?v=${videoId}`
-      const meta = await runSpawn(tools.ytdlp, ['--print', '%(title)s', '--skip-download', '--no-playlist', watchUrl])
-      const title = meta.code === 0 ? meta.stdout.trim().split('\n').at(-1) || '' : ''
-      const base = sanitizeFundosName(videoFileBase(title || videoId, videoId).replace(/\s+/g, '-'))
-      let fileName = `${base}.mp3`
-      let dest = path.join(usuario, fileName)
-      let i = 2
-      while (existsSync(dest)) {
-        fileName = `${base}-${i}.mp3`
-        dest = path.join(usuario, fileName)
-        i += 1
-      }
+      const started = await service.download([videoId])
+      if (!started) return { ok: false, reason: 'ytdlp_missing', details: 'falha-ao-iniciar-download' }
 
-      const tempMp3 = path.join(usuario, `.yt-${videoId}.mp3`)
-      if (existsSync(tempMp3)) await unlink(tempMp3).catch(() => {})
-      const res = await runSpawn(tools.ytdlp, [
-        '--extract-audio',
-        '--audio-format', 'mp3',
-        '--audio-quality', '0',
-        '--no-playlist',
-        '--ffmpeg-location', path.dirname(tools.ffmpeg),
-        '-o', path.join(usuario, `.yt-${videoId}.%(ext)s`),
-        watchUrl,
-      ])
-      if (res.code !== 0) {
-        return {
-          ok: false,
-          reason: 'download_failed',
-          details: res.stderr.trim().split('\n').filter(Boolean).at(-1) || 'yt-dlp-error',
-        }
-      }
-      if (!existsSync(tempMp3)) return { ok: false, reason: 'download_failed', details: 'arquivo-mp3-ausente' }
-      await rename(tempMp3, dest)
-      return { ok: true, fileName }
+      const wait = await waitOnlineVideoReady(service, videoId)
+      if (!wait.ok) return wait
+
+      return await convertVideoToFundosMp3(service, videoId, usuario)
     } catch (error) {
       console.error('[ipc] fundos-musicais:import-user-youtube', error)
-      return { ok: false, reason: 'error' }
+      return { ok: false, reason: 'error', details: error?.message || String(error) }
     }
   })
 
