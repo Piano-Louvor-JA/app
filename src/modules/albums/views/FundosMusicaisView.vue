@@ -240,31 +240,23 @@ onMounted(() => {
       </div>
     </header>
 
-    <div class="fundos-view__actions">
-      <button type="button" class="fundos-view__btn" :disabled="busyId !== null || pendingDefaults.length === 0" @click="downloadAll">
-        <i class="ti ti-cloud-download" aria-hidden="true" />
-        Baixar todos os defaults
-      </button>
-      <button type="button" class="fundos-view__btn" :disabled="busyId !== null" @click="importUserFile">
-        <i class="ti ti-file-import" aria-hidden="true" />
-        Adicionar arquivo do computador
-      </button>
-    </div>
-
-    <div class="fundos-view__youtube">
-      <input v-model="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
-      <button type="button" class="fundos-view__btn" :disabled="busyId !== null" @click="importYoutube">
-        <i class="ti ti-brand-youtube" aria-hidden="true" />
-        Adicionar do YouTube
-      </button>
-    </div>
-
     <p v-if="message" class="fundos-view__message">{{ message }}</p>
     <p v-if="loading" class="fundos-view__loading">Atualizando lista...</p>
 
     <div class="fundos-view__grid">
       <article class="fundos-view__card">
-        <h2>Fundos padrões (sistema)</h2>
+        <div class="fundos-view__card-head">
+          <h2>Fundos padrões (sistema)</h2>
+          <button
+            type="button"
+            class="fundos-view__btn"
+            :disabled="busyId !== null || pendingDefaults.length === 0"
+            @click="downloadAll"
+          >
+            <i class="ti ti-cloud-download" aria-hidden="true" />
+            Baixar todos os defaults
+          </button>
+        </div>
         <ul class="fundos-view__list">
           <li v-for="item in FUNDOS_MUSICAIS_DEFAULTS" :key="item.id">
             <div class="fundos-view__meta">
@@ -310,7 +302,22 @@ onMounted(() => {
       </article>
 
       <article class="fundos-view__card">
-        <h2>Fundos do usuário</h2>
+        <div class="fundos-view__card-head">
+          <h2>Fundos do usuário</h2>
+        </div>
+        <div class="fundos-view__user-actions">
+          <button type="button" class="fundos-view__btn" :disabled="busyId !== null" @click="importUserFile">
+            <i class="ti ti-file-import" aria-hidden="true" />
+            Adicionar arquivo do computador
+          </button>
+          <div class="fundos-view__youtube">
+            <input v-model="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+            <button type="button" class="fundos-view__btn" :disabled="busyId !== null" @click="importYoutube">
+              <i class="ti ti-brand-youtube" aria-hidden="true" />
+              Adicionar do YouTube
+            </button>
+          </div>
+        </div>
         <ul class="fundos-view__list">
           <li v-for="file in userFiles" :key="file.fileName">
             <div class="fundos-view__meta">
@@ -394,16 +401,37 @@ onMounted(() => {
   color: var(--ds-color-primary);
 }
 
-.fundos-view__actions,
-.fundos-view__youtube {
+.fundos-view__card-head {
   flex-shrink: 0;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+}
+
+.fundos-view__card-head h2 {
+  margin: 0;
+}
+
+.fundos-view__user-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 0.75rem;
+}
+
+.fundos-view__youtube {
+  display: flex;
+  gap: 0.55rem;
   flex-wrap: wrap;
 }
 
 .fundos-view__youtube input {
-  min-width: 280px;
+  min-width: 0;
+  flex: 1 1 12rem;
   padding: 0.55rem 0.9rem;
   border-radius: var(--ds-radius-lg, 12px);
   border: 1px solid var(--ds-color-outline-strong, rgba(255, 255, 255, 0.12));
@@ -491,8 +519,6 @@ onMounted(() => {
 }
 
 .fundos-view__card h2 {
-  flex-shrink: 0;
-  margin: 0 0 0.7rem;
   font-size: 1rem;
   color: var(--ds-color-on-surface, #e8e4df);
 }
