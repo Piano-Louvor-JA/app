@@ -244,7 +244,7 @@ async function convertVideoToFundosMp3(service, videoId, usuarioDir) {
       details: result.stderr.trim().split('\n').filter(Boolean).at(-1) || 'ffmpeg-error',
     }
   }
-  return { ok: true, fileName }
+  return { ok: true, fileName, title: entry?.title || null }
 }
 
 function runSpawn(bin, args) {

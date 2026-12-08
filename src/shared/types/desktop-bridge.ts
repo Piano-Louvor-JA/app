@@ -794,12 +794,14 @@ export type FundosMusicaisApi = {
   importUserFile: () => Promise<{
     ok: boolean
     fileName?: string
+    title?: string | null
     reason?: 'cancelled' | 'unsupported' | 'ffmpeg_missing' | 'convert_failed' | 'error'
     details?: string
   }>
   importUserYoutube: (youtubeUrl: string) => Promise<{
     ok: boolean
     fileName?: string
+    title?: string | null
     reason?: 'invalid_url' | 'ytdlp_missing' | 'ffmpeg_missing' | 'download_failed' | 'convert_failed' | 'error'
     details?: string
   }>

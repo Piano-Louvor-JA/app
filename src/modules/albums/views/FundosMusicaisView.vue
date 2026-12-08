@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
 import PageBackStack from '@shared/components/PageBackStack.vue'
 import { FUNDOS_MUSICAIS_DEFAULTS } from '../services/fundos-musicais-manifest'
+import {
+  defaultLabelFromFileName,
+  loadFundosLabels,
+  resolveFundoLabel,
+  saveFundoLabel,
+  type FundosMusicaisLabels,
+} from '../services/fundos-musicais-labels'
 
 type ListedFile = { fileName: string; bytes: number; modifiedAt: number }
 
@@ -14,6 +21,9 @@ const youtubeUrl = ref('')
 const message = ref('')
 const systemFiles = ref<ListedFile[]>([])
 const userFiles = ref<ListedFile[]>([])
+const labels = ref<FundosMusicaisLabels>({})
+const renamingKey = ref<string | null>(null)
+const renameDraft = ref('')
 
 const systemSet = computed(() => new Set(systemFiles.value.map((f) => f.fileName)))
 const pendingDefaults = computed(() =>
@@ -27,6 +37,10 @@ function formatBytes(value: number): string {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`
 }
 
+function labelOf(fileName: string): string {
+  return resolveFundoLabel(fileName, labels.value)
+}
+
 function apiOrWarn() {
   const api = getDesktopBridge()?.fundosMusicais
   if (!api?.list || !api.downloadSystem || !api.importUserFile || !api.importUserYoutube) {
@@ -36,11 +50,18 @@ function apiOrWarn() {
   return api
 }
 
+async function ensureLabel(fileName: string, preferred?: string | null) {
+  if (!fileName || labels.value[fileName]?.trim()) return
+  const seed = preferred?.trim() || defaultLabelFromFileName(fileName)
+  labels.value = await saveFundoLabel(fileName, seed)
+}
+
 async function reload() {
   const api = apiOrWarn()
   if (!api) return
   loading.value = true
   try {
+    labels.value = await loadFundosLabels()
     const result = await api.list()
     if (result?.ok) {
       systemFiles.value = result.systemFiles ?? []
@@ -51,16 +72,17 @@ async function reload() {
   }
 }
 
-async function downloadOne(fileName: string, remotePath: string) {
+async function downloadOne(fileName: string, remotePath: string, title?: string) {
   const api = apiOrWarn()
   if (!api) return
   busyId.value = fileName
   message.value = ''
   try {
     const result = await api.downloadSystem(remotePath, fileName)
+    if (result?.ok) await ensureLabel(fileName, title)
     message.value = result?.ok
-      ? (result.skipped ? `Já existia: ${fileName}` : `Baixado: ${fileName}`)
-      : `Falha ao baixar ${fileName}${result?.reason ? ` (${result.reason})` : ''}`
+      ? (result.skipped ? `Já existia: ${labelOf(fileName)}` : `Baixado: ${title || labelOf(fileName)}`)
+      : `Falha ao baixar ${title || fileName}${result?.reason ? ` (${result.reason})` : ''}`
     await reload()
   } finally {
     busyId.value = null
@@ -74,12 +96,12 @@ async function downloadAll() {
   message.value = ''
   try {
     for (const item of pendingDefaults.value) {
-      // Sequencial para não sobrecarregar a API local em conexões lentas.
       const result = await api.downloadSystem(item.remotePath, item.fileName)
       if (!result?.ok) {
-        message.value = `Falhou em: ${item.fileName}${result?.reason ? ` (${result.reason})` : ''}`
+        message.value = `Falhou em: ${item.title}${result?.reason ? ` (${result.reason})` : ''}`
         break
       }
+      await ensureLabel(item.fileName, item.title)
     }
     if (!message.value) message.value = 'Download concluído.'
     await reload()
@@ -100,7 +122,10 @@ async function importUserFile() {
       message.value = `Falha ao importar arquivo${result?.reason ? ` (${result.reason})` : ''}.`
       return
     }
-    message.value = result.fileName ? `Importado: ${result.fileName}` : 'Arquivo importado.'
+    if (result.fileName) await ensureLabel(result.fileName, result.title || defaultLabelFromFileName(result.fileName))
+    message.value = result.fileName
+      ? `Importado: ${resolveFundoLabel(result.fileName, labels.value)}`
+      : 'Arquivo importado.'
     await reload()
   } finally {
     busyId.value = null
@@ -124,14 +149,41 @@ async function importYoutube() {
       message.value = `Falha ao importar YouTube (${result?.reason ?? 'erro'})${detail}`
       return
     }
+    if (result.fileName) await ensureLabel(result.fileName, result.title || defaultLabelFromFileName(result.fileName))
     youtubeUrl.value = ''
     message.value = result.fileName
-      ? `Adicionado aos fundos do usuário: ${result.fileName}`
+      ? `Adicionado aos fundos do usuário: ${resolveFundoLabel(result.fileName, labels.value)}`
       : 'Adicionado aos fundos do usuário.'
     await reload()
   } finally {
     busyId.value = null
   }
+}
+
+async function startRename(fileName: string) {
+  renamingKey.value = fileName
+  renameDraft.value = labelOf(fileName)
+  await nextTick()
+  const el = document.querySelector<HTMLInputElement>('.fundos-view__rename input')
+  el?.focus()
+  el?.select()
+}
+
+async function commitRename() {
+  const key = renamingKey.value
+  if (!key) return
+  const next = renameDraft.value.trim()
+  if (!next) {
+    renamingKey.value = null
+    return
+  }
+  labels.value = await saveFundoLabel(key, next)
+  renamingKey.value = null
+  message.value = `Nome atualizado: ${next}`
+}
+
+function cancelRename() {
+  renamingKey.value = null
 }
 
 onMounted(() => {
@@ -180,20 +232,45 @@ onMounted(() => {
         <h2>Fundos padrões (sistema)</h2>
         <ul class="fundos-view__list">
           <li v-for="item in FUNDOS_MUSICAIS_DEFAULTS" :key="item.id">
-            <div>
-              <strong>{{ item.title }}</strong>
-              <small>{{ item.fileName }}</small>
+            <div class="fundos-view__meta">
+              <form v-if="renamingKey === item.fileName" class="fundos-view__rename" @submit.prevent="commitRename">
+                <input
+                  ref="renameInput"
+                  v-model="renameDraft"
+                  maxlength="120"
+                  aria-label="Nome do fundo"
+                  @keydown.esc.stop="cancelRename"
+                >
+                <button type="submit" class="fundos-view__mini-btn">Salvar</button>
+                <button type="button" class="fundos-view__mini-btn" @click="cancelRename">Cancelar</button>
+              </form>
+              <template v-else>
+                <strong>{{ labelOf(item.fileName) }}</strong>
+              </template>
             </div>
-            <button
-              v-if="!systemSet.has(item.fileName)"
-              type="button"
-              class="fundos-view__mini-btn"
-              :disabled="busyId !== null"
-              @click="downloadOne(item.fileName, item.remotePath)"
-            >
-              Baixar
-            </button>
-            <span v-else class="fundos-view__done">Disponível</span>
+            <div class="fundos-view__row-actions">
+              <button
+                v-if="systemSet.has(item.fileName) && renamingKey !== item.fileName"
+                type="button"
+                class="fundos-view__icon-btn"
+                title="Renomear"
+                aria-label="Renomear"
+                :disabled="busyId !== null"
+                @click="startRename(item.fileName)"
+              >
+                <i class="ti ti-pencil" aria-hidden="true" />
+              </button>
+              <button
+                v-if="!systemSet.has(item.fileName)"
+                type="button"
+                class="fundos-view__mini-btn"
+                :disabled="busyId !== null"
+                @click="downloadOne(item.fileName, item.remotePath, item.title)"
+              >
+                Baixar
+              </button>
+              <span v-else-if="renamingKey !== item.fileName" class="fundos-view__done">Disponível</span>
+            </div>
           </li>
         </ul>
       </article>
@@ -202,9 +279,34 @@ onMounted(() => {
         <h2>Fundos do usuário</h2>
         <ul class="fundos-view__list">
           <li v-for="file in userFiles" :key="file.fileName">
-            <div>
-              <strong>{{ file.fileName }}</strong>
-              <small>{{ formatBytes(file.bytes) }}</small>
+            <div class="fundos-view__meta">
+              <form v-if="renamingKey === file.fileName" class="fundos-view__rename" @submit.prevent="commitRename">
+                <input
+                  ref="renameInput"
+                  v-model="renameDraft"
+                  maxlength="120"
+                  aria-label="Nome do fundo"
+                  @keydown.esc.stop="cancelRename"
+                >
+                <button type="submit" class="fundos-view__mini-btn">Salvar</button>
+                <button type="button" class="fundos-view__mini-btn" @click="cancelRename">Cancelar</button>
+              </form>
+              <template v-else>
+                <strong>{{ labelOf(file.fileName) }}</strong>
+                <small>{{ formatBytes(file.bytes) }}</small>
+              </template>
+            </div>
+            <div v-if="renamingKey !== file.fileName" class="fundos-view__row-actions">
+              <button
+                type="button"
+                class="fundos-view__icon-btn"
+                title="Renomear"
+                aria-label="Renomear"
+                :disabled="busyId !== null"
+                @click="startRename(file.fileName)"
+              >
+                <i class="ti ti-pencil" aria-hidden="true" />
+              </button>
             </div>
           </li>
           <li v-if="userFiles.length === 0">
@@ -272,7 +374,8 @@ onMounted(() => {
 
 .fundos-view__btn,
 .fundos-view__mini-btn,
-.fundos-view__back {
+.fundos-view__back,
+.fundos-view__icon-btn {
   border: 1px solid var(--ds-color-outline, rgba(255, 255, 255, 0.08));
   background: color-mix(in srgb, var(--ds-color-surface-card, #201f1f) 70%, transparent);
   color: var(--ds-color-on-surface, #e8e4df);
@@ -284,15 +387,21 @@ onMounted(() => {
   gap: 0.45rem;
 }
 
+.fundos-view__icon-btn {
+  padding: 0.4rem 0.55rem;
+}
+
 .fundos-view__btn:hover:not(:disabled),
 .fundos-view__mini-btn:hover:not(:disabled),
+.fundos-view__icon-btn:hover:not(:disabled),
 .fundos-view__back:hover {
   background: color-mix(in srgb, var(--ds-color-primary) 16%, transparent);
   border-color: color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
 }
 
 .fundos-view__btn:disabled,
-.fundos-view__mini-btn:disabled {
+.fundos-view__mini-btn:disabled,
+.fundos-view__icon-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -357,12 +466,41 @@ onMounted(() => {
   gap: 0.75rem;
 }
 
+.fundos-view__meta {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .fundos-view__list strong {
   display: block;
 }
 
 .fundos-view__list small {
   color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
+}
+
+.fundos-view__row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.fundos-view__rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.fundos-view__rename input {
+  min-width: 10rem;
+  flex: 1 1 10rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--ds-color-outline-strong, rgba(255, 255, 255, 0.12));
+  background: color-mix(in srgb, var(--ds-color-surface-card, #201f1f) 70%, transparent);
+  color: var(--ds-color-on-surface, #e8e4df);
 }
 
 .fundos-view__done {
