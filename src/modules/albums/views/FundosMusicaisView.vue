@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
 import { appConfirm } from '@shared/composables/useAppConfirm'
+import { useMinimizablePage } from '@shared/composables/useMinimizablePage'
 import PageBackStack from '@shared/components/PageBackStack.vue'
 import { FUNDOS_MUSICAIS_DEFAULTS } from '../services/fundos-musicais-manifest'
 import {
@@ -25,6 +26,18 @@ const userFiles = ref<ListedFile[]>([])
 const labels = ref<FundosMusicaisLabels>({})
 const renamingKey = ref<string | null>(null)
 const renameDraft = ref('')
+
+type FundosSnapshot = { youtubeUrl: string }
+
+const { minimize, prepare, takeRestoredState } = useMinimizablePage<FundosSnapshot>({
+  describe: () => ({
+    title: 'Fundos Musicais',
+    icon: 'ti-music',
+    summary: 'Defaults e fundos do usuário',
+  }),
+  capture: () => ({ youtubeUrl: youtubeUrl.value }),
+  fallbackRoute: { name: 'albums' },
+})
 
 const systemSet = computed(() => new Set(systemFiles.value.map((f) => f.fileName)))
 const pendingDefaults = computed(() =>
@@ -221,6 +234,9 @@ async function deleteUserFile(fileName: string) {
   }
 }
 
+const restored = takeRestoredState()
+if (restored?.youtubeUrl) youtubeUrl.value = restored.youtubeUrl
+
 onMounted(() => {
   void reload()
 })
@@ -229,7 +245,7 @@ onMounted(() => {
 <template>
   <section class="fundos-view">
     <header class="fundos-view__header">
-      <PageBackStack>
+      <PageBackStack @minimize="minimize" @prepare="prepare">
         <button type="button" class="fundos-view__back" @click="router.push({ name: 'albums' })">
           <i class="ti ti-arrow-left" aria-hidden="true" />
         </button>
