@@ -336,7 +336,7 @@ describe('UX: link blob: NÃO aparece pro usuário (badge + remover)', () => {
     await flushPromises()
     await s.onStanzaBgRemove(0)
     await flushPromises()
-    expect(mocks.updateLocalLyric).toHaveBeenCalledWith(-3, { imageMediaId: null })
+    expect(mocks.updateLocalLyric).toHaveBeenCalledWith(-3, { imageMediaId: null, image_url: null })
     expect(s.lyrics.value[0].imageUrl).toBe('')
     w.unmount()
   })

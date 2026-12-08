@@ -924,12 +924,14 @@ function isLocalStanzaBg(url: string): boolean {
 async function onStanzaBgRemove(index: number): Promise<void> {
   const stanza = lyrics.value[index]
   if (!stanza || !stanza.imageUrl || saving.value) return
+  if (stanza.id == null) return
   saving.value = true
   try {
     if (isLocalId(stanza.id)) {
       await deleteMedia(`local-lyric-${stanza.id}-bg`)
-      updateLocalLyric(stanza.id, { imageMediaId: null })
-    } else if (stanza.id != null) {
+      // image_url: null cobre o legado data: URL inline (senão o bg voltaria no reload).
+      updateLocalLyric(stanza.id, { imageMediaId: null, image_url: null })
+    } else {
       await updateCustomLyric(stanza.id, { id_file_image: null })
     }
     stanza.imageUrl = ''
