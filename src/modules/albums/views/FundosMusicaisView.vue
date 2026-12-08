@@ -43,6 +43,7 @@ const systemSet = computed(() => new Set(systemFiles.value.map((f) => f.fileName
 const pendingDefaults = computed(() =>
   FUNDOS_MUSICAIS_DEFAULTS.filter((item) => !systemSet.value.has(item.fileName)),
 )
+const youtubeDownloading = computed(() => busyId.value === 'import-youtube')
 
 function formatBytes(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0 B'
@@ -305,11 +306,32 @@ onMounted(() => {
             Adicionar arquivo do computador
           </button>
           <div class="fundos-view__youtube">
-            <input v-model="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+            <input
+              v-model="youtubeUrl"
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              :disabled="busyId !== null"
+            >
             <button type="button" class="fundos-view__btn" :disabled="busyId !== null" @click="importYoutube">
               <i class="ti ti-brand-youtube" aria-hidden="true" />
-              Adicionar do YouTube
+              {{ youtubeDownloading ? 'Baixando...' : 'Adicionar do YouTube' }}
             </button>
+          </div>
+          <div
+            v-if="youtubeDownloading"
+            class="fundos-view__preload"
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+          >
+            <div
+              class="fundos-view__preload-bar"
+              role="progressbar"
+              aria-valuetext="Baixando do YouTube"
+            >
+              <span class="fundos-view__preload-fill" />
+            </div>
+            <p class="fundos-view__preload-label">Baixando e convertendo do YouTube...</p>
           </div>
         </div>
         <ul class="fundos-view__list">
@@ -435,6 +457,56 @@ onMounted(() => {
 
 .fundos-view__youtube input::placeholder {
   color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.55));
+}
+
+.fundos-view__youtube input:disabled {
+  opacity: 0.65;
+}
+
+.fundos-view__preload {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.fundos-view__preload-bar {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ds-color-primary) 16%, transparent);
+}
+
+.fundos-view__preload-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ds-color-primary);
+  animation: fundos-view-preload 1.2s ease-in-out infinite;
+}
+
+.fundos-view__preload-label {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ds-color-primary);
+}
+
+@keyframes fundos-view-preload {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fundos-view__preload-fill {
+    animation: none;
+    width: 100%;
+    opacity: 0.55;
+  }
 }
 
 .fundos-view__btn,
