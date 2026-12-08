@@ -309,3 +309,52 @@ describe('RF-3 — cards compactos estáveis na rolagem', () => {
     w.unmount()
   })
 })
+
+describe('UX: link blob: NÃO aparece pro usuário (badge + remover)', () => {
+  it('bg local (blob:) esconde o campo URL e mostra badge "Imagem local"', async () => {
+    const w = await mountEditor()
+    const s = raw(w)
+    s.selectedMusicId.value = -7
+    s.lyrics.value = [{ id: -3, lyric: 'V1', time: '00:01', timeEnd: '', imageUrl: 'blob:https://app/x' }]
+    await flushPromises()
+    expect(w.find('input[type="url"]').exists()).toBe(false)
+    const badge = w.find('[data-testid="stanza-bg-local-badge"]')
+    expect(badge.exists()).toBe(true)
+    expect(badge.text()).toContain('Imagem local')
+    w.unmount()
+  })
+
+  it('remover bg local: limpa imageMediaId (IndexedDB) e a estrofe', async () => {
+    const w = await mountEditor()
+    const s = raw(w) as unknown as {
+      lyrics: { value: Stanza[] }
+      selectedMusicId: { value: number | null }
+      onStanzaBgRemove: (index: number) => Promise<void>
+    }
+    s.selectedMusicId.value = -7
+    s.lyrics.value = [{ id: -3, lyric: 'V1', time: '00:01', timeEnd: '', imageUrl: 'blob:https://app/x' }]
+    await flushPromises()
+    await s.onStanzaBgRemove(0)
+    await flushPromises()
+    expect(mocks.updateLocalLyric).toHaveBeenCalledWith(-3, { imageMediaId: null })
+    expect(s.lyrics.value[0].imageUrl).toBe('')
+    w.unmount()
+  })
+
+  it('remover bg remoto: zera id_file_image e a estrofe', async () => {
+    const w = await mountEditor()
+    const s = raw(w) as unknown as {
+      lyrics: { value: Stanza[] }
+      selectedMusicId: { value: number | null }
+      onStanzaBgRemove: (index: number) => Promise<void>
+    }
+    s.selectedMusicId.value = 10
+    s.lyrics.value = [{ id: 5, lyric: 'V1', time: '00:01', timeEnd: '', imageUrl: '/files/bg.png' }]
+    await flushPromises()
+    await s.onStanzaBgRemove(0)
+    await flushPromises()
+    expect(mocks.updateCustomLyric).toHaveBeenCalledWith(5, { id_file_image: null })
+    expect(s.lyrics.value[0].imageUrl).toBe('')
+    w.unmount()
+  })
+})
