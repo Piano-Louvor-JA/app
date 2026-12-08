@@ -4,7 +4,8 @@ export default {
     sectionTitle: {
       appearance: "Налаштування вигляду",
       general: "Загальні налаштування",
-      media: "Медіа та плеєр",
+      media: "Плеєр і презентація",
+      mediaData: "Імпорт і експорт",
       projection: "Проєктування та екрани",
       remote: "Пульт",
       remoteP2p: "P2P-керування",
@@ -15,7 +16,8 @@ export default {
     tabs: {
       appearance: "Вигляд",
       general: "Загальні",
-      media: "Медіа та плеєр",
+      media: "Плеєр і презентація",
+      mediaData: "Імпорт і експорт",
       projection: "Проєктування та екрани",
       remote: "Пульт",
       connections: "Віддалені підключення",
@@ -381,7 +383,7 @@ export default {
       legacyMediaCancelled:
         "Імпорт зупинено: скопійовано файлів: {imported}. Виберіть файл або папку знову, щоб продовжити з того ж місця.",
       legacyMediaHintLinux:
-        "Виберіть файл, завантажений із сайту (.tar.gz): застосунок копіює медіа прямо з нього, розпаковувати не потрібно. Якщо хочете, розпакуйте його й виберіть папку. Копіюються лише файли (обкладинки, зображення й пісні), яких тут ще немає.",
+        "Виберіть файл, завантажений із сайту (.tar.gz, .zip, .rar…): застосунок копіює медіа прямо з нього, розпаковувати не потрібно. Якщо хочете, розпакуйте його й виберіть папку. Копіюються лише файли (обкладинки, зображення й пісні), яких тут ще немає.",
       legacyMediaInvalidArchive:
         "Цей файл не містить медіа Louvor JA (обкладинки, зображення чи пісні). Виберіть файл, завантажений із сайту.",
       legacyMediaInvalidFolderLinux:
@@ -391,7 +393,20 @@ export default {
       legacyMediaPause: "Пауза",
       legacyMediaPaused: "Пауза на {current} з {total}",
       legacyMediaPausedBytes: "Пауза на {current} з {total}",
-      legacyMediaPickArchive: "Вибрати завантажений файл (.tar.gz)",
+      legacyMediaPickArchive: "Вибрати завантажений файл (.tar.gz, .zip, .rar…)",
+
+      legacyMediaDownloadSite: "Download from site and import",
+      legacyMediaFetchingUrl: "Checking site…",
+      legacyMediaChoosingFolder: "Choose a folder to save…",
+      legacyMediaDownloading: "Downloading pack…",
+      legacyMediaSiteUnavailable:
+        "Could not get the media link from the site. Try again later or download the file manually.",
+      legacyMediaDownloadError:
+        "Could not download the media pack. Check your connection and try again.",
+      legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive asked for an extra confirmation for this file. Download it from the site and use “Choose downloaded file”.",
+      legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaPickFolderLinux: "Вибрати папку з медіа",
       legacyMediaPickHintLinux:
         "Виберіть папку, розпаковану з файлу (наприклад, LouvorJA-PIANO), або папку Media всередині неї. Застосунок сам знайде обкладинки, зображення й пісні.",

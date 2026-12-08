@@ -74,7 +74,8 @@ export default {
       transmission: "Transmisión",
       appearance: "Ajustes de apariencia",
       general: "Ajustes generales",
-      media: "Medios y reproductor",
+      media: "Reproductor y presentación",
+      mediaData: "Importación y exportación",
       projection: "Proyección y pantallas",
       remote: "Control remoto",
       remoteP2p: "Control P2P",
@@ -158,7 +159,8 @@ export default {
       transmission: "Transmisión",
       appearance: "Apariencia",
       general: "General",
-      media: "Medios y reproductor",
+      media: "Reproductor y presentación",
+      mediaData: "Importación y exportación",
       projection: "Proyección y pantallas",
       remote: "Control remoto",
     },
@@ -560,7 +562,7 @@ export default {
       mediaFolderPersistError:
         "Los medios se copiaron, pero no se pudo guardar la ruta compartida.",
       legacyMediaHintLinux:
-        "Elige el archivo descargado del sitio (.tar.gz): la app copia los medios directo de él, sin necesidad de extraer. Si prefieres, extráelo y elige la carpeta. Solo se copian los archivos (portadas, imágenes y músicas) que aún no existen.",
+        "Elige el archivo descargado del sitio (.tar.gz, .zip, .rar…): la app copia los medios directo de él, sin necesidad de extraer. Si prefieres, extráelo y elige la carpeta. Solo se copian los archivos (portadas, imágenes y músicas) que aún no existen.",
       legacyMediaPickFolderLinux: "Elegir carpeta de medios",
       legacyMediaPickHintLinux:
         "Elige la carpeta extraída del archivo (ej.: LouvorJA-PIANO) o la carpeta Media dentro de ella. La app encuentra las portadas, imágenes y músicas sola.",
@@ -572,7 +574,19 @@ export default {
       legacyMediaPaused: "En pausa en {current} de {total}",
       legacyMediaCancelled:
         "Importación detenida: {imported} archivo(s) copiado(s). Elige el archivo o la carpeta de nuevo para continuar donde se detuvo.",
-      legacyMediaPickArchive: "Elegir archivo descargado (.tar.gz)",
+      legacyMediaPickArchive: "Elegir archivo descargado (.tar.gz, .zip, .rar…)",
+      legacyMediaDownloadSite: "Descargar del sitio e importar",
+      legacyMediaFetchingUrl: "Consultando el sitio…",
+      legacyMediaChoosingFolder: "Elija la carpeta para guardar…",
+      legacyMediaDownloading: "Descargando paquete…",
+      legacyMediaSiteUnavailable:
+        "No se pudo obtener el enlace de medios del sitio. Inténtelo más tarde o descargue el archivo manualmente.",
+      legacyMediaDownloadError:
+        "No se pudo descargar el paquete de medios. Compruebe la conexión e inténtelo de nuevo.",
+      legacyMediaDownloadCancelled: "Descarga cancelada. No se importó nada.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive pidió una confirmación extra para este archivo. Descárguelo en el sitio y use “Elegir archivo descargado”.",
+      legacyMediaDownloadProgress: "Descargando {current} de {total}",
       legacyMediaArchiveSummary:
         "Archivo comprimido de {size}: los medios que aún no existen se copian directo de él, sin extraer.",
       legacyMediaProgressBytes: "Leyendo {current} de {total}",

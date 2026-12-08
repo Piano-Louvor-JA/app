@@ -99,7 +99,14 @@ export const MEDIA_DIR_ALIASES = {
   slides: WORKSPACE_DIRS.images,
 }
 
-const SKIP_WALK_NAMES = new Set([...BACKUP_SKIP_NAMES, 'pptx-cache', '.stream'])
+const SKIP_WALK_NAMES = new Set([
+  ...BACKUP_SKIP_NAMES,
+  'cache_media',
+  'pptx-cache',
+  'pptx-png-cache',
+  'video-compat',
+  '.stream',
+])
 
 /**
  * Playlists, `user_data` (liturgia, agendados e preferências) e o módulo YouTube

@@ -12,6 +12,14 @@ import {
 } from '../legacy-media-import.mjs'
 import { importMediaArchive, isMediaArchive, peekMediaArchive } from '../media-archive.mjs'
 import {
+  createDownloadControl,
+  downloadMediaPack,
+  resolveMediaPackInfo,
+  resolvePackDestPath,
+} from '../media-pack-download.mjs'
+import { resolveProvaiEVedeDir } from '../scheduled-media-paths.mjs'
+import { clearStorageEntry, collectStorageUsage } from '../storage-usage.mjs'
+import {
   getWindowsMediaFolderStatus,
   migrateWindowsMediaFolder,
 } from '../media-folder-migrate.mjs'
@@ -721,6 +729,25 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  ipcMain.handle('storage:usage', () => {
+    try {
+      return collectStorageUsage()
+    } catch (error) {
+      console.error('[ipc] storage:usage', error)
+      return []
+    }
+  })
+
+  ipcMain.handle('storage:clear', async (_event, payload) => {
+    try {
+      const id = typeof payload === 'string' ? payload : payload?.id
+      return await clearStorageEntry(String(id || ''))
+    } catch (error) {
+      console.error('[ipc] storage:clear', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
   // Fetch de página remota pelo MAIN process (sem CORS do renderer).
   // Retorna texto ou null em falha.
   ipcMain.handle('workspace:fetch-text', async (_event, url) => {
@@ -734,14 +761,14 @@ export function registerWorkspaceIpc() {
     }
   })
 
-  // Download de arquivo remoto pra pasta Media/provai-e-vede/ (offline-first).
+  // Download de arquivo remoto pra Media/modulos/itens-agendados/provai-e-vede/ (offline-first).
   // Retorna o caminho local absoluto ou null em falha.
   // Gravação exclusiva (`wx`): não sobrescreve arquivo existente e evita
   // corrida de criação (CWE-377 / CodeQL js/insecure-temporary-file).
   ipcMain.handle('workspace:download-to-media', async (_event, url, fileName) => {
     try {
       const { media } = getWorkspacePaths()
-      const targetDir = path.join(media, 'provai-e-vede')
+      const targetDir = resolveProvaiEVedeDir(media)
       if (!existsSync(targetDir)) mkdirSync(targetDir, { recursive: true, mode: 0o700 })
       const safeName = path
         .basename(String(fileName || 'download.bin'))
@@ -961,6 +988,8 @@ export function registerWorkspaceIpc() {
 
   /** Importação de mídia em andamento (pausar/continuar/parar). */
   let activeLegacyImport = null
+  /** Download do pacote do site em andamento (cancelar). */
+  let activeMediaPackDownload = null
 
   function legacyMediaAnalyzeOpts(selectedPath) {
     const picked =
@@ -983,14 +1012,78 @@ export function registerWorkspaceIpc() {
     }
   }
 
-  // Arquivo compactado de mídias baixado do site (LouvorJA-PIANO.tar.gz).
+  // Pasta onde salvar o pacote baixado do site (antes da importação).
+  ipcMain.handle('legacy-media:pick-save-folder', async (event) => {
+    try {
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const result = await dialog.showOpenDialog(win ?? undefined, {
+        title: 'Escolha a pasta para salvar o arquivo de mídias',
+        properties: ['openDirectory', 'createDirectory'],
+      })
+      if (result.canceled || !result.filePaths?.[0]) return null
+      return result.filePaths[0]
+    } catch (error) {
+      console.error('[ipc] legacy-media:pick-save-folder', error)
+      return null
+    }
+  })
+
+  // Metadados do pacote no site (main process — sem CORS do renderer).
+  ipcMain.handle('legacy-media:resolve-pack', async () => {
+    try {
+      return await resolveMediaPackInfo()
+    } catch (error) {
+      console.error('[ipc] legacy-media:resolve-pack', error)
+      return { available: false, reason: 'error' }
+    }
+  })
+
+  // Baixa o pacote (Drive/CDN) para a pasta escolhida, com progresso.
+  ipcMain.handle('legacy-media:download-pack', async (event, payload) => {
+    const downloadUrl = String(payload?.downloadUrl || '').trim()
+    const folder = String(payload?.folder || '').trim()
+    const fileName = String(payload?.fileName || 'LouvorJA-PIANO.tar.gz')
+    if (!downloadUrl || !folder) {
+      return { ok: false, reason: 'invalid-args', path: null }
+    }
+    const destPath = resolvePackDestPath(folder, fileName)
+    const control = createDownloadControl()
+    activeMediaPackDownload = control
+    try {
+      return await downloadMediaPack(
+        downloadUrl,
+        destPath,
+        (progress) => {
+          if (!event.sender.isDestroyed()) {
+            event.sender.send('legacy-media:download-progress', progress)
+          }
+        },
+        { control },
+      )
+    } catch (error) {
+      console.error('[ipc] legacy-media:download-pack', error)
+      return { ok: false, reason: 'error', path: null }
+    } finally {
+      if (activeMediaPackDownload === control) activeMediaPackDownload = null
+    }
+  })
+
+  ipcMain.handle('legacy-media:cancel-download', () => activeMediaPackDownload?.cancel() ?? false)
+
+  // Arquivo compactado de mídias baixado do site (.tar.gz, .zip, .rar, .tar…).
   ipcMain.handle('legacy-media:pick-archive', async (event) => {
     try {
       const win = BrowserWindow.fromWebContents(event.sender)
       const result = await dialog.showOpenDialog(win ?? undefined, {
-        title: 'Selecione o arquivo de mídias baixado do site (.tar.gz)',
+        title: 'Selecione o arquivo de mídias baixado (.tar.gz, .zip, .rar, .tar…)',
         properties: ['openFile'],
-        filters: [{ name: 'Arquivo de mídias', extensions: ['gz', 'tgz', 'tar'] }],
+        filters: [
+          {
+            name: 'Arquivo de mídias',
+            extensions: ['gz', 'tgz', 'tar', 'zip', 'rar'],
+          },
+          { name: 'Todos os arquivos', extensions: ['*'] },
+        ],
       })
       if (result.canceled || !result.filePaths?.[0]) return null
       return result.filePaths[0]

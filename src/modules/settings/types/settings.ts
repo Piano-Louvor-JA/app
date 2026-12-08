@@ -2,6 +2,7 @@ export type SettingsSectionId =
   | 'appearance'
   | 'general'
   | 'media'
+  | 'mediaData'
   | 'projection'
   | 'transmission'
   | 'remote'

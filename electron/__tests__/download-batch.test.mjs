@@ -76,8 +76,8 @@ describe('download-batch', () => {
     ])
     await batch.waitIdle()
 
-    expect(existsSync(path.join(mediaDir, 'provai-e-vede', 'a.mp4'))).toBe(true)
-    expect(existsSync(path.join(mediaDir, 'provai-e-vede', 'b.mp4'))).toBe(true)
+    expect(existsSync(path.join(mediaDir, 'modulos', 'itens-agendados', 'provai-e-vede', 'a.mp4'))).toBe(true)
+    expect(existsSync(path.join(mediaDir, 'modulos', 'itens-agendados', 'provai-e-vede', 'b.mp4'))).toBe(true)
     const progress = channelOf(emitted, 'download-progress')
     expect(progress.length).toBeGreaterThan(0)
     const final = last(progress).payload
@@ -106,7 +106,7 @@ describe('download-batch', () => {
     }
 
     const h = createHarness(fetchMock)
-    const dir = path.join(h.mediaDir, 'provai-e-vede')
+    const dir = path.join(h.mediaDir, 'modulos', 'itens-agendados', 'provai-e-vede')
     mkdirSync(dir, { recursive: true })
     writeFileSync(path.join(dir, 'a.mp4.part'), Buffer.alloc(40, 66)) // 'B' * 40
 
@@ -114,14 +114,14 @@ describe('download-batch', () => {
     await h.batch.waitIdle()
 
     expect(calls[0]).toBe('bytes=40-')
-    expect(existsSync(path.join(h.mediaDir, 'provai-e-vede', 'a.mp4'))).toBe(true)
-    const finalSize = readFileSync(path.join(h.mediaDir, 'provai-e-vede', 'a.mp4')).length
+    expect(existsSync(path.join(dir, 'a.mp4'))).toBe(true)
+    const finalSize = readFileSync(path.join(dir, 'a.mp4')).length
     expect(finalSize).toBe(100)
   }, 15000)
 
   it('não segue symlink no .part nem sobrescreve outro arquivo', async () => {
     const h = createHarness()
-    const dir = path.join(h.mediaDir, 'provai-e-vede')
+    const dir = path.join(h.mediaDir, 'modulos', 'itens-agendados', 'provai-e-vede')
     mkdirSync(dir, { recursive: true })
     const external = path.join(h.workdir, 'private.txt')
     writeFileSync(external, 'preservar')
@@ -153,7 +153,7 @@ describe('download-batch', () => {
     batch.enqueue([{ id: 'a', url: 'http://x/a.mp4', fileName: 'a.mp4' }])
     await batch.waitIdle()
 
-    const final = path.join(mediaDir, 'provai-e-vede', 'a.mp4')
+    const final = path.join(mediaDir, 'modulos', 'itens-agendados', 'provai-e-vede', 'a.mp4')
     expect(existsSync(final)).toBe(true)
     expect(existsSync(`${final}.part`)).toBe(false)
   }, 15000)
@@ -169,7 +169,7 @@ describe('download-batch', () => {
 
     h.batch.resume()
     await h.batch.waitIdle()
-    expect(existsSync(path.join(h.mediaDir, 'provai-e-vede', 'a.mp4'))).toBe(true)
+    expect(existsSync(path.join(h.mediaDir, 'modulos', 'itens-agendados', 'provai-e-vede', 'a.mp4'))).toBe(true)
   }, 15000)
 
   it('fila corrompida → descarta silencioso e recomeça vazio', () => {

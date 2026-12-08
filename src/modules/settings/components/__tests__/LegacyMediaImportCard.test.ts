@@ -119,6 +119,18 @@ describe('LegacyMediaImportCard', () => {
     expect(w.find('[data-test="legacy-media-pick-folder-button"]').exists()).toBe(true)
   })
 
+  it('esconde Baixar do site enquanto MEDIA_PACK_SITE_DOWNLOAD_ENABLED=false', async () => {
+    const bridge = makeBridge()
+    bridge.legacyMedia.pickSaveFolder = vi.fn()
+    bridge.legacyMedia.resolvePack = vi.fn()
+    bridge.legacyMedia.downloadPack = vi.fn()
+    bridge.legacyMedia.onDownloadProgress = vi.fn(() => () => {})
+    setBridge(bridge)
+    const w = await mountCard()
+    active = w
+    expect(w.find('[data-test="legacy-media-download-site-button"]').exists()).toBe(false)
+  })
+
   it('import completa: analyze, import, reconcilia e mostra done', async () => {
     const bridge = makeBridge()
     setBridge(bridge)

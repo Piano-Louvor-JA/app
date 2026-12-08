@@ -73,7 +73,8 @@ export default {
       transmission: "转播",
       appearance: "外观设置",
       general: "常规设置",
-      media: "媒体与播放器",
+      media: "播放器与演示",
+      mediaData: "导入与导出",
       projection: "投影与屏幕",
       remote: "遥控",
       remoteP2p: "P2P 控制",
@@ -155,7 +156,8 @@ export default {
       transmission: "转播",
       appearance: "外观",
       general: "常规",
-      media: "媒体与播放器",
+      media: "播放器与演示",
+      mediaData: "导入与导出",
       projection: "投影与屏幕",
       remote: "遥控",
     },
@@ -538,7 +540,7 @@ export default {
       legacyMediaNotFound:
         "未找到旧版 Louvor JA 的文件夹。请确认它位于 Program Files (x86)\\\\Louvor JA\\\\config。",
       legacyMediaHintLinux:
-        "选择从网站下载的文件（.tar.gz）：应用直接从该文件复制媒体，无需解压。也可以解压后选择文件夹。仅复制尚不存在的文件（capas、imagens 和歌曲）。",
+        "选择从网站下载的文件（.tar.gz, .zip, .rar…）：应用直接从该文件复制媒体，无需解压。也可以解压后选择文件夹。仅复制尚不存在的文件（capas、imagens 和歌曲）。",
       legacyMediaPickFolderLinux: "选择媒体文件夹",
       legacyMediaPickHintLinux:
         "选择从网站文件解压出的文件夹（如 LouvorJA-PIANO）或其中的 Media 文件夹。应用会自动查找 capas、imagens 和歌曲。",
@@ -550,7 +552,20 @@ export default {
       legacyMediaPaused: "已暂停于 {current} / {total}",
       legacyMediaCancelled:
         "导入已中断：已复制 {imported} 个文件。要从中断处继续，请重新选择该文件或文件夹。",
-      legacyMediaPickArchive: "选择下载的文件（.tar.gz）",
+      legacyMediaPickArchive: "选择下载的文件（.tar.gz, .zip, .rar…）",
+
+      legacyMediaDownloadSite: "Download from site and import",
+      legacyMediaFetchingUrl: "Checking site…",
+      legacyMediaChoosingFolder: "Choose a folder to save…",
+      legacyMediaDownloading: "Downloading pack…",
+      legacyMediaSiteUnavailable:
+        "Could not get the media link from the site. Try again later or download the file manually.",
+      legacyMediaDownloadError:
+        "Could not download the media pack. Check your connection and try again.",
+      legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive asked for an extra confirmation for this file. Download it from the site and use “Choose downloaded file”.",
+      legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaArchiveSummary:
         "压缩文件（{size}）：尚不存在的媒体将直接从中复制，无需解压。",
       legacyMediaProgressBytes: "正在读取 {current} / {total}",

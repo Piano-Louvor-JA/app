@@ -87,6 +87,7 @@ describe('chaves i18n do histórico', () => {
         'settings-connections',
         'settings-general',
         'settings-media',
+        'settings-media-data',
         'settings-palco',
         'settings-projection',
         'settings-remote',

@@ -27,7 +27,7 @@ vi.mock('../../services/album-music-search', () => ({
 import DisabledAlbumsCard from '../DisabledAlbumsCard.vue'
 import { loadDisabledAlbums } from '../../services/disabled-albums'
 
-describe('DisabledAlbumsCard (Configurações → Mídia & Player)', () => {
+describe('DisabledAlbumsCard (Configurações → Importação & Exportação)', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())

@@ -4,7 +4,8 @@ export default {
     sectionTitle: {
       appearance: "Paramètres d'apparence",
       general: "Paramètres généraux",
-      media: "Médias et lecteur",
+      media: "Lecteur et présentation",
+      mediaData: "Importation et exportation",
       projection: "Projection et écrans",
       remote: "Télécommande",
       remoteP2p: "Contrôle P2P",
@@ -15,7 +16,8 @@ export default {
     tabs: {
       appearance: "Apparence",
       general: "Général",
-      media: "Médias et lecteur",
+      media: "Lecteur et présentation",
+      mediaData: "Importation et exportation",
       projection: "Projection et écrans",
       remote: "Télécommande",
       connections: "Connexions à distance",
@@ -386,7 +388,7 @@ export default {
       legacyMediaCancelled:
         "Importation arrêtée : {imported} fichier(s) copié(s). Choisissez à nouveau le fichier ou le dossier pour reprendre là où elle s'est arrêtée.",
       legacyMediaHintLinux:
-        "Choisissez le fichier téléchargé depuis le site (.tar.gz) : l'app copie les médias directement depuis lui, sans besoin d'extraire. Si vous préférez, extrayez-le et choisissez le dossier. Seuls les fichiers (pochettes, images et chants) absents ici sont copiés.",
+        "Choisissez le fichier téléchargé depuis le site (.tar.gz, .zip, .rar…) : l'app copie les médias directement depuis lui, sans besoin d'extraire. Si vous préférez, extrayez-le et choisissez le dossier. Seuls les fichiers (pochettes, images et chants) absents ici sont copiés.",
       legacyMediaInvalidArchive:
         "Ce fichier ne contient pas de médias Louvor JA (pochettes, images ou chants). Choisissez le fichier téléchargé depuis le site.",
       legacyMediaInvalidFolderLinux:
@@ -396,7 +398,20 @@ export default {
       legacyMediaPause: "Pause",
       legacyMediaPaused: "En pause à {current} sur {total}",
       legacyMediaPausedBytes: "En pause à {current} sur {total}",
-      legacyMediaPickArchive: "Choisir le fichier téléchargé (.tar.gz)",
+      legacyMediaPickArchive: "Choisir le fichier téléchargé (.tar.gz, .zip, .rar…)",
+
+      legacyMediaDownloadSite: "Download from site and import",
+      legacyMediaFetchingUrl: "Checking site…",
+      legacyMediaChoosingFolder: "Choose a folder to save…",
+      legacyMediaDownloading: "Downloading pack…",
+      legacyMediaSiteUnavailable:
+        "Could not get the media link from the site. Try again later or download the file manually.",
+      legacyMediaDownloadError:
+        "Could not download the media pack. Check your connection and try again.",
+      legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive asked for an extra confirmation for this file. Download it from the site and use “Choose downloaded file”.",
+      legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaPickFolderLinux: "Choisir le dossier des médias",
       legacyMediaPickHintLinux:
         "Choisissez le dossier extrait du fichier (ex. LouvorJA-PIANO) ou le dossier Media qu'il contient. L'app trouve seule les pochettes, images et chants.",
