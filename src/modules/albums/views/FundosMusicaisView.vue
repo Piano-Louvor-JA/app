@@ -416,21 +416,21 @@ onUnmounted(() => {
             <button
               type="button"
               class="fundos-view__btn"
+              :disabled="busyId !== null || pendingDefaults.length === 0"
+              @click="downloadAll"
+            >
+              <i class="ti ti-cloud-download" aria-hidden="true" />
+              Baixar todos os defaults
+            </button>
+            <button
+              type="button"
+              class="fundos-view__btn"
               :class="{ 'fundos-view__btn--active': isPlayingAllSystem }"
               :disabled="busyId !== null || systemPlayableCount === 0"
               @click="playAll('system')"
             >
               <i class="ti ti-player-play" aria-hidden="true" />
               Tocar todos
-            </button>
-            <button
-              type="button"
-              class="fundos-view__btn"
-              :disabled="busyId !== null || pendingDefaults.length === 0"
-              @click="downloadAll"
-            >
-              <i class="ti ti-cloud-download" aria-hidden="true" />
-              Baixar todos os defaults
             </button>
           </div>
         </div>
@@ -654,6 +654,7 @@ onUnmounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
+  margin-left: auto;
   justify-content: flex-end;
 }
 
