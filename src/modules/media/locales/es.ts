@@ -178,6 +178,8 @@ export default {
       "bgSaved": "Fondo guardado",
       "bgUploadFailed": "Error al guardar el fondo",
       "bgMultiExcess": "{n} imagen(es) ignorada(s) — más imágenes que frases",
+      "bgLocal": "Imagen local",
+      "bgRemove": "Quitar imagen de fondo",
       "addStanza": "Nueva estrofa",
       "onboardingTitle": "Empieza por aquí",
       "onboardingSub": "Elige una opción — funciona incluso sin cuenta (se guarda en este dispositivo).",

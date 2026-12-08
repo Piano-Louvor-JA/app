@@ -173,6 +173,8 @@ export default {
       "bgSaved": "Sfondo salvato",
       "bgUploadFailed": "Errore nel salvare lo sfondo",
       "bgMultiExcess": "{n} immagine(i) ignorata(e) — più immagini che frasi",
+      "bgLocal": "Immagine locale",
+      "bgRemove": "Rimuovi immagine di sfondo",
       "addStanza": "Nuova strofa",
       "onboardingTitle": "Inizia da qui",
       "onboardingSub": "Scegli un'opzione — funziona anche senza account (resta salvato su questo dispositivo).",

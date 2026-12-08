@@ -178,6 +178,8 @@ export default {
       "bgSaved": "背景已保存",
       "bgUploadFailed": "保存背景失败",
       "bgMultiExcess": "已忽略 {n} 张图片 — 图片多于歌词句",
+      "bgLocal": "本地图片",
+      "bgRemove": "移除背景图片",
       "addStanza": "新段落",
       "onboardingTitle": "从这里开始",
       "onboardingSub": "选择一个选项 — 即使没有帐户也可使用（保存在本设备上）。",
