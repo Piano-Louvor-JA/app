@@ -47,9 +47,14 @@ const pendingDefaults = computed(() =>
 const youtubeDownloading = computed(() => busyId.value === 'import-youtube')
 
 type FundoScope = 'system' | 'user'
+type PreviewEntry = { scope: FundoScope; fileName: string }
+
 const playingKey = ref<string | null>(null)
 const playing = ref(false)
+const playlistScope = ref<FundoScope | null>(null)
 let previewAudio: HTMLAudioElement | null = null
+let playlist: PreviewEntry[] = []
+let playlistIndex = -1
 
 function previewKey(scope: FundoScope, fileName: string): string {
   return `${scope}:${fileName}`
@@ -61,14 +66,70 @@ function relativePathFor(scope: FundoScope, fileName: string): string {
     : `modulos/fundos-musicais/usuario/${fileName}`
 }
 
-function stopPreview() {
+function clearAudioElement() {
   if (previewAudio) {
     previewAudio.pause()
     previewAudio.src = ''
     previewAudio = null
   }
+}
+
+function stopPreview() {
+  playlist = []
+  playlistIndex = -1
+  playlistScope.value = null
+  clearAudioElement()
   playingKey.value = null
   playing.value = false
+}
+
+async function playEntry(entry: PreviewEntry, advanceOnEnd: boolean) {
+  const key = previewKey(entry.scope, entry.fileName)
+  clearAudioElement()
+  const audio = new Audio(resolveMediaUrl(relativePathFor(entry.scope, entry.fileName)))
+  audio.preload = 'auto'
+  audio.addEventListener('ended', () => {
+    if (playingKey.value !== key) return
+    if (advanceOnEnd) {
+      void playNextInPlaylist()
+      return
+    }
+    playing.value = false
+    playingKey.value = null
+    previewAudio = null
+  })
+  audio.addEventListener('error', () => {
+    if (playingKey.value !== key) return
+    if (advanceOnEnd) {
+      void playNextInPlaylist()
+      return
+    }
+    message.value = 'Não foi possível tocar este fundo.'
+    stopPreview()
+  })
+  previewAudio = audio
+  playingKey.value = key
+  try {
+    await audio.play()
+    playing.value = true
+  } catch {
+    if (advanceOnEnd) {
+      void playNextInPlaylist()
+      return
+    }
+    message.value = 'Não foi possível tocar este fundo.'
+    stopPreview()
+  }
+}
+
+async function playNextInPlaylist() {
+  playlistIndex += 1
+  const next = playlist[playlistIndex]
+  if (!next) {
+    stopPreview()
+    return
+  }
+  await playEntry(next, true)
 }
 
 async function togglePreview(scope: FundoScope, fileName: string) {
@@ -88,36 +149,44 @@ async function togglePreview(scope: FundoScope, fileName: string) {
     return
   }
 
-  stopPreview()
-  const audio = new Audio(resolveMediaUrl(relativePathFor(scope, fileName)))
-  audio.preload = 'auto'
-  audio.addEventListener('ended', () => {
-    if (playingKey.value === key) {
-      playing.value = false
-      playingKey.value = null
-      previewAudio = null
-    }
-  })
-  audio.addEventListener('error', () => {
-    if (playingKey.value === key) {
-      message.value = 'Não foi possível tocar este fundo.'
-      stopPreview()
-    }
-  })
-  previewAudio = audio
-  playingKey.value = key
-  try {
-    await audio.play()
-    playing.value = true
-  } catch {
-    message.value = 'Não foi possível tocar este fundo.'
-    stopPreview()
+  playlist = []
+  playlistIndex = -1
+  playlistScope.value = null
+  await playEntry({ scope, fileName }, false)
+}
+
+async function playAll(scope: FundoScope) {
+  const entries: PreviewEntry[] =
+    scope === 'system'
+      ? FUNDOS_MUSICAIS_DEFAULTS
+          .filter((item) => systemSet.value.has(item.fileName))
+          .map((item) => ({ scope, fileName: item.fileName }))
+      : userFiles.value.map((file) => ({ scope, fileName: file.fileName }))
+
+  if (entries.length === 0) {
+    message.value =
+      scope === 'system'
+        ? 'Baixe ao menos um fundo padrão para tocar todos.'
+        : 'Adicione um fundo do usuário para tocar todos.'
+    return
   }
+
+  playlist = entries
+  playlistIndex = 0
+  playlistScope.value = scope
+  message.value = `Tocando todos (${entries.length})`
+  await playEntry(entries[0]!, true)
 }
 
 function isPreviewPlaying(scope: FundoScope, fileName: string): boolean {
   return playing.value && playingKey.value === previewKey(scope, fileName)
 }
+
+const systemPlayableCount = computed(
+  () => FUNDOS_MUSICAIS_DEFAULTS.filter((item) => systemSet.value.has(item.fileName)).length,
+)
+const isPlayingAllSystem = computed(() => playlistScope.value === 'system' && playing.value)
+const isPlayingAllUser = computed(() => playlistScope.value === 'user' && playing.value)
 
 function formatBytes(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0 B'
@@ -343,15 +412,27 @@ onUnmounted(() => {
       <article class="fundos-view__card">
         <div class="fundos-view__card-head">
           <h2>Fundos padrões (sistema)</h2>
-          <button
-            type="button"
-            class="fundos-view__btn"
-            :disabled="busyId !== null || pendingDefaults.length === 0"
-            @click="downloadAll"
-          >
-            <i class="ti ti-cloud-download" aria-hidden="true" />
-            Baixar todos os defaults
-          </button>
+          <div class="fundos-view__card-actions">
+            <button
+              type="button"
+              class="fundos-view__btn"
+              :class="{ 'fundos-view__btn--active': isPlayingAllSystem }"
+              :disabled="busyId !== null || systemPlayableCount === 0"
+              @click="playAll('system')"
+            >
+              <i class="ti ti-player-play" aria-hidden="true" />
+              Tocar todos
+            </button>
+            <button
+              type="button"
+              class="fundos-view__btn"
+              :disabled="busyId !== null || pendingDefaults.length === 0"
+              @click="downloadAll"
+            >
+              <i class="ti ti-cloud-download" aria-hidden="true" />
+              Baixar todos os defaults
+            </button>
+          </div>
         </div>
         <ul class="fundos-view__list">
           <li v-for="item in FUNDOS_MUSICAIS_DEFAULTS" :key="item.id">
@@ -402,6 +483,16 @@ onUnmounted(() => {
       <article class="fundos-view__card">
         <div class="fundos-view__card-head">
           <h2>Fundos do usuário</h2>
+          <button
+            type="button"
+            class="fundos-view__btn"
+            :class="{ 'fundos-view__btn--active': isPlayingAllUser }"
+            :disabled="busyId !== null || userFiles.length === 0"
+            @click="playAll('user')"
+          >
+            <i class="ti ti-player-play" aria-hidden="true" />
+            Tocar todos
+          </button>
         </div>
         <div class="fundos-view__user-actions">
           <button type="button" class="fundos-view__btn" :disabled="busyId !== null" @click="importUserFile">
@@ -557,6 +648,19 @@ onUnmounted(() => {
 
 .fundos-view__card-head h2 {
   margin: 0;
+}
+
+.fundos-view__card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: flex-end;
+}
+
+.fundos-view__btn--active {
+  background: color-mix(in srgb, var(--ds-color-primary) 22%, transparent);
+  border-color: color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
+  color: var(--ds-color-primary);
 }
 
 .fundos-view__user-actions {
