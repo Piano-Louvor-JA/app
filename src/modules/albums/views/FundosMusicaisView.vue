@@ -276,42 +276,20 @@ onMounted(() => {
         <ul class="fundos-view__list">
           <li v-for="item in FUNDOS_MUSICAIS_DEFAULTS" :key="item.id">
             <div class="fundos-view__meta">
-              <form v-if="renamingKey === item.fileName" class="fundos-view__rename" @submit.prevent="commitRename">
-                <input
-                  v-model="renameDraft"
-                  maxlength="120"
-                  aria-label="Nome do fundo"
-                  @keydown.esc.stop="cancelRename"
-                >
-                <button type="submit" class="fundos-view__mini-btn">Salvar</button>
-                <button type="button" class="fundos-view__mini-btn" @click="cancelRename">Cancelar</button>
-              </form>
-              <template v-else>
-                <strong>{{ labelOf(item.fileName) }}</strong>
-              </template>
+              <strong>{{ labelOf(item.fileName) }}</strong>
             </div>
             <div class="fundos-view__row-actions">
               <button
-                v-if="systemSet.has(item.fileName) && renamingKey !== item.fileName"
-                type="button"
-                class="fundos-view__icon-btn"
-                title="Renomear"
-                aria-label="Renomear"
-                :disabled="busyId !== null"
-                @click="startRename(item.fileName)"
-              >
-                <i class="ti ti-pencil" aria-hidden="true" />
-              </button>
-              <button
-                v-if="!systemSet.has(item.fileName)"
                 type="button"
                 class="fundos-view__mini-btn"
                 :disabled="busyId !== null"
+                :title="systemSet.has(item.fileName) ? 'Baixar novamente' : 'Baixar'"
                 @click="downloadOne(item.fileName, item.remotePath, item.title)"
               >
+                <i class="ti ti-cloud-download" aria-hidden="true" />
                 Baixar
               </button>
-              <span v-else-if="renamingKey !== item.fileName" class="fundos-view__done">Disponível</span>
+              <span v-if="systemSet.has(item.fileName)" class="fundos-view__done">Disponível</span>
             </div>
           </li>
         </ul>
