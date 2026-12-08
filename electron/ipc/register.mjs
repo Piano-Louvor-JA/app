@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
-import { readdir, stat, unlink, writeFile } from 'node:fs/promises'
+import { readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 
@@ -65,6 +65,8 @@ import { registerDisplayIpc } from './displays.mjs'
 import { registerDialogIpc, registerReadBinaryFileIpc } from './dialog.mjs'
 import { probeMediaDurationMsMain } from './media-probe.mjs'
 import { replaceWithPlayableCopy, sharedVideoCompat } from '../video-compat.mjs'
+import { getSharedOnlineVideoService } from '../online-video/ipc.mjs'
+import { videoFileBase } from '../online-video/file-name.mjs'
 import {
   detectInstalledPresentationEngines,
   EXTERNAL_PRESENTATION_ENGINES,
@@ -178,13 +180,59 @@ function ffmpegPathOrNull() {
   return FFMPEG_CANDIDATES.find((candidate) => existsSync(candidate)) ?? null
 }
 
+function systemYtdlpPathOrNull() {
+  return ['/usr/bin/yt-dlp', '/usr/local/bin/yt-dlp', '/opt/homebrew/bin/yt-dlp'].find((candidate) => existsSync(candidate)) ?? null
+}
+
+/** Preferência: yt-dlp/ffmpeg gerenciados pelo app (atualizados); fallback ao sistema. */
+async function resolveFundosYoutubeTools() {
+  const service = getSharedOnlineVideoService()
+  if (service?.tools && !service.hidden) {
+    try {
+      const paths = await service.tools.ensure()
+      if (paths?.ytdlp && paths?.ffmpeg) return { ytdlp: paths.ytdlp, ffmpeg: paths.ffmpeg }
+    } catch (error) {
+      console.warn('[fundos-musicais] tools gerenciados indisponíveis', error)
+    }
+  }
+  const ytdlp = systemYtdlpPathOrNull()
+  const ffmpeg = ffmpegPathOrNull()
+  if (!ytdlp) return { ytdlp: null, ffmpeg: null, reason: 'ytdlp_missing' }
+  if (!ffmpeg) return { ytdlp, ffmpeg: null, reason: 'ffmpeg_missing' }
+  return { ytdlp, ffmpeg }
+}
+
+function extractYoutubeVideoId(rawUrl) {
+  try {
+    const url = new URL(String(rawUrl || '').trim())
+    const host = url.hostname.replace(/^www\./i, '').toLowerCase()
+    if (host === 'youtu.be') {
+      const id = url.pathname.split('/').filter(Boolean)[0] || ''
+      return /^[\w-]{11}$/.test(id) ? id : null
+    }
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+      const v = url.searchParams.get('v')
+      if (v && /^[\w-]{11}$/.test(v)) return v
+      const parts = url.pathname.split('/').filter(Boolean)
+      if ((parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') && /^[\w-]{11}$/.test(parts[1] || '')) {
+        return parts[1]
+      }
+    }
+  } catch {
+    // URL inválida
+  }
+  return null
+}
+
 function runSpawn(bin, args) {
   return new Promise((resolve) => {
-    const proc = spawn(bin, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] })
+    const proc = spawn(bin, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    let stdout = ''
     let stderr = ''
+    proc.stdout.on('data', (chunk) => { stdout += String(chunk) })
     proc.stderr.on('data', (chunk) => { stderr += String(chunk) })
-    proc.on('error', (error) => resolve({ code: -1, stderr: error?.message ?? String(error) }))
-    proc.on('close', (code) => resolve({ code: Number(code ?? 0), stderr }))
+    proc.on('error', (error) => resolve({ code: -1, stdout: '', stderr: error?.message ?? String(error) }))
+    proc.on('close', (code) => resolve({ code: Number(code ?? 0), stdout, stderr }))
   })
 }
 
@@ -910,17 +958,48 @@ export function registerWorkspaceIpc() {
   ipcMain.handle('fundos-musicais:import-user-youtube', async (_event, youtubeUrl) => {
     try {
       const url = String(youtubeUrl || '').trim()
-      if (!/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(url)) return { ok: false, reason: 'invalid_url' }
-      const ffmpeg = ffmpegPathOrNull()
-      const ytdlp = ['/usr/bin/yt-dlp', '/usr/local/bin/yt-dlp', '/opt/homebrew/bin/yt-dlp'].find((candidate) => existsSync(candidate))
-      if (!ytdlp) return { ok: false, reason: 'ytdlp_missing' }
-      if (!ffmpeg) return { ok: false, reason: 'ffmpeg_missing' }
+      const videoId = extractYoutubeVideoId(url)
+      if (!videoId) return { ok: false, reason: 'invalid_url' }
+      const tools = await resolveFundosYoutubeTools()
+      if (!tools.ytdlp) return { ok: false, reason: tools.reason || 'ytdlp_missing' }
+      if (!tools.ffmpeg) return { ok: false, reason: tools.reason || 'ffmpeg_missing' }
       const { usuario } = resolveFundosMusicaisDirs()
       if (!existsSync(usuario)) mkdirSync(usuario, { recursive: true, mode: 0o700 })
-      const output = path.join(usuario, '%(title)s-%(id)s.%(ext)s')
-      const res = await runSpawn(ytdlp, ['--extract-audio', '--audio-format', 'mp3', '--audio-quality', '0', '--ffmpeg-location', path.dirname(ffmpeg), '-o', output, url])
-      if (res.code !== 0) return { ok: false, reason: 'download_failed', details: res.stderr.trim().split('\n').at(-1) || 'yt-dlp-error' }
-      return { ok: true }
+
+      const watchUrl = `https://www.youtube.com/watch?v=${videoId}`
+      const meta = await runSpawn(tools.ytdlp, ['--print', '%(title)s', '--skip-download', '--no-playlist', watchUrl])
+      const title = meta.code === 0 ? meta.stdout.trim().split('\n').at(-1) || '' : ''
+      const base = sanitizeFundosName(videoFileBase(title || videoId, videoId).replace(/\s+/g, '-'))
+      let fileName = `${base}.mp3`
+      let dest = path.join(usuario, fileName)
+      let i = 2
+      while (existsSync(dest)) {
+        fileName = `${base}-${i}.mp3`
+        dest = path.join(usuario, fileName)
+        i += 1
+      }
+
+      const tempMp3 = path.join(usuario, `.yt-${videoId}.mp3`)
+      if (existsSync(tempMp3)) await unlink(tempMp3).catch(() => {})
+      const res = await runSpawn(tools.ytdlp, [
+        '--extract-audio',
+        '--audio-format', 'mp3',
+        '--audio-quality', '0',
+        '--no-playlist',
+        '--ffmpeg-location', path.dirname(tools.ffmpeg),
+        '-o', path.join(usuario, `.yt-${videoId}.%(ext)s`),
+        watchUrl,
+      ])
+      if (res.code !== 0) {
+        return {
+          ok: false,
+          reason: 'download_failed',
+          details: res.stderr.trim().split('\n').filter(Boolean).at(-1) || 'yt-dlp-error',
+        }
+      }
+      if (!existsSync(tempMp3)) return { ok: false, reason: 'download_failed', details: 'arquivo-mp3-ausente' }
+      await rename(tempMp3, dest)
+      return { ok: true, fileName }
     } catch (error) {
       console.error('[ipc] fundos-musicais:import-user-youtube', error)
       return { ok: false, reason: 'error' }

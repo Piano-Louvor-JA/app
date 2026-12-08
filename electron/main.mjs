@@ -29,7 +29,7 @@ import { attachPalcoServer, getPalcoManager } from "./palco-server.mjs";
 import { ensureWorkspaceDirectories } from "./paths.mjs";
 import { registerLocalFileProtocol, registerLocalScheme, setOnlineVideoSource } from "./protocol.mjs";
 import { registerCloseProjectionPopups, setIndependentLayerHooks, setOnlineVideoPlayer } from "./ipc/web-projection.mjs";
-import { OnlineVideoService, registerOnlineVideoIpc } from "./online-video/ipc.mjs";
+import { OnlineVideoService, registerOnlineVideoIpc, setSharedOnlineVideoService } from "./online-video/ipc.mjs";
 import { VideoCompat, createFfmpegResolver, setSharedVideoCompat } from "./video-compat.mjs";
 import { readWorkspaceRecord, writeWorkspaceRecord } from "./workspace.mjs";
 import { buildProjectionWindowBounds } from "./projection-display.mjs";
@@ -830,6 +830,7 @@ function startOnlineVideo(getLocale) {
 	});
 	const service = onlineVideo;
 	registerOnlineVideoIpc(ipcMain, service);
+	setSharedOnlineVideoService(service);
 	setOnlineVideoSource({
 		serve: (id, kind, range, signal) => service.serve(id, kind, range, signal),
 		cacheFile: (name) => service.cacheFile(name),

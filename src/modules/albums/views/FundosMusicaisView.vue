@@ -120,11 +120,14 @@ async function importYoutube() {
   try {
     const result = await api.importUserYoutube(value)
     if (!result?.ok) {
-      message.value = `Falha ao importar YouTube (${result?.reason ?? 'erro'}).`
+      const detail = result?.details ? `: ${result.details}` : ''
+      message.value = `Falha ao importar YouTube (${result?.reason ?? 'erro'})${detail}`
       return
     }
     youtubeUrl.value = ''
-    message.value = 'YouTube importado para os fundos do usuário.'
+    message.value = result.fileName
+      ? `YouTube importado: ${result.fileName}`
+      : 'YouTube importado para os fundos do usuário.'
     await reload()
   } finally {
     busyId.value = null
