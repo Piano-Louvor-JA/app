@@ -29,8 +29,16 @@ describe('teclado da janela de projeção (Esc + Enter)', () => {
     expect(match).not.toBeNull()
   })
 
-  it('Esc segue pedindo confirmação ao operador', () => {
+  it('Esc na Bíblia/overlay fecha só a popup (apresentação por baixo segue)', () => {
     const { send, close } = press('Escape')
+    expect(close).toHaveBeenCalled()
+    expect(send).not.toHaveBeenCalledWith('projection:close-requested')
+  })
+
+  it('Esc na mídia pede confirmação ao operador', () => {
+    const { send, close } = press('Escape', {
+      url: 'file:///app/index.html#/popup?module=media',
+    })
     expect(send).toHaveBeenCalledWith('projection:close-requested')
     expect(close).not.toHaveBeenCalled()
   })
@@ -46,6 +54,14 @@ describe('teclado da janela de projeção (Esc + Enter)', () => {
     expect(send).toHaveBeenCalledWith('projection:confirm-close-requested')
   })
 
+  it('passador na Bíblia vira module-navigate; na mídia, media-navigate', () => {
+    expect(press('PageDown').send).toHaveBeenCalledWith('projection:module-navigate', 'next')
+    expect(press('PageUp').send).toHaveBeenCalledWith('projection:module-navigate', 'previous')
+    expect(
+      press('ArrowRight', { url: 'file:///app/index.html#/popup?module=media' }).send,
+    ).toHaveBeenCalledWith('projection:media-navigate', 'next')
+  })
+
   it('projeção independente: Esc fecha direto e Enter não é encaminhado', () => {
     expect(press('Escape', { independent: true }).close).toHaveBeenCalled()
     expect(press('Enter', { independent: true }).send).not.toHaveBeenCalled()
@@ -58,6 +74,12 @@ describe('teclado da janela de projeção (Esc + Enter)', () => {
   it('preload expõe o aviso de Enter ao renderer', () => {
     expect(preload).toMatch(
       /onConfirmCloseRequested: \(callback\) => subscribe\('projection:confirm-close-requested', callback\)/,
+    )
+  })
+
+  it('preload expõe module-navigate do passador', () => {
+    expect(preload).toMatch(
+      /onModuleNavigate: \(callback\) => subscribe\('projection:module-navigate', callback\)/,
     )
   })
 })

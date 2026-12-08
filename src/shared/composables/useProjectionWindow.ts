@@ -10,6 +10,7 @@ import {
   saveProjectionSettings,
 } from '@modules/settings/services/projection-preferences'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
+import { restorePresentationControllerFocus } from '@shared/services/presentation-controller-focus'
 import { isProjectionPopupLocation } from '@shared/services/projection-window-location'
 
 type ProjectionLayout = 'audience' | 'return'
@@ -45,10 +46,6 @@ function pruneWindows() {
     activeModule = null
     lastProjectedModule = null
   }
-}
-
-function closeWebUrlProjection() {
-  void getDesktopBridge()?.projection?.closeUrl?.()
 }
 
 function delay(ms: number) {
@@ -372,7 +369,8 @@ export function closeProjectionModule(): void {
   openWindows = []
   activeModule = null
   lastProjectedModule = null
-  closeWebUrlProjection()
+  // Não chama closeUrl: a apresentação foi só ocultada e volta sozinha.
+  restorePresentationControllerFocus()
   prewarmMediaProjection()
 }
 
@@ -390,9 +388,8 @@ export async function openProjectionModule(
     return true
   }
 
-  closeWebUrlProjection()
-
-  // fecha só as janelas de módulo (não chamar closeProjectionModule: reentraria no closeUrl)
+  // Fecha só outras janelas de módulo. O Player (pptx/pdf/imagens) fica
+  // aberto; as telas dele são ocultadas pelo main enquanto o módulo projeta.
   for (const win of openWindows) {
     try {
       win.close()
