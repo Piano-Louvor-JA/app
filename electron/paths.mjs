@@ -22,6 +22,9 @@ import { resolveMediaRoot } from './windows-media-root.mjs'
  * @property {string} images
  * @property {string} modulos
  * @property {string} sorteios
+ * @property {string} fundosMusicais
+ * @property {string} fundosMusicaisSistema
+ * @property {string} fundosMusicaisUsuario
  * @property {string} tempDatabase
  * @property {string} downloadCompleteFlag
  */
@@ -33,6 +36,7 @@ export function getWorkspacePaths() {
   const root = app.getPath('userData')
   const media = resolveMediaRoot(root)
   const modulos = path.join(media, WORKSPACE_DIRS.modulos)
+  const fundosMusicais = path.join(modulos, WORKSPACE_DIRS.fundosMusicais)
 
   return {
     root,
@@ -43,6 +47,9 @@ export function getWorkspacePaths() {
     images: path.join(media, WORKSPACE_DIRS.images),
     modulos,
     sorteios: path.join(modulos, WORKSPACE_DIRS.sorteios),
+    fundosMusicais,
+    fundosMusicaisSistema: path.join(fundosMusicais, WORKSPACE_DIRS.fundosMusicaisSistema),
+    fundosMusicaisUsuario: path.join(fundosMusicais, WORKSPACE_DIRS.fundosMusicaisUsuario),
     tempDatabase: path.join(root, TEMP_DATABASE_FILE),
     downloadCompleteFlag: path.join(root, DB_DOWNLOAD_COMPLETE_FLAG),
   }
@@ -80,6 +87,9 @@ export function ensureWorkspaceDirectories() {
     paths.images,
     paths.modulos,
     paths.sorteios,
+    paths.fundosMusicais,
+    paths.fundosMusicaisSistema,
+    paths.fundosMusicaisUsuario,
   ].forEach(ensureDir)
 
   ensureSorteioDefaultAudio(paths.media)

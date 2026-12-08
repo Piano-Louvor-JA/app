@@ -604,6 +604,17 @@ async function runAction(
         <button
           type="button"
           class="albums-view__toolbar-btn"
+          data-testid="albums-open-fundos-musicais"
+          aria-label="Fundos musicais"
+          title="Fundos musicais"
+          @click="router.push({ name: 'albums-fundos-musicais' })"
+        >
+          <i class="ti ti-wave-square" aria-hidden="true" />
+          Fundos musicais
+        </button>
+        <button
+          type="button"
+          class="albums-view__toolbar-btn"
           :aria-label="t('albums.playlists.title')"
           @click="playlistsModalOpen = true"
         >

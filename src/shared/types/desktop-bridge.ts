@@ -775,6 +775,35 @@ export type SabbathSchoolVideoApi = {
   clearVideo: () => Promise<{ ok: boolean; reason?: string }>
 }
 
+export type FundosMusicaisFileInfo = {
+  fileName: string
+  bytes: number
+  modifiedAt: number
+}
+
+export type FundosMusicaisApi = {
+  list: () => Promise<{
+    ok: boolean
+    systemFiles: FundosMusicaisFileInfo[]
+    userFiles: FundosMusicaisFileInfo[]
+  }>
+  downloadSystem: (
+    relativePath: string,
+    fileName: string,
+  ) => Promise<{ ok: boolean; fileName?: string; skipped?: boolean; reason?: string }>
+  importUserFile: () => Promise<{
+    ok: boolean
+    fileName?: string
+    reason?: 'cancelled' | 'unsupported' | 'ffmpeg_missing' | 'convert_failed' | 'error'
+    details?: string
+  }>
+  importUserYoutube: (youtubeUrl: string) => Promise<{
+    ok: boolean
+    reason?: 'invalid_url' | 'ytdlp_missing' | 'ffmpeg_missing' | 'download_failed' | 'error'
+    details?: string
+  }>
+}
+
 export type AnnouncementFileKind = 'images' | 'video' | 'presentation'
 
 export type AnnouncementImportedFile = { relativePath: string; name: string }
@@ -841,6 +870,7 @@ export type LouvorJaBridge = {
   projection: ProjectionApi
   remote?: RemoteApi
   monitorShare?: MonitorShareApi
+  fundosMusicais?: FundosMusicaisApi
   random?: RandomAudioApi
   sabbathSchool?: SabbathSchoolVideoApi
   announcements?: AnnouncementsFilesApi

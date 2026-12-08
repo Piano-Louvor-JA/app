@@ -1,6 +1,7 @@
 import path from 'node:path'
-import { existsSync, mkdirSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { readdir, stat, unlink, writeFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 
 import { detectClassoInstallation, probeClassoRegistry } from '../classo-detect.mjs'
@@ -31,6 +32,7 @@ import { ensureWorkspaceDirectories, getWorkspacePaths } from '../paths.mjs'
 import { getBibleStore } from '../bible-store.mjs'
 import { getBibleUpdater } from '../bible-updater.mjs'
 import { pianoNetFetch } from '../piano-fetch.mjs'
+import { API_BASE_URL, WORKSPACE_DIRS } from '../constants.mjs'
 import {
   ensureSorteioDefaultAudio,
   importSorteioCustomAudio,
@@ -134,6 +136,82 @@ import {
   getSourceMediaInfo,
   isExternalProjectionAlive, } from './web-projection.mjs'
 import { collectAliveProjectionWindows, isProjectionPopupWindow } from '../projection-hotkey.mjs'
+
+const FUNDOS_IMPORT_EXTENSIONS = new Set(['.mp3', '.mp4', '.m4a', '.aac', '.wav', '.ogg', '.flac', '.webm', '.mkv', '.mov'])
+const FFMPEG_CANDIDATES = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg']
+
+function sanitizeFundosName(name) {
+  const clean = String(name || '')
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase()
+  return clean || `fundo-${Date.now()}`
+}
+
+function resolveFundosMusicaisDirs() {
+  const paths = getWorkspacePaths()
+  return {
+    sistema: paths.fundosMusicaisSistema,
+    usuario: paths.fundosMusicaisUsuario,
+  }
+}
+
+async function listMp3InDir(dir) {
+  const entries = await readdir(dir, { withFileTypes: true })
+  const files = []
+  for (const entry of entries) {
+    if (!entry.isFile()) continue
+    if (!entry.name.toLowerCase().endsWith('.mp3')) continue
+    const full = path.join(dir, entry.name)
+    const info = await stat(full)
+    files.push({ fileName: entry.name, bytes: info.size, modifiedAt: info.mtimeMs })
+  }
+  files.sort((a, b) => a.fileName.localeCompare(b.fileName, 'pt-BR'))
+  return files
+}
+
+function ffmpegPathOrNull() {
+  return FFMPEG_CANDIDATES.find((candidate) => existsSync(candidate)) ?? null
+}
+
+function runSpawn(bin, args) {
+  return new Promise((resolve) => {
+    const proc = spawn(bin, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] })
+    let stderr = ''
+    proc.stderr.on('data', (chunk) => { stderr += String(chunk) })
+    proc.on('error', (error) => resolve({ code: -1, stderr: error?.message ?? String(error) }))
+    proc.on('close', (code) => resolve({ code: Number(code ?? 0), stderr }))
+  })
+}
+
+async function importFundosAudio(sourceFile, targetDir) {
+  const ext = path.extname(sourceFile).toLowerCase()
+  if (!FUNDOS_IMPORT_EXTENSIONS.has(ext)) return { ok: false, reason: 'unsupported' }
+  const base = sanitizeFundosName(path.basename(sourceFile, path.extname(sourceFile)))
+  let fileName = `${base}.mp3`
+  let dest = path.join(targetDir, fileName)
+  let i = 2
+  while (existsSync(dest)) {
+    fileName = `${base}-${i}.mp3`
+    dest = path.join(targetDir, fileName)
+    i += 1
+  }
+  if (ext === '.mp3') {
+    copyFileSync(sourceFile, dest)
+    return { ok: true, fileName }
+  }
+  const ffmpeg = ffmpegPathOrNull()
+  if (!ffmpeg) return { ok: false, reason: 'ffmpeg_missing' }
+  const result = await runSpawn(ffmpeg, ['-y', '-i', sourceFile, '-vn', '-codec:a', 'libmp3lame', '-q:a', '2', dest])
+  if (result.code !== 0 || !existsSync(dest)) {
+    if (existsSync(dest)) await unlink(dest).catch(() => {})
+    return { ok: false, reason: 'convert_failed', details: result.stderr.trim().split('\n').at(-1) || 'ffmpeg-error' }
+  }
+  return { ok: true, fileName }
+}
 
 export function registerWorkspaceIpc() {
   registerDisplayIpc()
@@ -766,6 +844,82 @@ export function registerWorkspaceIpc() {
     } catch (error) {
       console.error('[ipc] workspace:download-to-media', error)
       return null
+    }
+  })
+
+  ipcMain.handle('fundos-musicais:list', async () => {
+    try {
+      const { sistema, usuario } = resolveFundosMusicaisDirs()
+      if (!existsSync(sistema)) mkdirSync(sistema, { recursive: true, mode: 0o700 })
+      if (!existsSync(usuario)) mkdirSync(usuario, { recursive: true, mode: 0o700 })
+      const [systemFiles, userFiles] = await Promise.all([listMp3InDir(sistema), listMp3InDir(usuario)])
+      return { ok: true, systemFiles, userFiles }
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:list', error)
+      return { ok: false, systemFiles: [], userFiles: [] }
+    }
+  })
+
+  ipcMain.handle('fundos-musicais:download-system', async (_event, relativePath, fileName) => {
+    try {
+      const { sistema } = resolveFundosMusicaisDirs()
+      if (!existsSync(sistema)) mkdirSync(sistema, { recursive: true, mode: 0o700 })
+      const safeRelative = String(relativePath || '').replace(/^\/+/, '')
+      const safeFile = path.basename(String(fileName || '')).replace(/[\\/:*?"<>|]/g, '_')
+      if (!safeRelative.startsWith(`${WORKSPACE_DIRS.modulos}/${WORKSPACE_DIRS.fundosMusicais}/`)) return { ok: false, reason: 'invalid_path' }
+      if (!safeFile.toLowerCase().endsWith('.mp3')) return { ok: false, reason: 'invalid_file' }
+      const dest = path.join(sistema, safeFile)
+      if (existsSync(dest)) return { ok: true, fileName: safeFile, skipped: true }
+      const url = `${API_BASE_URL.replace(/\/+$/, '')}/file/${safeRelative}`
+      const response = await pianoNetFetch(url)
+      if (!response.ok) return { ok: false, reason: `http_${response.status}` }
+      const buffer = Buffer.from(await response.arrayBuffer())
+      await writeFile(dest, buffer, { flag: 'wx', mode: 0o600 })
+      return { ok: true, fileName: safeFile }
+    } catch (error) {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST') {
+        return { ok: true, skipped: true }
+      }
+      console.error('[ipc] fundos-musicais:download-system', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('fundos-musicais:import-user-file', async (event) => {
+    try {
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const result = await dialog.showOpenDialog(win ?? undefined, {
+        title: 'Escolher mídia para fundo musical',
+        filters: [{ name: 'Mídia', extensions: ['mp3', 'mp4', 'm4a', 'aac', 'wav', 'ogg', 'flac', 'webm', 'mkv', 'mov'] }],
+        properties: ['openFile'],
+      })
+      if (result.canceled || !result.filePaths?.[0]) return { ok: false, reason: 'cancelled' }
+      const { usuario } = resolveFundosMusicaisDirs()
+      if (!existsSync(usuario)) mkdirSync(usuario, { recursive: true, mode: 0o700 })
+      return await importFundosAudio(result.filePaths[0], usuario)
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:import-user-file', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('fundos-musicais:import-user-youtube', async (_event, youtubeUrl) => {
+    try {
+      const url = String(youtubeUrl || '').trim()
+      if (!/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(url)) return { ok: false, reason: 'invalid_url' }
+      const ffmpeg = ffmpegPathOrNull()
+      const ytdlp = ['/usr/bin/yt-dlp', '/usr/local/bin/yt-dlp', '/opt/homebrew/bin/yt-dlp'].find((candidate) => existsSync(candidate))
+      if (!ytdlp) return { ok: false, reason: 'ytdlp_missing' }
+      if (!ffmpeg) return { ok: false, reason: 'ffmpeg_missing' }
+      const { usuario } = resolveFundosMusicaisDirs()
+      if (!existsSync(usuario)) mkdirSync(usuario, { recursive: true, mode: 0o700 })
+      const output = path.join(usuario, '%(title)s-%(id)s.%(ext)s')
+      const res = await runSpawn(ytdlp, ['--extract-audio', '--audio-format', 'mp3', '--audio-quality', '0', '--ffmpeg-location', path.dirname(ffmpeg), '-o', output, url])
+      if (res.code !== 0) return { ok: false, reason: 'download_failed', details: res.stderr.trim().split('\n').at(-1) || 'yt-dlp-error' }
+      return { ok: true }
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:import-user-youtube', error)
+      return { ok: false, reason: 'error' }
     }
   })
 

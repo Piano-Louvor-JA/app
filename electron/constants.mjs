@@ -26,6 +26,10 @@ export const WORKSPACE_DIRS = {
   sorteios: 'sorteios',
   /** Bíblia offline atualizada pela API (bundles <versionId>.json.gz). */
   bible: 'bible',
+  /** Módulo Fundos Musicais: defaults do sistema e mídia adicionada pelo usuário. */
+  fundosMusicais: 'fundos-musicais',
+  fundosMusicaisSistema: 'sistemas',
+  fundosMusicaisUsuario: 'usuario',
 }
 
 /** Arquivo SQLite temporário (legado FTP — não usado no first-boot HTTP). */

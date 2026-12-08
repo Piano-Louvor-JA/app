@@ -215,6 +215,14 @@ contextBridge.exposeInMainWorld('louvorja', {
     checkUpdates: () => ipcRenderer.invoke('bible:check-updates'),
   },
 
+  fundosMusicais: {
+    list: () => ipcRenderer.invoke('fundos-musicais:list'),
+    downloadSystem: (relativePath, fileName) =>
+      ipcRenderer.invoke('fundos-musicais:download-system', relativePath, fileName),
+    importUserFile: () => ipcRenderer.invoke('fundos-musicais:import-user-file'),
+    importUserYoutube: (youtubeUrl) => ipcRenderer.invoke('fundos-musicais:import-user-youtube', youtubeUrl),
+  },
+
   random: {
     ensureDefaultAudio: () => ipcRenderer.invoke('random:ensure-default-audio'),
     importAudio: () => ipcRenderer.invoke('random:import-audio'),
