@@ -93,7 +93,7 @@ describe('OnlineVideoService', () => {
       getLocale: () => 'es',
     })
     expect(service.tools.binDir).toBe(path.join(dir, 'bin'))
-    expect(service.cache.dir).toBe(path.join(dir, 'video-cache'))
+    expect(service.cache.dir).toBe(path.join(dir, 'cache_media', 'video-cache'))
     expect(service.cache.limitBytes).toBe(Infinity) // sem limite automático
     expect(service.manager.ytdlpCacheDir).toBe(path.join(dir, 'bin', 'ytdlp-cache'))
     expect(service.manager.getSettings()).toEqual({ maxHeight: 480, locale: 'es' })
@@ -327,10 +327,10 @@ describe('pasta dos vídeos baixados', () => {
   it('status informa a pasta; abrir cria a pasta e usa o openPath', async () => {
     const openPath = vi.fn(async () => '')
     const service = new OnlineVideoService({ userDataDir: dir, readRecord: () => null, writeRecord: vi.fn(), openPath })
-    expect(service.status().cacheDir).toBe(path.join(dir, 'video-cache'))
+    expect(service.status().cacheDir).toBe(path.join(dir, 'cache_media', 'video-cache'))
     expect(await service.openCacheFolder()).toBe(true)
-    expect(openPath).toHaveBeenCalledWith(path.join(dir, 'video-cache'))
-    expect(existsSync(path.join(dir, 'video-cache'))).toBe(true)
+    expect(openPath).toHaveBeenCalledWith(path.join(dir, 'cache_media', 'video-cache'))
+    expect(existsSync(path.join(dir, 'cache_media', 'video-cache'))).toBe(true)
   })
 
   it('erro do sistema, exceção ou sem openPath devolvem false', async () => {

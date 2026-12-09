@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import type { OnlineVideoFolder, OnlineVideoFolderInfo, OnlineVideoStatus } from '@shared/types/desktop-bridge'
 
 /**
- * "Onde salvar?" do botão Baixar: as mesmas duas pastas de Configurações → Mídia & Player.
+ * "Onde salvar?" do botão Baixar: as mesmas duas pastas de Configurações → Player & Apresentação.
  * A escolha vira a pasta padrão (lá também). A pasta personalizada só é escolhida aqui quando
  * ainda não existe; trocar depois é em Configurações (link no rodapé).
  */

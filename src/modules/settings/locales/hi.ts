@@ -73,7 +73,8 @@ export default {
       transmission: "प्रसारण",
       appearance: "दिखावट सेटिंग्स",
       general: "सामान्य सेटिंग्स",
-      media: "मीडिया और प्लेयर",
+      media: "प्लेयर और प्रस्तुति",
+      mediaData: "डेटा और मीडिया",
       projection: "प्रोजेक्शन और स्क्रीन",
       remote: "रिमोट कंट्रोल",
       remoteP2p: "P2P कंट्रोल",
@@ -155,7 +156,8 @@ export default {
       transmission: "प्रसारण",
       appearance: "दिखावट",
       general: "सामान्य",
-      media: "मीडिया और प्लेयर",
+      media: "प्लेयर और प्रस्तुति",
+      mediaData: "डेटा और मीडिया",
       projection: "प्रोजेक्शन और स्क्रीन",
       remote: "रिमोट कंट्रोल",
     },
@@ -538,7 +540,7 @@ export default {
       legacyMediaNotFound:
         "पुराने Louvor JA का फ़ोल्डर नहीं मिला। जाँचें कि यह Program Files (x86)\\\\Louvor JA\\\\config में है।",
       legacyMediaHintLinux:
-        "साइट से डाउनलोड की गई फ़ाइल (.tar.gz) चुनें: ऐप मीडिया सीधे उसमें से कॉपी करता है, निकाले बिना। चाहें तो निकालकर फ़ोल्डर चुनें। केवल वही फ़ाइलें (capas, imagens और गाने) कॉपी होती हैं जो अभी नहीं हैं।",
+        "साइट से डाउनलोड की गई फ़ाइल (.tar.gz, .zip, .rar…) चुनें: ऐप मीडिया सीधे उसमें से कॉपी करता है, निकाले बिना। चाहें तो निकालकर फ़ोल्डर चुनें। केवल वही फ़ाइलें (capas, imagens और गाने) कॉपी होती हैं जो अभी नहीं हैं।",
       legacyMediaPickFolderLinux: "मीडिया फ़ोल्डर चुनें",
       legacyMediaPickHintLinux:
         "साइट की फ़ाइल से निकाला गया फ़ोल्डर (जैसे LouvorJA-PIANO) या उसके अंदर का Media फ़ोल्डर चुनें। ऐप capas, imagens और गाने खुद ढूँढ लेता है।",
@@ -550,7 +552,20 @@ export default {
       legacyMediaPaused: "{current} / {total} पर रुका है",
       legacyMediaCancelled:
         "आयात रुका: {imported} फ़ाइलें कॉपी हुईं। जहाँ रुका था वहीं से जारी रखने के लिए फ़ाइल या फ़ोल्डर फिर चुनें।",
-      legacyMediaPickArchive: "डाउनलोड की गई फ़ाइल चुनें (.tar.gz)",
+      legacyMediaPickArchive: "डाउनलोड की गई फ़ाइल चुनें (.tar.gz, .zip, .rar…)",
+
+      legacyMediaDownloadSite: "Download from site and import",
+      legacyMediaFetchingUrl: "Checking site…",
+      legacyMediaChoosingFolder: "Choose a folder to save…",
+      legacyMediaDownloading: "Downloading pack…",
+      legacyMediaSiteUnavailable:
+        "Could not get the media link from the site. Try again later or download the file manually.",
+      legacyMediaDownloadError:
+        "Could not download the media pack. Check your connection and try again.",
+      legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive asked for an extra confirmation for this file. Download it from the site and use “Choose downloaded file”.",
+      legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaArchiveSummary:
         "{size} की संकुचित फ़ाइल: जो मीडिया अभी नहीं हैं वे सीधे उसमें से कॉपी होती हैं, निकाले बिना।",
       legacyMediaProgressBytes: "{current} / {total} पढ़ा जा रहा है",

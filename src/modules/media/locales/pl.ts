@@ -173,6 +173,8 @@ export default {
       "bgSaved": "Tło zapisane",
       "bgUploadFailed": "Nie udało się zapisać tła",
       "bgMultiExcess": "Zignorowano {n} obraz(ów) — więcej obrazów niż fraz",
+      "bgLocal": "Obraz lokalny",
+      "bgRemove": "Usuń obraz tła",
       "addStanza": "Nowa zwrotka",
       "onboardingTitle": "Zacznij tutaj",
       "onboardingSub": "Wybierz opcję — działa nawet bez konta (zapis na tym urządzeniu).",

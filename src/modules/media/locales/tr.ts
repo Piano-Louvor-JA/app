@@ -178,6 +178,8 @@ export default {
       "bgSaved": "Arka plan kaydedildi",
       "bgUploadFailed": "Arka plan kaydedilemedi",
       "bgMultiExcess": "{n} görsel yok sayıldı — cümleden fazla görsel",
+      "bgLocal": "Yerel görsel",
+      "bgRemove": "Arka plan görselini kaldır",
       "addStanza": "Yeni kıta",
       "onboardingTitle": "Buradan başlayın",
       "onboardingSub": "Bir seçenek belirleyin — hesap olmadan da çalışır (bu cihaza kaydedilir).",

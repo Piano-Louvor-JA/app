@@ -27,6 +27,10 @@ import { attachRemoteServer } from "./remote-server.mjs";
 import { attachMonitorShare } from "./monitor-share.mjs";
 import { attachPalcoServer, getPalcoManager } from "./palco-server.mjs";
 import { ensureWorkspaceDirectories } from "./paths.mjs";
+import {
+	CACHE_MEDIA_SUBDIRS,
+	resolveCacheMediaDir,
+} from "./cache-media-paths.mjs";
 import { registerLocalFileProtocol, registerLocalScheme, setOnlineVideoSource } from "./protocol.mjs";
 import { registerCloseProjectionPopups, setIndependentLayerHooks, setOnlineVideoPlayer } from "./ipc/web-projection.mjs";
 import { OnlineVideoService, registerOnlineVideoIpc, setSharedOnlineVideoService } from "./online-video/ipc.mjs";
@@ -839,7 +843,9 @@ function startOnlineVideo(getLocale) {
 	// Backup: vídeos baixados entram só se o operador escolher; na restauração voltam para a pasta do sistema.
 	setYoutubeVideoSource({
 		folders: () => (typeof service.cache.folders === "function" ? service.cache.folders() : null),
-		restoreDir: () => service.cache.system?.dir ?? path.join(app.getPath("userData"), "video-cache"),
+		restoreDir: () =>
+			service.cache.system?.dir ??
+			resolveCacheMediaDir(app.getPath("userData"), CACHE_MEDIA_SUBDIRS.video),
 		reload: () => service.cache.load(),
 	});
 	void service.init().catch((error) => mainLog.error(`online-video init ${error?.message ?? error}`));
@@ -853,7 +859,9 @@ function startOnlineVideo(getLocale) {
  */
 function startVideoCompat(service) {
 	const compat = new VideoCompat({
-		cacheDir: path.join(app.getPath("userData"), "video-compat"),
+		cacheDir: resolveCacheMediaDir(app.getPath("userData"), CACHE_MEDIA_SUBDIRS.videoCompat, {
+			ensure: true,
+		}),
 		getFfmpeg: createFfmpegResolver({
 			tools: service.tools,
 			// Build da loja não baixa executáveis (mesma regra do YouTube offline).

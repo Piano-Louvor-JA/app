@@ -11,7 +11,10 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { app } from 'electron'
 
-import { resolveMediaRoot } from '../windows-media-root.mjs'
+import {
+  PPTX_PNG_CACHE_DIRNAME,
+  ensurePresentationCacheDir,
+} from '../presentation-cache-paths.mjs'
 import { cacheKeyFor } from './presentation-convert.mjs'
 
 const execFileAsync = promisify(execFile)
@@ -42,9 +45,7 @@ export function hasPowerPoint() {
 }
 
 function getPngCacheDir() {
-  const dir = path.join(resolveMediaRoot(app.getPath('userData')), 'pptx-png-cache')
-  mkdirSync(dir, { recursive: true })
-  return dir
+  return ensurePresentationCacheDir(app.getPath('userData'), PPTX_PNG_CACHE_DIRNAME)
 }
 
 /**

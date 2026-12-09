@@ -14,7 +14,10 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { app } from 'electron'
 
-import { resolveMediaRoot } from '../windows-media-root.mjs'
+import {
+  PPTX_CACHE_DIRNAME,
+  ensurePresentationCacheDir,
+} from '../presentation-cache-paths.mjs'
 
 const execFileAsync = promisify(execFile)
 
@@ -73,9 +76,7 @@ export function hasPresentationOffice() {
 }
 
 function getCacheDir() {
-  const dir = path.join(resolveMediaRoot(app.getPath('userData')), 'pptx-cache')
-  mkdirSync(dir, { recursive: true })
-  return dir
+  return ensurePresentationCacheDir(app.getPath('userData'), PPTX_CACHE_DIRNAME)
 }
 
 /**

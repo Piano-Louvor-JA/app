@@ -73,7 +73,8 @@ export default {
       transmission: "Transmisja",
       appearance: "Ustawienia wyglądu",
       general: "Ustawienia ogólne",
-      media: "Media i odtwarzacz",
+      media: "Odtwarzacz i prezentacja",
+      mediaData: "Dane i media",
       projection: "Projekcja i ekrany",
       remote: "Pilot",
       remoteP2p: "Sterowanie P2P",
@@ -155,7 +156,8 @@ export default {
       transmission: "Transmisja",
       appearance: "Wygląd",
       general: "Ogólne",
-      media: "Media i odtwarzacz",
+      media: "Odtwarzacz i prezentacja",
+      mediaData: "Dane i media",
       projection: "Projekcja i ekrany",
       remote: "Pilot",
     },
@@ -538,7 +540,7 @@ export default {
       legacyMediaNotFound:
         "Nie znaleziono starego folderu Louvor JA. Sprawdź Program Files (x86)\\Louvor JA\\config.",
       legacyMediaHintLinux:
-        "Wybierz plik pobrany ze strony (.tar.gz): aplikacja skopiuje media prosto z niego, bez rozpakowywania. Jeśli wolisz, rozpakuj go i wybierz folder. Kopiowane są tylko pliki (okładki, obrazy i pieśni), których tu jeszcze nie ma.",
+        "Wybierz plik pobrany ze strony (.tar.gz, .zip, .rar…): aplikacja skopiuje media prosto z niego, bez rozpakowywania. Jeśli wolisz, rozpakuj go i wybierz folder. Kopiowane są tylko pliki (okładki, obrazy i pieśni), których tu jeszcze nie ma.",
       legacyMediaPickFolderLinux: "Wybierz folder mediów",
       legacyMediaPickHintLinux:
         "Wybierz folder rozpakowany z pliku (np. LouvorJA-PIANO) lub znajdujący się w nim folder Media. Aplikacja sama znajdzie okładki, obrazy i pieśni.",
@@ -550,7 +552,20 @@ export default {
       legacyMediaPaused: "Wstrzymano na {current} z {total}",
       legacyMediaCancelled:
         "Import przerwany: skopiowano plików: {imported}. Wybierz plik lub folder ponownie, aby kontynuować od miejsca zatrzymania.",
-      legacyMediaPickArchive: "Wybierz pobrany plik (.tar.gz)",
+      legacyMediaPickArchive: "Wybierz pobrany plik (.tar.gz, .zip, .rar…)",
+
+      legacyMediaDownloadSite: "Download from site and import",
+      legacyMediaFetchingUrl: "Checking site…",
+      legacyMediaChoosingFolder: "Choose a folder to save…",
+      legacyMediaDownloading: "Downloading pack…",
+      legacyMediaSiteUnavailable:
+        "Could not get the media link from the site. Try again later or download the file manually.",
+      legacyMediaDownloadError:
+        "Could not download the media pack. Check your connection and try again.",
+      legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive asked for an extra confirmation for this file. Download it from the site and use “Choose downloaded file”.",
+      legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaArchiveSummary:
         "Plik skompresowany ({size}): media, których tu jeszcze nie ma, są kopiowane prosto z niego, bez rozpakowywania.",
       legacyMediaProgressBytes: "Odczytywanie {current} z {total}",

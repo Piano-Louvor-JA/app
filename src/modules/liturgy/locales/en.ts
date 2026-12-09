@@ -261,7 +261,7 @@ export default {
       "playerDefault": "Settings default",
       "playerDefaultNamed": "{name} (default)",
       "playerAssociated": "Piano system player",
-      "playerSelectHint": "The default is the player chosen in Settings → Media & Player. This item only changes if you pick another one here.",
+      "playerSelectHint": "The default is the player chosen in Settings → Player & Presentation. This item only changes if you pick another one here.",
       "engine": {
         "auto": "Automatic",
         "powerpoint": "PowerPoint",

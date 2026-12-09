@@ -73,7 +73,8 @@ export default {
       transmission: "البث",
       appearance: "إعدادات المظهر",
       general: "الإعدادات العامة",
-      media: "الوسائط والمشغّل",
+      media: "المشغّل والعرض",
+      mediaData: "البيانات والوسائط",
       projection: "العرض والشاشات",
       remote: "التحكم عن بُعد",
       remoteP2p: "تحكم P2P",
@@ -155,7 +156,8 @@ export default {
       transmission: "البث",
       appearance: "المظهر",
       general: "عام",
-      media: "الوسائط والمشغّل",
+      media: "المشغّل والعرض",
+      mediaData: "البيانات والوسائط",
       projection: "العرض والشاشات",
       remote: "التحكم عن بُعد",
     },
@@ -538,7 +540,7 @@ export default {
       legacyMediaNotFound:
         "لم يُعثر على مجلد Louvor JA القديم. تحقق من وجوده في Program Files (x86)\\\\Louvor JA\\\\config.",
       legacyMediaHintLinux:
-        "اختر الملف المنزَّل من الموقع (.tar.gz): ينسخ التطبيق الوسائط منه مباشرة دون الحاجة لفك الضغط. إن أردت، فُك الضغط واختر المجلد. تُنسخ فقط الملفات (capas وimagens والموسيقى) غير الموجودة بعد.",
+        "اختر الملف المنزَّل من الموقع (.tar.gz, .zip, .rar…): ينسخ التطبيق الوسائط منه مباشرة دون الحاجة لفك الضغط. إن أردت، فُك الضغط واختر المجلد. تُنسخ فقط الملفات (capas وimagens والموسيقى) غير الموجودة بعد.",
       legacyMediaPickFolderLinux: "اختيار مجلد الوسائط",
       legacyMediaPickHintLinux:
         "اختر المجلد المفكوك من الملف (مثلاً LouvorJA-PIANO) أو مجلد Media داخله. يجد التطبيق capas وimagens والموسيقى تلقائيًا.",
@@ -550,7 +552,20 @@ export default {
       legacyMediaPaused: "متوقف مؤقتًا عند {current} من {total}",
       legacyMediaCancelled:
         "توقف الاستيراد: {imported} ملف منسوخ. اختر الملف أو المجلد مجددًا للمتابعة من حيث توقف.",
-      legacyMediaPickArchive: "اختيار ملف منزَّل (.tar.gz)",
+      legacyMediaPickArchive: "اختيار ملف منزَّل (.tar.gz, .zip, .rar…)",
+
+      legacyMediaDownloadSite: "Download from site and import",
+      legacyMediaFetchingUrl: "Checking site…",
+      legacyMediaChoosingFolder: "Choose a folder to save…",
+      legacyMediaDownloading: "Downloading pack…",
+      legacyMediaSiteUnavailable:
+        "Could not get the media link from the site. Try again later or download the file manually.",
+      legacyMediaDownloadError:
+        "Could not download the media pack. Check your connection and try again.",
+      legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive asked for an extra confirmation for this file. Download it from the site and use “Choose downloaded file”.",
+      legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaArchiveSummary:
         "ملف مضغوط بحجم {size}: تُنسخ الوسائط غير الموجودة منه مباشرة دون فك الضغط.",
       legacyMediaProgressBytes: "قراءة {current} من {total}",
