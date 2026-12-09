@@ -271,20 +271,21 @@ onMounted(() => {
 </script>
 
 <template>
-  <div
-    v-if="open"
-    class="wp-editor"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Editor de papel de parede"
-  >
-    <div class="wp-editor__panel">
-      <header class="wp-editor__head">
-        <h3>Editor de papel de parede</h3>
-        <button type="button" class="wp-editor__icon" aria-label="Fechar" @click="emit('close')">
-          <i class="ti ti-x" aria-hidden="true" />
-        </button>
-      </header>
+  <Teleport to="body">
+    <div
+      v-if="open"
+      class="wp-editor"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Editor de papel de parede"
+    >
+      <div class="wp-editor__panel">
+        <header class="wp-editor__head">
+          <h3>Editor de papel de parede</h3>
+          <button type="button" class="wp-editor__icon" aria-label="Fechar" @click="emit('close')">
+            <i class="ti ti-x" aria-hidden="true" />
+          </button>
+        </header>
 
       <div class="wp-editor__body">
         <div ref="previewBox" class="wp-editor__preview">
@@ -428,8 +429,9 @@ onMounted(() => {
           </div>
         </aside>
       </div>
+      </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <style scoped lang="scss">
