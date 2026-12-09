@@ -6,6 +6,7 @@ import { appConfirm } from '@shared/composables/useAppConfirm'
 import { useMinimizablePage } from '@shared/composables/useMinimizablePage'
 import { resolveMediaUrl } from '@shared/services/workspace-api'
 import PageBackStack from '@shared/components/PageBackStack.vue'
+import { useDragReorder } from '@modules/youtube/composables/useDragReorder'
 import { FUNDOS_MUSICAIS_DEFAULTS } from '../services/fundos-musicais-manifest'
 import {
   defaultLabelFromFileName,
@@ -27,12 +28,9 @@ const userFiles = ref<ListedFile[]>([])
 const labels = ref<FundosMusicaisLabels>({})
 const renamingKey = ref<string | null>(null)
 const renameDraft = ref('')
-
-type SystemSort = 'default' | 'name-asc' | 'name-desc'
-type UserSort = 'recent' | 'name-asc' | 'name-desc' | 'size-desc'
-const systemSort = ref<SystemSort>('default')
-const userSort = ref<UserSort>('recent')
-const SORT_PREFS_RECORD = 'fundos-musicais-sort'
+const ORDER_RECORD = 'fundos-musicais-order'
+const systemOrder = ref<string[]>(FUNDOS_MUSICAIS_DEFAULTS.map((item) => item.fileName))
+const userOrder = ref<string[]>([])
 
 type FundosSnapshot = { youtubeUrl: string }
 
@@ -165,36 +163,91 @@ function labelOf(fileName: string): string {
   return resolveFundoLabel(fileName, labels.value)
 }
 
-const nameCollator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true })
+function applyOrder(ids: string[], order: string[]): string[] {
+  const set = new Set(ids)
+  const ordered = order.filter((id) => set.has(id))
+  const rest = ids.filter((id) => !ordered.includes(id))
+  return [...ordered, ...rest]
+}
 
-const sortedSystemDefaults = computed(() => {
-  const items = [...FUNDOS_MUSICAIS_DEFAULTS]
-  if (systemSort.value === 'default') return items
-  items.sort((a, b) => {
-    const cmp = nameCollator.compare(labelOf(a.fileName), labelOf(b.fileName))
-    return systemSort.value === 'name-asc' ? cmp : -cmp
-  })
-  return items
+function moveId(order: string[], fromId: string, toId: string): string[] {
+  const next = [...order]
+  const from = next.indexOf(fromId)
+  const to = next.indexOf(toId)
+  if (from < 0 || to < 0 || from === to) return order
+  next.splice(from, 1)
+  next.splice(to, 0, fromId)
+  return next
+}
+
+const orderedSystemDefaults = computed(() => {
+  const byFile = new Map(FUNDOS_MUSICAIS_DEFAULTS.map((item) => [item.fileName, item]))
+  const ids = applyOrder(
+    FUNDOS_MUSICAIS_DEFAULTS.map((item) => item.fileName),
+    systemOrder.value,
+  )
+  return ids.map((id) => byFile.get(id)).filter((item): item is NonNullable<typeof item> => Boolean(item))
 })
 
-const sortedUserFiles = computed(() => {
-  const items = [...userFiles.value]
-  items.sort((a, b) => {
-    if (userSort.value === 'recent') return (b.modifiedAt || 0) - (a.modifiedAt || 0)
-    if (userSort.value === 'size-desc') return (b.bytes || 0) - (a.bytes || 0)
-    const cmp = nameCollator.compare(labelOf(a.fileName), labelOf(b.fileName))
-    return userSort.value === 'name-asc' ? cmp : -cmp
+const orderedUserFiles = computed(() => {
+  const byFile = new Map(userFiles.value.map((file) => [file.fileName, file]))
+  const ids = applyOrder(
+    userFiles.value.map((file) => file.fileName),
+    userOrder.value,
+  )
+  return ids.map((id) => byFile.get(id)).filter((file): file is ListedFile => Boolean(file))
+})
+
+async function persistOrder() {
+  const bridge = getDesktopBridge()
+  await bridge?.workspace?.saveRecord(ORDER_RECORD, {
+    systemOrder: systemOrder.value,
+    userOrder: userOrder.value,
   })
-  return items
+}
+
+async function loadOrderPrefs() {
+  const bridge = getDesktopBridge()
+  const data = await bridge?.workspace?.getRecord<{ systemOrder?: string[]; userOrder?: string[] }>(ORDER_RECORD)
+  if (Array.isArray(data?.systemOrder)) {
+    systemOrder.value = data.systemOrder.filter((id): id is string => typeof id === 'string')
+  }
+  if (Array.isArray(data?.userOrder)) {
+    userOrder.value = data.userOrder.filter((id): id is string => typeof id === 'string')
+  }
+}
+
+const systemDrag = useDragReorder('fundos-system', (fromId, toId) => {
+  systemOrder.value = moveId(
+    applyOrder(
+      FUNDOS_MUSICAIS_DEFAULTS.map((item) => item.fileName),
+      systemOrder.value,
+    ),
+    fromId,
+    toId,
+  )
+  void persistOrder()
+})
+
+const userDrag = useDragReorder('fundos-user', (fromId, toId) => {
+  userOrder.value = moveId(
+    applyOrder(
+      userFiles.value.map((file) => file.fileName),
+      userOrder.value,
+    ),
+    fromId,
+    toId,
+  )
+  void persistOrder()
 })
 
 async function playAll(scope: FundoScope) {
   const entries: PreviewEntry[] =
     scope === 'system'
-      ? sortedSystemDefaults.value
+      ? orderedSystemDefaults.value
           .filter((item) => systemSet.value.has(item.fileName))
           .map((item) => ({ scope, fileName: item.fileName }))
-      : sortedUserFiles.value.map((file) => ({ scope, fileName: file.fileName }))
+      : orderedUserFiles.value.map((file) => ({ scope, fileName: file.fileName }))
 
   if (entries.length === 0) {
     message.value =
@@ -228,43 +281,6 @@ function formatBytes(value: number): string {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function isSystemSort(value: unknown): value is SystemSort {
-  return value === 'default' || value === 'name-asc' || value === 'name-desc'
-}
-
-function isUserSort(value: unknown): value is UserSort {
-  return value === 'recent' || value === 'name-asc' || value === 'name-desc' || value === 'size-desc'
-}
-
-async function loadSortPrefs() {
-  const bridge = getDesktopBridge()
-  const data = await bridge?.workspace?.getRecord<{ systemSort?: string; userSort?: string }>(SORT_PREFS_RECORD)
-  if (isSystemSort(data?.systemSort)) systemSort.value = data.systemSort
-  if (isUserSort(data?.userSort)) userSort.value = data.userSort
-}
-
-async function persistSortPrefs() {
-  const bridge = getDesktopBridge()
-  await bridge?.workspace?.saveRecord(SORT_PREFS_RECORD, {
-    systemSort: systemSort.value,
-    userSort: userSort.value,
-  })
-}
-
-async function onSystemSortChange(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  if (!isSystemSort(value)) return
-  systemSort.value = value
-  await persistSortPrefs()
-}
-
-async function onUserSortChange(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  if (!isUserSort(value)) return
-  userSort.value = value
-  await persistSortPrefs()
-}
-
 function apiOrWarn() {
   const api = getDesktopBridge()?.fundosMusicais
   if (
@@ -293,12 +309,20 @@ async function reload() {
   loading.value = true
   try {
     labels.value = await loadFundosLabels()
-    await loadSortPrefs()
+    await loadOrderPrefs()
     const result = await api.list()
     if (result?.ok) {
       systemFiles.value = result.systemFiles ?? []
       userFiles.value = result.userFiles ?? []
     }
+    systemOrder.value = applyOrder(
+      FUNDOS_MUSICAIS_DEFAULTS.map((item) => item.fileName),
+      systemOrder.value,
+    )
+    userOrder.value = applyOrder(
+      userFiles.value.map((file) => file.fileName),
+      userOrder.value,
+    )
   } finally {
     loading.value = false
   }
@@ -509,19 +533,6 @@ onUnmounted(() => {
         <div class="fundos-view__card-head">
           <h2>Fundos padrões (sistema)</h2>
           <div class="fundos-view__card-actions">
-            <label class="fundos-view__sort">
-              <span class="fundos-view__sort-label">Ordem</span>
-              <select
-                class="fundos-view__sort-select"
-                :value="systemSort"
-                aria-label="Ordenar fundos padrões"
-                @change="onSystemSortChange"
-              >
-                <option value="default">Padrão</option>
-                <option value="name-asc">Nome A–Z</option>
-                <option value="name-desc">Nome Z–A</option>
-              </select>
-            </label>
             <button
               type="button"
               class="fundos-view__btn"
@@ -544,7 +555,22 @@ onUnmounted(() => {
           </div>
         </div>
         <ul class="fundos-view__list">
-          <li v-for="item in sortedSystemDefaults" :key="item.id">
+          <li
+            v-for="(item, index) in orderedSystemDefaults"
+            :key="item.id"
+            class="fundos-view__row"
+            :class="systemDrag.classes(item.fileName)"
+            tabindex="0"
+            v-bind="systemDrag.bind(
+              item.fileName,
+              orderedSystemDefaults[index - 1]?.fileName,
+              orderedSystemDefaults[index + 1]?.fileName,
+              index,
+            )"
+          >
+            <span class="fundos-view__grip" title="Arrastar para reordenar" aria-hidden="true">
+              <i class="ti ti-grip-vertical" />
+            </span>
             <div class="fundos-view__meta">
               <strong>{{ labelOf(item.fileName) }}</strong>
             </div>
@@ -612,32 +638,16 @@ onUnmounted(() => {
       <article class="fundos-view__card">
         <div class="fundos-view__card-head">
           <h2>Fundos do usuário</h2>
-          <div class="fundos-view__card-actions">
-            <label class="fundos-view__sort">
-              <span class="fundos-view__sort-label">Ordem</span>
-              <select
-                class="fundos-view__sort-select"
-                :value="userSort"
-                aria-label="Ordenar fundos do usuário"
-                @change="onUserSortChange"
-              >
-                <option value="recent">Mais recentes</option>
-                <option value="name-asc">Nome A–Z</option>
-                <option value="name-desc">Nome Z–A</option>
-                <option value="size-desc">Maior arquivo</option>
-              </select>
-            </label>
-            <button
-              type="button"
-              class="fundos-view__btn"
-              :class="{ 'fundos-view__btn--active': isPlayingAllUser }"
-              :disabled="busyId !== null || userFiles.length === 0"
-              @click="playAll('user')"
-            >
-              <i class="ti ti-player-play" aria-hidden="true" />
-              Tocar todos
-            </button>
-          </div>
+          <button
+            type="button"
+            class="fundos-view__btn"
+            :class="{ 'fundos-view__btn--active': isPlayingAllUser }"
+            :disabled="busyId !== null || userFiles.length === 0"
+            @click="playAll('user')"
+          >
+            <i class="ti ti-player-play" aria-hidden="true" />
+            Tocar todos
+          </button>
         </div>
         <div class="fundos-view__user-actions">
           <button type="button" class="fundos-view__btn" :disabled="busyId !== null" @click="importUserFile">
@@ -674,7 +684,22 @@ onUnmounted(() => {
           </div>
         </div>
         <ul class="fundos-view__list">
-          <li v-for="file in sortedUserFiles" :key="file.fileName">
+          <li
+            v-for="(file, index) in orderedUserFiles"
+            :key="file.fileName"
+            class="fundos-view__row"
+            :class="userDrag.classes(file.fileName)"
+            tabindex="0"
+            v-bind="userDrag.bind(
+              file.fileName,
+              orderedUserFiles[index - 1]?.fileName,
+              orderedUserFiles[index + 1]?.fileName,
+              index,
+            )"
+          >
+            <span class="fundos-view__grip" title="Arrastar para reordenar" aria-hidden="true">
+              <i class="ti ti-grip-vertical" />
+            </span>
             <div class="fundos-view__meta">
               <form v-if="renamingKey === file.fileName" class="fundos-view__rename" @submit.prevent="commitRename">
                 <input
@@ -808,32 +833,6 @@ onUnmounted(() => {
   background: color-mix(in srgb, var(--ds-color-primary) 22%, transparent);
   border-color: color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
   color: var(--ds-color-primary);
-}
-
-.fundos-view__sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.fundos-view__sort-label {
-  font-size: 0.8rem;
-  color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
-}
-
-.fundos-view__sort-select {
-  min-width: 9.5rem;
-  padding: 0.45rem 0.7rem;
-  border-radius: 0.7rem;
-  border: 1px solid var(--ds-color-outline, rgba(255, 255, 255, 0.08));
-  background: color-mix(in srgb, var(--ds-color-surface-card, #201f1f) 70%, transparent);
-  color: var(--ds-color-on-surface, #e8e4df);
-  cursor: pointer;
-}
-
-.fundos-view__sort-select:focus-visible {
-  outline: 2px solid var(--ds-color-primary);
-  outline-offset: 2px;
 }
 
 .fundos-view__user-actions {
@@ -1024,11 +1023,47 @@ onUnmounted(() => {
   overscroll-behavior: contain;
 }
 
-.fundos-view__list li {
+.fundos-view__list li,
+.fundos-view__row {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+}
+
+.fundos-view__grip {
+  flex-shrink: 0;
+  color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.55));
+  cursor: grab;
+}
+
+.fundos-view__row:active .fundos-view__grip {
+  cursor: grabbing;
+}
+
+.fundos-view__row.is-drop-before::after,
+.fundos-view__row.is-drop-after::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 3px dashed var(--ds-color-primary);
+  pointer-events: none;
+}
+
+.fundos-view__row.is-drop-before::after {
+  top: calc(-0.25rem - 2px);
+}
+
+.fundos-view__row.is-drop-after::after {
+  bottom: calc(-0.25rem - 2px);
+}
+
+.fundos-view__row.is-drag-ghost {
+  border-color: var(--ds-color-primary);
+  background: color-mix(in srgb, var(--ds-color-primary) 22%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
 }
 
 .fundos-view__meta {
