@@ -197,22 +197,23 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
     if (opened) startProjectionWatch()
   }
 
-  async function importUser() {
+  async function importUser(options?: { selectAsActive?: boolean }) {
     const api = getDesktopBridge()?.papelDeParede
     if (!api?.importUser) {
       message.value = 'Reinicie o app desktop para ativar Papel de parede (preload desatualizado).'
-      return
+      return null
     }
     const result = await api.importUser()
     if (!result?.ok) {
-      if (result?.reason === 'cancelled') return
+      if (result?.reason === 'cancelled') return null
       message.value = 'Falha ao importar imagem.'
-      return
+      return null
     }
     message.value = result.fileName ? `Importado: ${result.fileName}` : 'Importado.'
     await reload()
-    const imported = userFiles.value.find((f) => f.fileName === result.fileName)
-    if (imported) await selectWallpaper(imported)
+    const imported = userFiles.value.find((f) => f.fileName === result.fileName) ?? null
+    if (imported && options?.selectAsActive !== false) await selectWallpaper(imported)
+    return imported
   }
 
   async function deleteUser(fileName: string) {

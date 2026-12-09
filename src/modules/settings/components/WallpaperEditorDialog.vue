@@ -38,6 +38,7 @@ const bgRelativePath = ref('')
 const layers = ref<EditorLayer[]>([])
 const selectedId = ref<string | null>(null)
 const saving = ref(false)
+const importingBg = ref(false)
 const error = ref('')
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 const previewBox = ref<HTMLElement | null>(null)
@@ -180,6 +181,21 @@ function onCanvasPointer(event: PointerEvent) {
   void paint()
 }
 
+async function addCustomBackground() {
+  importingBg.value = true
+  error.value = ''
+  try {
+    const imported = await store.importUser({ selectAsActive: false })
+    if (!imported) return
+    bgRelativePath.value = imported.relativePath
+    await paint()
+  } catch {
+    error.value = 'Não foi possível adicionar o fundo.'
+  } finally {
+    importingBg.value = false
+  }
+}
+
 async function save() {
   const api = getDesktopBridge()?.papelDeParede
   if (!api?.saveComposed) {
@@ -300,6 +316,16 @@ onMounted(() => {
               </option>
             </select>
           </label>
+
+          <button
+            type="button"
+            class="wp-editor__btn wp-editor__btn--block"
+            :disabled="importingBg"
+            @click="addCustomBackground"
+          >
+            <i class="ti ti-folder-open" aria-hidden="true" />
+            {{ importingBg ? 'Abrindo…' : 'Adicionar fundo do disco' }}
+          </button>
 
           <div class="wp-editor__actions-row">
             <button type="button" class="wp-editor__btn" @click="addText">+ Frase</button>
@@ -484,12 +510,20 @@ onMounted(() => {
 }
 
 .wp-editor__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   border: 1px solid color-mix(in srgb, #fff 18%, transparent);
   border-radius: 0.55rem;
   background: color-mix(in srgb, var(--ds-color-surface-card) 80%, #000);
   color: inherit;
   padding: 0.45rem 0.75rem;
   cursor: pointer;
+
+  &--block {
+    width: 100%;
+  }
 
   &--primary {
     background: color-mix(in srgb, var(--ds-color-primary) 55%, #2a211c);
