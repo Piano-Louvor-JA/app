@@ -26,6 +26,7 @@ const message = ref('')
 const systemFiles = ref<ListedFile[]>([])
 const userFiles = ref<ListedFile[]>([])
 const labels = ref<FundosMusicaisLabels>({})
+const durations = ref<Record<string, number>>({})
 const renamingKey = ref<string | null>(null)
 const renameDraft = ref('')
 const ORDER_RECORD = 'fundos-musicais-order'
@@ -83,6 +84,48 @@ function formatClock(seconds: number): string {
   const m = Math.floor(total / 60)
   const s = total % 60
   return `${m}:${String(s).padStart(2, '0')}`
+}
+
+function durationOf(scope: FundoScope, fileName: string): number | null {
+  const value = durations.value[previewKey(scope, fileName)]
+  return Number.isFinite(value) && value! > 0 ? value! : null
+}
+
+function probeDuration(scope: FundoScope, fileName: string): Promise<void> {
+  const key = previewKey(scope, fileName)
+  if (durations.value[key] && durations.value[key]! > 0) return Promise.resolve()
+  return new Promise((resolve) => {
+    const audio = new Audio()
+    audio.preload = 'metadata'
+    const finish = () => {
+      audio.removeAttribute('src')
+      audio.load()
+      resolve()
+    }
+    audio.addEventListener(
+      'loadedmetadata',
+      () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          durations.value = { ...durations.value, [key]: audio.duration }
+        }
+        finish()
+      },
+      { once: true },
+    )
+    audio.addEventListener('error', finish, { once: true })
+    audio.src = resolveMediaUrl(relativePathFor(scope, fileName))
+  })
+}
+
+async function refreshDurations() {
+  const jobs: Promise<void>[] = []
+  for (const file of systemFiles.value) {
+    jobs.push(probeDuration('system', file.fileName))
+  }
+  for (const file of userFiles.value) {
+    jobs.push(probeDuration('user', file.fileName))
+  }
+  await Promise.all(jobs)
 }
 
 function clearAudioElement() {
@@ -463,6 +506,7 @@ async function reload() {
       userFiles.value.map((file) => file.fileName),
       userOrder.value,
     )
+    void refreshDurations()
   } finally {
     loading.value = false
   }
@@ -802,6 +846,9 @@ onUnmounted(() => {
             </span>
             <div class="fundos-view__meta">
               <strong>{{ labelOf(item.fileName) }}</strong>
+              <small v-if="systemSet.has(item.fileName) && durationOf('system', item.fileName)">
+                {{ formatClock(durationOf('system', item.fileName)!) }}
+              </small>
             </div>
             <div class="fundos-view__row-actions">
               <template v-if="systemSet.has(item.fileName)">
