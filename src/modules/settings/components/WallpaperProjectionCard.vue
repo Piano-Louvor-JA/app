@@ -103,16 +103,18 @@ async function onSaved(fileName: string) {
     <div class="wallpaper-card__toolbar">
       <button
         type="button"
-        class="wallpaper-card__btn wallpaper-card__btn--primary"
+        class="wallpaper-card__btn"
+        :class="isProjecting ? 'wallpaper-card__btn--stop' : 'wallpaper-card__btn--primary'"
         :disabled="!selected || loading"
-        @click="isProjecting ? store.stopWallpaper() : store.projectWallpaper()"
+        :aria-pressed="isProjecting"
+        @click="store.toggleWallpaper()"
       >
         <i
           class="ti"
           :class="isProjecting ? 'ti-projector-off' : 'ti-projector'"
           aria-hidden="true"
         />
-        {{ isProjecting ? 'Parar papel de parede' : 'Projetar agora' }}
+        {{ isProjecting ? 'Retirar projeção' : 'Projetar agora' }}
       </button>
       <button type="button" class="wallpaper-card__btn" :disabled="loading" @click="store.importUser()">
         <i class="ti ti-upload" aria-hidden="true" />
@@ -309,6 +311,11 @@ async function onSaved(fileName: string) {
   &--primary {
     background: color-mix(in srgb, var(--ds-color-primary) 42%, #2a211c);
     border-color: color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
+  }
+
+  &--stop {
+    background: color-mix(in srgb, #8b3a32 55%, #2a211c);
+    border-color: color-mix(in srgb, #c87a72 55%, transparent);
   }
 
   &:disabled {

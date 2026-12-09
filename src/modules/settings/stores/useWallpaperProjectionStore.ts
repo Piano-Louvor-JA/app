@@ -36,6 +36,9 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
   const loading = ref(false)
   const message = ref('')
   const restoring = ref(false)
+  /** Estado reativo do botão toggle (isProjectionModuleOpen não é Vue-reativo). */
+  const isProjecting = ref(false)
+  let projectionWatchTimer: ReturnType<typeof setInterval> | null = null
 
   const allWallpapers = computed(() => [
     ...systemFiles.value,
@@ -47,7 +50,28 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
     () => allWallpapers.value.find((item) => item.id === prefs.value.selectedId) ?? null,
   )
 
-  const isProjecting = computed(() => isProjectionModuleOpen(WALLPAPER_MODULE_ID))
+  function stopProjectionWatch() {
+    if (projectionWatchTimer) {
+      clearInterval(projectionWatchTimer)
+      projectionWatchTimer = null
+    }
+  }
+
+  function startProjectionWatch() {
+    stopProjectionWatch()
+    projectionWatchTimer = setInterval(() => {
+      const open = isProjectionModuleOpen(WALLPAPER_MODULE_ID)
+      if (isProjecting.value !== open) isProjecting.value = open
+      if (!open) stopProjectionWatch()
+    }, 400)
+  }
+
+  function syncProjectingFromWindows() {
+    const open = isProjectionModuleOpen(WALLPAPER_MODULE_ID)
+    isProjecting.value = open
+    if (open) startProjectionWatch()
+    else stopProjectionWatch()
+  }
 
   async function loadPrefs() {
     const bridge = getDesktopBridge()
@@ -99,6 +123,7 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
           selectedRelativePath: first.relativePath,
         })
       }
+      syncProjectingFromWindows()
     } finally {
       loading.value = false
     }
@@ -121,12 +146,26 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
       return false
     }
     await savePrefs({ sessionDesired: true })
-    return openProjectionModule(WALLPAPER_MODULE_ID)
+    const opened = await openProjectionModule(WALLPAPER_MODULE_ID)
+    isProjecting.value = opened
+    if (opened) startProjectionWatch()
+    else stopProjectionWatch()
+    return opened
   }
 
   async function stopWallpaper({ clearDesired = true }: { clearDesired?: boolean } = {}) {
     if (clearDesired) await savePrefs({ sessionDesired: false })
     if (isProjectionModuleOpen(WALLPAPER_MODULE_ID)) closeProjectionModule()
+    isProjecting.value = false
+    stopProjectionWatch()
+  }
+
+  async function toggleWallpaper() {
+    if (isProjecting.value || isProjectionModuleOpen(WALLPAPER_MODULE_ID)) {
+      await stopWallpaper()
+      return false
+    }
+    return projectWallpaper()
   }
 
   /** Outra projeção fechou: se o papel deve ficar ligado, volta a projetá-lo. */
@@ -138,7 +177,9 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
     if (restoring.value) return
     restoring.value = true
     try {
-      await openProjectionModule(WALLPAPER_MODULE_ID)
+      const opened = await openProjectionModule(WALLPAPER_MODULE_ID)
+      isProjecting.value = opened
+      if (opened) startProjectionWatch()
     } finally {
       restoring.value = false
     }
@@ -151,7 +192,9 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
     }
     if (!prefs.value.selectedRelativePath) return
     await savePrefs({ sessionDesired: true })
-    await openProjectionModule(WALLPAPER_MODULE_ID)
+    const opened = await openProjectionModule(WALLPAPER_MODULE_ID)
+    isProjecting.value = opened
+    if (opened) startProjectionWatch()
   }
 
   async function importUser() {
@@ -210,8 +253,10 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
     setAutoStart,
     projectWallpaper,
     stopWallpaper,
+    toggleWallpaper,
     restoreIfDesired,
     maybeAutostart,
+    syncProjectingFromWindows,
     importUser,
     deleteUser,
     deleteComposed,
