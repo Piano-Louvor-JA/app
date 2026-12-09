@@ -60,6 +60,9 @@ vi.mock('@modules/liturgy/services/annotation-projection', async () => {
     useAnnotationProjection: () => ({ inAppPreview, projectingItemId: ref(null), independentItemId: ref(null) }),
   }
 })
+vi.mock('@modules/announcements/services/overlay-runtime', () => ({
+  OVERLAY_PROJECTION_MODULE: 'announcements-overlay',
+}))
 vi.mock('@design-system/index', () => ({
   DockFooter: {
     name: 'DockFooter',

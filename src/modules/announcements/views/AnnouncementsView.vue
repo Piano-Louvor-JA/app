@@ -45,6 +45,8 @@ const ui = useAnnouncements()
 const { lists, activeList, activeListId, notice } = ui
 const carousel = useAnnouncementsCarousel()
 const overlay = useAnnouncementsOverlay()
+/** Ref de topo: auto-unwrap no template (objeto plain do composable não unwrap). */
+const overlayProjectingItemId = overlay.projectingItemId
 const { projectingItemId } = useAnnotationProjection()
 
 const KIND_ICONS: Record<AnnouncementKind, string> = {
@@ -289,7 +291,7 @@ function goBack() {
             :total="activeList.items.length"
             :projecting="
               (item.kind === 'text' && projectingItemId === item.id) ||
-                (item.kind === 'overlay' && overlay.isProjectingItem(item.id))
+                (item.kind === 'overlay' && overlayProjectingItemId === item.id)
             "
             :missing="missingIds.has(item.id)"
             @project="onProject(item)"

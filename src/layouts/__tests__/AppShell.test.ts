@@ -160,6 +160,10 @@ vi.mock('@modules/media/composables/useMediaPlayer', () => ({
   }),
 }))
 
+vi.mock('@modules/announcements/services/overlay-runtime', () => ({
+  OVERLAY_PROJECTION_MODULE: 'announcements-overlay',
+}))
+
 vi.mock('@modules/settings/stores/useProjectionStore', async () => {
   const { defineStore } = await import('pinia')
   return {

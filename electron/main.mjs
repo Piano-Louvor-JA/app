@@ -692,7 +692,8 @@ function attachProjectionWindowHandlers(parentWindow) {
   // registra o "como fechar popups"; ipc/register.mjs chama closeAll.
   registerCloseProjectionPopups(() => {
     for (const win of popupProvider()) {
-      // Trocar/fechar a projeção principal não derruba a independente.
+      // Trocar/fechar a projeção principal não derruba a independente
+      // (player Sobrepor/Compartilhar nem overlay transparente de avisos).
       if (independentPopups.has(win)) continue
       // Nem a camada base (papel de parede) — fica por baixo do conteúdo.
       if (isBaseProjectionWindow(win)) continue

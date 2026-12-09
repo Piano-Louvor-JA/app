@@ -442,6 +442,34 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  /** Fecha só overlays transparentes (avisos), inclusive órfãos pós-HMR. */
+  ipcMain.handle('projection:close-transparent', () => {
+    try {
+      for (const win of collectAliveProjectionWindows()) {
+        if (win.isDestroyed()) continue
+        let url = ''
+        try {
+          url = win.webContents.getURL()
+        } catch {
+          continue
+        }
+        const transparent =
+          /[?&]transparent=1(?:&|$)/.test(url) ||
+          /[?&]module=announcements-overlay(?:&|$)/.test(url)
+        if (!transparent) continue
+        try {
+          win.close()
+        } catch {
+          /* ignore */
+        }
+      }
+      return true
+    } catch (error) {
+      console.error('[ipc] projection:close-transparent', error)
+      return false
+    }
+  })
+
   ipcMain.handle('projection:external-alive', () => {
     try {
       // Fonte única: popups (hinos/slides) + web-projection (vídeo/pdf/site)

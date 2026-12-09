@@ -694,6 +694,8 @@ export type ProjectionApi = {
   closeUrl: () => Promise<boolean>
   /** Fecha só popups da camada base (papel de parede). */
   closeBase?: () => Promise<boolean>
+  /** Fecha overlays transparentes de avisos (inclui órfãos no main). */
+  closeTransparent?: () => Promise<boolean>
   /** Mostra juntas as janelas de mídia já carregadas em segundo plano. */
   revealWarm?: (payload: {
     shows: { monitorId: number; fullscreen?: boolean; layout?: 'audience' | 'return' }[]

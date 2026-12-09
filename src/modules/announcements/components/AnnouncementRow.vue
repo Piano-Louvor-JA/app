@@ -167,6 +167,7 @@ function onKeydown(event: KeyboardEvent) {
       <button
         type="button"
         class="announcement-row__btn announcement-row__btn--project"
+        :class="{ 'is-on': projecting }"
         :title="projecting ? t('announcements.actions.stop') : t('announcements.actions.project')"
         :aria-label="projecting ? t('announcements.actions.stop') : t('announcements.actions.project')"
         :aria-pressed="projecting ? 'true' : 'false'"
@@ -342,6 +343,11 @@ function onKeydown(event: KeyboardEvent) {
   &--project {
     background: color-mix(in srgb, var(--ds-color-primary) 16%, transparent);
     color: var(--ds-color-primary);
+
+    &.is-on {
+      background: color-mix(in srgb, var(--ds-color-primary) 32%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
+    }
   }
 
   &--danger:hover {

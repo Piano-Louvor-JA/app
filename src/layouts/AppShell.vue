@@ -34,6 +34,7 @@ import {
   useAnnotationProjection,
 } from '@modules/liturgy/services/annotation-projection'
 import FundosMusicaisChrome from '@modules/albums/components/FundosMusicaisChrome.vue'
+import { OVERLAY_PROJECTION_MODULE } from '@modules/announcements/services/overlay-runtime'
 import MediaChrome from '@modules/media/components/MediaChrome.vue'
 import { useMediaPlayer } from '@modules/media/composables/useMediaPlayer'
 import {
@@ -133,6 +134,12 @@ const wallpaperStore = useWallpaperProjectionStore()
 
 const { inAppPreview: annotationInAppPreview } = useAnnotationProjection()
 
+/** Camadas que o header ignora (como papel de parede): só saem pelo controle próprio. */
+const HEADER_IGNORED_PROJECTION_MODULES = new Set([
+  WALLPAPER_MODULE_ID,
+  OVERLAY_PROJECTION_MODULE,
+])
+
 const liturgyStore = useLiturgyStore()
 const {
   siteProjectionItemId,
@@ -216,14 +223,14 @@ const projectionStore = useProjectionStore()
 const { hasSelectedAudienceTargets } = storeToRefs(projectionStore)
 
 function refreshOpenScreens() {
-  // Papel de parede é camada base: botões globais nunca o detectam.
+  // Papel de parede / overlay transparente: botões globais nunca os detectam.
   hasModuleScreens.value = hasNonWallpaperProjectionOpen()
   void (async () => {
     await wallpaperStore.syncProjectingFromWindows()
     try {
       const bridge = window.louvorja?.projection
       const mods = (await bridge?.listPopupModules?.()) ?? []
-      const hasOtherPopup = mods.some((id) => id !== WALLPAPER_MODULE_ID)
+      const hasOtherPopup = mods.some((id) => !HEADER_IGNORED_PROJECTION_MODULES.has(id))
       const externalMedia = Boolean(await bridge?.externalMediaAlive?.())
       hasMainPopups.value = hasOtherPopup || externalMedia
     } catch {
@@ -241,7 +248,7 @@ async function onCloseAllScreens() {
   if (isSabbathSchoolProjecting.value) sabbathSchoolStore.clearProjection()
   if (isClockProjecting.value) clockStore.clearProjection()
   if (isLiturgyProjecting.value) await liturgyStore.clearWebProjection()
-  // Não chama stopWallpaper: papel só sai pelo botão do card.
+  // Não chama stopWallpaper nem stopOverlay: saem só pelo controle próprio.
   closeProjectionModule()
   await wallpaperStore.restoreIfDesired()
   refreshOpenScreens()

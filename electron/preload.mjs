@@ -412,6 +412,7 @@ contextBridge.exposeInMainWorld('louvorja', {
     },
     closeUrl: () => ipcRenderer.invoke('projection:close-url'),
     closeBase: () => ipcRenderer.invoke('projection:close-base'),
+    closeTransparent: () => ipcRenderer.invoke('projection:close-transparent'),
     revealWarm: (payload) => ipcRenderer.invoke('projection:reveal-warm', payload),
     externalAlive: () => ipcRenderer.invoke('projection:external-alive'),
     externalMediaAlive: () => ipcRenderer.invoke('projection:external-media-alive'),
