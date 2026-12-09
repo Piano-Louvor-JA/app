@@ -436,22 +436,25 @@ onMounted(() => {
 .wp-editor {
   position: fixed;
   inset: 0;
-  z-index: 120;
-  background: rgb(0 0 0 / 0.62);
+  z-index: 4000;
+  background: rgb(0 0 0 / 0.7);
   display: grid;
   place-items: center;
-  padding: 0.75rem;
+  padding: 1.5vh 1.5vw;
+  box-sizing: border-box;
 }
 
 .wp-editor__panel {
-  width: min(96vw, 1600px);
-  height: min(94vh, 980px);
+  width: 97vw;
+  height: 97vh;
+  max-width: none;
+  max-height: none;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: color-mix(in srgb, var(--ds-color-surface-card) 96%, #000);
   border: 1px solid color-mix(in srgb, #fff 12%, transparent);
-  border-radius: 1rem;
+  border-radius: 0.85rem;
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
 }
 
@@ -492,8 +495,9 @@ onMounted(() => {
 
 .wp-editor__canvas {
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 9;
-  max-height: calc(94vh - 9rem);
+  max-height: calc(97vh - 8.5rem);
   border-radius: 0.75rem;
   background: #111;
   cursor: crosshair;
