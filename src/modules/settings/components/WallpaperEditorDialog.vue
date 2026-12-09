@@ -437,16 +437,17 @@ onMounted(() => {
   position: fixed;
   inset: 0;
   z-index: 4000;
-  background: rgb(0 0 0 / 0.7);
+  background: rgb(0 0 0 / 0.62);
   display: grid;
   place-items: center;
-  padding: 1.5vh 1.5vw;
+  padding: 0;
   box-sizing: border-box;
 }
 
 .wp-editor__panel {
-  width: 97vw;
-  height: 97vh;
+  /* Tamanho pedido (retângulo de referência na tela). */
+  width: 90vw;
+  height: 80vh;
   max-width: none;
   max-height: none;
   display: flex;
@@ -497,7 +498,7 @@ onMounted(() => {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  max-height: calc(97vh - 8.5rem);
+  max-height: calc(80vh - 8.5rem);
   border-radius: 0.75rem;
   background: #111;
   cursor: crosshair;
