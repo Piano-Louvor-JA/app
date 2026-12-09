@@ -17,9 +17,41 @@ import i18n from '@plugins/i18n'
 import { initUiZoom } from '@shared/composables/useUiZoom'
 import { useThemeManager } from '@design-system/composables'
 
+function readPopupParams(): URLSearchParams {
+  if (typeof window === 'undefined') return new URLSearchParams()
+  const fromHash = window.location.hash.includes('?')
+    ? window.location.hash.slice(window.location.hash.indexOf('?') + 1)
+    : ''
+  const fromSearch = window.location.search.startsWith('?')
+    ? window.location.search.slice(1)
+    : window.location.search
+  return new URLSearchParams(fromHash || fromSearch)
+}
+
+const popupParams = readPopupParams()
+const transparentPopup =
+  popupParams.get('transparent') === '1' ||
+  popupParams.get('module') === 'announcements-overlay'
+
 document.documentElement.classList.add('is-popup')
+if (transparentPopup) {
+  document.documentElement.classList.add('is-popup-transparent')
+  // Antes do tema/CSS da app: evita flash preto e fundo opaco.
+  document.documentElement.style.background = 'transparent'
+  document.documentElement.style.backgroundColor = 'transparent'
+  if (document.body) {
+    document.body.style.background = 'transparent'
+    document.body.style.backgroundColor = 'transparent'
+  }
+}
+
 useThemeManager()
 initUiZoom()
+
+if (transparentPopup && document.body) {
+  document.body.style.background = 'transparent'
+  document.body.style.backgroundColor = 'transparent'
+}
 
 const app = createApp(ProjectionHost)
 
@@ -27,3 +59,11 @@ app.use(createPinia())
 app.use(i18n)
 
 app.mount('#app')
+
+if (transparentPopup) {
+  const root = document.getElementById('app')
+  if (root) {
+    root.style.background = 'transparent'
+    root.style.backgroundColor = 'transparent'
+  }
+}

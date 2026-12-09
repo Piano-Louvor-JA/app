@@ -29,6 +29,7 @@ const KIND_ICONS: Record<AnnouncementKind, string> = {
   video: 'ti-video',
   presentation: 'ti-presentation',
   url: 'ti-link',
+  overlay: 'ti-layers-intersect',
 }
 
 const icon = computed(() => KIND_ICONS[props.item.kind])
@@ -44,6 +45,15 @@ const subtitle = computed(() => {
       return t('announcements.imagesCount', item.files.length)
     case 'url':
       return item.url
+    case 'overlay': {
+      const parts: string[] = []
+      if (item.text.trim()) {
+        parts.push(item.text.split('\n').find((line) => line.trim()) || t('announcements.overlayTextHint'))
+      }
+      if (item.imageFile) parts.push(item.imageFile.name)
+      if (item.videoFile) parts.push(item.videoFile.name)
+      return parts.join(' · ') || t('announcements.noFile')
+    }
     default:
       return item.file?.name || t('announcements.noFile')
   }

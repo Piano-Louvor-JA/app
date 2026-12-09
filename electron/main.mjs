@@ -436,21 +436,38 @@ function parseProjectionLaunchHints(url, features = '') {
  * @param {string} url
  * @param {string} [features]
  */
+function isTransparentProjectionUrl(url) {
+  if (typeof url !== 'string' || url === '') return false
+  try {
+    const parsed = new URL(url)
+    const queryText = parsed.hash.includes('?')
+      ? parsed.hash.slice(parsed.hash.indexOf('?') + 1)
+      : parsed.search.slice(1)
+    return new URLSearchParams(queryText).get('transparent') === '1'
+  } catch {
+    return /[?&]transparent=1(?:&|$)/.test(url)
+  }
+}
+
 function buildPopupWindowOptions(url, features = '') {
   const { fullscreen, monitorId } = parseProjectionLaunchHints(url, features)
+  const transparent = isTransparentProjectionUrl(url)
 
   /** @type {import('electron').BrowserWindowConstructorOptions} */
   const windowConfig = {
     width: 800,
     height: 600,
-    backgroundColor: '#000000',
+    // Alpha real: transparent + #00000000. Sem isso o WM pinta preto opaco.
+    backgroundColor: transparent ? '#00000000' : '#000000',
+    ...(transparent ? { transparent: true } : {}),
     autoHideMenuBar: true,
     show: false,
     // Sempre sem frame nas telas de projeção — evita barra e botões do SO
     frame: false,
     thickFrame: false,
     hasShadow: false,
-    fullscreenable: true,
+    fullscreenable: !transparent,
+    // Overlay transparente: evita “fullscreen” EWMH que em alguns WMs opaca a janela.
     webPreferences: {
       preload: PRELOAD_PATH,
       devTools: isDev,
@@ -497,19 +514,45 @@ function buildPopupWindowOptions(url, features = '') {
  * @param {import('electron').BrowserWindow} childWindow
  * @param {boolean} fullscreen
  */
-function applyProjectionDisplayMode(childWindow, fullscreen) {
+function applyProjectionDisplayMode(childWindow, fullscreen, options = {}) {
   if (childWindow.isDestroyed()) return
+  const transparent = options.transparent === true
 
   if (fullscreen && (process.platform === 'win32' || process.platform === 'linux')) {
     const bounds = childWindow.getBounds()
     const display = screen.getDisplayMatching(bounds)
     childWindow.setFullScreen(false)
     childWindow.setBounds(display.bounds)
-    childWindow.setAlwaysOnTop(true, 'screen-saver')
+    // Overlay transparente: nível relativo alto + fundo alpha reforçado.
+    if (transparent) {
+      try {
+        childWindow.setBackgroundColor('#00000000')
+        childWindow.setAlwaysOnTop(true, 'screen-saver', 1)
+      } catch {
+        try { childWindow.setAlwaysOnTop(true, 'screen-saver') } catch { /* ignore */ }
+      }
+    } else {
+      childWindow.setAlwaysOnTop(true, 'screen-saver')
+    }
     return
   }
 
   if (!fullscreen) return
+
+  // Transparente + setFullScreen quebra alpha em vários WMs — usa bounds.
+  if (transparent) {
+    const bounds = childWindow.getBounds()
+    const display = screen.getDisplayMatching(bounds)
+    childWindow.setFullScreen(false)
+    childWindow.setBounds(display.bounds)
+    try {
+      childWindow.setBackgroundColor('#00000000')
+      childWindow.setAlwaysOnTop(true, 'screen-saver', 1)
+    } catch {
+      try { childWindow.setAlwaysOnTop(true, 'screen-saver') } catch { /* ignore */ }
+    }
+    return
+  }
 
   childWindow.setFullScreen(true)
   if (process.platform === 'darwin') {
@@ -703,6 +746,7 @@ function attachProjectionWindowHandlers(parentWindow) {
     const warm = isWarmProjectionUrl(childUrl)
     const independent = isProjection && isIndependentProjectionUrl(childUrl)
     const baseLayer = isProjection && isBaseProjectionUrl(childUrl)
+    const transparentLayer = isProjection && isTransparentProjectionUrl(childUrl)
     if (independent) independentPopups.add(childWindow)
     if (baseLayer) addBaseProjectionWindow(childWindow)
     if (independent && isSharedProjectionUrl(childUrl)) {
@@ -717,7 +761,10 @@ function attachProjectionWindowHandlers(parentWindow) {
       projectionPopups.add(childWindow)
       ensureProjectionHotkey()
       // Fundo preto na hora: a splash de boot não pode pintar na tela do público.
-      try { childWindow.setBackgroundColor('#000000') } catch { /* ignore */ }
+      // Overlay transparente mantém alpha.
+      try {
+        childWindow.setBackgroundColor(transparentLayer ? '#00000000' : '#000000')
+      } catch { /* ignore */ }
     }
     if (warm) {
       const layout = /(?:\?|&)layout=return(?:&|$)/.test(childUrl) ? "return" : "audience"
@@ -783,10 +830,21 @@ function attachProjectionWindowHandlers(parentWindow) {
         return
       }
       const shouldFullscreen = fullscreenByWindow.get(childWindow) ?? fullscreen
-      applyProjectionDisplayMode(childWindow, shouldFullscreen)
+      applyProjectionDisplayMode(childWindow, shouldFullscreen, { transparent: transparentLayer })
+      if (transparentLayer) {
+        try {
+          childWindow.setBackgroundColor('#00000000')
+          void childWindow.webContents.insertCSS(
+            'html,body,#app{background:transparent!important;background-color:transparent!important;}',
+          )
+        } catch { /* ignore */ }
+      }
       if (independent) independentPopups.raiseOne(childWindow)
       else if (isProjection && !baseLayer && !warm) raiseContentAboveBase(childWindow)
       childWindow.show()
+      if (transparentLayer) {
+        try { childWindow.setBackgroundColor('#00000000') } catch { /* ignore */ }
+      }
       if (isProjection && !baseLayer && !warm) raiseContentAboveBase(childWindow)
       if (isProjection) {
         ensureProjectionHotkey()

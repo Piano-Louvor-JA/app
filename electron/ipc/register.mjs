@@ -1288,12 +1288,25 @@ export function registerWorkspaceIpc() {
       const { media } = getWorkspacePaths()
       const imported = importAvisoFiles(media, avisoId, result.filePaths, kind)
       if (!imported.ok) return { ok: false, reason: imported.error }
-      // Vídeo dos avisos toca pelo player do Piano: pré-converte em segundo plano.
+      // Overlay/avisos usam <video> com local://media: o arquivo guardado precisa
+      // já ser compatível (mpeg4/mp4v etc.). Igual à Escola Sabatina (RF-07).
       if (kind === 'video') {
         const compat = sharedVideoCompat()
+        const files = []
         for (const file of imported.files ?? []) {
-          void compat?.ensurePlayable(path.join(media, ...file.relativePath.split('/'))).catch(() => {})
+          const stored = path.join(media, ...file.relativePath.split('/'))
+          const playable = await replaceWithPlayableCopy(compat, stored).catch(() => stored)
+          if (playable === stored) {
+            files.push(file)
+            continue
+          }
+          files.push({
+            ...file,
+            relativePath: `${file.relativePath.slice(0, -path.basename(file.relativePath).length)}${path.basename(playable)}`,
+            name: file.name,
+          })
         }
+        return { ...imported, files }
       }
       return imported
     } catch (error) {

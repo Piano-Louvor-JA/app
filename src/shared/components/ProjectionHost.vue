@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AnnouncementsCarouselStage from "@modules/announcements/components/AnnouncementsCarouselStage.vue";
+import AnnouncementsOverlayStage from "@modules/announcements/components/AnnouncementsOverlayStage.vue";
 import BibleProjectionView from "@modules/bible/views/BibleProjectionView.vue";
 import ClockProjectionView from "@modules/clock/views/ClockProjectionView.vue";
 import CountdownProjectionView from "@modules/countdown/views/CountdownProjectionView.vue";
@@ -45,6 +46,7 @@ const layout = computed(() => readQueryParam("layout"));
   <LiturgyWebProjectionView v-else-if="moduleId === 'liturgy-web'" />
   <LiturgyAnnotationStage v-else-if="moduleId === 'annotation'" />
   <AnnouncementsCarouselStage v-else-if="moduleId === 'announcements-carousel'" />
+  <AnnouncementsOverlayStage v-else-if="moduleId === 'announcements-overlay'" />
   <WallpaperProjectionView v-else-if="moduleId === 'wallpaper'" />
   <div
     v-else

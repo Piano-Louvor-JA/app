@@ -75,6 +75,8 @@ function buildPopupUrl(
     share?: boolean
     /** Camada base (papel de parede): fora do fechar-conteúdo, fica por baixo. */
     base?: boolean
+    /** Janela Electron transparente (overlay de avisos). */
+    transparent?: boolean
   },
 ): string {
   const params = new URLSearchParams()
@@ -101,6 +103,9 @@ function buildPopupUrl(
   }
   if (options?.base || moduleId === WALLPAPER_MODULE) {
     params.set('base', '1')
+  }
+  if (options?.transparent) {
+    params.set('transparent', '1')
   }
   const query = params.toString()
   // Entrada leve (S2): popup de projeção carrega popup.html — runtime de
@@ -286,6 +291,7 @@ function openOnMonitor(
   layout: ProjectionLayout = 'audience',
   independent = false,
   share = false,
+  transparent = false,
 ): ProjectionWindow | null {
   projectionWindowSeq += 1
   const asBase = moduleId === WALLPAPER_MODULE
@@ -296,6 +302,7 @@ function openOnMonitor(
     independent,
     share,
     base: asBase,
+    transparent,
   })
   // frame=no é opção reconhecida pelo Electron; fullscreen/monitor também na URL
   const features = [
@@ -313,7 +320,13 @@ function openOnMonitor(
 
   // Sequência no nome evita falha ao reabrir após close (mesmo targetName).
   /* v8 ignore start -- monitorId != null em todos os callers */
-  const prefix = independent ? 'ProjectionIndependent' : asBase ? 'ProjectionBase' : 'Projection'
+  const prefix = independent
+    ? transparent
+      ? 'ProjectionTransparent'
+      : 'ProjectionIndependent'
+    : asBase
+      ? 'ProjectionBase'
+      : 'Projection'
   const name =
     monitorId != null
       ? `${prefix}_${moduleId}_${layout}_${monitorId}_${projectionWindowSeq}`
@@ -334,12 +347,12 @@ function openOnMonitor(
 
 /**
  * Abre uma popup de projeção avulsa, fora do registro da projeção principal
- * (usada pela projeção independente).
+ * (usada pela projeção independente / overlay transparente).
  */
 export function openProjectionPopupWindow(
   moduleId: string,
   monitorId: number,
-  options: { independent?: boolean; share?: boolean } = {},
+  options: { independent?: boolean; share?: boolean; transparent?: boolean } = {},
 ): Window | null {
   return openOnMonitor(
     moduleId,
@@ -348,6 +361,7 @@ export function openProjectionPopupWindow(
     'audience',
     options.independent === true,
     options.share === true,
+    options.transparent === true,
   )
 }
 

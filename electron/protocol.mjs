@@ -5,9 +5,11 @@ import { app, protocol } from 'electron'
 
 import { API_BASE_URL } from './constants.mjs'
 import { pianoNetFetch } from './piano-fetch.mjs'
+import { sharedVideoCompat } from './video-compat.mjs'
 import { resolveMediaRoot } from './windows-media-root.mjs'
 
 const IMAGE_EXT = /\.(bmp|jpe?g|png|gif|webp|ico)$/i
+const VIDEO_EXT = /\.(mp4|webm|mkv|mov|avi|wmv|flv|m4v)$/i
 
 export function registerLocalScheme() {
   protocol.registerSchemesAsPrivileged([
@@ -254,6 +256,12 @@ export function registerLocalFileProtocol() {
         console.error('[protocol] falha ao ler imagem local:', error)
         return new Response(null, { status: 404 })
       }
+    }
+
+    // Vídeo incompatível com o Chromium (ex.: mpeg4/mp4v): serve a cópia H.264 do cache.
+    if (VIDEO_EXT.test(resolved.filePath)) {
+      const playable = sharedVideoCompat()?.cachedPlayable(resolved.filePath)
+      if (playable) return serveDiskFile(playable, request)
     }
 
     return serveDiskFile(resolved.filePath, request)

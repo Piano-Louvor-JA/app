@@ -15,6 +15,13 @@
       html.is-popup, html.is-popup body {
         background: #000;
       }
+      /* Overlay transparente: sem tinta opaca (precisa do Electron transparent=1). */
+      html.is-popup-transparent,
+      html.is-popup-transparent body,
+      html.is-popup-transparent #app {
+        background: transparent !important;
+        background-color: transparent !important;
+      }
     </style>
   </head>
   <body>
