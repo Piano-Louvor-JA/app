@@ -689,7 +689,15 @@ onUnmounted(() => {
     <div class="fundos-view__grid">
       <article class="fundos-view__card">
         <div class="fundos-view__card-head">
-          <h2>Fundos padrões (sistema)</h2>
+          <h2 class="fundos-view__card-title">
+            <span class="fundos-view__card-title-icon" aria-hidden="true">
+              <i class="ti ti-building-broadcast-tower" />
+            </span>
+            <span class="fundos-view__card-title-text">
+              <span class="fundos-view__card-title-main">Fundos padrões</span>
+              <span class="fundos-view__card-title-tag">sistema</span>
+            </span>
+          </h2>
           <div class="fundos-view__card-actions">
             <button
               type="button"
@@ -795,7 +803,15 @@ onUnmounted(() => {
 
       <article class="fundos-view__card">
         <div class="fundos-view__card-head">
-          <h2>Fundos do usuário</h2>
+          <h2 class="fundos-view__card-title">
+            <span class="fundos-view__card-title-icon" aria-hidden="true">
+              <i class="ti ti-user-heart" />
+            </span>
+            <span class="fundos-view__card-title-text">
+              <span class="fundos-view__card-title-main">Fundos do usuário</span>
+              <span class="fundos-view__card-title-tag">personalizados</span>
+            </span>
+          </h2>
           <button
             type="button"
             class="fundos-view__btn"
@@ -971,11 +987,59 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 0.65rem;
   flex-wrap: wrap;
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ds-color-primary) 28%, transparent);
 }
 
-.fundos-view__card-head h2 {
+.fundos-view__card-title {
   margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.fundos-view__card-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  flex-shrink: 0;
+  border-radius: 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--ds-color-primary) 16%, transparent);
+  color: var(--ds-color-primary);
+  font-size: 1.1rem;
+}
+
+.fundos-view__card-title-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.fundos-view__card-title-main {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ds-color-on-surface, #e8e4df);
+  line-height: 1.2;
+}
+
+.fundos-view__card-title-tag {
+  width: fit-content;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ds-color-primary);
+  background: color-mix(in srgb, var(--ds-color-primary) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ds-color-primary) 35%, transparent);
 }
 
 .fundos-view__card-actions {
