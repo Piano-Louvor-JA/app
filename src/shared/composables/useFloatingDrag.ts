@@ -27,7 +27,16 @@ type DragState = {
 export const FLOATING_STACK_GAP = 12
 
 /** Ordem de baixo para cima dos painéis que dividem o canto padrão. */
-export const FLOATING_STACK_ORDER = { media: 0, bible: 1, countdown: 2, timer: 3, clock: 4, random: 5, sabbathSchool: 6 } as const
+export const FLOATING_STACK_ORDER = {
+  media: 0,
+  fundosMusicais: 1,
+  bible: 2,
+  countdown: 3,
+  timer: 4,
+  clock: 5,
+  random: 6,
+  sabbathSchool: 7,
+} as const
 
 type StackEntry = {
   order: number

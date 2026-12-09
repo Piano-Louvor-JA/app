@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
 import { appConfirm } from '@shared/composables/useAppConfirm'
@@ -15,10 +16,31 @@ import {
   saveFundoLabel,
   type FundosMusicaisLabels,
 } from '../services/fundos-musicais-labels'
+import {
+  useFundosMusicaisPlayerStore,
+  type FundoScope,
+} from '../stores/useFundosMusicaisPlayerStore'
 
 type ListedFile = { fileName: string; bytes: number; modifiedAt: number }
 
 const router = useRouter()
+const player = useFundosMusicaisPlayerStore()
+const {
+  playingKey,
+  playing,
+  playlistScope,
+  playlistShuffled,
+  currentTime,
+  duration,
+  volume,
+  muted,
+  hasSession,
+  volumePercent,
+  progressMax,
+  playingTitle,
+  lastError,
+} = storeToRefs(player)
+
 const loading = ref(false)
 const busyId = ref<string | null>(null)
 const youtubeUrl = ref('')
@@ -51,25 +73,12 @@ const pendingDefaults = computed(() =>
 )
 const youtubeDownloading = computed(() => busyId.value === 'import-youtube')
 
-type FundoScope = 'system' | 'user'
-type PreviewEntry = { scope: FundoScope; fileName: string }
-
-const playingKey = ref<string | null>(null)
-const playing = ref(false)
-const playlistScope = ref<FundoScope | null>(null)
-const playlistShuffled = ref(false)
-const loopKey = ref<string | null>(null)
-const currentTime = ref(0)
-const duration = ref(0)
-const volume = ref(0.85)
-const muted = ref(false)
-const seeking = ref(false)
-let previewAudio: HTMLAudioElement | null = null
-let playlist: PreviewEntry[] = []
-let playlistIndex = -1
+watch(lastError, (value) => {
+  if (value) message.value = value
+})
 
 function previewKey(scope: FundoScope, fileName: string): string {
-  return `${scope}:${fileName}`
+  return player.previewKey(scope, fileName)
 }
 
 function relativePathFor(scope: FundoScope, fileName: string): string {
@@ -128,207 +137,49 @@ async function refreshDurations() {
   await Promise.all(jobs)
 }
 
-function clearAudioElement() {
-  if (previewAudio) {
-    previewAudio.pause()
-    previewAudio.src = ''
-    previewAudio = null
-  }
-}
-
-function resetTransport() {
-  currentTime.value = 0
-  duration.value = 0
-  seeking.value = false
-}
-
 function stopPreview() {
-  playlist = []
-  playlistIndex = -1
-  playlistScope.value = null
-  playlistShuffled.value = false
-  clearAudioElement()
-  playingKey.value = null
-  playing.value = false
-  resetTransport()
-}
-
-function shuffleEntries<T>(items: T[]): T[] {
-  const next = [...items]
-  for (let i = next.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const tmp = next[i]!
-    next[i] = next[j]!
-    next[j] = tmp
-  }
-  return next
+  player.stop()
 }
 
 function toggleLoop(scope: FundoScope, fileName: string) {
-  const key = previewKey(scope, fileName)
-  loopKey.value = loopKey.value === key ? null : key
+  player.toggleLoop(scope, fileName)
 }
 
 function isLooping(scope: FundoScope, fileName: string): boolean {
-  return loopKey.value === previewKey(scope, fileName)
-}
-
-function applyVolumeToAudio() {
-  if (!previewAudio) return
-  previewAudio.volume = muted.value ? 0 : volume.value
-}
-
-function attachTransportListeners(audio: HTMLAudioElement, key: string) {
-  applyVolumeToAudio()
-  audio.addEventListener('timeupdate', () => {
-    if (playingKey.value !== key || seeking.value) return
-    currentTime.value = audio.currentTime || 0
-  })
-  const syncDuration = () => {
-    if (playingKey.value !== key) return
-    duration.value = Number.isFinite(audio.duration) ? audio.duration : 0
-  }
-  audio.addEventListener('loadedmetadata', syncDuration)
-  audio.addEventListener('durationchange', syncDuration)
-}
-
-async function playEntry(entry: PreviewEntry, advanceOnEnd: boolean) {
-  const key = previewKey(entry.scope, entry.fileName)
-  clearAudioElement()
-  resetTransport()
-  const audio = new Audio(resolveMediaUrl(relativePathFor(entry.scope, entry.fileName)))
-  audio.preload = 'auto'
-  attachTransportListeners(audio, key)
-  audio.addEventListener('ended', () => {
-    if (playingKey.value !== key) return
-    if (loopKey.value === key) {
-      audio.currentTime = 0
-      currentTime.value = 0
-      void audio.play().then(() => {
-        playing.value = true
-      }).catch(() => {
-        message.value = 'Não foi possível repetir este fundo.'
-        stopPreview()
-      })
-      return
-    }
-    if (advanceOnEnd) {
-      void playNextInPlaylist()
-      return
-    }
-    playing.value = false
-    playingKey.value = null
-    previewAudio = null
-    resetTransport()
-  })
-  audio.addEventListener('error', () => {
-    if (playingKey.value !== key) return
-    if (advanceOnEnd) {
-      void playNextInPlaylist()
-      return
-    }
-    message.value = 'Não foi possível tocar este fundo.'
-    stopPreview()
-  })
-  previewAudio = audio
-  playingKey.value = key
-  try {
-    await audio.play()
-    playing.value = true
-  } catch {
-    if (advanceOnEnd) {
-      void playNextInPlaylist()
-      return
-    }
-    message.value = 'Não foi possível tocar este fundo.'
-    stopPreview()
-  }
-}
-
-async function playNextInPlaylist() {
-  playlistIndex += 1
-  const next = playlist[playlistIndex]
-  if (!next) {
-    stopPreview()
-    return
-  }
-  await playEntry(next, true)
+  return player.isLooping(scope, fileName)
 }
 
 async function togglePlayerPause() {
-  if (!previewAudio || !playingKey.value) return
-  if (playing.value) {
-    previewAudio.pause()
-    playing.value = false
-    return
-  }
-  try {
-    await previewAudio.play()
-    playing.value = true
-  } catch {
-    message.value = 'Não foi possível retomar a reprodução.'
-  }
+  await player.togglePause()
 }
 
 async function togglePreview(scope: FundoScope, fileName: string) {
-  const key = previewKey(scope, fileName)
-  if (playingKey.value === key && previewAudio) {
-    await togglePlayerPause()
-    return
-  }
-
-  playlist = []
-  playlistIndex = -1
-  playlistScope.value = null
-  await playEntry({ scope, fileName }, false)
+  await player.toggleTrack({ scope, fileName, title: labelOf(fileName) })
 }
 
 function onSeekInput(event: Event) {
-  if (!previewAudio) return
-  seeking.value = true
   const value = Number((event.target as HTMLInputElement).value)
-  if (!Number.isFinite(value)) return
-  currentTime.value = value
+  player.onSeekInput(value)
 }
 
 function onSeekCommit(event: Event) {
-  if (!previewAudio) return
   const value = Number((event.target as HTMLInputElement).value)
-  if (!Number.isFinite(value)) {
-    seeking.value = false
-    return
-  }
-  previewAudio.currentTime = value
-  currentTime.value = value
-  seeking.value = false
+  player.onSeekCommit(value)
 }
 
 function onVolumeInput(event: Event) {
-  const raw = Number((event.target as HTMLInputElement).value)
-  if (!Number.isFinite(raw)) return
-  const next = Math.min(1, Math.max(0, raw / 100))
-  volume.value = next
-  if (next > 0) muted.value = false
-  applyVolumeToAudio()
+  player.setVolumePercent(Number((event.target as HTMLInputElement).value))
 }
 
 function toggleMute() {
-  muted.value = !muted.value
-  applyVolumeToAudio()
+  player.toggleMute()
 }
 
 function labelOf(fileName: string): string {
   return resolveFundoLabel(fileName, labels.value)
 }
 
-const playerVisible = computed(() => Boolean(playingKey.value))
-const playingTitle = computed(() => {
-  if (!playingKey.value) return ''
-  const fileName = playingKey.value.slice(playingKey.value.indexOf(':') + 1)
-  return labelOf(fileName)
-})
-const volumePercent = computed(() => Math.round(volume.value * 100))
-const progressMax = computed(() => (duration.value > 0 ? duration.value : 0))
+const playerVisible = computed(() => hasSession.value)
 
 function applyOrder(ids: string[], order: string[]): string[] {
   const set = new Set(ids)
@@ -409,12 +260,16 @@ const userDrag = useDragReorder('fundos-user', (fromId, toId) => {
 })
 
 async function playAll(scope: FundoScope, shuffled = false) {
-  let entries: PreviewEntry[] =
+  const entries =
     scope === 'system'
       ? orderedSystemDefaults.value
           .filter((item) => systemSet.value.has(item.fileName))
-          .map((item) => ({ scope, fileName: item.fileName }))
-      : orderedUserFiles.value.map((file) => ({ scope, fileName: file.fileName }))
+          .map((item) => ({ scope, fileName: item.fileName, title: labelOf(item.fileName) }))
+      : orderedUserFiles.value.map((file) => ({
+          scope,
+          fileName: file.fileName,
+          title: labelOf(file.fileName),
+        }))
 
   if (entries.length === 0) {
     message.value =
@@ -424,20 +279,14 @@ async function playAll(scope: FundoScope, shuffled = false) {
     return
   }
 
-  if (shuffled) entries = shuffleEntries(entries)
-
-  playlist = entries
-  playlistIndex = 0
-  playlistScope.value = scope
-  playlistShuffled.value = shuffled
   message.value = shuffled
     ? `Tocando aleatório (${entries.length})`
     : `Tocando todos (${entries.length})`
-  await playEntry(entries[0]!, true)
+  await player.playAll(entries, scope, shuffled)
 }
 
 function isPreviewPlaying(scope: FundoScope, fileName: string): boolean {
-  return playing.value && playingKey.value === previewKey(scope, fileName)
+  return player.isTrackPlaying(scope, fileName)
 }
 
 const systemPlayableCount = computed(
@@ -618,6 +467,7 @@ async function commitRename() {
     return
   }
   labels.value = await saveFundoLabel(key, next)
+  player.updatePlayingTitle(key, next)
   renamingKey.value = null
   message.value = `Nome atualizado: ${next}`
 }
@@ -688,10 +538,6 @@ if (restored?.youtubeUrl) youtubeUrl.value = restored.youtubeUrl
 
 onMounted(() => {
   void reload()
-})
-
-onUnmounted(() => {
-  stopPreview()
 })
 </script>
 
@@ -1024,7 +870,13 @@ onUnmounted(() => {
               </form>
               <template v-else>
                 <strong>{{ labelOf(file.fileName) }}</strong>
-                <small>{{ formatBytes(file.bytes) }}</small>
+                <small>
+                  <template v-if="durationOf('user', file.fileName)">
+                    {{ formatClock(durationOf('user', file.fileName)!) }}
+                    <span aria-hidden="true"> · </span>
+                  </template>
+                  {{ formatBytes(file.bytes) }}
+                </small>
               </template>
             </div>
             <div v-if="renamingKey !== file.fileName" class="fundos-view__row-actions">

@@ -223,6 +223,9 @@ vi.mock('@shared/components/InAppProjectionOverlay.vue', () => ({
 vi.mock('@modules/media/components/MediaChrome.vue', () => ({
   default: { name: 'MediaChrome', template: '<div class="media-chrome-mock" />' },
 }))
+vi.mock('@modules/albums/components/FundosMusicaisChrome.vue', () => ({
+  default: { name: 'FundosMusicaisChrome', template: '<div class="fundos-chrome-mock" />' },
+}))
 
 vi.mock('@modules/bible/components/BibleChrome.vue', () => ({
   default: { name: 'BibleChrome', template: '<div class="bible-chrome-mock" />' },

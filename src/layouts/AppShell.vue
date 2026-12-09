@@ -33,6 +33,7 @@ import {
   stopAnnotationProjection,
   useAnnotationProjection,
 } from '@modules/liturgy/services/annotation-projection'
+import FundosMusicaisChrome from '@modules/albums/components/FundosMusicaisChrome.vue'
 import MediaChrome from '@modules/media/components/MediaChrome.vue'
 import { useMediaPlayer } from '@modules/media/composables/useMediaPlayer'
 import { useRandomStore } from '@modules/random/stores/useRandomStore'
@@ -615,6 +616,7 @@ function viewKey(viewRoute: typeof route) {
 
     <Teleport to="body">
       <MediaChrome />
+      <FundosMusicaisChrome />
     </Teleport>
 
     <BibleChrome />
