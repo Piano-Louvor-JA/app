@@ -28,6 +28,12 @@ const labels = ref<FundosMusicaisLabels>({})
 const renamingKey = ref<string | null>(null)
 const renameDraft = ref('')
 
+type SystemSort = 'default' | 'name-asc' | 'name-desc'
+type UserSort = 'recent' | 'name-asc' | 'name-desc' | 'size-desc'
+const systemSort = ref<SystemSort>('default')
+const userSort = ref<UserSort>('recent')
+const SORT_PREFS_RECORD = 'fundos-musicais-sort'
+
 type FundosSnapshot = { youtubeUrl: string }
 
 const { minimize, prepare, takeRestoredState } = useMinimizablePage<FundosSnapshot>({
@@ -155,13 +161,40 @@ async function togglePreview(scope: FundoScope, fileName: string) {
   await playEntry({ scope, fileName }, false)
 }
 
+function labelOf(fileName: string): string {
+  return resolveFundoLabel(fileName, labels.value)
+}
+
+const nameCollator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true })
+
+const sortedSystemDefaults = computed(() => {
+  const items = [...FUNDOS_MUSICAIS_DEFAULTS]
+  if (systemSort.value === 'default') return items
+  items.sort((a, b) => {
+    const cmp = nameCollator.compare(labelOf(a.fileName), labelOf(b.fileName))
+    return systemSort.value === 'name-asc' ? cmp : -cmp
+  })
+  return items
+})
+
+const sortedUserFiles = computed(() => {
+  const items = [...userFiles.value]
+  items.sort((a, b) => {
+    if (userSort.value === 'recent') return (b.modifiedAt || 0) - (a.modifiedAt || 0)
+    if (userSort.value === 'size-desc') return (b.bytes || 0) - (a.bytes || 0)
+    const cmp = nameCollator.compare(labelOf(a.fileName), labelOf(b.fileName))
+    return userSort.value === 'name-asc' ? cmp : -cmp
+  })
+  return items
+})
+
 async function playAll(scope: FundoScope) {
   const entries: PreviewEntry[] =
     scope === 'system'
-      ? FUNDOS_MUSICAIS_DEFAULTS
+      ? sortedSystemDefaults.value
           .filter((item) => systemSet.value.has(item.fileName))
           .map((item) => ({ scope, fileName: item.fileName }))
-      : userFiles.value.map((file) => ({ scope, fileName: file.fileName }))
+      : sortedUserFiles.value.map((file) => ({ scope, fileName: file.fileName }))
 
   if (entries.length === 0) {
     message.value =
@@ -195,8 +228,41 @@ function formatBytes(value: number): string {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function labelOf(fileName: string): string {
-  return resolveFundoLabel(fileName, labels.value)
+function isSystemSort(value: unknown): value is SystemSort {
+  return value === 'default' || value === 'name-asc' || value === 'name-desc'
+}
+
+function isUserSort(value: unknown): value is UserSort {
+  return value === 'recent' || value === 'name-asc' || value === 'name-desc' || value === 'size-desc'
+}
+
+async function loadSortPrefs() {
+  const bridge = getDesktopBridge()
+  const data = await bridge?.workspace?.getRecord<{ systemSort?: string; userSort?: string }>(SORT_PREFS_RECORD)
+  if (isSystemSort(data?.systemSort)) systemSort.value = data.systemSort
+  if (isUserSort(data?.userSort)) userSort.value = data.userSort
+}
+
+async function persistSortPrefs() {
+  const bridge = getDesktopBridge()
+  await bridge?.workspace?.saveRecord(SORT_PREFS_RECORD, {
+    systemSort: systemSort.value,
+    userSort: userSort.value,
+  })
+}
+
+async function onSystemSortChange(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  if (!isSystemSort(value)) return
+  systemSort.value = value
+  await persistSortPrefs()
+}
+
+async function onUserSortChange(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  if (!isUserSort(value)) return
+  userSort.value = value
+  await persistSortPrefs()
 }
 
 function apiOrWarn() {
@@ -227,6 +293,7 @@ async function reload() {
   loading.value = true
   try {
     labels.value = await loadFundosLabels()
+    await loadSortPrefs()
     const result = await api.list()
     if (result?.ok) {
       systemFiles.value = result.systemFiles ?? []
@@ -442,6 +509,19 @@ onUnmounted(() => {
         <div class="fundos-view__card-head">
           <h2>Fundos padrões (sistema)</h2>
           <div class="fundos-view__card-actions">
+            <label class="fundos-view__sort">
+              <span class="fundos-view__sort-label">Ordem</span>
+              <select
+                class="fundos-view__sort-select"
+                :value="systemSort"
+                aria-label="Ordenar fundos padrões"
+                @change="onSystemSortChange"
+              >
+                <option value="default">Padrão</option>
+                <option value="name-asc">Nome A–Z</option>
+                <option value="name-desc">Nome Z–A</option>
+              </select>
+            </label>
             <button
               type="button"
               class="fundos-view__btn"
@@ -464,7 +544,7 @@ onUnmounted(() => {
           </div>
         </div>
         <ul class="fundos-view__list">
-          <li v-for="item in FUNDOS_MUSICAIS_DEFAULTS" :key="item.id">
+          <li v-for="item in sortedSystemDefaults" :key="item.id">
             <div class="fundos-view__meta">
               <strong>{{ labelOf(item.fileName) }}</strong>
             </div>
@@ -532,16 +612,32 @@ onUnmounted(() => {
       <article class="fundos-view__card">
         <div class="fundos-view__card-head">
           <h2>Fundos do usuário</h2>
-          <button
-            type="button"
-            class="fundos-view__btn"
-            :class="{ 'fundos-view__btn--active': isPlayingAllUser }"
-            :disabled="busyId !== null || userFiles.length === 0"
-            @click="playAll('user')"
-          >
-            <i class="ti ti-player-play" aria-hidden="true" />
-            Tocar todos
-          </button>
+          <div class="fundos-view__card-actions">
+            <label class="fundos-view__sort">
+              <span class="fundos-view__sort-label">Ordem</span>
+              <select
+                class="fundos-view__sort-select"
+                :value="userSort"
+                aria-label="Ordenar fundos do usuário"
+                @change="onUserSortChange"
+              >
+                <option value="recent">Mais recentes</option>
+                <option value="name-asc">Nome A–Z</option>
+                <option value="name-desc">Nome Z–A</option>
+                <option value="size-desc">Maior arquivo</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              class="fundos-view__btn"
+              :class="{ 'fundos-view__btn--active': isPlayingAllUser }"
+              :disabled="busyId !== null || userFiles.length === 0"
+              @click="playAll('user')"
+            >
+              <i class="ti ti-player-play" aria-hidden="true" />
+              Tocar todos
+            </button>
+          </div>
         </div>
         <div class="fundos-view__user-actions">
           <button type="button" class="fundos-view__btn" :disabled="busyId !== null" @click="importUserFile">
@@ -578,7 +674,7 @@ onUnmounted(() => {
           </div>
         </div>
         <ul class="fundos-view__list">
-          <li v-for="file in userFiles" :key="file.fileName">
+          <li v-for="file in sortedUserFiles" :key="file.fileName">
             <div class="fundos-view__meta">
               <form v-if="renamingKey === file.fileName" class="fundos-view__rename" @submit.prevent="commitRename">
                 <input
@@ -705,12 +801,39 @@ onUnmounted(() => {
   gap: 0.55rem;
   margin-left: auto;
   justify-content: flex-end;
+  align-items: center;
 }
 
 .fundos-view__btn--active {
   background: color-mix(in srgb, var(--ds-color-primary) 22%, transparent);
   border-color: color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
   color: var(--ds-color-primary);
+}
+
+.fundos-view__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fundos-view__sort-label {
+  font-size: 0.8rem;
+  color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
+}
+
+.fundos-view__sort-select {
+  min-width: 9.5rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--ds-color-outline, rgba(255, 255, 255, 0.08));
+  background: color-mix(in srgb, var(--ds-color-surface-card, #201f1f) 70%, transparent);
+  color: var(--ds-color-on-surface, #e8e4df);
+  cursor: pointer;
+}
+
+.fundos-view__sort-select:focus-visible {
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 2px;
 }
 
 .fundos-view__user-actions {
