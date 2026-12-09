@@ -44,6 +44,14 @@ const SECTION_DEFS: StorageSection[] = [
     danger: true,
   },
   {
+    id: 'fundos',
+    kind: 'fundos',
+    titleKey: 'settings.general.storageFundosSection',
+    test: 'storage-fundos-section',
+    totalTest: 'storage-fundos-total',
+    danger: true,
+  },
+  {
     id: 'youtube',
     kind: 'youtube',
     titleKey: 'settings.general.storageYoutubeSection',

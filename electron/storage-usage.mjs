@@ -27,7 +27,7 @@ import {
 } from './sorteio-audio.mjs'
 import { readWorkspaceRecord } from './workspace.mjs'
 
-/** @typedef {'media' | 'agendados' | 'youtube' | 'cache'} StorageKind */
+/** @typedef {'media' | 'agendados' | 'fundos' | 'youtube' | 'cache'} StorageKind */
 
 /**
  * @typedef {{
@@ -44,7 +44,7 @@ const SORTEIO_PROTECTED = new Set(SORTEIO_BUNDLED_AUDIO_FILES)
 const ES_PROTECTED_LANGS = new Set(ESCOLA_SABATINA_LANGS)
 const ES_PROTECTED_FILES = new Set(ESCOLA_SABATINA_AUDIO_FILES)
 
-/** Capas, músicas, imagens, anúncios, ES, sorteios, fundos musicais, fontes. */
+/** Capas, músicas, imagens, anúncios, ES, sorteios, fontes. */
 export const MEDIA_STORAGE_IDS = [
   'covers',
   'music',
@@ -52,9 +52,11 @@ export const MEDIA_STORAGE_IDS = [
   'anuncios',
   'escola-sabatina',
   'sorteios',
-  'fundos-musicais',
   'fontes',
 ]
+
+/** Defaults baixados vs fundos do usuário (pastas irmãs sob fundos-musicais/). */
+export const FUNDOS_STORAGE_IDS = ['fundos-system', 'fundos-user']
 
 export const YOUTUBE_STORAGE_IDS = ['youtube-system', 'youtube-custom']
 
@@ -94,6 +96,63 @@ export function resolveSorteiosDir(mediaRoot) {
  */
 export function resolveFundosMusicaisDir(mediaRoot) {
   return path.join(String(mediaRoot || ''), 'modulos', 'fundos-musicais')
+}
+
+/**
+ * @param {string} mediaRoot
+ */
+export function resolveFundosMusicaisUsuarioDir(mediaRoot) {
+  return path.join(resolveFundosMusicaisDir(mediaRoot), 'usuario')
+}
+
+/**
+ * Bytes só dos arquivos na raiz (defaults); ignora a pasta usuario/.
+ * @param {string} rootDir
+ */
+export function fundosSystemBytes(rootDir) {
+  if (!rootDir || !existsSync(rootDir)) return 0
+  let total = 0
+  let entries
+  try {
+    entries = readdirSync(rootDir, { withFileTypes: true })
+  } catch {
+    return 0
+  }
+  for (const entry of entries) {
+    if (entry.isDirectory()) continue
+    try {
+      total += statSync(path.join(rootDir, entry.name)).size
+    } catch {
+      /* ignore */
+    }
+  }
+  return total
+}
+
+/**
+ * Remove só os defaults baixados na raiz; mantém usuario/.
+ * @param {string} rootDir
+ * @returns {number}
+ */
+export function clearFundosSystemFiles(rootDir) {
+  if (!rootDir || !existsSync(rootDir)) return 0
+  let removed = 0
+  let entries
+  try {
+    entries = readdirSync(rootDir, { withFileTypes: true })
+  } catch {
+    return 0
+  }
+  for (const entry of entries) {
+    if (entry.isDirectory()) continue
+    try {
+      unlinkSync(path.join(rootDir, entry.name))
+      removed += 1
+    } catch {
+      /* ignore */
+    }
+  }
+  return removed
 }
 
 /**
@@ -304,8 +363,10 @@ function resolveEntryPath(root, paths, id) {
       return resolveEscolaSabatinaDir(paths.media)
     case 'sorteios':
       return resolveSorteiosDir(paths.media)
-    case 'fundos-musicais':
+    case 'fundos-system':
       return resolveFundosMusicaisDir(paths.media)
+    case 'fundos-user':
+      return resolveFundosMusicaisUsuarioDir(paths.media)
     case 'fontes':
       return path.join(paths.media, 'fontes')
     case 'youtube-system':
@@ -370,6 +431,23 @@ export function collectStorageUsage(deps = {}) {
       kind: 'agendados',
       bytes: existsSync(dir) ? folderSize(dir) : 0,
       path: dir,
+    })
+  }
+
+  {
+    const systemDir = resolveFundosMusicaisDir(paths.media)
+    const userDir = resolveFundosMusicaisUsuarioDir(paths.media)
+    entries.push({
+      id: 'fundos-system',
+      kind: 'fundos',
+      bytes: fundosSystemBytes(systemDir),
+      path: systemDir,
+    })
+    entries.push({
+      id: 'fundos-user',
+      kind: 'fundos',
+      bytes: existsSync(userDir) ? folderSize(userDir) : 0,
+      path: userDir,
     })
   }
 
@@ -505,6 +583,44 @@ export async function clearStorageEntry(id, deps = {}) {
         message: error instanceof Error ? error.message : String(error),
       }
     }
+  }
+
+  if (normalized === 'fundos-system') {
+    try {
+      clearFundosSystemFiles(resolveFundosMusicaisDir(paths.media))
+      return { ok: true, reason: 'done', id: normalized }
+    } catch (error) {
+      console.error('[storage-usage] clear fundos-system', error)
+      return {
+        ok: false,
+        reason: 'error',
+        id: normalized,
+        message: error instanceof Error ? error.message : String(error),
+      }
+    }
+  }
+
+  if (normalized === 'fundos-user') {
+    try {
+      emptyDirectory(resolveFundosMusicaisUsuarioDir(paths.media))
+      return { ok: true, reason: 'done', id: normalized }
+    } catch (error) {
+      console.error('[storage-usage] clear fundos-user', error)
+      return {
+        ok: false,
+        reason: 'error',
+        id: normalized,
+        message: error instanceof Error ? error.message : String(error),
+      }
+    }
+  }
+
+  // Compat: limpeza antiga apagava sistema + usuário.
+  if (normalized === 'fundos-musicais') {
+    const system = await clearStorageEntry('fundos-system', deps)
+    const user = await clearStorageEntry('fundos-user', deps)
+    const ok = system.ok && user.ok
+    return { ok, reason: ok ? 'done' : 'partial', id: normalized }
   }
 
   if (normalized === 'escola-sabatina') {

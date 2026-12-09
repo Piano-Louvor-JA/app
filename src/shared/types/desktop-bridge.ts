@@ -388,7 +388,7 @@ export type BackupApi = {
 
 export type StorageUsageEntry = {
   id: string
-  kind: 'media' | 'agendados' | 'youtube' | 'cache'
+  kind: 'media' | 'agendados' | 'fundos' | 'youtube' | 'cache'
   bytes: number
   /** Bytes que a exclusão remove (sem defaults do sistema). */
   clearableBytes?: number
