@@ -230,6 +230,16 @@ contextBridge.exposeInMainWorld('louvorja', {
     deleteSystem: (fileName) => ipcRenderer.invoke('fundos-musicais:delete-system', fileName),
   },
 
+  papelDeParede: {
+    list: () => ipcRenderer.invoke('papel-de-parede:list'),
+    importUser: () => ipcRenderer.invoke('papel-de-parede:import-user'),
+    deleteUser: (fileName) => ipcRenderer.invoke('papel-de-parede:delete-user', fileName),
+    deleteComposed: (fileName) => ipcRenderer.invoke('papel-de-parede:delete-composed', fileName),
+    saveComposed: (payload) => ipcRenderer.invoke('papel-de-parede:save-composed', payload),
+    readComposedDesign: (fileName) =>
+      ipcRenderer.invoke('papel-de-parede:read-composed-design', fileName),
+  },
+
   random: {
     ensureDefaultAudio: () => ipcRenderer.invoke('random:ensure-default-audio'),
     importAudio: () => ipcRenderer.invoke('random:import-audio'),

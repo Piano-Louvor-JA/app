@@ -878,6 +878,42 @@ export type FundosMusicaisApi = {
   }>
 }
 
+export type PapelDeParedeFileInfo = {
+  id: string
+  fileName: string
+  scope: 'system' | 'user' | 'composed' | 'logo'
+  bytes: number
+  modifiedAt: number
+  relativePath: string
+}
+
+export type PapelDeParedeApi = {
+  list: () => Promise<{
+    ok: boolean
+    systemFiles: PapelDeParedeFileInfo[]
+    userFiles: PapelDeParedeFileInfo[]
+    composedFiles: PapelDeParedeFileInfo[]
+    logoFiles: PapelDeParedeFileInfo[]
+  }>
+  importUser: () => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string
+    reason?: 'cancelled' | 'error' | string
+  }>
+  deleteUser: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
+  deleteComposed: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
+  saveComposed: (payload: {
+    title?: string
+    pngBase64: string
+    design: unknown
+    fileName?: string
+  }) => Promise<{ ok: boolean; fileName?: string; relativePath?: string; reason?: string }>
+  readComposedDesign: (
+    fileName: string,
+  ) => Promise<{ ok: boolean; design?: unknown; title?: string; reason?: string }>
+}
+
 export type AnnouncementFileKind = 'images' | 'video' | 'presentation'
 
 export type AnnouncementImportedFile = { relativePath: string; name: string }
@@ -946,6 +982,7 @@ export type LouvorJaBridge = {
   remote?: RemoteApi
   monitorShare?: MonitorShareApi
   fundosMusicais?: FundosMusicaisApi
+  papelDeParede?: PapelDeParedeApi
   random?: RandomAudioApi
   sabbathSchool?: SabbathSchoolVideoApi
   announcements?: AnnouncementsFilesApi

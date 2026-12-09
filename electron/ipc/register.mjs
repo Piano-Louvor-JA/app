@@ -1068,6 +1068,69 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  ipcMain.handle('papel-de-parede:list', async () => {
+    try {
+      const {
+        listPapelDeParede,
+      } = await import('../papel-de-parede.mjs')
+      return listPapelDeParede()
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:list', error)
+      return { ok: false, systemFiles: [], userFiles: [], composedFiles: [], logoFiles: [] }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:import-user', async (event) => {
+    try {
+      const { importUserWallpaper } = await import('../papel-de-parede.mjs')
+      const win = BrowserWindow.fromWebContents(event.sender)
+      return await importUserWallpaper(win)
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:import-user', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:delete-user', async (_event, fileName) => {
+    try {
+      const { deleteUserWallpaper } = await import('../papel-de-parede.mjs')
+      return deleteUserWallpaper(fileName)
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:delete-user', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:delete-composed', async (_event, fileName) => {
+    try {
+      const { deleteComposedWallpaper } = await import('../papel-de-parede.mjs')
+      return deleteComposedWallpaper(fileName)
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:delete-composed', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:save-composed', async (_event, payload) => {
+    try {
+      const { saveComposedWallpaper } = await import('../papel-de-parede.mjs')
+      return saveComposedWallpaper(payload ?? {})
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:save-composed', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:read-composed-design', async (_event, fileName) => {
+    try {
+      const { readComposedDesign } = await import('../papel-de-parede.mjs')
+      return readComposedDesign(fileName)
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:read-composed-design', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
   ipcMain.handle('random:ensure-default-audio', () => {
     try {
       const { media } = getWorkspacePaths()

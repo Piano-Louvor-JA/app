@@ -43,6 +43,15 @@ export const WORKSPACE_DIRS = {
    */
   fundosMusicais: 'fundos-musicais',
   fundosMusicaisUsuario: 'usuario',
+  /**
+   * Papel de parede de projeção (camada base / idle).
+   * Defaults: Media/modulos/papel-de-parede-projecao/*.png
+   * Usuário: Media/modulos/papel-de-parede-projecao/usuario/
+   * Compostos do editor: .../composed/
+   */
+  papelDeParede: 'papel-de-parede-projecao',
+  papelDeParedeUsuario: 'usuario',
+  papelDeParedeComposed: 'composed',
 }
 
 /** Arquivo SQLite temporário (legado FTP — não usado no first-boot HTTP). */

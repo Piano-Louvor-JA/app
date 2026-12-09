@@ -8,6 +8,7 @@ import LiturgyWebProjectionView from "@modules/liturgy/views/LiturgyWebProjectio
 import MediaProjectionView from "@modules/media/views/MediaProjectionView.vue";
 import MediaReturnProjectionView from "@modules/media/views/MediaReturnProjectionView.vue";
 import RandomProjectionView from "@modules/random/views/RandomProjectionView.vue";
+import WallpaperProjectionView from "@modules/settings/views/WallpaperProjectionView.vue";
 import TimerProjectionView from "@modules/timer/views/TimerProjectionView.vue";
 import { computed } from "vue";
 
@@ -44,6 +45,7 @@ const layout = computed(() => readQueryParam("layout"));
   <LiturgyWebProjectionView v-else-if="moduleId === 'liturgy-web'" />
   <LiturgyAnnotationStage v-else-if="moduleId === 'annotation'" />
   <AnnouncementsCarouselStage v-else-if="moduleId === 'announcements-carousel'" />
+  <WallpaperProjectionView v-else-if="moduleId === 'wallpaper'" />
   <div
     v-else
     class="projection-host-empty"

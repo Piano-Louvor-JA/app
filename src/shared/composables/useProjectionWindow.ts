@@ -359,6 +359,7 @@ export function isProjectionModuleOpen(moduleId?: string): boolean {
 }
 
 export function closeProjectionModule(): void {
+  const previous = activeModule
   networkOnlyModule = null
   reapplyingTargets = false
   pruneWindows()
@@ -374,6 +375,15 @@ export function closeProjectionModule(): void {
   lastProjectedModule = null
   closeWebUrlProjection()
   prewarmMediaProjection()
+  try {
+    window.dispatchEvent(
+      new CustomEvent('louvorja:projection-closed', {
+        detail: { previousModuleId: previous },
+      }),
+    )
+  } catch {
+    // ignore
+  }
 }
 
 export async function openProjectionModule(

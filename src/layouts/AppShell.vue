@@ -36,6 +36,10 @@ import {
 import FundosMusicaisChrome from '@modules/albums/components/FundosMusicaisChrome.vue'
 import MediaChrome from '@modules/media/components/MediaChrome.vue'
 import { useMediaPlayer } from '@modules/media/composables/useMediaPlayer'
+import {
+  useWallpaperProjectionStore,
+  WALLPAPER_MODULE_ID,
+} from '@modules/settings/stores/useWallpaperProjectionStore'
 import { useRandomStore } from '@modules/random/stores/useRandomStore'
 import { useTimerStore } from '@modules/timer/stores/useTimerStore'
 import MonitorTargetSelect from '@shared/components/MonitorTargetSelect.vue'
@@ -223,6 +227,14 @@ async function onCloseAllScreens() {
   refreshOpenScreens()
 }
 
+const wallpaperStore = useWallpaperProjectionStore()
+
+function onProjectionClosedForWallpaper(event: Event) {
+  const detail = (event as CustomEvent<{ previousModuleId?: string | null }>).detail
+  if (detail?.previousModuleId === WALLPAPER_MODULE_ID) return
+  void wallpaperStore.restoreIfDesired()
+}
+
 onMounted(() => {
   refreshOpenScreens()
   screensPollTimer = setInterval(refreshOpenScreens, 400)
@@ -236,12 +248,16 @@ onMounted(() => {
       refreshOpenScreens()
     })()
   })
+
+  window.addEventListener('louvorja:projection-closed', onProjectionClosedForWallpaper)
+  void wallpaperStore.reload().then(() => wallpaperStore.maybeAutostart())
 })
 
 onUnmounted(() => {
 /* v8 ignore next -- invariante: onMounted seta o poll timer incondicionalmente; no unmount ele nunca é null */
   if (screensPollTimer) clearInterval(screensPollTimer)
   unsubscribeDisplaysChanged?.()
+  window.removeEventListener('louvorja:projection-closed', onProjectionClosedForWallpaper)
 })
 
 /** Conteúdo projetável (mídia, bíblia, utilitários, liturgia…). */
