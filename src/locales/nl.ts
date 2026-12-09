@@ -210,21 +210,6 @@ export default {
       "updateNotAvailable": "Geen updates",
       "updateTitle": "App-update"
     },
-      "tickets": {
-        "report": {
-          "title": "Probleem melden",
-          "hint": "Beschrijf het probleem — technische diagnose wordt automatisch bijgevoegd zodat het team kan onderzoeken.",
-          "placeholder": "Wat gebeurde er? Op welk scherm?",
-          "send": "Rapport verzenden",
-          "sending": "Verzenden…",
-          "collecting": "Diagnose verzamelen…",
-          "ok": "Ontvangen! Protocol: {protocol}",
-          "errorShort": "Beschrijf het probleem (minimaal 3 tekens).",
-          "errorSend": "Verzenden mislukt:",
-          "noDiagnostics": "Technische diagnose niet beschikbaar buiten de desktop-app.",
-          "requesterName": "Gebruiker van de PIANO-app (desktop)"
-        }
-      },
 
     "stage": {
       "title": "Palco aanpassen",
@@ -283,5 +268,20 @@ export default {
       "media": "Audio-, video- en spelerinstellingen binnenkort.",
       "projection": "Projectie- en scherminstellingen binnenkort."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Probleem melden",
+      "hint": "Beschrijf het probleem — technische diagnose wordt automatisch bijgevoegd zodat het team kan onderzoeken.",
+      "placeholder": "Wat gebeurde er? Op welk scherm?",
+      "send": "Rapport verzenden",
+      "sending": "Verzenden…",
+      "collecting": "Diagnose verzamelen…",
+      "ok": "Ontvangen! Protocol: {protocol}",
+      "errorShort": "Beschrijf het probleem (minimaal 3 tekens).",
+      "errorSend": "Verzenden mislukt:",
+      "noDiagnostics": "Technische diagnose niet beschikbaar buiten de desktop-app.",
+      "requesterName": "Gebruiker van de PIANO-app (desktop)"
+    }
+  },
 }

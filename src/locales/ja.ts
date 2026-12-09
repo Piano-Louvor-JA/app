@@ -210,21 +210,6 @@ export default {
       "updateNotAvailable": "更新はありません",
       "updateTitle": "アプリの更新"
     },
-      "tickets": {
-        "report": {
-          "title": "問題を報告",
-          "hint": "問題を説明してください。技術的な診断情報が自動的に添付され、チームが調査できます。",
-          "placeholder": "何が起きましたか？どの画面で？",
-          "send": "レポートを送信",
-          "sending": "送信中…",
-          "collecting": "診断情報を収集中…",
-          "ok": "受信しました！プロトコル: {protocol}",
-          "errorShort": "問題を説明してください（3文字以上）。",
-          "errorSend": "送信に失敗しました：",
-          "noDiagnostics": "デスクトップアプリ以外では技術診断を利用できません。",
-          "requesterName": "PIANO アプリユーザー（デスクトップ）"
-        }
-      },
 
     "stage": {
       "title": "ステージのカスタマイズ",
@@ -283,5 +268,20 @@ export default {
       "media": "オーディオ・動画・プレーヤーの設定は近日公開。",
       "projection": "投影と画面の設定は近日公開。"
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "問題を報告",
+      "hint": "問題を説明してください。技術的な診断情報が自動的に添付され、チームが調査できます。",
+      "placeholder": "何が起きましたか？どの画面で？",
+      "send": "レポートを送信",
+      "sending": "送信中…",
+      "collecting": "診断情報を収集中…",
+      "ok": "受信しました！プロトコル: {protocol}",
+      "errorShort": "問題を説明してください（3文字以上）。",
+      "errorSend": "送信に失敗しました：",
+      "noDiagnostics": "デスクトップアプリ以外では技術診断を利用できません。",
+      "requesterName": "PIANO アプリユーザー（デスクトップ）"
+    }
+  },
 }

@@ -210,21 +210,6 @@ export default {
       "updateNotAvailable": "Nessun aggiornamento",
       "updateTitle": "Aggiornamento dell'app"
     },
-      "tickets": {
-        "report": {
-          "title": "Segnala un problema",
-          "hint": "Descrivi il problema: la diagnostica tecnica viene allegata automaticamente affinché il team indaghi.",
-          "placeholder": "Cosa è successo? In quale schermata?",
-          "send": "Invia segnalazione",
-          "sending": "Invio…",
-          "collecting": "Raccolta diagnostica…",
-          "ok": "Ricevuto! Protocollo: {protocol}",
-          "errorShort": "Descrivi il problema (almeno 3 caratteri).",
-          "errorSend": "Invio non riuscito:",
-          "noDiagnostics": "Diagnostica tecnica non disponibile fuori dall'app desktop.",
-          "requesterName": "Utente dell'app PIANO (desktop)"
-        }
-      },
 
     "stage": {
       "title": "Personalizza Palco",
@@ -283,5 +268,20 @@ export default {
       "media": "Impostazioni audio, video e lettore in arrivo.",
       "projection": "Impostazioni di proiezione e schermi in arrivo."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Segnala un problema",
+      "hint": "Descrivi il problema: la diagnostica tecnica viene allegata automaticamente affinché il team indaghi.",
+      "placeholder": "Cosa è successo? In quale schermata?",
+      "send": "Invia segnalazione",
+      "sending": "Invio…",
+      "collecting": "Raccolta diagnostica…",
+      "ok": "Ricevuto! Protocollo: {protocol}",
+      "errorShort": "Descrivi il problema (almeno 3 caratteri).",
+      "errorSend": "Invio non riuscito:",
+      "noDiagnostics": "Diagnostica tecnica non disponibile fuori dall'app desktop.",
+      "requesterName": "Utente dell'app PIANO (desktop)"
+    }
+  },
 }

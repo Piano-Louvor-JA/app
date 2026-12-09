@@ -210,21 +210,6 @@ export default {
       "updateNotAvailable": "Sin actualizaciones",
       "updateTitle": "Actualización de la app"
     },
-      "tickets": {
-        "report": {
-          "title": "Reportar problema",
-          "hint": "Describe el problema: el diagnóstico técnico se adjunta automáticamente para que el equipo investigue.",
-          "placeholder": "¿Qué pasó? ¿En qué pantalla?",
-          "send": "Enviar reporte",
-          "sending": "Enviando…",
-          "collecting": "Recopilando diagnóstico…",
-          "ok": "¡Recibido! Protocolo: {protocol}",
-          "errorShort": "Describe el problema (mínimo 3 caracteres).",
-          "errorSend": "Error al enviar:",
-          "noDiagnostics": "Diagnóstico técnico no disponible fuera de la app de escritorio.",
-          "requesterName": "Usuario de la app PIANO (escritorio)"
-        }
-      },
 
     "stage": {
       "title": "Personalizar Palco",
@@ -283,5 +268,20 @@ export default {
       "media": "Ajustes de audio, vídeo y reproductor próximamente.",
       "projection": "Ajustes de proyección y pantallas próximamente."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Reportar problema",
+      "hint": "Describe el problema: el diagnóstico técnico se adjunta automáticamente para que el equipo investigue.",
+      "placeholder": "¿Qué pasó? ¿En qué pantalla?",
+      "send": "Enviar reporte",
+      "sending": "Enviando…",
+      "collecting": "Recopilando diagnóstico…",
+      "ok": "¡Recibido! Protocolo: {protocol}",
+      "errorShort": "Describe el problema (mínimo 3 caracteres).",
+      "errorSend": "Error al enviar:",
+      "noDiagnostics": "Diagnóstico técnico no disponible fuera de la app de escritorio.",
+      "requesterName": "Usuario de la app PIANO (escritorio)"
+    }
+  },
 }
