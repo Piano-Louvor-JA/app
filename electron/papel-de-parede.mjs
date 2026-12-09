@@ -72,9 +72,29 @@ export function ensurePapelDeParedeDefaults(mediaRoot) {
 
   const bundledDefaults = path.join(resolveBundledWallpaperDir(), 'defaults')
   if (existsSync(bundledDefaults)) {
+    /** @type {Set<string>} */
+    const bundledNames = new Set()
     for (const name of readdirSync(bundledDefaults)) {
       const ext = path.extname(name).toLowerCase()
       if (!IMAGE_EXT.has(ext)) continue
+      bundledNames.add(name)
+    }
+
+    // Remove defaults numerados obsoletos (ex.: após renomear a sequência).
+    // Só mexe em NN-* na raiz — uploads ficam em usuario/.
+    for (const name of readdirSync(root)) {
+      if (!/^\d{2}-/.test(name)) continue
+      const ext = path.extname(name).toLowerCase()
+      if (!IMAGE_EXT.has(ext)) continue
+      if (bundledNames.has(name)) continue
+      try {
+        unlinkSync(path.join(root, name))
+      } catch (error) {
+        console.warn('[papel-de-parede] falha ao remover default obsoleto', name, error)
+      }
+    }
+
+    for (const name of bundledNames) {
       const dest = path.join(root, name)
       if (existsSync(dest)) continue
       try {
