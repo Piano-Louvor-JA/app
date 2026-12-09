@@ -230,7 +230,10 @@ async function clearAllLocalData() {
     <!-- Backup completo da pasta de dados + mídias -->
     <AppBackupCard />
 
-    <!-- Sincronização (.louvorja) — abaixo do backup -->
+    <!-- Armazenamento / caches -->
+    <StorageUsageCard />
+
+    <!-- Sincronização (.louvorja) — acima de Dados locais -->
     <GlassCard class="data-mgmt__card" elevated>
       <div class="data-mgmt__accent" aria-hidden="true" />
 
@@ -293,9 +296,6 @@ async function clearAllLocalData() {
         {{ t(syncStatus.messageKey) }}
       </p>
     </GlassCard>
-
-    <!-- Armazenamento / caches (acima de Dados locais) -->
-    <StorageUsageCard />
 
     <!-- Dados locais -->
     <GlassCard class="data-mgmt__card" elevated>
