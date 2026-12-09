@@ -469,32 +469,32 @@ onUnmounted(() => {
               <strong>{{ labelOf(item.fileName) }}</strong>
             </div>
             <div class="fundos-view__row-actions">
-              <button
-                type="button"
-                class="fundos-view__icon-btn"
-                :class="{ 'fundos-view__icon-btn--active': isPreviewPlaying('system', item.fileName) }"
-                :disabled="busyId !== null || !systemSet.has(item.fileName)"
-                :title="systemSet.has(item.fileName) ? (isPreviewPlaying('system', item.fileName) ? 'Pausar' : 'Tocar') : 'Baixe antes de ouvir'"
-                :aria-label="isPreviewPlaying('system', item.fileName) ? 'Pausar' : 'Tocar'"
-                @click="togglePreview('system', item.fileName)"
-              >
-                <i
-                  class="ti"
-                  :class="isPreviewPlaying('system', item.fileName) ? 'ti-player-pause' : 'ti-player-play'"
-                  aria-hidden="true"
-                />
-              </button>
-              <button
-                type="button"
-                class="fundos-view__icon-btn"
-                title="Parar"
-                aria-label="Parar"
-                :disabled="busyId !== null || playingKey !== previewKey('system', item.fileName)"
-                @click="stopPreview"
-              >
-                <i class="ti ti-player-stop" aria-hidden="true" />
-              </button>
               <template v-if="systemSet.has(item.fileName)">
+                <button
+                  type="button"
+                  class="fundos-view__icon-btn"
+                  :class="{ 'fundos-view__icon-btn--active': isPreviewPlaying('system', item.fileName) }"
+                  :disabled="busyId !== null"
+                  :title="isPreviewPlaying('system', item.fileName) ? 'Pausar' : 'Tocar'"
+                  :aria-label="isPreviewPlaying('system', item.fileName) ? 'Pausar' : 'Tocar'"
+                  @click="togglePreview('system', item.fileName)"
+                >
+                  <i
+                    class="ti"
+                    :class="isPreviewPlaying('system', item.fileName) ? 'ti-player-pause' : 'ti-player-play'"
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  class="fundos-view__icon-btn"
+                  title="Parar"
+                  aria-label="Parar"
+                  :disabled="busyId !== null || playingKey !== previewKey('system', item.fileName)"
+                  @click="stopPreview"
+                >
+                  <i class="ti ti-player-stop" aria-hidden="true" />
+                </button>
                 <span
                   class="fundos-view__ready"
                   title="Baixado neste computador"
