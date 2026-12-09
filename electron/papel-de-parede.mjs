@@ -64,9 +64,11 @@ export function ensurePapelDeParedeDefaults(mediaRoot) {
     : paths.papelDeParede
   const usuario = path.join(root, WORKSPACE_DIRS.papelDeParedeUsuario)
   const composed = path.join(root, WORKSPACE_DIRS.papelDeParedeComposed)
+  const galeria = path.join(root, WORKSPACE_DIRS.papelDeParedeGaleria)
   ensureDir(root)
   ensureDir(usuario)
   ensureDir(composed)
+  ensureDir(galeria)
 
   const bundledDefaults = path.join(resolveBundledWallpaperDir(), 'defaults')
   if (existsSync(bundledDefaults)) {
@@ -98,7 +100,22 @@ export function ensurePapelDeParedeDefaults(mediaRoot) {
     }
   }
 
-  return { root, usuario, composed, logos: logosDest }
+  const bundledGaleria = path.join(resolveBundledWallpaperDir(), 'galeria')
+  if (existsSync(bundledGaleria)) {
+    for (const name of readdirSync(bundledGaleria)) {
+      const ext = path.extname(name).toLowerCase()
+      if (!IMAGE_EXT.has(ext)) continue
+      const dest = path.join(galeria, name)
+      if (existsSync(dest)) continue
+      try {
+        copyFileSync(path.join(bundledGaleria, name), dest)
+      } catch (error) {
+        console.warn('[papel-de-parede] falha ao copiar galeria', name, error)
+      }
+    }
+  }
+
+  return { root, usuario, composed, logos: logosDest, galeria }
 }
 
 /**
@@ -114,14 +131,21 @@ function safeName(fileName) {
 
 /**
  * @param {string} dir
- * @param {'system'|'user'|'composed'|'logo'} scope
+ * @param {'system'|'user'|'composed'|'logo'|'gallery'} scope
  */
 function listImagesIn(dir, scope) {
   if (!existsSync(dir)) return []
   /** @type {Array<{id:string,fileName:string,scope:string,bytes:number,modifiedAt:number,relativePath:string}>} */
   const out = []
   for (const name of readdirSync(dir)) {
-    if (name === 'usuario' || name === 'composed' || name === 'logos') continue
+    if (
+      name === 'usuario' ||
+      name === 'composed' ||
+      name === 'logos' ||
+      name === 'galeria'
+    ) {
+      continue
+    }
     const ext = path.extname(name).toLowerCase()
     if (!IMAGE_EXT.has(ext)) continue
     const full = path.join(dir, name)
@@ -139,7 +163,9 @@ function listImagesIn(dir, scope) {
           ? `modulos/${WORKSPACE_DIRS.papelDeParede}/usuario/${name}`
           : scope === 'composed'
             ? `modulos/${WORKSPACE_DIRS.papelDeParede}/composed/${name}`
-            : `modulos/${WORKSPACE_DIRS.papelDeParede}/logos/${name}`
+            : scope === 'gallery'
+              ? `modulos/${WORKSPACE_DIRS.papelDeParede}/galeria/${name}`
+              : `modulos/${WORKSPACE_DIRS.papelDeParede}/logos/${name}`
     out.push({
       id: `${scope}:${name}`,
       fileName: name,
@@ -160,6 +186,7 @@ export function listPapelDeParede() {
     userFiles: listImagesIn(dirs.usuario, 'user'),
     composedFiles: listImagesIn(dirs.composed, 'composed').filter((f) => !f.fileName.endsWith('.json')),
     logoFiles: listImagesIn(dirs.logos, 'logo'),
+    galleryFiles: listImagesIn(dirs.galeria, 'gallery'),
   }
 }
 

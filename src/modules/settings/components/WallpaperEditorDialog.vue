@@ -31,7 +31,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useWallpaperProjectionStore()
-const { logoFiles, systemFiles, userFiles } = storeToRefs(store)
+const { logoFiles, systemFiles, userFiles, galleryFiles } = storeToRefs(store)
 
 const title = ref('Meu papel de parede')
 const bgRelativePath = ref('')
@@ -43,7 +43,6 @@ const error = ref('')
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 const previewBox = ref<HTMLElement | null>(null)
 
-const bgOptions = computed(() => [...systemFiles.value, ...userFiles.value])
 const selectedLayer = computed(() => layers.value.find((l) => l.id === selectedId.value) ?? null)
 
 const fonts = [
@@ -307,13 +306,30 @@ onMounted(() => {
             <span>Fundo</span>
             <select v-model="bgRelativePath">
               <option value="">Gradiente suave</option>
-              <option
-                v-for="item in bgOptions"
-                :key="item.id"
-                :value="item.relativePath"
+              <optgroup
+                v-if="galleryFiles.length"
+                label="Galeria"
               >
-                {{ item.fileName }}
-              </option>
+                <option
+                  v-for="item in galleryFiles"
+                  :key="item.id"
+                  :value="item.relativePath"
+                >
+                  {{ item.fileName.replace(/\.[^.]+$/, '') }}
+                </option>
+              </optgroup>
+              <optgroup
+                v-if="systemFiles.length || userFiles.length"
+                label="Padrões e seus arquivos"
+              >
+                <option
+                  v-for="item in [...systemFiles, ...userFiles]"
+                  :key="item.id"
+                  :value="item.relativePath"
+                >
+                  {{ item.fileName }}
+                </option>
+              </optgroup>
             </select>
           </label>
 

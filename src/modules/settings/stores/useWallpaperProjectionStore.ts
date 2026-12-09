@@ -32,6 +32,7 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
   const userFiles = ref<PapelDeParedeFileInfo[]>([])
   const composedFiles = ref<PapelDeParedeFileInfo[]>([])
   const logoFiles = ref<PapelDeParedeFileInfo[]>([])
+  const galleryFiles = ref<PapelDeParedeFileInfo[]>([])
   const prefs = ref<WallpaperPrefs>({ ...DEFAULT_PREFS })
   const loading = ref(false)
   const message = ref('')
@@ -106,6 +107,7 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
         userFiles.value = result.userFiles ?? []
         composedFiles.value = result.composedFiles ?? []
         logoFiles.value = result.logoFiles ?? []
+        galleryFiles.value = result.galleryFiles ?? []
       }
       if (
         prefs.value.selectedId &&
@@ -243,6 +245,7 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
     userFiles,
     composedFiles,
     logoFiles,
+    galleryFiles,
     prefs,
     loading,
     message,

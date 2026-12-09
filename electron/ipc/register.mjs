@@ -1076,7 +1076,14 @@ export function registerWorkspaceIpc() {
       return listPapelDeParede()
     } catch (error) {
       console.error('[ipc] papel-de-parede:list', error)
-      return { ok: false, systemFiles: [], userFiles: [], composedFiles: [], logoFiles: [] }
+      return {
+        ok: false,
+        systemFiles: [],
+        userFiles: [],
+        composedFiles: [],
+        logoFiles: [],
+        galleryFiles: [],
+      }
     }
   })
 

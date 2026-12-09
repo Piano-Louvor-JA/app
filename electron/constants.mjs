@@ -52,6 +52,8 @@ export const WORKSPACE_DIRS = {
   papelDeParede: 'papel-de-parede-projecao',
   papelDeParedeUsuario: 'usuario',
   papelDeParedeComposed: 'composed',
+  /** Fundos extras selecionáveis no editor. */
+  papelDeParedeGaleria: 'galeria',
 }
 
 /** Arquivo SQLite temporário (legado FTP — não usado no first-boot HTTP). */

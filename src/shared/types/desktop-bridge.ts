@@ -881,7 +881,7 @@ export type FundosMusicaisApi = {
 export type PapelDeParedeFileInfo = {
   id: string
   fileName: string
-  scope: 'system' | 'user' | 'composed' | 'logo'
+  scope: 'system' | 'user' | 'composed' | 'logo' | 'gallery'
   bytes: number
   modifiedAt: number
   relativePath: string
@@ -894,6 +894,7 @@ export type PapelDeParedeApi = {
     userFiles: PapelDeParedeFileInfo[]
     composedFiles: PapelDeParedeFileInfo[]
     logoFiles: PapelDeParedeFileInfo[]
+    galleryFiles: PapelDeParedeFileInfo[]
   }>
   importUser: () => Promise<{
     ok: boolean

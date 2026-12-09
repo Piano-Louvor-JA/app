@@ -34,6 +34,7 @@ import { resolveMediaRoot } from './windows-media-root.mjs'
  * @property {string} papelDeParede
  * @property {string} papelDeParedeUsuario
  * @property {string} papelDeParedeComposed
+ * @property {string} papelDeParedeGaleria
  * @property {string} tempDatabase
  * @property {string} downloadCompleteFlag
  */
@@ -62,6 +63,7 @@ export function getWorkspacePaths() {
     papelDeParede,
     papelDeParedeUsuario: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeUsuario),
     papelDeParedeComposed: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeComposed),
+    papelDeParedeGaleria: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeGaleria),
     tempDatabase: path.join(root, TEMP_DATABASE_FILE),
     downloadCompleteFlag: path.join(root, DB_DOWNLOAD_COMPLETE_FLAG),
   }
@@ -104,6 +106,7 @@ export function ensureWorkspaceDirectories() {
     paths.papelDeParede,
     paths.papelDeParedeUsuario,
     paths.papelDeParedeComposed,
+    paths.papelDeParedeGaleria,
   ].forEach(ensureDir)
 
   ensureSorteioDefaultAudio(paths.media)
