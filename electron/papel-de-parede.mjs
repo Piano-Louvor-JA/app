@@ -17,6 +17,8 @@ import { WORKSPACE_DIRS } from './constants.mjs'
 import { getWorkspacePaths } from './paths.mjs'
 
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'])
+/** Logos no editor usam <img>/canvas — SVG via local:// costuma quebrar. */
+const LOGO_IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif'])
 
 /**
  * Pasta empacotada dos defaults.
@@ -167,7 +169,8 @@ function listImagesIn(dir, scope) {
       continue
     }
     const ext = path.extname(name).toLowerCase()
-    if (!IMAGE_EXT.has(ext)) continue
+    const allowed = scope === 'logo' ? LOGO_IMAGE_EXT : IMAGE_EXT
+    if (!allowed.has(ext)) continue
     const full = path.join(dir, name)
     let st
     try {
