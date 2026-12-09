@@ -56,6 +56,8 @@ type PreviewEntry = { scope: FundoScope; fileName: string }
 const playingKey = ref<string | null>(null)
 const playing = ref(false)
 const playlistScope = ref<FundoScope | null>(null)
+const playlistShuffled = ref(false)
+const loopKey = ref<string | null>(null)
 const currentTime = ref(0)
 const duration = ref(0)
 const volume = ref(0.85)
@@ -101,10 +103,31 @@ function stopPreview() {
   playlist = []
   playlistIndex = -1
   playlistScope.value = null
+  playlistShuffled.value = false
   clearAudioElement()
   playingKey.value = null
   playing.value = false
   resetTransport()
+}
+
+function shuffleEntries<T>(items: T[]): T[] {
+  const next = [...items]
+  for (let i = next.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const tmp = next[i]!
+    next[i] = next[j]!
+    next[j] = tmp
+  }
+  return next
+}
+
+function toggleLoop(scope: FundoScope, fileName: string) {
+  const key = previewKey(scope, fileName)
+  loopKey.value = loopKey.value === key ? null : key
+}
+
+function isLooping(scope: FundoScope, fileName: string): boolean {
+  return loopKey.value === previewKey(scope, fileName)
 }
 
 function applyVolumeToAudio() {
@@ -135,6 +158,17 @@ async function playEntry(entry: PreviewEntry, advanceOnEnd: boolean) {
   attachTransportListeners(audio, key)
   audio.addEventListener('ended', () => {
     if (playingKey.value !== key) return
+    if (loopKey.value === key) {
+      audio.currentTime = 0
+      currentTime.value = 0
+      void audio.play().then(() => {
+        playing.value = true
+      }).catch(() => {
+        message.value = 'Não foi possível repetir este fundo.'
+        stopPreview()
+      })
+      return
+    }
     if (advanceOnEnd) {
       void playNextInPlaylist()
       return
@@ -331,8 +365,8 @@ const userDrag = useDragReorder('fundos-user', (fromId, toId) => {
   void persistOrder()
 })
 
-async function playAll(scope: FundoScope) {
-  const entries: PreviewEntry[] =
+async function playAll(scope: FundoScope, shuffled = false) {
+  let entries: PreviewEntry[] =
     scope === 'system'
       ? orderedSystemDefaults.value
           .filter((item) => systemSet.value.has(item.fileName))
@@ -347,10 +381,15 @@ async function playAll(scope: FundoScope) {
     return
   }
 
+  if (shuffled) entries = shuffleEntries(entries)
+
   playlist = entries
   playlistIndex = 0
   playlistScope.value = scope
-  message.value = `Tocando todos (${entries.length})`
+  playlistShuffled.value = shuffled
+  message.value = shuffled
+    ? `Tocando aleatório (${entries.length})`
+    : `Tocando todos (${entries.length})`
   await playEntry(entries[0]!, true)
 }
 
@@ -361,8 +400,18 @@ function isPreviewPlaying(scope: FundoScope, fileName: string): boolean {
 const systemPlayableCount = computed(
   () => FUNDOS_MUSICAIS_DEFAULTS.filter((item) => systemSet.value.has(item.fileName)).length,
 )
-const isPlayingAllSystem = computed(() => playlistScope.value === 'system' && playing.value)
-const isPlayingAllUser = computed(() => playlistScope.value === 'user' && playing.value)
+const isPlayingAllSystem = computed(
+  () => playlistScope.value === 'system' && playing.value && !playlistShuffled.value,
+)
+const isPlayingAllUser = computed(
+  () => playlistScope.value === 'user' && playing.value && !playlistShuffled.value,
+)
+const isPlayingShuffleSystem = computed(
+  () => playlistScope.value === 'system' && playing.value && playlistShuffled.value,
+)
+const isPlayingShuffleUser = computed(
+  () => playlistScope.value === 'user' && playing.value && playlistShuffled.value,
+)
 
 function formatBytes(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0 B'
@@ -713,10 +762,21 @@ onUnmounted(() => {
               class="fundos-view__btn"
               :class="{ 'fundos-view__btn--active': isPlayingAllSystem }"
               :disabled="busyId !== null || systemPlayableCount === 0"
-              @click="playAll('system')"
+              @click="playAll('system', false)"
             >
               <i class="ti ti-player-play" aria-hidden="true" />
               Tocar todos
+            </button>
+            <button
+              type="button"
+              class="fundos-view__btn"
+              :class="{ 'fundos-view__btn--active': isPlayingShuffleSystem }"
+              :disabled="busyId !== null || systemPlayableCount === 0"
+              title="Tocar em ordem aleatória"
+              @click="playAll('system', true)"
+            >
+              <i class="ti ti-arrows-shuffle" aria-hidden="true" />
+              Aleatório
             </button>
           </div>
         </div>
@@ -742,6 +802,18 @@ onUnmounted(() => {
             </div>
             <div class="fundos-view__row-actions">
               <template v-if="systemSet.has(item.fileName)">
+                <button
+                  type="button"
+                  class="fundos-view__icon-btn"
+                  :class="{ 'fundos-view__icon-btn--active': isLooping('system', item.fileName) }"
+                  :disabled="busyId !== null"
+                  :title="isLooping('system', item.fileName) ? 'Desligar repetição' : 'Repetir'"
+                  :aria-label="isLooping('system', item.fileName) ? 'Desligar repetição' : 'Repetir'"
+                  :aria-pressed="isLooping('system', item.fileName)"
+                  @click.stop="toggleLoop('system', item.fileName)"
+                >
+                  <i class="ti ti-repeat" aria-hidden="true" />
+                </button>
                 <button
                   type="button"
                   class="fundos-view__icon-btn"
@@ -812,16 +884,29 @@ onUnmounted(() => {
               <span class="fundos-view__card-title-tag">personalizados</span>
             </span>
           </h2>
-          <button
-            type="button"
-            class="fundos-view__btn"
-            :class="{ 'fundos-view__btn--active': isPlayingAllUser }"
-            :disabled="busyId !== null || userFiles.length === 0"
-            @click="playAll('user')"
-          >
-            <i class="ti ti-player-play" aria-hidden="true" />
-            Tocar todos
-          </button>
+          <div class="fundos-view__card-actions">
+            <button
+              type="button"
+              class="fundos-view__btn"
+              :class="{ 'fundos-view__btn--active': isPlayingAllUser }"
+              :disabled="busyId !== null || userFiles.length === 0"
+              @click="playAll('user', false)"
+            >
+              <i class="ti ti-player-play" aria-hidden="true" />
+              Tocar todos
+            </button>
+            <button
+              type="button"
+              class="fundos-view__btn"
+              :class="{ 'fundos-view__btn--active': isPlayingShuffleUser }"
+              :disabled="busyId !== null || userFiles.length === 0"
+              title="Tocar em ordem aleatória"
+              @click="playAll('user', true)"
+            >
+              <i class="ti ti-arrows-shuffle" aria-hidden="true" />
+              Aleatório
+            </button>
+          </div>
         </div>
         <div class="fundos-view__user-actions">
           <button type="button" class="fundos-view__btn" :disabled="busyId !== null" @click="importUserFile">
@@ -891,6 +976,18 @@ onUnmounted(() => {
               </template>
             </div>
             <div v-if="renamingKey !== file.fileName" class="fundos-view__row-actions">
+              <button
+                type="button"
+                class="fundos-view__icon-btn"
+                :class="{ 'fundos-view__icon-btn--active': isLooping('user', file.fileName) }"
+                :disabled="busyId !== null"
+                :title="isLooping('user', file.fileName) ? 'Desligar repetição' : 'Repetir'"
+                :aria-label="isLooping('user', file.fileName) ? 'Desligar repetição' : 'Repetir'"
+                :aria-pressed="isLooping('user', file.fileName)"
+                @click.stop="toggleLoop('user', file.fileName)"
+              >
+                <i class="ti ti-repeat" aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 class="fundos-view__icon-btn"
