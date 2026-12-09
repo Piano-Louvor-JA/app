@@ -82,6 +82,9 @@ describe('storage-usage', () => {
     writeFileSync(join(paths.media, 'modulos', 'escola-sabatina', 't.mp3'), 'e'.repeat(200))
     mkdirSync(join(paths.media, 'modulos', 'sorteios'), { recursive: true })
     writeFileSync(join(paths.media, 'modulos', 'sorteios', 's.mp3'), 's'.repeat(120))
+    mkdirSync(join(paths.media, 'modulos', 'fundos-musicais', 'usuario'), { recursive: true })
+    writeFileSync(join(paths.media, 'modulos', 'fundos-musicais', '01.mp3'), 'f'.repeat(180))
+    writeFileSync(join(paths.media, 'modulos', 'fundos-musicais', 'usuario', 'u.mp3'), 'u'.repeat(90))
 
     const customRoot = join(root, 'Ext')
     mkdirSync(join(customRoot, 'LouvorJA-PIANO-videos'), { recursive: true })
@@ -99,6 +102,7 @@ describe('storage-usage', () => {
     const anuncios = entries.find((e) => e.id === 'anuncios')
     const es = entries.find((e) => e.id === 'escola-sabatina')
     const sorteios = entries.find((e) => e.id === 'sorteios')
+    const fundos = entries.find((e) => e.id === 'fundos-musicais')
     expect(music?.kind).toBe('media')
     expect(music?.bytes).toBeGreaterThanOrEqual(1000)
     expect(ytSystem?.kind).toBe('youtube')
@@ -115,6 +119,23 @@ describe('storage-usage', () => {
     expect(es?.bytes).toBeGreaterThanOrEqual(200)
     expect(sorteios?.kind).toBe('media')
     expect(sorteios?.bytes).toBeGreaterThanOrEqual(120)
+    expect(fundos?.kind).toBe('media')
+    expect(fundos?.bytes).toBeGreaterThanOrEqual(270)
+  })
+
+  it('clearStorageEntry remove fundos musicais locais (sistema e usuário)', async () => {
+    const root = scratch()
+    const paths = fakePaths(root)
+    const fundos = join(paths.media, 'modulos', 'fundos-musicais')
+    mkdirSync(join(fundos, 'usuario'), { recursive: true })
+    writeFileSync(join(fundos, '01-eu-me-rendo.mp3'), 'sys')
+    writeFileSync(join(fundos, 'usuario', 'custom.mp3'), 'user')
+
+    const result = await clearStorageEntry('fundos-musicais', { getPaths: () => paths })
+    expect(result.ok).toBe(true)
+    expect(existsSync(fundos)).toBe(true)
+    expect(existsSync(join(fundos, '01-eu-me-rendo.mp3'))).toBe(false)
+    expect(existsSync(join(fundos, 'usuario', 'custom.mp3'))).toBe(false)
   })
 
   it('youtube soma pasta personalizada quando configurada', () => {

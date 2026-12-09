@@ -460,6 +460,7 @@ export default {
         anuncios: "Announcements and presentations",
         "escola-sabatina": "Sabbath School",
         sorteios: "Draws",
+        "fundos-musicais": "Musical Backgrounds",
         fontes: "Fonts",
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",

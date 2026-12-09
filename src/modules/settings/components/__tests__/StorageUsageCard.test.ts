@@ -49,6 +49,7 @@ describe('StorageUsageCard', () => {
         preservesDefaults: true,
         path: '/so',
       },
+      { id: 'fundos-musicais', kind: 'media', bytes: 3200, path: '/fm' },
       { id: 'agendados:provai-e-vede', kind: 'agendados', bytes: 512, path: '/ag' },
       { id: 'youtube-system', kind: 'youtube', bytes: 4096, path: '/yt' },
       { id: 'youtube-custom', kind: 'youtube', bytes: 0, path: undefined },
@@ -73,6 +74,7 @@ describe('StorageUsageCard', () => {
     expect(w.find('[data-test="storage-row-anuncios"]').exists()).toBe(true)
     expect(w.find('[data-test="storage-row-escola-sabatina"]').exists()).toBe(true)
     expect(w.find('[data-test="storage-row-sorteios"]').exists()).toBe(true)
+    expect(w.find('[data-test="storage-row-fundos-musicais"]').exists()).toBe(true)
     expect(w.find('[data-test="storage-agendados-section"]').exists()).toBe(true)
     expect(w.find('[data-test="storage-row-agendados:provai-e-vede"]').exists()).toBe(true)
     expect(w.find('[data-test="storage-youtube-section"]').exists()).toBe(true)
@@ -80,9 +82,9 @@ describe('StorageUsageCard', () => {
     expect(w.find('[data-test="storage-row-youtube-custom"]').exists()).toBe(true)
     expect(w.find('[data-test="storage-row-pptx-cache"]').exists()).toBe(true)
     expect(w.text()).toContain('2.0 KB')
-    // media 2048+800+200+56=3104 → 3.0 KB; agendados 512; youtube 4096; cache 1024; total 8736 → 8.5 KB
-    expect(w.find('[data-test="storage-grand-total"]').text()).toContain('8.5 KB')
-    expect(w.find('[data-test="storage-media-total"]').text()).toContain('3.0 KB')
+    // media 2048+800+200+56+3200=6304 → 6.2 KB; agendados 512; youtube 4096; cache 1024; total 11936 → 12 KB
+    expect(w.find('[data-test="storage-grand-total"]').text()).toContain('12 KB')
+    expect(w.find('[data-test="storage-media-total"]').text()).toContain('6.2 KB')
     expect(w.find('[data-test="storage-agendados-total"]').text()).toContain('512 B')
     expect(w.find('[data-test="storage-youtube-total"]').text()).toContain('4.0 KB')
     expect(w.find('[data-test="storage-cache-total"]').text()).toContain('1.0 KB')

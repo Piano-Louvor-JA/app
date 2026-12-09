@@ -44,7 +44,7 @@ const SORTEIO_PROTECTED = new Set(SORTEIO_BUNDLED_AUDIO_FILES)
 const ES_PROTECTED_LANGS = new Set(ESCOLA_SABATINA_LANGS)
 const ES_PROTECTED_FILES = new Set(ESCOLA_SABATINA_AUDIO_FILES)
 
-/** Capas, músicas, imagens, anúncios, ES, sorteios, fontes. */
+/** Capas, músicas, imagens, anúncios, ES, sorteios, fundos musicais, fontes. */
 export const MEDIA_STORAGE_IDS = [
   'covers',
   'music',
@@ -52,6 +52,7 @@ export const MEDIA_STORAGE_IDS = [
   'anuncios',
   'escola-sabatina',
   'sorteios',
+  'fundos-musicais',
   'fontes',
 ]
 
@@ -86,6 +87,13 @@ export function resolveEscolaSabatinaDir(mediaRoot) {
  */
 export function resolveSorteiosDir(mediaRoot) {
   return path.join(String(mediaRoot || ''), 'modulos', 'sorteios')
+}
+
+/**
+ * @param {string} mediaRoot
+ */
+export function resolveFundosMusicaisDir(mediaRoot) {
+  return path.join(String(mediaRoot || ''), 'modulos', 'fundos-musicais')
 }
 
 /**
@@ -296,6 +304,8 @@ function resolveEntryPath(root, paths, id) {
       return resolveEscolaSabatinaDir(paths.media)
     case 'sorteios':
       return resolveSorteiosDir(paths.media)
+    case 'fundos-musicais':
+      return resolveFundosMusicaisDir(paths.media)
     case 'fontes':
       return path.join(paths.media, 'fontes')
     case 'youtube-system':

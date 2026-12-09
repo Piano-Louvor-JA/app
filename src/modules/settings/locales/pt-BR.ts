@@ -463,6 +463,7 @@ export default {
         anuncios: "Anúncios e apresentações",
         "escola-sabatina": "Escola Sabatina",
         sorteios: "Sorteios",
+        "fundos-musicais": "Fundos Musicais",
         fontes: "Fontes",
         "youtube-system": "Pasta do sistema",
         "youtube-custom": "Pasta personalizada",
