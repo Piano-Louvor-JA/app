@@ -114,7 +114,9 @@ export default {
     "primary": "メイン",
     "returnScreen": "画面を戻す",
     "selectedCount": "{count} 台選択中",
-    "projectNeedsScreens": "プロジェクションするには拡張画面を 1 台以上選択してください"
+    "projectNeedsScreens": "プロジェクションするには拡張画面を 1 台以上選択してください",
+    "projectWallpaper": "壁紙を投影",
+    "clearWallpaper": "壁紙を解除"
   },
   "popupCount": {
     "label": "画面",

@@ -79,5 +79,12 @@ describe('papel-de-parede', () => {
     })
     expect(saved.ok).toBe(true)
     expect(saved.fileName).toMatch(/\.png$/)
+
+    const savedDesignOnly = mod.saveComposedWallpaper({
+      title: 'So design',
+      design: { bgRelativePath: null, layers: [{ id: 'c1', kind: 'clock' }] },
+    })
+    expect(savedDesignOnly.ok).toBe(true)
+    expect(savedDesignOnly.fileName).toMatch(/\.png$/)
   })
 })

@@ -114,7 +114,9 @@ export default {
     "primary": "Primary",
     "returnScreen": "Return screen",
     "selectedCount": "{count} selected",
-    "projectNeedsScreens": "Select at least one extended screen to project"
+    "projectNeedsScreens": "Select at least one extended screen to project",
+    "projectWallpaper": "Project wallpaper",
+    "clearWallpaper": "Remove wallpaper"
   },
   "popupCount": {
     "label": "Screens",

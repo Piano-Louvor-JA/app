@@ -109,8 +109,8 @@ export function ensurePapelDeParedeDefaults(mediaRoot) {
 
   const bundledLogos = path.join(resolveBundledWallpaperDir(), 'logos')
   const logosDest = path.join(root, 'logos')
+  ensureDir(logosDest)
   if (existsSync(bundledLogos)) {
-    ensureDir(logosDest)
     for (const name of readdirSync(bundledLogos)) {
       const dest = path.join(logosDest, name)
       if (existsSync(dest)) continue
@@ -244,6 +244,46 @@ export async function importUserWallpaper(parent) {
 }
 
 /**
+ * Importa logo do disco para Media/.../logos/ (raster; SVG costuma quebrar no canvas).
+ * @param {Electron.BrowserWindow | null} parent
+ */
+export async function importLogoWallpaper(parent) {
+  const dirs = ensurePapelDeParedeDefaults()
+  ensureDir(dirs.logos)
+  const result = await dialog.showOpenDialog(parent ?? undefined, {
+    title: 'Selecionar logo',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] },
+      { name: 'Todos', extensions: ['*'] },
+    ],
+  })
+  if (result.canceled || !result.filePaths?.[0]) {
+    return { ok: false, reason: 'cancelled' }
+  }
+  const src = result.filePaths[0]
+  const ext = path.extname(src).toLowerCase()
+  if (!LOGO_IMAGE_EXT.has(ext)) {
+    return { ok: false, reason: 'unsupported' }
+  }
+  const base = safeName(path.basename(src)) || `logo-${Date.now()}.png`
+  let destName = base
+  let dest = path.join(dirs.logos, destName)
+  if (existsSync(dest)) {
+    const stem = path.basename(base, path.extname(base))
+    destName = `${stem}-${Date.now()}${ext}`
+    dest = path.join(dirs.logos, destName)
+  }
+  copyFileSync(src, dest)
+  return {
+    ok: true,
+    fileName: destName,
+    relativePath: `modulos/${WORKSPACE_DIRS.papelDeParede}/logos/${destName}`,
+    title: path.basename(destName, path.extname(destName)),
+  }
+}
+
+/**
  * @param {string} fileName
  */
 export function deleteUserWallpaper(fileName) {
@@ -271,16 +311,50 @@ export function deleteComposedWallpaper(fileName) {
   return { ok: true }
 }
 
+/** PNG 1×1 escuro — miniatura fallback quando não há fundo em disco. */
+const FALLBACK_THUMB_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPj/HwADBwMAbbT9egAAAABJRU5ErkJggg==',
+  'base64',
+)
+
 /**
- * Salva arte composta (PNG base64 + JSON do editor).
- * @param {{ title?: string, pngBase64: string, design: unknown, fileName?: string }} payload
+ * Gera/copia miniatura do composto a partir do design (sem canvas do renderer).
+ * @param {string} destPng
+ * @param {unknown} design
+ */
+function writeComposedThumbnail(destPng, design) {
+  const bg =
+    design && typeof design === 'object' && 'bgRelativePath' in design
+      ? /** @type {{ bgRelativePath?: string | null }} */ (design).bgRelativePath
+      : null
+  if (bg && typeof bg === 'string' && bg.trim()) {
+    const media = getWorkspacePaths().media
+    const src = path.join(media, bg.replace(/^[/\\]+/, ''))
+    if (existsSync(src)) {
+      try {
+        const st = statSync(src)
+        if (st.isFile() && st.size > 32) {
+          copyFileSync(src, destPng)
+          return
+        }
+      } catch {
+        // cai no fallback
+      }
+    }
+  }
+  writeFileSync(destPng, FALLBACK_THUMB_PNG)
+}
+
+/**
+ * Salva configuração do editor (JSON) + miniatura PNG para a lista.
+ * A projeção monta as camadas a partir do design — o PNG é só preview.
+ * @param {{ title?: string, pngBase64?: string, design: unknown, fileName?: string }} payload
  */
 export function saveComposedWallpaper(payload) {
   const dirs = ensurePapelDeParedeDefaults()
-  const pngBase64 = String(payload?.pngBase64 || '').replace(/^data:image\/png;base64,/, '')
-  if (!pngBase64) return { ok: false, reason: 'empty' }
-  const buf = Buffer.from(pngBase64, 'base64')
-  if (buf.length < 32) return { ok: false, reason: 'invalid' }
+  if (payload?.design == null || typeof payload.design !== 'object') {
+    return { ok: false, reason: 'missing_design' }
+  }
 
   const requested = safeName(payload?.fileName || '')
   const title = safeName(payload?.title || 'papel-composto') || 'papel-composto'
@@ -290,8 +364,22 @@ export function saveComposedWallpaper(payload) {
       : `${title.replace(/\s+/g, '-').toLowerCase() || 'papel'}-${randomUUID().slice(0, 8)}.png`
   const dest = path.join(dirs.composed, fileName)
   const tmp = `${dest}.tmp`
-  writeFileSync(tmp, buf)
-  renameSync(tmp, dest)
+
+  const pngBase64 = String(payload?.pngBase64 || '').replace(/^data:image\/\w+;base64,/, '')
+  if (pngBase64) {
+    const buf = Buffer.from(pngBase64, 'base64')
+    if (buf.length >= 32) {
+      writeFileSync(tmp, buf)
+      renameSync(tmp, dest)
+    } else {
+      writeComposedThumbnail(tmp, payload.design)
+      renameSync(tmp, dest)
+    }
+  } else {
+    writeComposedThumbnail(tmp, payload.design)
+    renameSync(tmp, dest)
+  }
+
   const jsonPath = dest.replace(/\.png$/i, '.json')
   writeFileSync(
     jsonPath,
@@ -299,7 +387,7 @@ export function saveComposedWallpaper(payload) {
       {
         title,
         updatedAt: Date.now(),
-        design: payload.design ?? null,
+        design: payload.design,
       },
       null,
       2,

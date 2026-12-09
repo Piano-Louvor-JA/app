@@ -45,6 +45,7 @@ const flags = {
 const storeFns = {
   mediaToggle: vi.fn(async () => {}),
   mediaClear: vi.fn(),
+  mediaStop: vi.fn(),
   bibleToggle: vi.fn(async () => {}),
   bibleClearWindow: vi.fn(),
   randomClear: vi.fn(async () => {}),
@@ -155,6 +156,7 @@ vi.mock('@modules/media/composables/useMediaPlayer', () => ({
     isProjecting: flags.mediaProjecting,
     toggleProjection: storeFns.mediaToggle,
     clearProjection: storeFns.mediaClear,
+    stopProjection: storeFns.mediaStop,
   }),
 }))
 
@@ -175,6 +177,7 @@ vi.mock('@modules/settings/services/display-service', () => ({
 
 vi.mock('@shared/composables/useProjectionWindow', () => ({
   isProjectionModuleOpen: vi.fn(() => false),
+  hasNonWallpaperProjectionOpen: vi.fn(() => false),
   closeProjectionModule: vi.fn(),
   syncProjectionAfterDisplayChange: vi.fn(async () => {}),
 }))
@@ -393,12 +396,12 @@ describe('AppShell — botão Projetar (canToggle + rotas de módulo)', () => {
     w.unmount()
   })
 
-  it('toggle com mídia projetando → mediaToggle', async () => {
+  it('toggle com mídia projetando → mediaStop', async () => {
     flags.mediaProjecting.value = true
     const { w } = await mountShell(null)
     await w.find('.app-shell__project-btn').trigger('click')
     await flushPromises()
-    expect(storeFns.mediaToggle).toHaveBeenCalled()
+    expect(storeFns.mediaStop).toHaveBeenCalled()
     w.unmount()
   })
 

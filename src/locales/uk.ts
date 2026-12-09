@@ -33,6 +33,8 @@ export default {
     "returnScreen": "Екран повернення",
     "selectedCount": "Вибрано: {count}",
     "projectNeedsScreens": "Виберіть принаймні один розширений екран для проєктування",
+    "projectWallpaper": "Проєктувати шпалери",
+    "clearWallpaper": "Прибрати шпалери",
     "wiredTitle": "Дротові з'єднання"
   },
   "common": {

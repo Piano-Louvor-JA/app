@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
 import {
-  closeProjectionModule,
+  closeWallpaperProjection,
   isProjectionModuleOpen,
   openProjectionModule,
 } from '@shared/composables/useProjectionWindow'
@@ -40,6 +40,10 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
   /** Estado reativo do botão toggle (isProjectionModuleOpen não é Vue-reativo). */
   const isProjecting = ref(false)
   let projectionWatchTimer: ReturnType<typeof setInterval> | null = null
+  /** Evita o poll “ressuscitar” isProjecting enquanto o main ainda destrói as popups. */
+  let ignoreMainPopupsUntil = 0
+  /** Impede restoreIfDesired durante stop/fechar-tudo intencional. */
+  let suppressRestore = false
 
   const allWallpapers = computed(() => [
     ...systemFiles.value,
@@ -61,17 +65,29 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
   function startProjectionWatch() {
     stopProjectionWatch()
     projectionWatchTimer = setInterval(() => {
-      const open = isProjectionModuleOpen(WALLPAPER_MODULE_ID)
-      if (isProjecting.value !== open) isProjecting.value = open
-      if (!open) stopProjectionWatch()
+      void (async () => {
+        let open = isProjectionModuleOpen(WALLPAPER_MODULE_ID)
+        if (!open) open = await listWallpaperPopupsAlive()
+        if (isProjecting.value !== open) isProjecting.value = open
+        if (!open) stopProjectionWatch()
+      })()
     }, 400)
   }
 
-  function syncProjectingFromWindows() {
-    const open = isProjectionModuleOpen(WALLPAPER_MODULE_ID)
+  async function listWallpaperPopupsAlive(): Promise<boolean> {
+    if (Date.now() < ignoreMainPopupsUntil) return false
+    const modules = await getDesktopBridge()?.projection?.listPopupModules?.()
+    return Array.isArray(modules) && modules.includes(WALLPAPER_MODULE_ID)
+  }
+
+  async function syncProjectingFromWindows() {
+    let open = isProjectionModuleOpen(WALLPAPER_MODULE_ID)
+    // Após HMR/reload o renderer perde openWindows, mas o main ainda tem as popups.
+    if (!open) open = await listWallpaperPopupsAlive()
     isProjecting.value = open
     if (open) startProjectionWatch()
     else stopProjectionWatch()
+    return open
   }
 
   async function loadPrefs() {
@@ -156,26 +172,52 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
   }
 
   async function stopWallpaper({ clearDesired = true }: { clearDesired?: boolean } = {}) {
-    if (clearDesired) await savePrefs({ sessionDesired: false })
-    if (isProjectionModuleOpen(WALLPAPER_MODULE_ID)) closeProjectionModule()
-    isProjecting.value = false
-    stopProjectionWatch()
+    suppressRestore = true
+    ignoreMainPopupsUntil = Date.now() + 2000
+    try {
+      if (clearDesired) await savePrefs({ sessionDesired: false })
+      // Só a camada base — não fecha bíblia/mídia nem usa closeUrl genérico.
+      closeWallpaperProjection()
+      isProjecting.value = false
+      stopProjectionWatch()
+    } finally {
+      window.setTimeout(() => {
+        suppressRestore = false
+      }, 500)
+    }
   }
 
   async function toggleWallpaper() {
-    if (isProjecting.value || isProjectionModuleOpen(WALLPAPER_MODULE_ID)) {
+    const open =
+      isProjecting.value ||
+      isProjectionModuleOpen(WALLPAPER_MODULE_ID) ||
+      (await listWallpaperPopupsAlive())
+    if (open) {
       await stopWallpaper()
       return false
     }
     return projectWallpaper()
   }
 
-  /** Outra projeção fechou: se o papel deve ficar ligado, volta a projetá-lo. */
+  /**
+   * Garante o papel por baixo se a sessão pediu. Com a camada base separada,
+   * o conteúdo não derruba o papel — isto só recupera se ele sumiu (HMR/órfão).
+   */
   async function restoreIfDesired() {
+    if (suppressRestore) return
     if (!prefs.value.sessionDesired && !prefs.value.autoStart) return
     if (!prefs.value.sessionDesired) return
     if (!prefs.value.selectedRelativePath) return
-    if (isProjectionModuleOpen()) return
+    if (isProjectionModuleOpen(WALLPAPER_MODULE_ID)) {
+      isProjecting.value = true
+      startProjectionWatch()
+      return
+    }
+    if (await listWallpaperPopupsAlive()) {
+      isProjecting.value = true
+      startProjectionWatch()
+      return
+    }
     if (restoring.value) return
     restoring.value = true
     try {
@@ -216,6 +258,25 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
     const imported = userFiles.value.find((f) => f.fileName === result.fileName) ?? null
     if (imported && options?.selectAsActive !== false) await selectWallpaper(imported)
     return imported
+  }
+
+  async function importLogo() {
+    const api = getDesktopBridge()?.papelDeParede
+    if (!api?.importLogo) {
+      message.value = 'Reinicie o app desktop para importar logo (preload desatualizado).'
+      return null
+    }
+    const result = await api.importLogo()
+    if (!result?.ok) {
+      if (result?.reason === 'cancelled') return null
+      message.value =
+        result?.reason === 'unsupported'
+          ? 'Use PNG, JPG, WEBP ou GIF para logo.'
+          : 'Falha ao importar logo.'
+      return null
+    }
+    await reload()
+    return logoFiles.value.find((f) => f.fileName === result.fileName) ?? null
   }
 
   async function deleteUser(fileName: string) {
@@ -262,6 +323,7 @@ export const useWallpaperProjectionStore = defineStore('wallpaper-projection', (
     maybeAutostart,
     syncProjectingFromWindows,
     importUser,
+    importLogo,
     deleteUser,
     deleteComposed,
     savePrefs,

@@ -49,6 +49,8 @@ export default {
     "returnScreen": "Экран возврата",
     "selectedCount": "Выбрано: {count}",
     "projectNeedsScreens": "Выберите хотя бы один расширенный экран для проекции",
+    "projectWallpaper": "Проецировать обои",
+    "clearWallpaper": "Убрать обои",
     "wiredTitle": "Проводные подключения"
   },
   "nav": {

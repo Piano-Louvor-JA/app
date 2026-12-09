@@ -692,6 +692,8 @@ export type ProjectionNavigationState = {
 export type ProjectionApi = {
   openUrl: (payload: OpenUrlProjectionPayload) => Promise<boolean>
   closeUrl: () => Promise<boolean>
+  /** Fecha só popups da camada base (papel de parede). */
+  closeBase?: () => Promise<boolean>
   /** Mostra juntas as janelas de mídia já carregadas em segundo plano. */
   revealWarm?: (payload: {
     shows: { monitorId: number; fullscreen?: boolean; layout?: 'audience' | 'return' }[]
@@ -700,6 +702,8 @@ export type ProjectionApi = {
   externalAlive: () => Promise<boolean>
   /** SÓ mídia externa de verdade (vídeo/pdf/ppt do web-projection) — sem popups. */
   externalMediaAlive: () => Promise<boolean>
+  /** Módulos das popups de projeção vivas no main (ex.: `wallpaper`). */
+  listPopupModules?: () => Promise<string[]>
   getSourceMediaId?: () => Promise<string | null>
   publishPlaybackSync?: (payload: PlaybackSyncPayload) => void
   onPlaybackSync?: (callback: (payload: PlaybackSyncPayload) => void) => () => void
@@ -902,11 +906,19 @@ export type PapelDeParedeApi = {
     title?: string
     reason?: 'cancelled' | 'error' | string
   }>
+  importLogo: () => Promise<{
+    ok: boolean
+    fileName?: string
+    relativePath?: string
+    title?: string
+    reason?: 'cancelled' | 'unsupported' | 'error' | string
+  }>
   deleteUser: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
   deleteComposed: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
   saveComposed: (payload: {
     title?: string
-    pngBase64: string
+    /** Miniatura opcional; se ausente, o main gera a partir do fundo do design. */
+    pngBase64?: string
     design: unknown
     fileName?: string
   }) => Promise<{ ok: boolean; fileName?: string; relativePath?: string; reason?: string }>

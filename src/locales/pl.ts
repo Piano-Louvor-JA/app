@@ -114,7 +114,9 @@ export default {
     "primary": "Główny",
     "returnScreen": "Ekran podglądu",
     "selectedCount": "Wybrano: {count}",
-    "projectNeedsScreens": "Wybierz co najmniej jeden dodatkowy ekran do projekcji"
+    "projectNeedsScreens": "Wybierz co najmniej jeden dodatkowy ekran do projekcji",
+    "projectWallpaper": "Wyświetl tapetę",
+    "clearWallpaper": "Usuń tapetę"
   },
   "popupCount": {
     "label": "Ekrany",

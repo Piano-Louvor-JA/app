@@ -114,7 +114,9 @@ export default {
     "primary": "Principale",
     "returnScreen": "Schermo di ritorno",
     "selectedCount": "{count} selezionato/i",
-    "projectNeedsScreens": "Seleziona almeno uno schermo esteso per proiettare"
+    "projectNeedsScreens": "Seleziona almeno uno schermo esteso per proiettare",
+    "projectWallpaper": "Proietta sfondo",
+    "clearWallpaper": "Rimuovi sfondo"
   },
   "popupCount": {
     "label": "Schermi",

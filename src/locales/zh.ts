@@ -114,7 +114,9 @@ export default {
     "primary": "主显示器",
     "returnScreen": "返回屏幕",
     "selectedCount": "已选择 {count} 台",
-    "projectNeedsScreens": "请至少选择一个扩展屏幕进行投影"
+    "projectNeedsScreens": "请至少选择一个扩展屏幕进行投影",
+    "projectWallpaper": "投影壁纸",
+    "clearWallpaper": "移除壁纸"
   },
   "popupCount": {
     "label": "屏幕",

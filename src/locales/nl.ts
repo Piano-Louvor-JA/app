@@ -114,7 +114,9 @@ export default {
     "primary": "Primair",
     "returnScreen": "Retourscherm",
     "selectedCount": "{count} geselecteerd",
-    "projectNeedsScreens": "Selecteer ten minste één uitgebreid scherm om te projecteren"
+    "projectNeedsScreens": "Selecteer ten minste één uitgebreid scherm om te projecteren",
+    "projectWallpaper": "Wallpaper projecteren",
+    "clearWallpaper": "Wallpaper verwijderen"
   },
   "popupCount": {
     "label": "Schermen",

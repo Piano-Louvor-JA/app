@@ -114,7 +114,9 @@ export default {
     "primary": "الرئيسية",
     "returnScreen": "شاشة العودة",
     "selectedCount": "تم تحديد {count}",
-    "projectNeedsScreens": "حدّد شاشة موسّعة واحدة على الأقل للعرض"
+    "projectNeedsScreens": "حدّد شاشة موسّعة واحدة على الأقل للعرض",
+    "projectWallpaper": "عرض الخلفية",
+    "clearWallpaper": "إزالة الخلفية"
   },
   "popupCount": {
     "label": "الشاشات",

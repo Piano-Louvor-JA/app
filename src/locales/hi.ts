@@ -114,7 +114,9 @@ export default {
     "primary": "प्राथमिक",
     "returnScreen": "स्क्रीन वापस लाएँ",
     "selectedCount": "{count} चुने गए",
-    "projectNeedsScreens": "प्रोजेक्शन हेतु कम से कम एक विस्तारित स्क्रीन चुनें"
+    "projectNeedsScreens": "प्रोजेक्शन हेतु कम से कम एक विस्तारित स्क्रीन चुनें",
+    "projectWallpaper": "वॉलपेपर प्रोजेक्ट करें",
+    "clearWallpaper": "वॉलपेपर हटाएँ"
   },
   "popupCount": {
     "label": "स्क्रीन",

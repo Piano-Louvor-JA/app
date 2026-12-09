@@ -65,7 +65,12 @@ function openEditor(fileName?: string | null) {
 async function onSaved(fileName: string) {
   await store.reload()
   const item = composedFiles.value.find((f) => f.fileName === fileName)
-  if (item) await store.selectWallpaper(item)
+  if (item) {
+    await store.selectWallpaper(item)
+    store.message = `Salvo em Criados no editor: ${item.fileName}`
+  } else {
+    store.message = 'Papel salvo, mas a lista não atualizou. Clique em Atualizar.'
+  }
 }
 </script>
 
@@ -79,7 +84,7 @@ async function onSaved(fileName: string) {
         <div>
           <h3 class="wallpaper-card__title">Papel de parede</h3>
           <p class="wallpaper-card__subtitle">
-            Camada base da projeção. Outros módulos têm prioridade; ao encerrar, o papel volta.
+            Camada base da projeção. Outros módulos ficam por cima; o papel permanece até você retirar.
           </p>
         </div>
       </div>

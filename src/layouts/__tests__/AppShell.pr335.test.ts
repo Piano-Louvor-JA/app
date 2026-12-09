@@ -10,6 +10,7 @@ import { ref, computed } from 'vue'
 vi.mock('@shared/composables/useProjectionWindow', () => ({
   closeProjectionModule: vi.fn(),
   isProjectionModuleOpen: vi.fn(() => false),
+  hasNonWallpaperProjectionOpen: vi.fn(() => false),
   syncProjectionAfterDisplayChange: vi.fn(async () => {}),
   reapplyProjectionTargets: vi.fn(async () => {}),
   openProjectionModule: vi.fn(),
@@ -26,6 +27,7 @@ const mediaState = {
   isProjecting: ref(false),
   toggleProjection: vi.fn(async () => {}),
   clearProjection: vi.fn(),
+  stopProjection: vi.fn(),
 }
 vi.mock('@modules/media/composables/useMediaPlayer', () => ({
   useMediaPlayer: () => mediaState,
@@ -171,20 +173,20 @@ describe('AppShell', () => {
   })
 
   it('poll de telas abertas roda no interval', async () => {
-    const { isProjectionModuleOpen } = await import('@shared/composables/useProjectionWindow')
+    const { hasNonWallpaperProjectionOpen } = await import('@shared/composables/useProjectionWindow')
     const w = await mountShell()
     vi.advanceTimersByTime(900)
-    expect(isProjectionModuleOpen).toHaveBeenCalled()
+    expect(hasNonWallpaperProjectionOpen).toHaveBeenCalled()
     w.unmount()
   })
 
   it('onUnmounted limpa interval', async () => {
     const w = await mountShell()
-    const { isProjectionModuleOpen } = await import('@shared/composables/useProjectionWindow')
-    const calls = vi.mocked(isProjectionModuleOpen).mock.calls.length
+    const { hasNonWallpaperProjectionOpen } = await import('@shared/composables/useProjectionWindow')
+    const calls = vi.mocked(hasNonWallpaperProjectionOpen).mock.calls.length
     w.unmount()
     vi.advanceTimersByTime(900)
-    expect(vi.mocked(isProjectionModuleOpen).mock.calls.length).toBe(calls)
+    expect(vi.mocked(hasNonWallpaperProjectionOpen).mock.calls.length).toBe(calls)
   })
 
   it('botão projetar desabilitado sem conteúdo nem telas', async () => {
@@ -207,12 +209,12 @@ describe('AppShell', () => {
     w.unmount()
   })
 
-  it('toggle com mídia projetando → toggleMediaProjection', async () => {
+  it('toggle com mídia projetando → stopProjection', async () => {
     mediaState.isProjecting.value = true
     const w = await mountShell()
     await w.find('.app-shell__project-btn').trigger('click')
     await flushPromises()
-    expect(mediaState.toggleProjection).toHaveBeenCalled()
+    expect(mediaState.stopProjection).toHaveBeenCalled()
     w.unmount()
   })
 
@@ -591,8 +593,15 @@ describe('AppShell', () => {
     w.unmount()
   })
 
-  it('fallback final: só bíblia com conteúdo → toggleProjection', async () => {
+  it('na rota bíblia com conteúdo → toggleProjection', async () => {
+    routeState.meta = { navKey: 'bible' }
+    const { useProjectionStore } = await import('@modules/settings/stores/useProjectionStore')
     const w = await mountShell()
+    const ps = useProjectionStore()
+    Object.defineProperty(ps, 'hasSelectedAudienceTargets', {
+      get: () => true,
+      configurable: true,
+    })
     const bs = useBibleStore()
     const { storeToRefs } = await import('pinia')
     const bsRefs = storeToRefs(bs as never) as unknown as { projection: { value: Record<string, unknown> } }
@@ -602,6 +611,21 @@ describe('AppShell', () => {
     await (w.vm.$.setupState as unknown as { onToggleProjection: () => Promise<void> }).onToggleProjection()
     await flushPromises()
     expect(bT).toHaveBeenCalled()
+    bsRefs.projection.value = { versionId: null, bookId: null, versionAbbreviation: '', bookName: '', chapter: 0, verses: [], scripturalReference: '', text: '' }
+    w.unmount()
+  })
+
+  it('bíblia com conteúdo residual fora da rota bíblia → botão desabilitado', async () => {
+    routeState.meta = { navKey: 'liturgy' }
+    const w = await mountShell()
+    const bs = useBibleStore()
+    const { storeToRefs } = await import('pinia')
+    const bsRefs = storeToRefs(bs as never) as unknown as { projection: { value: Record<string, unknown> } }
+    bsRefs.projection.value = { versionId: 1, bookId: 1, versionAbbreviation: 'AA', bookName: 'Gênesis', chapter: 1, verses: [1], scripturalReference: 'Gn 1:1', text: 't' }
+    await w.vm.$nextTick()
+    const ss = w.vm.$.setupState as unknown as { canToggleProjection: boolean }
+    expect(ss.canToggleProjection).toBe(false)
+    expect(w.find('.app-shell__project-btn').attributes('disabled')).toBeDefined()
     bsRefs.projection.value = { versionId: null, bookId: null, versionAbbreviation: '', bookName: '', chapter: 0, verses: [], scripturalReference: '', text: '' }
     w.unmount()
   })

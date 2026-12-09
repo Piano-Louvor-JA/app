@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
 import { readdir, stat, unlink, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { closeBaseProjectionWindows } from '../projection-base.mjs'
 
 import { detectClassoInstallation, probeClassoRegistry } from '../classo-detect.mjs'
 import {
@@ -431,6 +432,16 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  ipcMain.handle('projection:close-base', () => {
+    try {
+      closeBaseProjectionWindows()
+      return true
+    } catch (error) {
+      console.error('[ipc] projection:close-base', error)
+      return false
+    }
+  })
+
   ipcMain.handle('projection:external-alive', () => {
     try {
       // Fonte única: popups (hinos/slides) + web-projection (vídeo/pdf/site)
@@ -438,6 +449,28 @@ export function registerWorkspaceIpc() {
       return Boolean(hasPopup || isExternalProjectionAlive())
     } catch {
       return false
+    }
+  })
+
+  /** Módulos das popups vivas no main (sobrevive a reload do renderer). */
+  ipcMain.handle('projection:list-popup-modules', () => {
+    try {
+      const modules = new Set()
+      for (const win of collectAliveProjectionWindows()) {
+        if (win.isDestroyed()) continue
+        let url = ''
+        try {
+          url = win.webContents.getURL()
+        } catch {
+          continue
+        }
+        if (!isProjectionPopupWindow(url) || /[?&]warm=1(?:&|$)/.test(url)) continue
+        const fromQuery = /[?&#]module=([^&]+)/.exec(url)
+        if (fromQuery?.[1]) modules.add(decodeURIComponent(fromQuery[1]))
+      }
+      return [...modules]
+    } catch {
+      return []
     }
   })
 
@@ -1094,6 +1127,17 @@ export function registerWorkspaceIpc() {
       return await importUserWallpaper(win)
     } catch (error) {
       console.error('[ipc] papel-de-parede:import-user', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:import-logo', async (event) => {
+    try {
+      const { importLogoWallpaper } = await import('../papel-de-parede.mjs')
+      const win = BrowserWindow.fromWebContents(event.sender)
+      return await importLogoWallpaper(win)
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:import-logo', error)
       return { ok: false, reason: 'error' }
     }
   })

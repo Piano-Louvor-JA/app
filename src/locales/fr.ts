@@ -33,6 +33,8 @@ export default {
     "returnScreen": "Écran de retour",
     "selectedCount": "{count} sélectionné(s)",
     "projectNeedsScreens": "Sélectionnez au moins un écran étendu pour projeter",
+    "projectWallpaper": "Projeter le fond d’écran",
+    "clearWallpaper": "Retirer le fond d’écran",
     "wiredTitle": "Connexions filaires"
   },
   "common": {

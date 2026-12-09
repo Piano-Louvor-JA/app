@@ -38,6 +38,12 @@ import { VideoCompat, createFfmpegResolver, setSharedVideoCompat } from "./video
 import { readWorkspaceRecord, writeWorkspaceRecord } from "./workspace.mjs";
 import { buildProjectionWindowBounds } from "./projection-display.mjs";
 import { createIndependentProjectionRegistry, isIndependentProjectionUrl } from "./independent-projection.mjs";
+import {
+  addBaseProjectionWindow,
+  isBaseProjectionUrl,
+  isBaseProjectionWindow,
+  raiseContentAboveBase,
+} from "./projection-base.mjs";
 import { createSharedProjectionLayout, isSharedProjectionUrl } from "./shared-projection.mjs";
 import { X11_RELAUNCH_MARKER, buildX11Relaunch, consumeX11RelaunchMarker, shouldRelaunchWithX11 } from "./linux-display-backend.mjs";
 import { acquireGlobalLock, requestFocusFromSecondInstance, SINGLE_INSTANCE_EXIT_CODE, shouldBypassGlobalLock } from "./single-instance.mjs";
@@ -620,6 +626,7 @@ function attachProjectionWindowHandlers(parentWindow) {
       for (const { item } of assigned) {
         item.win.showInactive()
         projectionPopups.add(item.win)
+        raiseContentAboveBase(item.win)
       }
       ensureProjectionHotkey()
       focusOperator()
@@ -644,6 +651,8 @@ function attachProjectionWindowHandlers(parentWindow) {
     for (const win of popupProvider()) {
       // Trocar/fechar a projeção principal não derruba a independente.
       if (independentPopups.has(win)) continue
+      // Nem a camada base (papel de parede) — fica por baixo do conteúdo.
+      if (isBaseProjectionWindow(win)) continue
       try {
         win.close()
       } catch {
@@ -693,7 +702,9 @@ function attachProjectionWindowHandlers(parentWindow) {
     const isProjection = isProjectionPopupUrl(childUrl)
     const warm = isWarmProjectionUrl(childUrl)
     const independent = isProjection && isIndependentProjectionUrl(childUrl)
+    const baseLayer = isProjection && isBaseProjectionUrl(childUrl)
     if (independent) independentPopups.add(childWindow)
+    if (baseLayer) addBaseProjectionWindow(childWindow)
     if (independent && isSharedProjectionUrl(childUrl)) {
       const { monitorId } = parseProjectionLaunchHints(childUrl, details?.features ?? '')
       if (monitorId != null) sharedLayout.addShared(childWindow, monitorId)
@@ -774,7 +785,9 @@ function attachProjectionWindowHandlers(parentWindow) {
       const shouldFullscreen = fullscreenByWindow.get(childWindow) ?? fullscreen
       applyProjectionDisplayMode(childWindow, shouldFullscreen)
       if (independent) independentPopups.raiseOne(childWindow)
+      else if (isProjection && !baseLayer && !warm) raiseContentAboveBase(childWindow)
       childWindow.show()
+      if (isProjection && !baseLayer && !warm) raiseContentAboveBase(childWindow)
       if (isProjection) {
         ensureProjectionHotkey()
         // Hint de atalhos ficou no player do operador (não na projeção).

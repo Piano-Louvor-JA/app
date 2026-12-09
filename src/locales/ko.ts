@@ -114,7 +114,9 @@ export default {
     "primary": "기본",
     "returnScreen": "화면 되돌리기",
     "selectedCount": "{count}개 선택됨",
-    "projectNeedsScreens": "투영하려면 확장 화면을 하나 이상 선택하세요"
+    "projectNeedsScreens": "투영하려면 확장 화면을 하나 이상 선택하세요",
+    "projectWallpaper": "배경화면 투영",
+    "clearWallpaper": "배경화면 제거"
   },
   "popupCount": {
     "label": "화면",

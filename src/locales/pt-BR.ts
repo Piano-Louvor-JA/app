@@ -103,6 +103,8 @@ export default {
     returnScreen: 'Tela retorno',
     selectedCount: '{count} selecionada(s)',
     projectNeedsScreens: 'Selecione ao menos uma tela estendida para projetar',
+    projectWallpaper: 'Projetar papel de parede',
+    clearWallpaper: 'Retirar papel de parede',
   },
   popupCount: {
     label: 'Telas',

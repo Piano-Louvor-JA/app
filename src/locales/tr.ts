@@ -114,7 +114,9 @@ export default {
     "primary": "Birincil",
     "returnScreen": "Ekranı geri al",
     "selectedCount": "{count} seçildi",
-    "projectNeedsScreens": "Projeksiyon için en az bir genişletilmiş ekran seçin"
+    "projectNeedsScreens": "Projeksiyon için en az bir genişletilmiş ekran seçin",
+    "projectWallpaper": "Duvar kağıdını yansıt",
+    "clearWallpaper": "Duvar kağıdını kaldır"
   },
   "popupCount": {
     "label": "Ekranlar",

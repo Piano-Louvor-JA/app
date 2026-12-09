@@ -233,6 +233,7 @@ contextBridge.exposeInMainWorld('louvorja', {
   papelDeParede: {
     list: () => ipcRenderer.invoke('papel-de-parede:list'),
     importUser: () => ipcRenderer.invoke('papel-de-parede:import-user'),
+    importLogo: () => ipcRenderer.invoke('papel-de-parede:import-logo'),
     deleteUser: (fileName) => ipcRenderer.invoke('papel-de-parede:delete-user', fileName),
     deleteComposed: (fileName) => ipcRenderer.invoke('papel-de-parede:delete-composed', fileName),
     saveComposed: (payload) => ipcRenderer.invoke('papel-de-parede:save-composed', payload),
@@ -410,9 +411,11 @@ contextBridge.exposeInMainWorld('louvorja', {
       return () => ipcRenderer.removeListener('projection:popups-closed', listener)
     },
     closeUrl: () => ipcRenderer.invoke('projection:close-url'),
+    closeBase: () => ipcRenderer.invoke('projection:close-base'),
     revealWarm: (payload) => ipcRenderer.invoke('projection:reveal-warm', payload),
     externalAlive: () => ipcRenderer.invoke('projection:external-alive'),
     externalMediaAlive: () => ipcRenderer.invoke('projection:external-media-alive'),
+    listPopupModules: () => ipcRenderer.invoke('projection:list-popup-modules'),
     getSourceMediaId: () => ipcRenderer.invoke('projection:get-source-media-id'),
     publishPlaybackSync: (payload) => {
       ipcRenderer.send('projection:playback-sync', payload)
