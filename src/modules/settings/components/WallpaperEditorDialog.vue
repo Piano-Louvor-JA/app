@@ -180,6 +180,11 @@ function onCanvasPointer(event: PointerEvent) {
   void paint()
 }
 
+function selectBackground(relativePath: string) {
+  bgRelativePath.value = relativePath
+  void paint()
+}
+
 async function addCustomBackground() {
   importingBg.value = true
   error.value = ''
@@ -295,6 +300,68 @@ onMounted(() => {
             @pointerdown="onCanvasPointer"
           />
           <p class="wp-editor__hint">Clique no preview para posicionar a camada selecionada</p>
+
+          <section class="wp-editor__bg-section" aria-label="Fundos padrão">
+            <div class="wp-editor__bg-head">
+              <h4>Fundos padrão</h4>
+              <button
+                type="button"
+                class="wp-editor__btn wp-editor__btn--tiny"
+                :disabled="importingBg"
+                @click="addCustomBackground"
+              >
+                <i class="ti ti-folder-open" aria-hidden="true" />
+                {{ importingBg ? 'Abrindo…' : 'Do disco' }}
+              </button>
+            </div>
+            <div class="wp-editor__thumbs">
+              <button
+                type="button"
+                class="wp-editor__thumb"
+                :class="{ 'is-on': !bgRelativePath }"
+                title="Gradiente suave"
+                @click="selectBackground('')"
+              >
+                <span class="wp-editor__thumb-grad" aria-hidden="true" />
+                <span class="wp-editor__thumb-label">Gradiente</span>
+              </button>
+              <button
+                v-for="item in [...systemFiles, ...userFiles]"
+                :key="item.id"
+                type="button"
+                class="wp-editor__thumb"
+                :class="{ 'is-on': bgRelativePath === item.relativePath }"
+                :title="item.fileName"
+                @click="selectBackground(item.relativePath)"
+              >
+                <img :src="resolveMediaUrl(item.relativePath)" :alt="item.fileName">
+              </button>
+            </div>
+          </section>
+
+          <section
+            v-if="galleryFiles.length"
+            class="wp-editor__bg-section"
+            aria-label="Galeria"
+          >
+            <h4>Galeria</h4>
+            <div class="wp-editor__thumbs">
+              <button
+                v-for="item in galleryFiles"
+                :key="item.id"
+                type="button"
+                class="wp-editor__thumb"
+                :class="{ 'is-on': bgRelativePath === item.relativePath }"
+                :title="item.fileName"
+                @click="selectBackground(item.relativePath)"
+              >
+                <img
+                  :src="resolveMediaUrl(item.relativePath)"
+                  :alt="item.fileName.replace(/\.[^.]+$/, '')"
+                >
+              </button>
+            </div>
+          </section>
         </div>
 
         <aside class="wp-editor__side">
@@ -302,47 +369,6 @@ onMounted(() => {
             <span>Nome</span>
             <input v-model="title" type="text">
           </label>
-
-          <label class="wp-editor__field">
-            <span>Fundo</span>
-            <select v-model="bgRelativePath">
-              <option value="">Gradiente suave</option>
-              <optgroup
-                v-if="galleryFiles.length"
-                label="Galeria"
-              >
-                <option
-                  v-for="item in galleryFiles"
-                  :key="item.id"
-                  :value="item.relativePath"
-                >
-                  {{ item.fileName.replace(/\.[^.]+$/, '') }}
-                </option>
-              </optgroup>
-              <optgroup
-                v-if="systemFiles.length || userFiles.length"
-                label="Padrões e seus arquivos"
-              >
-                <option
-                  v-for="item in [...systemFiles, ...userFiles]"
-                  :key="item.id"
-                  :value="item.relativePath"
-                >
-                  {{ item.fileName }}
-                </option>
-              </optgroup>
-            </select>
-          </label>
-
-          <button
-            type="button"
-            class="wp-editor__btn wp-editor__btn--block"
-            :disabled="importingBg"
-            @click="addCustomBackground"
-          >
-            <i class="ti ti-folder-open" aria-hidden="true" />
-            {{ importingBg ? 'Abrindo…' : 'Adicionar fundo do disco' }}
-          </button>
 
           <div class="wp-editor__actions-row">
             <button type="button" class="wp-editor__btn" @click="addText">+ Frase</button>
@@ -494,24 +520,97 @@ onMounted(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: 0.55rem;
+  overflow: auto;
 }
 
 .wp-editor__canvas {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  max-height: calc(80vh - 8.5rem);
+  max-height: calc(80vh - 16rem);
   border-radius: 0.75rem;
   background: #111;
   cursor: crosshair;
   touch-action: none;
+  flex: 0 0 auto;
 }
 
 .wp-editor__hint {
-  margin: 0.5rem 0 0;
+  margin: 0;
   font-size: 0.8rem;
   opacity: 0.75;
   flex: 0 0 auto;
+}
+
+.wp-editor__bg-section {
+  flex: 0 0 auto;
+
+  h4 {
+    margin: 0 0 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+}
+
+.wp-editor__bg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+
+  h4 {
+    margin: 0;
+  }
+}
+
+.wp-editor__thumbs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.wp-editor__thumb {
+  flex: 0 0 auto;
+  width: 6.5rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  padding: 0;
+  background: #111;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+
+  img,
+  .wp-editor__thumb-grad {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  &.is-on {
+    border-color: color-mix(in srgb, var(--ds-color-primary) 80%, #fff);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-color-primary) 35%, transparent);
+  }
+}
+
+.wp-editor__thumb-grad {
+  background: linear-gradient(180deg, #2a1f1a 0%, #5c3d2e 100%);
+}
+
+.wp-editor__thumb-label {
+  display: block;
+  padding: 0.2rem 0.35rem 0.35rem;
+  font-size: 0.65rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wp-editor__side {
@@ -560,6 +659,11 @@ onMounted(() => {
 
   &--block {
     width: 100%;
+  }
+
+  &--tiny {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
   }
 
   &--primary {
