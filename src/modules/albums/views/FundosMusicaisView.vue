@@ -770,9 +770,10 @@ onUnmounted(() => {
             <button
               type="button"
               class="fundos-view__btn"
-              :class="{ 'fundos-view__btn--active': isPlayingShuffleSystem }"
+              :class="{ 'fundos-view__btn--shuffle-on': isPlayingShuffleSystem }"
               :disabled="busyId !== null || systemPlayableCount === 0"
               title="Tocar em ordem aleatória"
+              :aria-pressed="isPlayingShuffleSystem"
               @click="playAll('system', true)"
             >
               <i class="ti ti-arrows-shuffle" aria-hidden="true" />
