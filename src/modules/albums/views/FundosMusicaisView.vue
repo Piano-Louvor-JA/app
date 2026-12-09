@@ -206,7 +206,8 @@ function apiOrWarn() {
     !api.downloadSystem ||
     !api.importUserFile ||
     !api.importUserYoutube ||
-    !api.deleteUser
+    !api.deleteUser ||
+    !api.deleteSystem
   ) {
     message.value = 'Reinicie o app desktop para ativar os Fundos Musicais (preload desatualizado).'
     return null
@@ -379,6 +380,34 @@ async function deleteUserFile(fileName: string) {
   }
 }
 
+async function deleteSystemLocal(fileName: string) {
+  const api = apiOrWarn()
+  if (!api) return
+  const name = labelOf(fileName)
+  const confirmed = await appConfirm({
+    title: 'Remover download local',
+    message: `Deseja remover “${name}” deste computador? O arquivo remoto na API não será apagado.`,
+    confirmLabel: 'Remover local',
+    cancelLabel: 'Cancelar',
+    danger: true,
+  })
+  if (!confirmed) return
+  busyId.value = `delete-system-${fileName}`
+  message.value = ''
+  try {
+    const result = await api.deleteSystem(fileName)
+    if (!result?.ok) {
+      message.value = `Falha ao remover local${result?.reason ? ` (${result.reason})` : ''}.`
+      return
+    }
+    if (playingKey.value === previewKey('system', fileName)) stopPreview()
+    message.value = `Removido localmente: ${name}`
+    await reload()
+  } finally {
+    busyId.value = null
+  }
+}
+
 const restored = takeRestoredState()
 if (restored?.youtubeUrl) youtubeUrl.value = restored.youtubeUrl
 
@@ -465,11 +494,31 @@ onUnmounted(() => {
               >
                 <i class="ti ti-player-stop" aria-hidden="true" />
               </button>
+              <template v-if="systemSet.has(item.fileName)">
+                <span
+                  class="fundos-view__ready"
+                  title="Baixado neste computador"
+                  aria-label="Baixado neste computador"
+                >
+                  <i class="ti ti-check" aria-hidden="true" />
+                </span>
+                <button
+                  type="button"
+                  class="fundos-view__icon-btn fundos-view__icon-btn--danger"
+                  title="Remover download local"
+                  aria-label="Remover download local"
+                  :disabled="busyId !== null"
+                  @click="deleteSystemLocal(item.fileName)"
+                >
+                  <i class="ti ti-trash" aria-hidden="true" />
+                </button>
+              </template>
               <button
+                v-else
                 type="button"
                 class="fundos-view__mini-btn"
                 :disabled="busyId !== null"
-                :title="systemSet.has(item.fileName) ? 'Baixar novamente' : 'Baixar'"
+                title="Baixar"
                 @click="downloadOne(item.fileName, item.remotePath, item.title)"
               >
                 <i class="ti ti-cloud-download" aria-hidden="true" />
@@ -771,6 +820,19 @@ onUnmounted(() => {
   background: color-mix(in srgb, var(--ds-color-primary) 22%, transparent);
   border-color: color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
   color: var(--ds-color-primary);
+}
+
+.fundos-view__ready {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.05rem;
+  height: 2.05rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #4caf50 45%, transparent);
+  background: color-mix(in srgb, #4caf50 18%, transparent);
+  color: #7ddea0;
+  font-size: 1.05rem;
 }
 
 .fundos-view__btn:hover:not(:disabled),

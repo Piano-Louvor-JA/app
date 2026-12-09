@@ -1005,22 +1005,38 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  async function deleteFundosLocalMp3(dir, fileName) {
+    const raw = String(fileName || '').trim()
+    const safeName = path.basename(raw)
+    if (!safeName || safeName !== raw || safeName.includes('..')) {
+      return { ok: false, reason: 'invalid_file' }
+    }
+    if (!safeName.toLowerCase().endsWith('.mp3')) return { ok: false, reason: 'invalid_file' }
+    const target = path.join(dir, safeName)
+    if (!target.startsWith(dir + path.sep)) return { ok: false, reason: 'invalid_path' }
+    if (!existsSync(target)) return { ok: true, missing: true }
+    await unlink(target)
+    return { ok: true, fileName: safeName }
+  }
+
+  // Só remove o arquivo local do usuário — nunca chama API remota.
   ipcMain.handle('fundos-musicais:delete-user', async (_event, fileName) => {
     try {
       const { usuario } = resolveFundosMusicaisDirs()
-      const raw = String(fileName || '').trim()
-      const safeName = path.basename(raw)
-      if (!safeName || safeName !== raw || safeName.includes('..')) {
-        return { ok: false, reason: 'invalid_file' }
-      }
-      if (!safeName.toLowerCase().endsWith('.mp3')) return { ok: false, reason: 'invalid_file' }
-      const target = path.join(usuario, safeName)
-      if (!target.startsWith(usuario + path.sep)) return { ok: false, reason: 'invalid_path' }
-      if (!existsSync(target)) return { ok: true, missing: true }
-      await unlink(target)
-      return { ok: true, fileName: safeName }
+      return await deleteFundosLocalMp3(usuario, fileName)
     } catch (error) {
       console.error('[ipc] fundos-musicais:delete-user', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  // Só remove o default baixado do disco local — nunca chama API remota.
+  ipcMain.handle('fundos-musicais:delete-system', async (_event, fileName) => {
+    try {
+      const { sistema } = resolveFundosMusicaisDirs()
+      return await deleteFundosLocalMp3(sistema, fileName)
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:delete-system', error)
       return { ok: false, reason: 'error' }
     }
   })

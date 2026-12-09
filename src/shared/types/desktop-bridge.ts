@@ -811,6 +811,13 @@ export type FundosMusicaisApi = {
     missing?: boolean
     reason?: 'invalid_file' | 'invalid_path' | 'error' | string
   }>
+  /** Remove só o arquivo local do default baixado — nunca da API. */
+  deleteSystem: (fileName: string) => Promise<{
+    ok: boolean
+    fileName?: string
+    missing?: boolean
+    reason?: 'invalid_file' | 'invalid_path' | 'error' | string
+  }>
 }
 
 export type AnnouncementFileKind = 'images' | 'video' | 'presentation'
