@@ -760,8 +760,9 @@ onUnmounted(() => {
             <button
               type="button"
               class="fundos-view__btn"
-              :class="{ 'fundos-view__btn--active': isPlayingAllSystem }"
+              :class="{ 'fundos-view__btn--mode-on': isPlayingAllSystem }"
               :disabled="busyId !== null || systemPlayableCount === 0"
+              :aria-pressed="isPlayingAllSystem"
               @click="playAll('system', false)"
             >
               <i class="ti ti-player-play" aria-hidden="true" />
@@ -770,7 +771,7 @@ onUnmounted(() => {
             <button
               type="button"
               class="fundos-view__btn"
-              :class="{ 'fundos-view__btn--shuffle-on': isPlayingShuffleSystem }"
+              :class="{ 'fundos-view__btn--mode-on': isPlayingShuffleSystem }"
               :disabled="busyId !== null || systemPlayableCount === 0"
               title="Tocar em ordem aleatória"
               :aria-pressed="isPlayingShuffleSystem"
@@ -889,8 +890,9 @@ onUnmounted(() => {
             <button
               type="button"
               class="fundos-view__btn"
-              :class="{ 'fundos-view__btn--active': isPlayingAllUser }"
+              :class="{ 'fundos-view__btn--mode-on': isPlayingAllUser }"
               :disabled="busyId !== null || userFiles.length === 0"
+              :aria-pressed="isPlayingAllUser"
               @click="playAll('user', false)"
             >
               <i class="ti ti-player-play" aria-hidden="true" />
@@ -899,9 +901,10 @@ onUnmounted(() => {
             <button
               type="button"
               class="fundos-view__btn"
-              :class="{ 'fundos-view__btn--active': isPlayingShuffleUser }"
+              :class="{ 'fundos-view__btn--mode-on': isPlayingShuffleUser }"
               :disabled="busyId !== null || userFiles.length === 0"
               title="Tocar em ordem aleatória"
+              :aria-pressed="isPlayingShuffleUser"
               @click="playAll('user', true)"
             >
               <i class="ti ti-arrows-shuffle" aria-hidden="true" />
@@ -1149,10 +1152,12 @@ onUnmounted(() => {
   align-items: center;
 }
 
-.fundos-view__btn--active {
-  background: color-mix(in srgb, var(--ds-color-primary) 22%, transparent);
-  border-color: color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
+.fundos-view__btn--active,
+.fundos-view__btn--mode-on {
+  background: color-mix(in srgb, var(--ds-color-primary) 28%, transparent);
+  border-color: color-mix(in srgb, var(--ds-color-primary) 58%, transparent);
   color: var(--ds-color-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-color-primary) 18%, transparent);
 }
 
 .fundos-view__user-actions {
