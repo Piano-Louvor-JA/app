@@ -56,6 +56,11 @@ type PreviewEntry = { scope: FundoScope; fileName: string }
 const playingKey = ref<string | null>(null)
 const playing = ref(false)
 const playlistScope = ref<FundoScope | null>(null)
+const currentTime = ref(0)
+const duration = ref(0)
+const volume = ref(0.85)
+const muted = ref(false)
+const seeking = ref(false)
 let previewAudio: HTMLAudioElement | null = null
 let playlist: PreviewEntry[] = []
 let playlistIndex = -1
@@ -70,12 +75,26 @@ function relativePathFor(scope: FundoScope, fileName: string): string {
     : `modulos/fundos-musicais/usuario/${fileName}`
 }
 
+function formatClock(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00'
+  const total = Math.floor(seconds)
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+
 function clearAudioElement() {
   if (previewAudio) {
     previewAudio.pause()
     previewAudio.src = ''
     previewAudio = null
   }
+}
+
+function resetTransport() {
+  currentTime.value = 0
+  duration.value = 0
+  seeking.value = false
 }
 
 function stopPreview() {
@@ -85,13 +104,35 @@ function stopPreview() {
   clearAudioElement()
   playingKey.value = null
   playing.value = false
+  resetTransport()
+}
+
+function applyVolumeToAudio() {
+  if (!previewAudio) return
+  previewAudio.volume = muted.value ? 0 : volume.value
+}
+
+function attachTransportListeners(audio: HTMLAudioElement, key: string) {
+  applyVolumeToAudio()
+  audio.addEventListener('timeupdate', () => {
+    if (playingKey.value !== key || seeking.value) return
+    currentTime.value = audio.currentTime || 0
+  })
+  const syncDuration = () => {
+    if (playingKey.value !== key) return
+    duration.value = Number.isFinite(audio.duration) ? audio.duration : 0
+  }
+  audio.addEventListener('loadedmetadata', syncDuration)
+  audio.addEventListener('durationchange', syncDuration)
 }
 
 async function playEntry(entry: PreviewEntry, advanceOnEnd: boolean) {
   const key = previewKey(entry.scope, entry.fileName)
   clearAudioElement()
+  resetTransport()
   const audio = new Audio(resolveMediaUrl(relativePathFor(entry.scope, entry.fileName)))
   audio.preload = 'auto'
+  attachTransportListeners(audio, key)
   audio.addEventListener('ended', () => {
     if (playingKey.value !== key) return
     if (advanceOnEnd) {
@@ -101,6 +142,7 @@ async function playEntry(entry: PreviewEntry, advanceOnEnd: boolean) {
     playing.value = false
     playingKey.value = null
     previewAudio = null
+    resetTransport()
   })
   audio.addEventListener('error', () => {
     if (playingKey.value !== key) return
@@ -136,20 +178,25 @@ async function playNextInPlaylist() {
   await playEntry(next, true)
 }
 
+async function togglePlayerPause() {
+  if (!previewAudio || !playingKey.value) return
+  if (playing.value) {
+    previewAudio.pause()
+    playing.value = false
+    return
+  }
+  try {
+    await previewAudio.play()
+    playing.value = true
+  } catch {
+    message.value = 'Não foi possível retomar a reprodução.'
+  }
+}
+
 async function togglePreview(scope: FundoScope, fileName: string) {
   const key = previewKey(scope, fileName)
   if (playingKey.value === key && previewAudio) {
-    if (playing.value) {
-      previewAudio.pause()
-      playing.value = false
-    } else {
-      try {
-        await previewAudio.play()
-        playing.value = true
-      } catch {
-        message.value = 'Não foi possível retomar a reprodução.'
-      }
-    }
+    await togglePlayerPause()
     return
   }
 
@@ -159,9 +206,52 @@ async function togglePreview(scope: FundoScope, fileName: string) {
   await playEntry({ scope, fileName }, false)
 }
 
+function onSeekInput(event: Event) {
+  if (!previewAudio) return
+  seeking.value = true
+  const value = Number((event.target as HTMLInputElement).value)
+  if (!Number.isFinite(value)) return
+  currentTime.value = value
+}
+
+function onSeekCommit(event: Event) {
+  if (!previewAudio) return
+  const value = Number((event.target as HTMLInputElement).value)
+  if (!Number.isFinite(value)) {
+    seeking.value = false
+    return
+  }
+  previewAudio.currentTime = value
+  currentTime.value = value
+  seeking.value = false
+}
+
+function onVolumeInput(event: Event) {
+  const raw = Number((event.target as HTMLInputElement).value)
+  if (!Number.isFinite(raw)) return
+  const next = Math.min(1, Math.max(0, raw / 100))
+  volume.value = next
+  if (next > 0) muted.value = false
+  applyVolumeToAudio()
+}
+
+function toggleMute() {
+  muted.value = !muted.value
+  applyVolumeToAudio()
+}
+
 function labelOf(fileName: string): string {
   return resolveFundoLabel(fileName, labels.value)
 }
+
+const playerVisible = computed(() => Boolean(playingKey.value))
+const playingTitle = computed(() => {
+  if (!playingKey.value) return ''
+  const fileName = playingKey.value.slice(playingKey.value.indexOf(':') + 1)
+  return labelOf(fileName)
+})
+const volumePercent = computed(() => Math.round(volume.value * 100))
+const progressMax = computed(() => (duration.value > 0 ? duration.value : 0))
 
 function applyOrder(ids: string[], order: string[]): string[] {
   const set = new Set(ids)
@@ -527,6 +617,74 @@ onUnmounted(() => {
 
     <p v-if="message" class="fundos-view__message">{{ message }}</p>
     <p v-if="loading" class="fundos-view__loading">Atualizando lista...</p>
+
+    <div v-if="playerVisible" class="fundos-view__player" role="region" aria-label="Controles do fundo musical">
+      <div class="fundos-view__player-main">
+        <strong class="fundos-view__player-title">{{ playingTitle }}</strong>
+        <div class="fundos-view__player-transport">
+          <button
+            type="button"
+            class="fundos-view__icon-btn"
+            :class="{ 'fundos-view__icon-btn--active': playing }"
+            :title="playing ? 'Pausar' : 'Tocar'"
+            :aria-label="playing ? 'Pausar' : 'Tocar'"
+            @click="togglePlayerPause"
+          >
+            <i class="ti" :class="playing ? 'ti-player-pause' : 'ti-player-play'" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="fundos-view__icon-btn"
+            title="Parar"
+            aria-label="Parar"
+            @click="stopPreview"
+          >
+            <i class="ti ti-player-stop" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="fundos-view__icon-btn"
+            :title="muted || volume === 0 ? 'Ativar som' : 'Mudo'"
+            :aria-label="muted || volume === 0 ? 'Ativar som' : 'Mudo'"
+            @click="toggleMute"
+          >
+            <i
+              class="ti"
+              :class="muted || volume === 0 ? 'ti-volume-off' : 'ti-volume'"
+              aria-hidden="true"
+            />
+          </button>
+          <label class="fundos-view__volume">
+            <span class="fundos-view__sr-only">Volume</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              :value="volumePercent"
+              :aria-valuetext="`${volumePercent}%`"
+              @input="onVolumeInput"
+            >
+          </label>
+        </div>
+      </div>
+      <div class="fundos-view__progress">
+        <span class="fundos-view__time">{{ formatClock(currentTime) }}</span>
+        <input
+          type="range"
+          class="fundos-view__seek"
+          min="0"
+          :max="progressMax || 0"
+          step="0.1"
+          :value="currentTime"
+          :disabled="progressMax <= 0"
+          :aria-valuetext="`${formatClock(currentTime)} de ${formatClock(duration)}`"
+          @input="onSeekInput"
+          @change="onSeekCommit"
+        >
+        <span class="fundos-view__time">{{ formatClock(duration) }}</span>
+      </div>
+    </div>
 
     <div class="fundos-view__grid">
       <article class="fundos-view__card">
@@ -976,6 +1134,74 @@ onUnmounted(() => {
 .fundos-view__loading {
   flex-shrink: 0;
   margin: 0;
+}
+
+.fundos-view__player {
+  flex-shrink: 0;
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--ds-color-outline, rgba(255, 255, 255, 0.08));
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--ds-color-surface-card, #201f1f) 88%, transparent);
+}
+
+.fundos-view__player-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.fundos-view__player-title {
+  min-width: 0;
+  font-size: 0.95rem;
+  color: var(--ds-color-on-surface, #e8e4df);
+}
+
+.fundos-view__player-transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fundos-view__volume {
+  display: inline-flex;
+  align-items: center;
+  min-width: 7rem;
+}
+
+.fundos-view__volume input,
+.fundos-view__seek {
+  width: 100%;
+  accent-color: var(--ds-color-primary);
+  cursor: pointer;
+}
+
+.fundos-view__progress {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.fundos-view__time {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
+}
+
+.fundos-view__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .fundos-view__message {
