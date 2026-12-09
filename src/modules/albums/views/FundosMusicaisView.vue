@@ -400,17 +400,18 @@ function isPreviewPlaying(scope: FundoScope, fileName: string): boolean {
 const systemPlayableCount = computed(
   () => FUNDOS_MUSICAIS_DEFAULTS.filter((item) => systemSet.value.has(item.fileName)).length,
 )
+const hasActivePlaylist = computed(() => Boolean(playingKey.value && playlistScope.value))
 const isPlayingAllSystem = computed(
-  () => playlistScope.value === 'system' && playing.value && !playlistShuffled.value,
+  () => hasActivePlaylist.value && playlistScope.value === 'system' && !playlistShuffled.value,
 )
 const isPlayingAllUser = computed(
-  () => playlistScope.value === 'user' && playing.value && !playlistShuffled.value,
+  () => hasActivePlaylist.value && playlistScope.value === 'user' && !playlistShuffled.value,
 )
 const isPlayingShuffleSystem = computed(
-  () => playlistScope.value === 'system' && playing.value && playlistShuffled.value,
+  () => hasActivePlaylist.value && playlistScope.value === 'system' && playlistShuffled.value,
 )
 const isPlayingShuffleUser = computed(
-  () => playlistScope.value === 'user' && playing.value && playlistShuffled.value,
+  () => hasActivePlaylist.value && playlistScope.value === 'user' && playlistShuffled.value,
 )
 
 function formatBytes(value: number): string {
@@ -1152,14 +1153,6 @@ onUnmounted(() => {
   align-items: center;
 }
 
-.fundos-view__btn--active,
-.fundos-view__btn--mode-on {
-  background: color-mix(in srgb, var(--ds-color-primary) 28%, transparent);
-  border-color: color-mix(in srgb, var(--ds-color-primary) 58%, transparent);
-  color: var(--ds-color-primary);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-color-primary) 18%, transparent);
-}
-
 .fundos-view__user-actions {
   flex-shrink: 0;
   display: flex;
@@ -1288,6 +1281,22 @@ onUnmounted(() => {
 .fundos-view__back:hover {
   background: color-mix(in srgb, var(--ds-color-primary) 16%, transparent);
   border-color: color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
+}
+
+.fundos-view__btn.fundos-view__btn--mode-on,
+.fundos-view__btn.fundos-view__btn--active {
+  background: color-mix(in srgb, var(--ds-color-primary) 34%, #2a211c);
+  border-color: color-mix(in srgb, var(--ds-color-primary) 70%, transparent);
+  color: var(--ds-color-primary);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ds-color-primary) 25%, transparent),
+    0 0 18px color-mix(in srgb, var(--ds-color-primary) 18%, transparent);
+}
+
+.fundos-view__btn.fundos-view__btn--mode-on:hover:not(:disabled),
+.fundos-view__btn.fundos-view__btn--active:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ds-color-primary) 42%, #2a211c);
+  border-color: color-mix(in srgb, var(--ds-color-primary) 80%, transparent);
 }
 
 .fundos-view__btn:disabled,
