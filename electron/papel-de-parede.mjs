@@ -19,13 +19,31 @@ import { getWorkspacePaths } from './paths.mjs'
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'])
 
 /**
+ * Pasta empacotada dos defaults.
+ * Em build (`extraResources`) o destino é `papel-de-parede-projecao`.
+ * No repo/dev a pasta-fonte continua `resources/.../papel-de-parede`.
  * @returns {string}
  */
 export function resolveBundledWallpaperDir() {
   if (app.isPackaged) {
     return path.join(process.resourcesPath, 'midia', 'modulos', WORKSPACE_DIRS.papelDeParede)
   }
-  return path.join(app.getAppPath(), 'resources', 'midia', 'modulos', WORKSPACE_DIRS.papelDeParede)
+  // Dev: pasta-fonte no repo (package.json mapeia para papel-de-parede-projecao no pack).
+  const preferred = path.join(
+    app.getAppPath(),
+    'resources',
+    'midia',
+    'modulos',
+    'papel-de-parede',
+  )
+  if (existsSync(preferred)) return preferred
+  return path.join(
+    app.getAppPath(),
+    'resources',
+    'midia',
+    'modulos',
+    WORKSPACE_DIRS.papelDeParede,
+  )
 }
 
 /**
