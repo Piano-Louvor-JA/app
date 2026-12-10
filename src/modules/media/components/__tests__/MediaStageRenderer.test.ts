@@ -180,3 +180,42 @@ describe('SPEC vozes T7 (CA-6) — paridade estrutural operator × projection', 
     )
   })
 })
+
+describe('SPEC-voz-label-personalizavel T2/T5 — voz no renderer (paridade)', () => {
+  it('CA-1: sem settings de voz → inline = defaults de fábrica (55%/700, sem cor)', () => {
+    const w = mountRenderer(LYRIC_PROPS)
+    const style = w.find('.media-projection__lyric-aux').attributes('style') ?? ''
+    expect(style).toContain('font-size: 2.0625cqw') // 55% da letra efetiva (72px no mock) em cqw
+    expect(style).toContain('font-weight: 700')
+    expect(style).not.toContain('color:')
+    expect(w.find('.media-projection__lyric-aux--above').exists()).toBe(false)
+  })
+
+  it('RF-1/2/3/4: acima, tamanho, cor e peso aplicam no aux', () => {
+    vi.mocked(readEffectiveStageSettings).mockReturnValueOnce({
+      ...SETTINGS,
+      voiceAbove: true,
+      voiceScalePercent: 90,
+      voiceTextColor: '#FFE9A8',
+      voiceWeight: 400,
+    } as ReturnType<typeof readEffectiveStageSettings>)
+    const w = mountRenderer(LYRIC_PROPS)
+    const aux = w.find('.media-projection__lyric-aux')
+    expect(aux.classes()).toContain('media-projection__lyric-aux--above')
+    expect(aux.attributes('style')).toContain('font-size: 3.375cqw') // 90% da letra efetiva (72px no mock) em cqw
+    expect(aux.attributes('style')).toContain('font-weight: 400')
+    expect(aux.attributes('style')).toContain('color: rgb(255, 233, 168)')
+  })
+
+  it('CA-8: paridade operator × projection no aux (mesma classe/estilo)', () => {
+    const props = LYRIC_PROPS
+    const op = mountRenderer(props, 'operator')
+    const pr = mountRenderer(props, 'projection')
+    expect(op.find('.media-projection__lyric-aux').attributes('style')).toBe(
+      pr.find('.media-projection__lyric-aux').attributes('style'),
+    )
+    expect(op.find('.media-projection__lyric-aux').classes()).toEqual(
+      pr.find('.media-projection__lyric-aux').classes(),
+    )
+  })
+})

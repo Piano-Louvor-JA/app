@@ -169,6 +169,20 @@ const lyricStyle = computed(() => {
   }
 })
 
+// Label de voz (aux) — SPEC-voz-label-personalizavel v1.0.0: vSize é %
+// RELATIVO à fonte da letra (escala junto — RF-2). CSS % resolveria contra o
+// root (16px), invisível; calculamos em cqw a partir da fonte efetiva da letra.
+const auxStyle = computed(() => {
+  const st = stage.value
+  const lyricPx = st.lyricFontSize ?? st.fontSize
+  const pct = st.voiceScalePercent ?? 55
+  return {
+    fontSize: `${+(((lyricPx * pct) / 100 / 1920) * 100).toFixed(4)}cqw`,
+    fontWeight: String(st.voiceWeight ?? 700),
+    ...(st.voiceTextColor ? { color: st.voiceTextColor } : {}),
+  }
+})
+
 const projectionFontStyle = useProjectionFont('hymns')
 </script>
 
@@ -243,6 +257,8 @@ const projectionFontStyle = useProjectionFont('hymns')
           <p
             v-if="auxLyric"
             class="media-projection__lyric-aux"
+            :class="{ 'media-projection__lyric-aux--above': stage.voiceAbove }"
+            :style="auxStyle"
           >{{ auxLyric }}</p>
         </div>
       </Transition>
@@ -341,13 +357,21 @@ const projectionFontStyle = useProjectionFont('hymns')
   margin: 0;
   max-width: 100%;
   color: rgb(79 132 235);
-  font-size: 55%;
+  /* Fallback inline (auxStyle): 55% da fonte da letra — o auxStyle calcula
+     em cqw a partir da fonte efetiva; este valor só cobre pré-hidratação. */
+  font-size: 2.75cqw;
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.2;
   text-align: center;
   text-transform: uppercase;
   white-space: pre-line;
+}
+
+/* Voz ACIMA da letra (SPEC-voz-label-personalizavel v1.0.0 RF-1): o wrap é
+   flex column — order:-1 coloca o aux antes da letra. */
+.media-projection__lyric-aux--above {
+  order: -1;
 }
 
 .media-projection__frame {
