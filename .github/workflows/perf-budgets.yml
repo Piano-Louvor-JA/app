@@ -34,7 +34,7 @@ jobs:
       # estáticos nos 3 OS (warn-only até baselines win/mac congeladas).
       - name: Static budgets
         run: node scripts/perf-budget-gate.mjs --dist dist --report perf-report-${{ matrix.os }}.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: perf-report-${{ matrix.os }}
