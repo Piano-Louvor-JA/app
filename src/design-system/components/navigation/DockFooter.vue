@@ -29,18 +29,25 @@ function onSelect(key: string) {
 
 <template>
   <nav class="ds-dock" :aria-label="t('a11y.mainNav')">
-    <button
+    <div
       v-for="item in items"
       :key="item.key"
-      type="button"
-      class="ds-dock__item"
-      :class="{ 'ds-dock__item--active': isActive(item.key) }"
-      @click="onSelect(item.key)"
+      class="ds-dock__slot"
     >
-      <i class="ti ds-dock__icon" :class="item.icon" aria-hidden="true" />
-      <span class="ds-dock__label">{{ item.label }}</span>
-      <span v-if="isActive(item.key)" class="ds-dock__dot" aria-hidden="true" />
-    </button>
+      <button
+        type="button"
+        class="ds-dock__item"
+        :class="{ 'ds-dock__item--active': isActive(item.key) }"
+        @click="onSelect(item.key)"
+      >
+        <i class="ti ds-dock__icon" :class="item.icon" aria-hidden="true" />
+        <span class="ds-dock__label">{{ item.label }}</span>
+        <span v-if="isActive(item.key)" class="ds-dock__dot" aria-hidden="true" />
+      </button>
+      <div class="ds-dock__badges">
+        <slot name="item-badges" :item="item" />
+      </div>
+    </div>
   </nav>
 </template>
 
@@ -74,6 +81,45 @@ function onSelect(key: string) {
     }
 }
 
+.ds-dock__slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  @media (max-width: 600px) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.ds-dock__badges {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.15rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.2rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+
+  :deep(.shortcut-badge) {
+    position: relative;
+    top: 0;
+    right: 0;
+    pointer-events: auto;
+  }
+}
+
+.ds-dock__slot:hover .ds-dock__badges,
+.ds-dock__slot:focus-within .ds-dock__badges,
+.ds-dock__badges:has(.shortcut-badge--capturing) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .ds-dock__item {
   position: relative;
   display: flex;
@@ -105,7 +151,7 @@ function onSelect(key: string) {
   @media (max-width: 600px) {
     gap: 0.125rem;
     padding: 0.25rem 0.15rem;
-    flex: 1 1 0;
+    width: 100%;
     min-width: 0;
   }
 }

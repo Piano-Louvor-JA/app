@@ -6,8 +6,17 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { usePageTransition } from '@design-system/composables'
 import ConnectedDevicesButton from '@shared/components/ConnectedDevicesButton.vue'
+import ModuleShortcutsMapButton from '@shared/components/ModuleShortcutsMapButton.vue'
+import ShortcutBadge from '@shared/components/ShortcutBadge.vue'
 import { DockFooter, GradientBackground, HistoryNav, MinimizedPagesBar } from '@design-system/index'
 import type { DockNavItem, HistoryNavDot, MinimizedBarItem } from '@design-system/types/navigation'
+import { appConfirm } from '@shared/composables/useAppConfirm'
+import { useModuleShortcutsState } from '@shared/composables/useModuleShortcuts'
+import {
+  DOCK_SHORTCUT_IDS,
+  formatCtrlShortcut,
+  type ModuleShortcutId,
+} from '@shared/services/module-shortcuts'
 import AuthAccountDialog from '@modules/auth/components/AuthAccountDialog.vue'
 import { useAuth, setNotify } from '@modules/auth/composables/useAuth'
 import { useBibleStore } from '@modules/bible/stores/useBibleStore'
@@ -67,9 +76,41 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const { transitionName } = usePageTransition()
+const { shortcuts: moduleShortcuts, assignShortcut } = useModuleShortcutsState()
 // minimizar/reabrir pedem troca de página sem fade: o efeito gênio faz o papel
 const { name: pageTransitionName, settle: settlePageTransition } =
   usePageTransitionOverride(transitionName)
+
+function dockShortcutIds(key: string): ReadonlyArray<ModuleShortcutId> {
+  return DOCK_SHORTCUT_IDS[key] ?? []
+}
+
+function shortcutLabel(id: ModuleShortcutId): string {
+  return t(`shortcuts.labels.${id}`)
+}
+
+async function onDockShortcutChange(id: ModuleShortcutId, key: string) {
+  const result = assignShortcut(id, key)
+  if (result.ok) return
+  if (result.reason === 'conflict' && result.conflictId) {
+    await appConfirm({
+      title: t('shortcuts.conflictTitle'),
+      message: t('shortcuts.conflictMessage', {
+        combo: formatCtrlShortcut(key),
+        owner: shortcutLabel(result.conflictId),
+      }),
+      confirmLabel: t('common.ok'),
+      cancelLabel: t('common.close'),
+    })
+    return
+  }
+  await appConfirm({
+    title: t('shortcuts.invalidTitle'),
+    message: t('shortcuts.invalidMessage'),
+    confirmLabel: t('common.ok'),
+    cancelLabel: t('common.close'),
+  })
+}
 
 // Voltar a uma tela restaura a rolagem de onde o operador parou (sessão).
 const mainEl = ref<HTMLElement | null>(null)
@@ -713,8 +754,21 @@ function viewKey(viewRoute: typeof route) {
       :items="navItems"
       :active-key="activeKey"
       @select="onNavigate"
-    />
+    >
+      <template #item-badges="{ item }">
+        <ShortcutBadge
+          v-for="id in dockShortcutIds(item.key)"
+          :key="id"
+          :shortcut-id="id"
+          :shortcut-key="moduleShortcuts[id].key"
+          :label="shortcutLabel(id)"
+          @change="(key) => onDockShortcutChange(id, key)"
+        />
+      </template>
+    </DockFooter>
 
+    <!-- Mapa de atalhos (Ctrl+letra) — à esquerda dos aparelhos no dock. -->
+    <ModuleShortcutsMapButton />
     <!-- Aparelhos ligados a este desktop (remoto, pregador, monitores). -->
     <ConnectedDevicesButton />
   </GradientBackground>

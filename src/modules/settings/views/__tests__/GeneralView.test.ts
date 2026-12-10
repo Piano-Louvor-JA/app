@@ -42,7 +42,6 @@ vi.mock("../../components/AppBackupCard.vue", () => ({
     template: '<div class="app-backup-card-mock" />',
   },
 }));
-
 vi.mock("@modules/sync/services/louvorja-file", () => ({
   exportLouvorjaFile: vi.fn(async () => true),
   importLouvorjaFile: vi.fn(async () => null),

@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 
 import UtilitiesHubCard from '@modules/clock/components/UtilitiesHubCard.vue'
 import type { UtilityHubItem } from '@modules/clock/types/clock'
+import type { ModuleShortcutId } from '@shared/services/module-shortcuts'
 
 /**
  * Conexões remotas: agregador de módulos (como Utilitários) com
@@ -10,7 +11,7 @@ import type { UtilityHubItem } from '@modules/clock/types/clock'
  */
 const { t } = useI18n()
 
-const items: UtilityHubItem[] = [
+const items: Array<UtilityHubItem & { shortcutId: ModuleShortcutId }> = [
   {
     key: 'transmission',
     titleKey: 'settings.tabs.transmission',
@@ -18,6 +19,7 @@ const items: UtilityHubItem[] = [
     icon: 'ti-broadcast',
     to: '/settings/transmission',
     available: true,
+    shortcutId: 'settings.transmission',
   },
   {
     key: 'remote',
@@ -26,6 +28,7 @@ const items: UtilityHubItem[] = [
     icon: 'ti-device-gamepad-2',
     to: '/settings/remote',
     available: true,
+    shortcutId: 'settings.remote',
   },
   {
     key: 'palco',
@@ -34,6 +37,7 @@ const items: UtilityHubItem[] = [
     icon: 'ti-device-tv',
     to: '/settings/palco',
     available: true,
+    shortcutId: 'settings.palco',
   },
 ]
 </script>
@@ -51,6 +55,7 @@ const items: UtilityHubItem[] = [
         :icon="item.icon"
         :to="item.to"
         :available="item.available"
+        :shortcut-id="item.shortcutId"
       />
     </div>
   </section>
