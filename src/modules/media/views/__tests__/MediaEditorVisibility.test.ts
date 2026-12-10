@@ -55,7 +55,7 @@ vi.mock('vue-i18n', () => ({
 
 import MediaEditorView from '../MediaEditorView.vue'
 
-vi.mock('../../components/MediaSlideStage.vue', () => ({
+vi.mock('../../components/MediaStageRenderer.vue', () => ({
 	default: { template: '<div />' },
 }))
 vi.mock('@shared/components/AppConfirm.vue', () => ({
