@@ -248,6 +248,23 @@ describe("getEulaText", () => {
     expect(text.length).toBeGreaterThan(0);
   });
 
+  it("le arquivo ru.txt e uk.txt (traducoes completas, textos distintos)", () => {
+    const ru = getEulaText("ru");
+    const uk = getEulaText("uk");
+    const pt = getEulaText("pt-BR");
+    expect(ru).toContain("EULA — Лицензионное соглашение");
+    expect(uk).toContain("EULA — Ліцензійна угода");
+    expect(ru).not.toEqual(pt);
+    expect(uk).not.toEqual(pt);
+    expect(ru).not.toEqual(uk);
+  });
+
+  it("fallback: locale sem traducao cai para en antes de pt-BR", () => {
+    const xx = getEulaText("xx-YY");
+    const en = getEulaText("en");
+    expect(xx).toBe(en);
+  });
+
   it("le arquivo en.txt e retorna conteudo como string", () => {
     const text = getEulaText("en");
     expect(typeof text).toBe("string");

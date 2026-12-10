@@ -238,7 +238,7 @@
     "appx": {
       "applicationId": "PianoLouvorJA",
       "languages": [
-        "pt-BR"
+        "pt-BR", "en-US", "es", "fr", "hi", "it", "ja", "ko", "nl", "pl", "ru", "tr", "uk", "zh-CN", "ar"
       ],
       "showNameOnTiles": true
     },
