@@ -311,7 +311,7 @@ export default {
       "edit": "Editar",
       "editCategory": "Editar Categoría/Separador",
       "delete": "Eliminar",
-      "duplicate": "Duplicar",
+      "duplicate": "Duplicar elemento",
       "clearAll": "Limpiar todo",
       "project": "Proyectar",
       "play": "Reproducir",
