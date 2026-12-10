@@ -8,6 +8,7 @@ import {
   getCategoryBlockEnd,
   reorderLiturgyItems,
   cloneLiturgyItems,
+  duplicateLiturgyItem,
   isExecutableItem,
   isLiturgyMediaPlayType,
   getItemTypeIcon,
@@ -169,6 +170,31 @@ describe('cloneLiturgyItems', () => {
     expect(cloned[0].id).not.toBe('c1')
     expect(cloned[1].categoryId).toBe(cloned[0].id)
     expect(cloned[1].done).toBe(false)
+  })
+})
+
+describe('duplicateLiturgyItem', () => {
+  it('clona subitem com novo id, mesmo categoryId e done=false', () => {
+    const source = item({
+      id: 'm1',
+      type: 'music',
+      categoryId: 'c1',
+      done: true,
+      name: 'Hino',
+      filePaths: ['a.jpg', 'b.jpg'],
+    })
+    const cloned = duplicateLiturgyItem(source)
+    expect(cloned).not.toBeNull()
+    expect(cloned!.id).not.toBe('m1')
+    expect(cloned!.categoryId).toBe('c1')
+    expect(cloned!.done).toBe(false)
+    expect(cloned!.name).toBe('Hino')
+    expect(cloned!.filePaths).toEqual(['a.jpg', 'b.jpg'])
+    expect(cloned!.filePaths).not.toBe(source.filePaths)
+  })
+
+  it('não duplica categoria', () => {
+    expect(duplicateLiturgyItem(item({ type: 'category' }))).toBeNull()
   })
 })
 
