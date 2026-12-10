@@ -10,7 +10,7 @@ export default {
     "clockDescription": "عرض الوقت على شاشة العرض",
     "random": "سحب",
     "randomDescription": "سحب متحرك للأسماء والأرقام",
-    "obs": "OBS, Stage and Browser",
+    "obs": "OBS والمنصة والمتصفح",
     "draw": "رسم",
     "drawDescription": "تدوين وتظليل فوق العرض",
     "timer": "ساعة إيقاف",

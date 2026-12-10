@@ -1,20 +1,13 @@
 import type { RouteRecordRaw } from "vue-router";
 
-import CommunityCollectionView from "./views/CommunityCollectionView.vue";
-import CommunityView from "./views/CommunityView.vue";
-import MyCommunityCopiesView from "./views/MyCommunityCopiesView.vue";
-import MyCommunityCollectionsView from "./views/MyCommunityCollectionsView.vue";
-import RankingView from "./views/RankingView.vue";
-import WeeklyTasksView from "./views/WeeklyTasksView.vue";
 // D3 (SPEC louvorja-community-copies v1.0.0): cópias da Comunidade REUSAM
 // a tela de detalhe da Central (mesma UX), mas vivem em rota da aba Comunidade.
-import AlbumCollectionView from "@modules/albums/views/AlbumCollectionView.vue";
 
 export const communityRoutes: RouteRecordRaw[] = [
 	{
 		path: "community",
 		name: "community",
-		component: CommunityView,
+		component: () => import("./views/CommunityView.vue"),
 		meta: {
 			navKey: "community",
 		},
@@ -22,7 +15,7 @@ export const communityRoutes: RouteRecordRaw[] = [
 	{
 		path: "community/copies/:collectionId",
 		name: "community-copy",
-		component: AlbumCollectionView,
+		component: () => import("@modules/albums/views/AlbumCollectionView.vue"),
 		meta: {
 			navKey: "community",
 		},
@@ -32,7 +25,7 @@ export const communityRoutes: RouteRecordRaw[] = [
 		// da CommunityView para não poluir a interface).
 		path: "community/copies",
 		name: "community-copies",
-		component: MyCommunityCopiesView,
+		component: () => import("./views/MyCommunityCopiesView.vue"),
 		meta: {
 			navKey: "community",
 		},
@@ -42,7 +35,7 @@ export const communityRoutes: RouteRecordRaw[] = [
 		// da Central (mesma UX das cópias, D3), resolvidas sob demanda.
 		path: "community/custom/:collectionId",
 		name: "community-custom",
-		component: AlbumCollectionView,
+		component: () => import("@modules/albums/views/AlbumCollectionView.vue"),
 		meta: {
 			navKey: "community",
 		},
@@ -52,7 +45,7 @@ export const communityRoutes: RouteRecordRaw[] = [
 		// (nunca na Central de Mídia; adendo v1.1.0 do SPEC).
 		path: "community/my-collections",
 		name: "community-my-collections",
-		component: MyCommunityCollectionsView,
+		component: () => import("./views/MyCommunityCollectionsView.vue"),
 		meta: {
 			navKey: "community",
 		},
@@ -60,7 +53,7 @@ export const communityRoutes: RouteRecordRaw[] = [
 	{
 		path: "community/collections/:collectionId",
 		name: "community-collection",
-		component: CommunityCollectionView,
+		component: () => import("./views/CommunityCollectionView.vue"),
 		meta: {
 			navKey: "community",
 		},
@@ -68,7 +61,7 @@ export const communityRoutes: RouteRecordRaw[] = [
 	{
 		path: "community/ranking",
 		name: "community-ranking",
-		component: RankingView,
+		component: () => import("./views/RankingView.vue"),
 		meta: {
 			navKey: "community",
 		},
@@ -78,7 +71,7 @@ export const communityRoutes: RouteRecordRaw[] = [
 		// CommunityView e ganhou view própria, entrada via botão no header.
 		path: "community/tasks",
 		name: "community-tasks",
-		component: WeeklyTasksView,
+		component: () => import("./views/WeeklyTasksView.vue"),
 		meta: {
 			navKey: "community",
 		},

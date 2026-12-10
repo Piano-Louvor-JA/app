@@ -2,22 +2,52 @@ import { BROWSER_STORAGE_KEYS } from '@shared/constants/storage-keys'
 import { defaultDatabaseBase, defaultFilesBase } from './api-env'
 import { getBrowserItem, setBrowserItem } from '@shared/services/browser-storage'
 import { getDesktopBridge, isDesktopApp } from '@shared/services/desktop-bridge'
+import { cacheGet, cacheSet, purgeLegacySessionCache } from './workspace-cache'
 
 function sessionCacheKey(filename: string): string {
   return `${BROWSER_STORAGE_KEYS.catalogSessionPrefix}${filename}`
 }
 
+/**
+ * Migração one-shot (perf S1): o cache de catálogo vivia em sessionStorage
+ * (~2,9MB por janela, duplicado main+popup; 281MB de LevelDB no userData).
+ * Agora vive em IndexedDB (por origin). Limpa o legado no boot.
+ */
+let legacyPurged = false
+async function purgeLegacyOnce(): Promise<void> {
+  if (legacyPurged) return
+  legacyPurged = true
+  try {
+    await purgeLegacySessionCache(BROWSER_STORAGE_KEYS.catalogSessionPrefix)
+  } catch {
+    // cache descartável — falha de limpeza não bloqueia o app
+  }
+}
+
+/** Uso exclusivo em testes: rearma a migração one-shot. */
+export function __resetLegacyPurgeForTests(): void {
+  legacyPurged = false
+}
+
 export async function readCatalogRecord<T = unknown>(filename: string): Promise<T | null> {
-  const cached = getBrowserItem<T>(sessionCacheKey(filename), null, 'session')
-  if (cached != null) return cached
+  const key = sessionCacheKey(filename)
+  const cached = await cacheGet<T>(key)
+  if (cached != null) {
+    void purgeLegacyOnce()
+    return cached
+  }
 
   const bridge = getDesktopBridge()
-  if (!bridge) return null
+  if (!bridge) {
+    void purgeLegacyOnce()
+    return null
+  }
 
   const data = await bridge.workspace.getRecord<T>(filename)
   if (data != null) {
-    setBrowserItem(sessionCacheKey(filename), data, 'session')
+    await cacheSet(key, data)
   }
+  void purgeLegacyOnce()
   return data
 }
 
@@ -27,7 +57,7 @@ export async function writeCatalogRecord(filename: string, data: unknown): Promi
 
   const saved = await bridge.workspace.saveRecord(filename, data)
   if (saved) {
-    setBrowserItem(sessionCacheKey(filename), data, 'session')
+    await cacheSet(sessionCacheKey(filename), data)
   }
   return saved
 }

@@ -40,6 +40,11 @@ export default {
       "playAllHint": "प्लेलिस्ट चलाएँ: सभी गीत क्रम से",
       "shuffle": "शफ़ल चलाएँ",
       "playTrack": "{title} मिनी प्लेयर में चलाएँ",
+      "trackCount": "{count} गीत",
+      "playTrackInstrumental": "Play {title} with backing track (instrumental)",
+      "playTrackNoAudio": "Play {title} without audio (slides only)",
+      "singleInstrumentalHint": "Backing track: play only this song, instrumental only",
+      "singleNoAudioHint": "No audio: show only this song's slides, without sound",
       "reorder": "खींचकर पुनः क्रमित करें (या ऊपर/नीचे तीर कुंजियाँ)",
       "title": "प्लेलिस्ट",
       "newPlaceholder": "नया प्लेलिस्ट नाम…",
@@ -93,9 +98,9 @@ export default {
       "searchEmpty": "कोई गीत नहीं मिला।",
       "lyricMissing": "इस गीत के बोल उपलब्ध नहीं।",
       "projectionFailed": "विन्यस्त स्क्रीन पर प्रोजेक्शन नहीं खुल सका।",
-      "deleteCollectionAction": "Delete collection",
-      "deleteCollectionTitle": "Delete “{name}”?",
-      "deleteCollectionText": "The local copy will be deleted. The original in Community is not affected."
+      "deleteCollectionAction": "संग्रह हटाएँ",
+      "deleteCollectionTitle": "“{name}” हटाएँ?",
+      "deleteCollectionText": "स्थानीय प्रतिलिपि हटा दी जाएगी। समुदाय में मौजूद मूल प्रति प्रभावित नहीं होगी।"
     },
     "disabledAlbums": {
       "badge": "एल्बम बंद है",

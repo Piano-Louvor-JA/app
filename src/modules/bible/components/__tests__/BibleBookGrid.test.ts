@@ -15,6 +15,7 @@ const i18n = createI18n({
       bible: {
         searchBook: 'Buscar livro',
         books: 'Livros',
+        testamentAll: 'Todos',
         testamentOld: 'Antigo',
         testamentNew: 'Novo',
       },
@@ -40,7 +41,7 @@ describe('BibleBookGrid', () => {
     const wrapper = createWrapper()
     expect(wrapper.find('.bible-books__search-input').exists()).toBe(true)
     expect(wrapper.find('.bible-books__title').text()).toBe('Livros')
-    expect(wrapper.findAll('.bible-books__tab').length).toBe(2)
+    expect(wrapper.findAll('.bible-books__tab').length).toBe(3)
   })
 
   it('renderiza tiles com abbr e nome', () => {
@@ -77,28 +78,36 @@ describe('BibleBookGrid', () => {
     expect(wrapper.emitted('update:searchQuery')![0]).toEqual(['salmos'])
   })
 
+  it('tab Todos emite update:testament all', async () => {
+    const wrapper = createWrapper({ testament: 'ot' })
+    const tabs = wrapper.findAll('.bible-books__tab')
+    await tabs[0].trigger('click')
+    expect(wrapper.emitted('update:testament')![0]).toEqual(['all'])
+  })
+
   it('tab OT emite update:testament ot', async () => {
     const wrapper = createWrapper({ testament: 'nt' })
     const tabs = wrapper.findAll('.bible-books__tab')
-    await tabs[0].trigger('click')
+    await tabs[1].trigger('click')
     expect(wrapper.emitted('update:testament')![0]).toEqual(['ot'])
   })
 
   it('tab NT emite update:testament nt', async () => {
     const wrapper = createWrapper({ testament: 'ot' })
     const tabs = wrapper.findAll('.bible-books__tab')
-    await tabs[1].trigger('click')
+    await tabs[2].trigger('click')
     expect(wrapper.emitted('update:testament')![0]).toEqual(['nt'])
   })
 
   it('tab ativa: classe --active conforme testament', () => {
+    const allWrapper = createWrapper({ testament: 'all' })
+    expect(allWrapper.findAll('.bible-books__tab')[0].classes()).toContain('bible-books__tab--active')
+
     const otWrapper = createWrapper({ testament: 'ot' })
-    const otTabs = otWrapper.findAll('.bible-books__tab')
-    expect(otTabs[0].classes()).toContain('bible-books__tab--active')
+    expect(otWrapper.findAll('.bible-books__tab')[1].classes()).toContain('bible-books__tab--active')
 
     const ntWrapper = createWrapper({ testament: 'nt' })
-    const ntTabs = ntWrapper.findAll('.bible-books__tab')
-    expect(ntTabs[1].classes()).toContain('bible-books__tab--active')
+    expect(ntWrapper.findAll('.bible-books__tab')[2].classes()).toContain('bible-books__tab--active')
   })
 
   it('clicar tile emite selectBook com id', async () => {

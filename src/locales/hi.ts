@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "मुख्य नेविगेशन"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "सेवा से कनेक्शन नहीं — अपना इंटरनेट जाँचें",
     "retrying": "पुनः कनेक्ट करने का प्रयास जारी..."
@@ -151,7 +156,7 @@ export default {
     "monitorsInUse": "{device} ({host}) · {n} मॉनिटर",
     "palco": "स्टेज (टीवी)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "प्रसारण (OBS/ब्राउज़र)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "1 टैब | {n} टैब",
     "inObs": "OBS में {n}",
@@ -205,6 +210,22 @@ export default {
       "updateNotAvailable": "कोई अद्यतन नहीं",
       "updateTitle": "ऐप अद्यतन"
     },
+      "tickets": {
+        "report": {
+          "title": "समस्या की रिपोर्ट करें",
+          "hint": "समस्या का वर्णन करें — तकनीकी निदान स्वतः जुड़ जाता है ताकि टीम जांच कर सके।",
+          "placeholder": "क्या हुआ? किस स्क्रीन पर?",
+          "send": "रिपोर्ट भेजें",
+          "sending": "भेज रहे हैं…",
+          "collecting": "निदान एकत्र कर रहे हैं…",
+          "ok": "प्राप्त हुआ! प्रोटोकॉल: {protocol}",
+          "errorShort": "समस्या का वर्णन करें (कम से कम 3 वर्ण)।",
+          "errorSend": "भेजने में विफल:",
+          "noDiagnostics": "डेस्कटॉप ऐप के बाहर तकनीकी निदान उपलब्ध नहीं है।",
+          "requesterName": "PIANO ऐप उपयोगकर्ता (डेस्कटॉप)"
+        }
+      },
+
     "stage": {
       "title": "मंच अनुकूलित करें",
       "scopeGlobal": "डिफ़ॉल्ट (वैश्विक)",

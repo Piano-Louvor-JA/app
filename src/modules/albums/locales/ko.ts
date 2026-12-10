@@ -40,6 +40,11 @@ export default {
       "playAllHint": "재생목록 재생: 모든 곡을 순서대로 재생",
       "shuffle": "셔플 재생",
       "playTrack": "{title} 미니 플레이어에서 재생",
+      "trackCount": "{count}곡",
+      "playTrackInstrumental": "Play {title} with backing track (instrumental)",
+      "playTrackNoAudio": "Play {title} without audio (slides only)",
+      "singleInstrumentalHint": "Backing track: play only this song, instrumental only",
+      "singleNoAudioHint": "No audio: show only this song's slides, without sound",
       "reorder": "드래그하여 재정렬(또는 위/아래 화살표 키 사용)",
       "title": "재생목록",
       "newPlaceholder": "새 재생목록 이름…",
@@ -93,9 +98,9 @@ export default {
       "searchEmpty": "곡을 찾을 수 없습니다.",
       "lyricMissing": "이 곡의 가사를 사용할 수 없습니다.",
       "projectionFailed": "설정된 화면에서 투영을 열 수 없습니다.",
-      "deleteCollectionAction": "Delete collection",
-      "deleteCollectionTitle": "Delete “{name}”?",
-      "deleteCollectionText": "The local copy will be deleted. The original in Community is not affected."
+      "deleteCollectionAction": "컬렉션 삭제",
+      "deleteCollectionTitle": "“{name}”을(를) 삭제하시겠습니까?",
+      "deleteCollectionText": "로컬 사본이 삭제됩니다. 커뮤니티의 원본은 영향을 받지 않습니다."
     },
     "disabledAlbums": {
       "badge": "비활성 앨범",

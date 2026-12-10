@@ -82,7 +82,14 @@ const mockLocale = { value: "pt-BR" };
 
 vi.mock("vue-i18n", () => ({
   useI18n: () => ({ t: mockT, locale: mockLocale }),
-  createI18n: () => ({ global: { locale: "pt-BR", t: (key: string) => key } }),
+  createI18n: () => ({
+    global: {
+      locale: "pt-BR",
+      t: (key: string) => key,
+      // S4: loadLocale() mescla chunk lazy via mergeLocaleMessage
+      mergeLocaleMessage: () => {},
+    },
+  }),
 }));
 
 // Mock user-preferences
@@ -166,7 +173,9 @@ describe("GeneralView.vue", () => {
     const wrapper = mountComponent();
     const sel = wrapper.find("select.general-settings__lang-select-native");
     await sel.setValue("es");
-    expect(mockLocale.value).toBe("es");
+    // S4: loadLocale() é async (chunk lazy do locale) — flush antes de assert
+    await flushPromises();
+    await vi.waitFor(() => expect(mockLocale.value).toBe("es"));
   });
 
   // REGRA RAIZ-1 (SPEC-locale-hot-reload D2): o download do catálogo do

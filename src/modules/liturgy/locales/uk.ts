@@ -201,6 +201,7 @@ export default {
       "changePresentationButton": "Змінити презентацію",
       "changeFilesButton": "Змінити зображення",
       "filesSelected": "Вибрано зображень: {count}",
+      "timelineFilesCount": "Файлів: {count}",
       "fileDesktopOnly": "Вибір файлів доступний лише в десктопній версії.",
       "book": "Книга",
       "chapter": "Розділ",

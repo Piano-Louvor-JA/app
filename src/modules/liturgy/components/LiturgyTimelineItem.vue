@@ -31,7 +31,7 @@ import {
   type LiturgyAppearance,
   type LiturgyTitleSize,
 } from '../services/liturgy-appearance'
-import type { LiturgyItem } from '../types/liturgy'
+import { INTERNAL_FILE_TYPES, type LiturgyItem } from '../types/liturgy'
 import type { OnlineVideoItemStatus } from '@/shared/types/desktop-bridge'
 import '../styles/rich-notes.css'
 
@@ -80,6 +80,7 @@ const emit = defineEmits<{
   select: []
   playScreens: []
   edit: []
+  duplicate: []
   remove: []
   toggleDone: []
   toggleCollapse: []
@@ -169,11 +170,35 @@ const categoryLookStyle = computed(() => {
     ...(cat.titleColor ? { '--liturgy-category-title-color': cat.titleColor } : {}),
   }
 })
-/** Itens de arquivo: o nome do arquivo/"N imagens" (gravado em itens antigos) não aparece. */
+/** Itens de arquivo/URL: subtítulo automático (nome do arquivo/URL) não compete com as anotações. */
 const FILE_TYPES = new Set(['video', 'audio', 'images', 'pdf', 'presentation', 'other_files', 'online_video', 'site'])
 const displaySubtitle = computed(() =>
   FILE_TYPES.has(props.item.type) ? notesFromSubtitle(props.item) : props.item.subtitle,
 )
+
+/** Caminhos locais do item (mídia interna). */
+const itemFilePaths = computed(() => {
+  if (!INTERNAL_FILE_TYPES.includes(props.item.type)) return [] as string[]
+  const many = (props.item.filePaths ?? []).map((p) => p.trim()).filter(Boolean)
+  if (many.length > 0) return many
+  const single = props.item.filePath?.trim()
+  return single ? [single] : []
+})
+
+/** Só o caminho completo na linha (nome do arquivo já fica no fim do path). */
+const fileOnDisk = computed(() => {
+  const paths = itemFilePaths.value
+  if (paths.length === 0) return null
+  if (paths.length === 1) {
+    const path = paths[0]!
+    return { path, title: path }
+  }
+  return {
+    path: t('liturgy.fields.timelineFilesCount', { count: paths.length }),
+    title: paths.join('\n'),
+  }
+})
+
 /** Música: só o título complementar (sem repetir o título do catálogo). */
 const displayName = computed(() =>
   props.item.type === 'music' && props.item.complementaryTitle?.trim()
@@ -771,6 +796,14 @@ const projectActionTitle = computed(() => {
             {{ displaySubtitle }}
           </p>
           <p
+            v-if="fileOnDisk"
+            class="liturgy-item__file"
+            data-testid="liturgy-item-file"
+            :title="fileOnDisk.title"
+          >
+            {{ fileOnDisk.path }}
+          </p>
+          <p
             v-if="item.notes"
             class="liturgy-item__notes"
           >
@@ -1124,6 +1157,21 @@ const projectActionTitle = computed(() => {
               />
             </button>
           </template>
+          <button
+            v-if="!deletionLocked && !isCategory"
+            type="button"
+            class="liturgy-item__action"
+            :title="t('liturgy.actions.duplicate')"
+            :aria-label="t('liturgy.actions.duplicate')"
+            :disabled="item.done"
+            data-testid="liturgy-item-duplicate"
+            @click.stop="emit('duplicate')"
+          >
+            <i
+              class="ti ti-copy"
+              aria-hidden="true"
+            />
+          </button>
           <button
             v-if="!deletionLocked"
             type="button"
@@ -1842,6 +1890,22 @@ const projectActionTitle = computed(() => {
 
   .liturgy-item--done & {
     color: color-mix(in srgb, var(--ds-color-on-surface) 30%, transparent);
+  }
+}
+
+.liturgy-item__file {
+  margin: 0.18rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--ds-color-on-surface) 48%, transparent);
+
+  .liturgy-item--done & {
+    color: color-mix(in srgb, var(--ds-color-on-surface) 28%, transparent);
   }
 }
 

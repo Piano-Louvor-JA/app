@@ -18,10 +18,10 @@ export default {
     "onHold": "{slot} · قيد الانتظار"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "جارٍ اكتشاف اتصالات OBS وتحديثها…",
     "active": "اتصالات بعيدة",
     "activateHint": "ابدأ اتصالاً في الإعدادات ← البث لاستخدامه هنا.",
-    "title": "OBS connections",
+    "title": "اتصالات OBS",
     "activeConnections": "الاتصالات النشطة: {count}"
   },
   "floating": {
@@ -35,7 +35,7 @@ export default {
     verifyFailed: "تعذّر التحقق من التحديث. حاول مرة أخرى لاحقاً.",
     updateFailed: "فشل التحديث. حاول مرة أخرى لاحقاً.",
     "downloadMacInstaller": "تنزيل مثبّت macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "على macOS، ثبّت هذا التحديث يدويًا. نزّل المثبّت أدناه، وأغلق LouvorJA، وافتح ملف DMG واسحب التطبيق إلى مجلد التطبيقات لاستبدال الإصدار السابق. سيتم الاحتفاظ ببياناتك وتفضيلاتك.",
     "version": "الإصدار {version}",
     "noReleaseNotes": "لا توجد ملاحظات إصدار.",
     "download": "تنزيل التحديث",
@@ -52,6 +52,11 @@ export default {
   },
   "a11y": {
     "mainNav": "التنقل الرئيسي"
+  },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
   },
   "apiOffline": {
     "message": "لا يوجد اتصال بالخدمة — تحقق من اتصالك بالإنترنت",
@@ -151,10 +156,10 @@ export default {
     "monitorsInUse": "{device} ({host}) · {n} شاشة",
     "palco": "المنصة (تلفزيونات)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "البث (OBS/المتصفحات)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "علامة تبويب واحدة | {n} علامات تبويب",
-    "inObs": "{n} in OBS",
+    "inObs": "{n} في OBS",
     "inBrowser": "{n} في المتصفح",
     "and": " و ",
     "pages": {
@@ -205,6 +210,22 @@ export default {
       "updateNotAvailable": "لا تحديثات",
       "updateTitle": "تحديث التطبيق"
     },
+      "tickets": {
+        "report": {
+          "title": "الإبلاغ عن مشكلة",
+          "hint": "صف المشكلة — يتم إرفاق التشخيص الفني تلقائيًا ليتحقق الفريق.",
+          "placeholder": "ماذا حدث؟ في أي شاشة؟",
+          "send": "إرسال التقرير",
+          "sending": "جارٍ الإرسال…",
+          "collecting": "جارٍ جمع التشخيص…",
+          "ok": "تم الاستلام! البروتوكول: {protocol}",
+          "errorShort": "صف المشكلة (3 أحرف على الأقل).",
+          "errorSend": "فشل الإرسال:",
+          "noDiagnostics": "التشخيص الفني غير متاح خارج تطبيق سطح المكتب.",
+          "requesterName": "مستخدم تطبيق PIANO (سطح المكتب)"
+        }
+      },
+
     "stage": {
       "title": "تخصيص المسرح",
       "scopeGlobal": "الافتراضي (عام)",

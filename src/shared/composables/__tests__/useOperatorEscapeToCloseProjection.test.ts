@@ -4,6 +4,18 @@
 // IPC close-requested, externalAlive false, closeLocalProjectionState.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// S2/perf: i18n global agora carrega messages async; o composable usa
+// i18n.global.t. Instância duplicada entre módulos (vitest module graph)
+// deixava t com keys cruas. Mock com t direto do locale real pt-BR.
+vi.mock('@plugins/i18n', async (importActual) => {
+  const real = (await importActual<typeof import('@plugins/i18n')>()) as typeof import('@plugins/i18n')
+  const mod = await import('@locales/pt-BR')
+  real.default.global.setLocaleMessage('pt-BR', { ...(mod.default as object) })
+  real.default.global.locale.value = 'pt-BR'
+  return real
+})
+
+
 const closeUrl = vi.fn()
 let ipcCb: (() => void) | null = null
 const externalAlive = vi.fn(async () => true)

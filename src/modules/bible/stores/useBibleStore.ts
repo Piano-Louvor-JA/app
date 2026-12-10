@@ -19,6 +19,7 @@ import {
 import {
   loadBibleBooks,
   loadBibleVersions,
+  booksForVersion,
   loadChapterVerses,
   pickDefaultVersionId,
   requestBibleBundleUpdate,
@@ -37,7 +38,7 @@ import type {
   BibleBook,
   BibleChapterVerses,
   BibleSelection,
-  BibleTestament,
+  BibleTestamentFilter,
   BibleVersion,
 } from '../types/bible'
 
@@ -52,7 +53,7 @@ export const useBibleStore = defineStore('bible', () => {
   const selectedVerses = ref<number[]>([])
   const lastVerseAnchor = ref(1)
 
-  const testamentFilter = ref<BibleTestament>('ot')
+  const testamentFilter = ref<BibleTestamentFilter>('all')
   const showNavPanel = ref(true)
   const bookSearchQuery = ref('')
   const chapterSearchQuery = ref('')
@@ -111,16 +112,30 @@ export const useBibleStore = defineStore('bible', () => {
     null,
   )
 
+  /**
+   * SPEC-v2 §4.3: o catálogo `{lang}_bible_book.json` traz os livros de TODAS
+   * as versões do idioma; a navegação só mostra os da versão selecionada.
+   * `books` segue sendo a fonte completa (projeção/lookup por id).
+   */
+  const versionBooks = computed<BibleBook[]>(() =>
+    selectedVersionId.value == null
+      ? books.value
+      : booksForVersion(books.value, selectedVersionId.value),
+  )
+
   const filteredBooks = computed(() => {
     const query = bookSearchQuery.value
       .trim()
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-    return books.value.filter((book) => {
+    return versionBooks.value.filter((book) => {
       // Com busca ativa o testamento NÃO filtra (SPEC R1): "apocalipse"
       // precisa achar mesmo com AT selecionado.
-      if (!query) return resolveTestament(book.bookNumber) === testamentFilter.value
+      if (!query) {
+        if (testamentFilter.value === 'all') return true
+        return resolveTestament(book.bookNumber) === testamentFilter.value
+      }
       const name = book.name
         .toLowerCase()
         .normalize('NFD')
@@ -370,9 +385,14 @@ export const useBibleStore = defineStore('bible', () => {
         const versionId = pickDefaultVersionId(loadedVersions, saved)
         selectedVersionId.value = versionId
 
-        const firstBook = loadedBooks[0]
+        const firstBook =
+          (versionId == null
+            ? undefined
+            : booksForVersion(loadedBooks, versionId)[0]) ?? loadedBooks[0]
         selectedBookId.value = firstBook.id
-        testamentFilter.value = resolveTestament(firstBook.bookNumber)
+        if (testamentFilter.value !== 'all') {
+          testamentFilter.value = resolveTestament(firstBook.bookNumber)
+        }
         selectedChapter.value = 1
         selectedVerses.value = []
         lastVerseAnchor.value = 1
@@ -402,6 +422,31 @@ export const useBibleStore = defineStore('bible', () => {
     setUserPreference(USER_PREFERENCE_KEYS.bibleSelectedVersion, versionId)
     selectedVerses.value = []
     lastVerseAnchor.value = 1
+    filteredVerseSet.value = null
+
+    // SPEC-v2 §4.3: ao trocar de versão o operador continua no MESMO livro
+    // (por book_number) e capítulo quando existem na nova versão; senão cai
+    // no primeiro livro dela. Versificação pode divergir (Sl, Atos): clamp.
+    const current = books.value.find((book) => book.id === selectedBookId.value)
+    const candidates = booksForVersion(books.value, versionId)
+    const target =
+      (current
+        ? candidates.find((book) => book.bookNumber === current.bookNumber)
+        : undefined) ??
+      candidates[0]
+    if (target) {
+      selectedBookId.value = target.id
+      if (testamentFilter.value !== 'all') {
+        testamentFilter.value = resolveTestament(target.bookNumber)
+      }
+      selectedChapter.value = Math.min(
+        Math.max(1, selectedChapter.value),
+        target.chapters,
+      )
+    } else {
+      selectedBookId.value = null
+    }
+
     syncProjection()
     await refreshChapter()
   }
@@ -411,7 +456,10 @@ export const useBibleStore = defineStore('bible', () => {
     if (!book) return
 
     selectedBookId.value = bookId
-    testamentFilter.value = resolveTestament(book.bookNumber)
+    // Em "Todos" a grade fica unificada — não volta pra AT/NT ao clicar.
+    if (testamentFilter.value !== 'all') {
+      testamentFilter.value = resolveTestament(book.bookNumber)
+    }
     selectedVerses.value = []
     lastVerseAnchor.value = 1
     filteredVerseSet.value = null
@@ -522,7 +570,7 @@ export const useBibleStore = defineStore('bible', () => {
     syncProjection()
   }
 
-  function setTestamentFilter(testament: BibleTestament) {
+  function setTestamentFilter(testament: BibleTestamentFilter) {
     testamentFilter.value = testament
   }
 
@@ -608,6 +656,7 @@ export const useBibleStore = defineStore('bible', () => {
 
   return {
     books,
+    versionBooks,
     versions,
     verses,
     selectedVersionId,

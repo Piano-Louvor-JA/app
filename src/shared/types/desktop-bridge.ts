@@ -371,6 +371,20 @@ export type MediaApi = {
   delete: (mediaType: MediaFolderType, filename: string) => Promise<boolean>
   /** Duração de mídia local em ms via ffprobe (main process). */
   probeDuration?: (path: string) => Promise<number>
+  /**
+   * Converte em segundo plano vídeo que o player do Piano não decodifica
+   * (mp4v, MPEG-2, WMV, Theora…). Resolve quando a cópia está pronta.
+   */
+  prepareVideo?: (path: string) => Promise<{ converted: boolean }>
+  /** Progresso das conversões (main → todas as janelas). */
+  onVideoCompatProgress?: (callback: (progress: VideoCompatProgress) => void) => () => void
+}
+
+export type VideoCompatProgress = {
+  state: 'converting' | 'done' | 'error'
+  /** Arquivo original. */
+  file: string
+  percent?: number
 }
 
 /** Mensagem de comando vinda do controle remoto (APK via WS). */
@@ -488,6 +502,16 @@ export type DialogApi = {
     options?: OpenFileDialogOptions,
   ) => Promise<string | string[] | null>
   /**
+   * "Salvar como" com bytes prontos (export .slja, backup). Devolve o
+   * caminho final para o renderer mostrar ao usuário onde o arquivo ficou.
+   */
+  saveBinary?: (payload: {
+    fileName: string
+    bytes: Uint8Array
+    title?: string
+    filters?: { name: string; extensions: string[] }[]
+  }) => Promise<{ ok: true; filePath: string } | { ok: false; reason: string }>
+  /**
    * Path absoluto de um File solto no renderer (Electron webUtils).
    * Necessário para persistir o arquivo na liturgia após drag-and-drop.
    */
@@ -572,6 +596,11 @@ export type OpenUrlProjectionPayload = {
   /** Modo texto (avisos): conteúdo e cores do Palco. */
   text?: { title: string; html: string; titleColor?: string; textColor?: string; backgroundColor?: string }
   withScreens?: boolean
+  /**
+   * Com `withScreens: false`: a barra de controle clica em Projetar sozinha
+   * ao abrir (preferência "Projetar automaticamente").
+   */
+  autoProject?: boolean
   /** Engine de conversão para este item (sobrepõe o setting global). */
   presentationEngine?: PresentationEngine
 }

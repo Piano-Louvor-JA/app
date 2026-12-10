@@ -25,7 +25,7 @@ const store = useSabbathSchoolStore()
 // só a aparência da tela de contagem (cores e formato) vem do Timer
 const appearance = useCountdownStore()
 
-const { stage, effectiveConfig } = useCountdownStage(() => appearance.config)
+const { stage, effectiveConfig } = useCountdownStage(() => appearance.config, 'sabbathSchool')
 
 const onRoute = computed(() => route.name === SABBATH_SCHOOL_ROUTE)
 

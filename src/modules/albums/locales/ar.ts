@@ -40,6 +40,11 @@ export default {
       "playAllHint": "تشغيل القائمة: تشغيل كل الأغاني بالتسلسل",
       "shuffle": "تشغيل عشوائي",
       "playTrack": "تشغيل {title} في المشغّل المصغّر",
+      "trackCount": "{count} مقطع(ًا)",
+      "playTrackInstrumental": "Play {title} with backing track (instrumental)",
+      "playTrackNoAudio": "Play {title} without audio (slides only)",
+      "singleInstrumentalHint": "Backing track: play only this song, instrumental only",
+      "singleNoAudioHint": "No audio: show only this song's slides, without sound",
       "reorder": "اسحب لإعادة الترتيب (أو استخدم مفاتيح الأسهم)",
       "title": "قوائم التشغيل",
       "newPlaceholder": "اسم قائمة جديدة…",
@@ -93,9 +98,9 @@ export default {
       "searchEmpty": "لا توجد أغنية.",
       "lyricMissing": "الكلمات غير متاحة لهذا المقطع.",
       "projectionFailed": "تعذّر فتح العرض على الشاشات المحددة.",
-      "deleteCollectionAction": "Delete collection",
-      "deleteCollectionTitle": "Delete “{name}”?",
-      "deleteCollectionText": "The local copy will be deleted. The original in Community is not affected."
+      "deleteCollectionAction": "حذف المجموعة",
+      "deleteCollectionTitle": "حذف “{name}”؟",
+      "deleteCollectionText": "سيتم حذف النسخة المحلية. لن يتأثر الأصل الموجود في المجتمع."
     },
     "disabledAlbums": {
       "badge": "ألبوم معطّل",

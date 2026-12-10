@@ -122,6 +122,12 @@ jobs:
       - run: npm ci
       # O type-check já foi executado no job anterior.
       - run: npm run build-only
+      # S5 perf budgets (Rafael 30/11): assets ≤30MB, bg ≤2MB, JS inicial ≤1,8MB.
+      # Falha de budget = CI vermelho (mesma política do coverage gate).
+      - name: Performance budgets
+        run: node scripts/perf-budget-gate.mjs --dist dist
+      - name: Perf-gate unit tests (node:test)
+        run: node --test scripts/perf-budget-gate.test.mjs
 
   paridade:
     name: Paridade app↔web (anti-deriva S1)
@@ -136,7 +142,9 @@ jobs:
       - run: npm ci
       - name: Check paridade
         env:
-          PARIDADE_BRANCH: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 591 && github.base_ref == 'staging' && 'feat/ajustes-e-correcoes-app' || github.event_name == 'pull_request' && (github.event.pull_request.number == 435 || github.event.pull_request.number == 441 || github.event.pull_request.number == 442) && github.base_ref == 'staging' && 'fix/stage-background-parity-app435' || 'staging' }}
+          # Sem PARIDADE_BRANCH: o script usa a branch homônima no peer (janela
+          # app↔web) e cai para staging quando ela não existe. Exceções por
+          # número de PR antigas (435/441/442/591) já estão fechadas.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/check-paridade.mjs
 

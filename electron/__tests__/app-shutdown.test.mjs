@@ -10,6 +10,7 @@ function lifecycle() {
   const stop = vi.fn(), unregisterAll = vi.fn()
   const onlineVideo = { dispose: vi.fn(), manager: { cancelAll: vi.fn(async () => {}) } }
   const context = { app, mainWindow: {}, isQuitting: false, process: { platform: 'darwin' },
+    globalInstanceLock: null,
     globalShortcut: { unregisterAll }, getPalcoManager: () => ({ stopAllMedia: stop }), onlineVideo, console }
   runInNewContext(main.slice(main.indexOf('app.on("before-quit"'), main.indexOf('app.on("window-all-closed"')), context)
   return { app, context, stop, unregisterAll, onlineVideo }

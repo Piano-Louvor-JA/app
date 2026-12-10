@@ -10,7 +10,7 @@ export default {
     "clockDescription": "투영 화면에 시간 표시",
     "random": "추첨",
     "randomDescription": "이름과 숫자의 애니메이션 추첨",
-    "obs": "OBS, Stage and Browser",
+    "obs": "OBS, 무대 및 브라우저",
     "draw": "그리기",
     "drawDescription": "투영 위에 주석·강조",
     "timer": "스톱워치",

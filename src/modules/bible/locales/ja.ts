@@ -12,6 +12,7 @@ export default {
     "browseBooksAndChapters": "書巻と章を参照",
     "books": "書巻",
     "chapters": "章",
+    "testamentAll": "すべて",
     "testamentOld": "旧約",
     "testamentNew": "新約",
     "searchBible": "聖書内を検索",

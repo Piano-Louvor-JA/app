@@ -40,6 +40,11 @@ export default {
   a11y: {
     mainNav: 'Navegação principal',
   },
+  videoCompat: {
+    loading: "Carregando mídia…",
+    converting: "Convertendo e compatibilizando a mídia para o player do Piano. Aguarde, isso acontece só na primeira vez.",
+    failed: "Não foi possível converter “{name}”; o player usará o arquivo original.",
+  },
   apiOffline: {
     message: 'Sem conex\u00e3o com o servi\u00e7o \u2014 verifique sua internet',
     retrying: 'Tentando reconectar...',
@@ -143,6 +148,21 @@ export default {
         updateHint: 'Reinicie para aplicar',
         updateNotAvailable: 'Sem atualizações',
         updateTitle: 'Atualização do app',
+      },
+      tickets: {
+        report: {
+          title: 'Reportar problema',
+          hint: 'Descreva o problema — o diagnóstico técnico é anexado automaticamente para a equipe investigar.',
+          placeholder: 'O que aconteceu? Em qual tela?',
+          send: 'Enviar relatório',
+          sending: 'Enviando…',
+          collecting: 'Coletando diagnóstico…',
+          ok: 'Recebido! Protocolo: {protocol}',
+          errorShort: 'Descreva o problema (mínimo 3 caracteres).',
+          errorSend: 'Falha ao enviar:',
+          noDiagnostics: 'Diagnóstico técnico indisponível fora do app desktop.',
+          requesterName: 'Usuário do app PIANO (desktop)',
+        },
       },
       stage: {
         title: 'Personalizar Palco',

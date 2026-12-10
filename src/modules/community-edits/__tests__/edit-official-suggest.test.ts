@@ -85,12 +85,10 @@ const i18n = createI18n({
       media: {
         editor: {
           officialHymn: 'Hino oficial',
-          suggestFix: 'Sugerir correção',
-          editOfficialTitle: 'Editar letra/timing (sugestão)',
-          editOfficialHint: 'Sua correção é salva localmente e pode ser publicada para o concilio em Minhas Edições.',
-          editOfficialSaved: 'Correção salva localmente',
+          suggestTitle: 'Sugerir correção — {name}',
+          suggestHint: 'Edite somente letra e timing. Áudio, fundo, capa e metadados continuam oficiais.',
+          saveSuggestion: 'Salvar sugestão local',
           editSavedLocal: 'Correção salva localmente — publique em Minhas Edições (Comunidade)',
-          audioManaged: 'Áudio/fundo/capa continuam oficiais',
         },
       },
       community: { title: 'C', subtitle: 's', back: 'b', ranking: 'r', conductLink: 'c', createCollection: 'cc' },
@@ -135,7 +133,8 @@ describe('MediaEditorView — editar música oficial como sugestão (RF-01)', ()
 
     expect((w.find('[data-testid="edit-official-lyric-0"]').element as HTMLTextAreaElement).value).toBe('Estrofe local A');
     expect((w.find('[data-testid="edit-official-lyric-1"]').element as HTMLTextAreaElement).value).toBe('Estrofe local B');
-    expect((w.find('input[type="time"]').element as HTMLInputElement).value).toBe('00:03');
+    // Timing virou text (MM:SS.mmm) — input[type=time] rejeitava milissegundos
+    expect((w.find('.editor__input--time').element as HTMLInputElement).value).toBe('00:03');
   });
 
   it('carrega letra oficial no editor em modo sugestão sem edit local', async () => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { loadLocale } from "@plugins/i18n";
 import { appConfirm } from "@shared/composables/useAppConfirm";
 import {
   hasMediaCustomCatalogBackup,
@@ -41,9 +42,12 @@ import LegacyMediaImportCard from "../components/LegacyMediaImportCard.vue";
 import MediaFolderCard from "../components/MediaFolderCard.vue";
 import AppBackupCard from "../components/AppBackupCard.vue";
 import DiagnosticsCard from "../components/DiagnosticsCard.vue";
+import ReportProblemCard from "../components/ReportProblemCard.vue";
 import { ensureCatalogForLocale } from "@modules/starting/services/catalog-locale-service";
+import LibrasAppearanceDialog from "@modules/libras/components/LibrasAppearanceDialog.vue";
 import {
   isLibrasEnabled,
+  isLibrasAvailable,
   setLibrasEnabled,
   getLibrasAvatar,
   setLibrasAvatar,
@@ -55,13 +59,23 @@ import {
   setLibrasSubtitleEnabled,
   getLibrasSpeed,
   setLibrasSpeed,
+  getLibrasAppearance,
+  setLibrasAppearance,
+  type LibrasAppearance,
 } from "@modules/libras/services/libras-preferences";
 
+const librasAvailable = isLibrasAvailable();
 const librasOn = ref(isLibrasEnabled());
 const librasAvatar = ref<LibrasAvatar>(getLibrasAvatar());
 const librasSubtitle = ref(isLibrasSubtitleEnabled());
 const librasRegionalism = ref<LibrasRegionalism>(getLibrasRegionalism());
 const librasSpeed = ref(getLibrasSpeed());
+const librasAppearanceOpen = ref(false);
+const librasAppearance = ref<LibrasAppearance>(getLibrasAppearance());
+
+function onLibrasAppearanceUpdate(next: LibrasAppearance) {
+  librasAppearance.value = setLibrasAppearance(next);
+}
 
 const { t, locale } = useI18n();
 const catalogSyncState = ref<"idle" | "syncing" | "done" | "error">("idle");
@@ -274,6 +288,9 @@ async function changeLanguage(lang: string) {
     });
     setUserPreference(USER_PREFERENCE_KEYS.language, lang);
     currentLanguage.value = lang;
+    // S4: locales != pt-BR são chunks lazy — merge ANTES do reload para que
+    // o próximo boot já renderize no idioma alvo (sem piscar em fallback).
+    await loadLocale(lang);
     locale.value = lang;
     // D1: reload controlado do renderer (precedente runFirstBoot) — zera as
     // consts de módulo (ex.: BOOKS_FILE da bíblia) e recarrega os stores com
@@ -481,8 +498,8 @@ async function clearAllLocalData() {
       </div>
     </GlassCard>
 
-    <!-- Libras -->
-    <GlassCard class="general-settings__card" elevated>
+    <!-- Libras — só com interface em pt-BR (línguas de sinais de outros países são diferentes) -->
+    <GlassCard v-if="librasAvailable" class="general-settings__card" elevated>
       <div class="general-settings__accent" aria-hidden="true" />
 
       <div class="general-settings__header">
@@ -588,8 +605,35 @@ async function clearAllLocalData() {
           <option :value="1.25">1.25×</option>
           <option :value="1.5">Rápida (1.5×)</option>
           <option :value="2">Muito rápida (2×)</option>
+          <option :value="2.5">2.5×</option>
+          <option :value="3">Máxima (3×)</option>
         </select>
       </label>
+
+      <div
+        v-if="librasOn"
+        class="general-settings__libras-row general-settings__libras-row--action"
+      >
+        <button
+          type="button"
+          class="general-settings__btn"
+          data-testid="libras-customize-btn"
+          @click="librasAppearanceOpen = true"
+        >
+          <i
+            class="ti ti-adjustments-horizontal"
+            aria-hidden="true"
+          />
+          {{ t("settings.general.librasCustomizeButton") }}
+        </button>
+      </div>
+
+      <LibrasAppearanceDialog
+        :open="librasAppearanceOpen"
+        :appearance="librasAppearance"
+        @close="librasAppearanceOpen = false"
+        @update:appearance="onLibrasAppearanceUpdate"
+      />
     </GlassCard>
 
     <!-- Sincronização (.louvorja) -->
@@ -671,6 +715,7 @@ async function clearAllLocalData() {
     <AppBackupCard />
 
     <DiagnosticsCard />
+    <ReportProblemCard />
 
     <!-- Dados locais -->
     <GlassCard class="general-settings__card" elevated>
@@ -925,6 +970,17 @@ async function clearAllLocalData() {
   font-size: 0.9375rem;
   color: var(--ds-color-on-surface);
   cursor: pointer;
+}
+
+.general-settings__libras-row--action {
+  margin-top: 0.35rem;
+  cursor: default;
+}
+
+.general-settings__libras-row--action .general-settings__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .general-settings__libras-row input {

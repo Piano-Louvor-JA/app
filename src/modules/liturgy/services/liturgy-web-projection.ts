@@ -3,6 +3,7 @@ import {
   openProjectionModule,
 } from '@shared/composables/useProjectionWindow'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
+import { isAutoProjectOnOpenEnabled } from '@shared/services/auto-project-preference'
 import type { OpenUrlProjectionPayload, PresentationEngine } from '@shared/types/desktop-bridge'
 import { palcoSession } from '../../settings/services/palco-session'
 import { resolveTargetMonitorIds } from './liturgy-projection-targets'
@@ -12,6 +13,14 @@ import {
   publishLiturgyWebRuntime,
   getPalcoRoute,
 } from './liturgy-web-runtime'
+
+/**
+ * Popup aberto sem telas: com "Projetar automaticamente" ligado, a barra de
+ * controle clica em Projetar sozinha. Campo só vai quando ligado.
+ */
+function autoProjectFlag(withScreens: boolean): { autoProject?: true } {
+  return !withScreens && isAutoProjectOnOpenEnabled() ? { autoProject: true } : {}
+}
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -46,6 +55,7 @@ export async function openLiturgyWebOnConfiguredScreens(
       monitorIds,
       mode,
       withScreens,
+      ...autoProjectFlag(withScreens),
     })
   }
 
@@ -161,6 +171,7 @@ export async function _openLiturgyLocalVideo(
     monitorIds,
     mode: 'video',
     withScreens,
+    ...autoProjectFlag(withScreens),
   })
   if (!opened) return false
   // Espelho no Palco (TVs conectadas): arquivo servido em /media/ pelo
@@ -219,6 +230,7 @@ async function openLiturgyLocalImages(
     monitorIds,
     mode: 'image',
     withScreens,
+    ...autoProjectFlag(withScreens),
   })
 }
 
@@ -254,6 +266,7 @@ export async function openLocalTextControl(
     title: title.trim() || text.title.trim() || 'Texto',
     monitorIds,
     withScreens: false,
+    ...autoProjectFlag(false),
   })
 }
 
@@ -278,6 +291,7 @@ async function openLiturgyLocalPdf(
     monitorIds,
     mode: 'pdf',
     withScreens,
+    ...autoProjectFlag(withScreens),
   })
   if (opened && withScreens) {
     // Palco: título na TV enquanto o PDF roda no popup/projetor.
@@ -337,6 +351,7 @@ async function openLiturgyLocalPresentation(
     monitorIds,
     mode: 'presentation',
     withScreens,
+    ...autoProjectFlag(withScreens),
     ...(presentationEngine ? { presentationEngine } : {}),
   })
   if (opened && withScreens) {

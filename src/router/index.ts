@@ -4,7 +4,6 @@ import {
   createWebHistory,
 } from 'vue-router'
 
-import AppShell from '@layouts/AppShell.vue'
 import { bibleRoutes } from '@modules/bible/routes'
 import { utilitiesRoutes } from '@modules/clock/routes'
 import { countdownRoutes } from '@modules/countdown/routes'
@@ -43,7 +42,8 @@ const router = createRouter({
     },
     {
       path: '/',
-      component: AppShell,
+      // S2/perf: shell lazy — não entra no bundle inicial (popups de projeção).
+      component: () => import('@layouts/AppShell.vue'),
       children: [
         ...homeRoutes,
         ...youtubeRoutes,

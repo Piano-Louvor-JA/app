@@ -12,6 +12,7 @@ export default {
     "browseBooksAndChapters": "पुस्तकें और अध्याय देखें",
     "books": "पुस्तकें",
     "chapters": "अध्याय",
+    "testamentAll": "सभी",
     "testamentOld": "पुराना नियम",
     "testamentNew": "नया नियम",
     "searchBible": "बाइबल में खोजें",

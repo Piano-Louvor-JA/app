@@ -18,10 +18,10 @@ export default {
     "onHold": "{slot}・一時停止中"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "OBS 接続を検出して更新しています…",
     "active": "リモート接続",
     "activateHint": "ここで使用するには、設定 → 配信で接続を開始してください。",
-    "title": "OBS connections",
+    "title": "OBS 接続",
     "activeConnections": "接続中：{count} 件"
   },
   "floating": {
@@ -35,7 +35,7 @@ export default {
     verifyFailed: "アップデートを検証できませんでした。後でもう一度お試しください。",
     updateFailed: "アップデートに失敗しました。後でもう一度お試しください。",
     "downloadMacInstaller": "macOS 用インストーラーをダウンロード",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "macOS では、この更新は手動でインストールします。 Download the installer below, quit LouvorJA, DMG を開き、アプリを「アプリケーション」フォルダにドラッグして以前のバージョンを置き換えてください。データと設定は保持されます。",
     "version": "バージョン {version}",
     "noReleaseNotes": "リリースノートはありません。",
     "download": "アップデートをダウンロード",
@@ -52,6 +52,11 @@ export default {
   },
   "a11y": {
     "mainNav": "メインナビゲーション"
+  },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
   },
   "apiOffline": {
     "message": "サービスに接続できません — インターネット接続を確認してください",
@@ -151,10 +156,10 @@ export default {
     "monitorsInUse": "{device}（{host}）・モニター {n} 台",
     "palco": "テレビ（Palco）",
     "palcoTv": "{name}・{ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "配信 (OBS/ブラウザ)",
     "transmissionGroup": "{connection}・{page}・{tabs}",
     "tabs": "タブ 1 個 | タブ {n} 個",
-    "inObs": "{n} in OBS",
+    "inObs": "OBS に {n} 件",
     "inBrowser": "ブラウザーで {n} 件",
     "and": " と ",
     "pages": {
@@ -205,6 +210,22 @@ export default {
       "updateNotAvailable": "更新はありません",
       "updateTitle": "アプリの更新"
     },
+      "tickets": {
+        "report": {
+          "title": "問題を報告",
+          "hint": "問題を説明してください。技術的な診断情報が自動的に添付され、チームが調査できます。",
+          "placeholder": "何が起きましたか？どの画面で？",
+          "send": "レポートを送信",
+          "sending": "送信中…",
+          "collecting": "診断情報を収集中…",
+          "ok": "受信しました！プロトコル: {protocol}",
+          "errorShort": "問題を説明してください（3文字以上）。",
+          "errorSend": "送信に失敗しました：",
+          "noDiagnostics": "デスクトップアプリ以外では技術診断を利用できません。",
+          "requesterName": "PIANO アプリユーザー（デスクトップ）"
+        }
+      },
+
     "stage": {
       "title": "ステージのカスタマイズ",
       "scopeGlobal": "既定（グローバル）",
@@ -228,10 +249,10 @@ export default {
       "textColor": "文字色",
       "fontSize": "フォントサイズ",
       "fontWeight": "太さ",
-      "weightNormal": "Normal",
+      "weightNormal": "標準",
       "weightMedium": "中細",
-      "weightLightPlus": "Leve+",
-      "weightStrong": "Forte",
+      "weightLightPlus": "ライト+",
+      "weightStrong": "太字",
       "bibleAppearance": "聖書 — 独自の外観",
       "bibleTextColor": "文字色（聖書）",
       "bibleFontSize": "フォントサイズ（聖書）",

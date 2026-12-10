@@ -7,7 +7,7 @@ import {
   MEDIA_RUNTIME_STORAGE_KEY,
   normalizeMediaRuntime,
   readMediaRuntimeFromStorage,
-  writeMediaRuntimeToStorage,
+  shouldApplyMediaRuntime,
 } from '../services/media-runtime'
 import { stripHtmlBreaks } from '../services/media-slides'
 import { coverTitleTextShadow } from '../services/media-cover-style'
@@ -20,7 +20,14 @@ import type { MediaProjectionRuntime } from '../types/media'
 import { DEFAULT_MEDIA_PROJECTION } from '../types/media'
 import VLibrasUnityPlayer from '../../libras/components/VLibrasUnityPlayer.vue'
 import { useLibrasLive } from '../../libras/composables/useLibrasLive'
-import { isLibrasEnabled, getLibrasAvatar, isLibrasSubtitleEnabled, getLibrasSpeed } from '../../libras/services/libras-preferences'
+import {
+  isLibrasEnabled,
+  getLibrasAvatar,
+  isLibrasSubtitleEnabled,
+  getLibrasSpeed,
+  getLibrasSize,
+  getLibrasCorner,
+} from '../../libras/services/libras-preferences'
 import { BROWSER_STORAGE_KEYS } from '@shared/constants/storage-keys'
 
 const runtime = ref<MediaProjectionRuntime>({ ...DEFAULT_MEDIA_PROJECTION })
@@ -48,11 +55,15 @@ const librasEnabled = ref(isLibrasEnabled())
 const librasAvatar = ref(getLibrasAvatar())
 const librasSubtitle = ref(isLibrasSubtitleEnabled())
 const librasSpeed = ref(getLibrasSpeed())
+const librasSize = ref(getLibrasSize())
+const librasCorner = ref(getLibrasCorner())
 function refreshLibrasPrefs(): void {
   librasEnabled.value = isLibrasEnabled()
   librasAvatar.value = getLibrasAvatar()
   librasSubtitle.value = isLibrasSubtitleEnabled()
   librasSpeed.value = getLibrasSpeed()
+  librasSize.value = getLibrasSize()
+  librasCorner.value = getLibrasCorner()
   if (!librasEnabled.value) unityPlayer.value?.stop()
 }
 const unityPlayer = ref<InstanceType<typeof VLibrasUnityPlayer> | null>(null)
@@ -65,7 +76,9 @@ watch(librasLive.gloss, (gloss) => {
 })
 
 function applyRuntime(raw: unknown) {
-  runtime.value = normalizeMediaRuntime(raw)
+  const next = normalizeMediaRuntime(raw)
+  if (!shouldApplyMediaRuntime(runtime.value, next)) return
+  runtime.value = next
 }
 
 function onStorage(event: StorageEvent) {
@@ -88,9 +101,7 @@ onMounted(() => {
   try {
     channel = new BroadcastChannel(MEDIA_RUNTIME_CHANNEL)
     channel.onmessage = (event) => {
-      const next = normalizeMediaRuntime(event.data)
-      writeMediaRuntimeToStorage(next)
-      applyRuntime(next)
+      applyRuntime(event.data)
     }
   } catch {
     // BroadcastChannel indisponível
@@ -112,6 +123,7 @@ const stageStyle = computed(() => ({
 }))
 
 const transitionName = computed(() => `scr-${effectiveLyricTransition(stage.value)}`)
+const noFx = computed(() => transitionName.value === 'scr-none')
 
 // BG custom do Palco tem prioridade sobre a capa do álbum (como o APK).
 const bgImage = computed(
@@ -233,6 +245,7 @@ const projectionFontStyle = useProjectionFont('hymns')
     >
       <Transition
         :name="transitionName"
+        :css="!noFx"
         mode="out-in"
       >
         <div
@@ -270,6 +283,7 @@ const projectionFontStyle = useProjectionFont('hymns')
       </Transition>
       <Transition
         :name="transitionName"
+        :css="!noFx"
         mode="out-in"
       >
         <p
@@ -301,6 +315,8 @@ const projectionFontStyle = useProjectionFont('hymns')
     :avatar="librasAvatar"
     :subtitle="librasSubtitle"
     :speed="librasSpeed"
+    :size="librasSize"
+    :corner="librasCorner"
   />
 </template>
 

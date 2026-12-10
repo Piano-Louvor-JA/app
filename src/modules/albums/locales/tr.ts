@@ -40,6 +40,11 @@ export default {
       "playAllHint": "Listeyi çal: tüm şarkıları sırayla çal",
       "shuffle": "Karışık çal",
       "playTrack": "{title} şarkısını mini oynatıcıda çal",
+      "trackCount": "{count} parça",
+      "playTrackInstrumental": "Play {title} with backing track (instrumental)",
+      "playTrackNoAudio": "Play {title} without audio (slides only)",
+      "singleInstrumentalHint": "Backing track: play only this song, instrumental only",
+      "singleNoAudioHint": "No audio: show only this song's slides, without sound",
       "reorder": "Yeniden sıralamak için sürükleyin (veya yukarı/aşağı ok tuşlarını kullanın)",
       "title": "Çalma Listeleri",
       "newPlaceholder": "Yeni çalma listesi adı…",
@@ -93,9 +98,9 @@ export default {
       "searchEmpty": "Şarkı bulunamadı.",
       "lyricMissing": "Bu parça için sözler mevcut değil.",
       "projectionFailed": "Projeksiyon yapılandırılan ekranlarda açılamadı.",
-      "deleteCollectionAction": "Delete collection",
-      "deleteCollectionTitle": "Delete “{name}”?",
-      "deleteCollectionText": "The local copy will be deleted. The original in Community is not affected."
+      "deleteCollectionAction": "Koleksiyonu sil",
+      "deleteCollectionTitle": "“{name}” silinsin mi?",
+      "deleteCollectionText": "Yerel kopya silinecek. Topluluktaki orijinal etkilenmez."
     },
     "disabledAlbums": {
       "badge": "Albüm kapalı",

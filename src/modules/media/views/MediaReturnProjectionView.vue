@@ -8,7 +8,7 @@ import {
   MEDIA_RUNTIME_STORAGE_KEY,
   normalizeMediaRuntime,
   readMediaRuntimeFromStorage,
-  writeMediaRuntimeToStorage,
+  shouldApplyMediaRuntime,
 } from '../services/media-runtime'
 import {
   isReturnCover as isCoverSlide,
@@ -250,6 +250,7 @@ async function promoteNext(state: MediaProjectionRuntime) {
 
 function applyRuntime(raw: unknown) {
   const next = normalizeMediaRuntime(raw)
+  if (!shouldApplyMediaRuntime(runtime.value, next)) return
   const prev = runtime.value
   const incoming = phraseOf(next)
   const canPromote =
@@ -312,9 +313,7 @@ onMounted(() => {
   try {
     channel = new BroadcastChannel(MEDIA_RUNTIME_CHANNEL)
     channel.onmessage = (event) => {
-      const next = normalizeMediaRuntime(event.data)
-      writeMediaRuntimeToStorage(next)
-      applyRuntime(next)
+      applyRuntime(event.data)
     }
   } catch {
     // BroadcastChannel indisponível
@@ -345,6 +344,7 @@ const stageStyle = computed(() => ({
 
 /** Com transições ligadas usa scr-*; desligadas = troca seca (o flyer cuida). */
 const transitionName = computed(() => `scr-${effectiveLyricTransition(stage.value)}`)
+const noFx = computed(() => transitionName.value === 'scr-none')
 
 const bgImage = computed(() => {
   if (ret.value.bgMode === 'color') return null
@@ -406,6 +406,7 @@ const projectionFontStyle = useProjectionFont('hymns')
         <Transition
           v-if="shownCover"
           :name="transitionName"
+          :css="!noFx"
           mode="out-in"
         >
           <p
@@ -432,6 +433,7 @@ const projectionFontStyle = useProjectionFont('hymns')
             <!-- Transições ligadas: scr-*. Desligadas: flyer "próximo sobe". -->
             <Transition
               :name="transitionName"
+              :css="!noFx"
               mode="out-in"
             >
               <p
@@ -468,6 +470,7 @@ const projectionFontStyle = useProjectionFont('hymns')
         <span class="media-return__next-label">{{ t('media.returnNext') }}</span>
         <Transition
           :name="transitionName"
+          :css="!noFx"
           mode="out-in"
         >
           <p

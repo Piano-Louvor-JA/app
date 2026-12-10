@@ -600,12 +600,13 @@ describe('LiturgyItemDialog', () => {
       wrapper.unmount()
     })
 
-    it('trocar o vídeo: o título vira o nome do arquivo novo e as anotações são limpas', async () => {
+    it('criar e trocar o vídeo: o título vira o nome do arquivo novo e as anotações são limpas', async () => {
       vi.mocked(isDesktopApp).mockReturnValue(true)
       const openFile = vi.fn(async () => '/videos/Claramente Dr Cesar responde duvidas 30 10 26_1eagQ-91i1c.mp4')
       vi.mocked(getDesktopBridge).mockReturnValue({ dialog: { openFile } } as any)
       const wrapper = createWrapper({
         open: true,
+        isEditing: false,
         draft: {
           ...defaultProps.draft,
           type: 'video',
@@ -623,6 +624,35 @@ describe('LiturgyItemDialog', () => {
       expect(last.name).toBe('Claramente Dr Cesar responde duvidas 30 10 26')
       expect(last.subtitle).toBe('')
       expect(last.notesHtml).toBe('')
+      wrapper.unmount()
+    })
+
+    it('editar e trocar o vídeo: mantém título e anotações já digitados', async () => {
+      vi.mocked(isDesktopApp).mockReturnValue(true)
+      const openFile = vi.fn(async () => '/home/Dados/Downloads/efeito sorteio.mp4')
+      vi.mocked(getDesktopBridge).mockReturnValue({ dialog: { openFile } } as any)
+      const wrapper = createWrapper({
+        open: true,
+        isEditing: true,
+        draft: {
+          ...defaultProps.draft,
+          type: 'video',
+          name: 'Mensagem Musical',
+          filePath: '/videos/O Senhor Move as Pedras.mp4',
+          subtitle: 'nota complementar',
+          notesHtml: '<p>Teste</p>',
+          notes: 'Teste',
+        },
+      })
+      await flushPromises()
+      await (wrapper.vm as any).selectLocalFile()
+      await flushPromises()
+      const last = wrapper.emitted('update:draft')!.at(-1)![0] as any
+      expect(last.filePath).toBe('/home/Dados/Downloads/efeito sorteio.mp4')
+      expect(last.name).toBe('Mensagem Musical')
+      expect(last.subtitle).toBe('nota complementar')
+      expect(last.notesHtml).toBe('<p>Teste</p>')
+      expect(last.notes).toBe('Teste')
       wrapper.unmount()
     })
 

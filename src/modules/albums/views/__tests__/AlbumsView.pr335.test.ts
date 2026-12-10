@@ -607,7 +607,9 @@ describe('AlbumsView', () => {
     for (const [selector, key] of [
       ['.albums-view__playlist-shuffle', 'shuffleHint'],
       ['.albums-view__playlist-play-all', 'playAllHint'],
-      ['.albums-view__playlist-track-play', 'singlePlayHint'],
+      ['[data-test="playlist-track-play"]', 'singlePlayHint'],
+      ['[data-test="playlist-track-play-instrumental"]', 'singleInstrumentalHint'],
+      ['[data-test="playlist-track-play-no-audio"]', 'singleNoAudioHint'],
     ]) {
       const button = body().querySelector(selector!) as HTMLElement
       button.dispatchEvent(new MouseEvent('mouseenter'))
@@ -633,7 +635,7 @@ describe('AlbumsView', () => {
     await w.findAll('button').find((b) => b.attributes('aria-label') === 'albums.playlists.title')!.trigger('click')
     ;(body().querySelector('.albums-view__playlist-toggle') as HTMLElement).click()
     await flushPromises()
-    ;(body().querySelectorAll('.albums-view__playlist-track-play')[1] as HTMLElement).click()
+    ;(body().querySelectorAll('[data-test="playlist-track-play"]')[1] as HTMLElement).click()
     await flushPromises()
     expect(playQueueMock).toHaveBeenCalledWith(
       [{ musicId: 2, albumId: null, title: 'Eu Vou' }],
@@ -993,15 +995,15 @@ describe('AlbumsView', () => {
     expect((globalThis as AnyObj).__albumsCancelMock).toHaveBeenCalled()
   })
 
-  it('catálogo vazio mostra convite sem catálogo português de fundo', async () => {
+  it('catálogo vazio mostra convite com preview pt-BR desfocado de fundo', async () => {
     setState({ categories: [], isLoadingCatalog: false, previewCategories: [{
       id: 'pt-preview', name: 'Catálogo em português', collections: [],
     }] })
     const wrapper = await mountView()
     expect(wrapper.text()).toContain('albums.messages.convite_catalogo')
-    expect(wrapper.text()).not.toContain('Catálogo em português')
-    expect(wrapper.find('.albums-view__convite-backdrop').exists()).toBe(false)
-    expect(wrapper.find('.albums-view__convite-hint').exists()).toBe(false)
+    expect(wrapper.find('.albums-view__convite-backdrop').exists()).toBe(true)
+    expect(wrapper.find('.albums-view__convite-backdrop').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.find('.albums-view__convite-hint').exists()).toBe(true)
     wrapper.unmount()
   })
 

@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-vi.mock('../../services/bible-catalog', () => ({
-  requestBibleBundleUpdate: vi.fn(async () => undefined),
+vi.mock('../../services/bible-catalog', async (importOriginal) => {
+  // booksForVersion é pura (testada em bible-version-book-range.test.ts):
+  // usa a implementação REAL para o store exercitar o filtro de verdade.
+  const actual = await importOriginal<typeof import('../../services/bible-catalog')>()
+  return {
+    ...actual,
+    booksForVersion: actual.booksForVersion,
+    requestBibleBundleUpdate: vi.fn(async () => undefined),
   resolveVersionAbbreviation: vi.fn((id: number) => `ARC${id}`),
   resolveTestament: vi.fn((n: number) => (n <= 39 ? 'ot' : 'nt')),
   resolveBookTone: vi.fn(() => 'default'),
@@ -19,7 +25,8 @@ vi.mock('../../services/bible-catalog', () => ({
     '2': 'E a terra era sem forma.',
   })),
   pickDefaultVersionId: vi.fn((versions: Array<{ id: number }>) => versions[0]?.id ?? null),
-}))
+  }
+})
 
 vi.mock('@shared/composables/useProjectionWindow', () => ({
   closeProjectionModule: vi.fn(),
@@ -150,10 +157,12 @@ describe('useBibleStore', () => {
   })
 
   describe('filtros e busca', () => {
-    it('setTestamentFilter troca ot/nt', () => {
+    it('setTestamentFilter troca ot/nt/all', () => {
       const store = useBibleStore()
       store.setTestamentFilter('nt')
       expect(store.testamentFilter).toBe('nt')
+      store.setTestamentFilter('all')
+      expect(store.testamentFilter).toBe('all')
     })
 
     it('setters de busca atualizam queries', () => {

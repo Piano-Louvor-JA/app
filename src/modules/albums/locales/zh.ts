@@ -40,6 +40,11 @@ export default {
       "playAllHint": "列表播放：按顺序播放所有歌曲",
       "shuffle": "随机播放",
       "playTrack": "在迷你播放器中播放 {title}",
+      "trackCount": "{count} 首",
+      "playTrackInstrumental": "Play {title} with backing track (instrumental)",
+      "playTrackNoAudio": "Play {title} without audio (slides only)",
+      "singleInstrumentalHint": "Backing track: play only this song, instrumental only",
+      "singleNoAudioHint": "No audio: show only this song's slides, without sound",
       "reorder": "拖动重新排序（或使用上下方向键）",
       "title": "播放列表",
       "newPlaceholder": "新播放列表名称…",
@@ -93,9 +98,9 @@ export default {
       "searchEmpty": "未找到歌曲。",
       "lyricMissing": "该曲目暂无歌词。",
       "projectionFailed": "无法在配置的屏幕上打开投影。",
-      "deleteCollectionAction": "Delete collection",
-      "deleteCollectionTitle": "Delete “{name}”?",
-      "deleteCollectionText": "The local copy will be deleted. The original in Community is not affected."
+      "deleteCollectionAction": "删除合集",
+      "deleteCollectionTitle": "删除“{name}”？",
+      "deleteCollectionText": "本地副本将被删除。社区中的原件不受影响。"
     },
     "disabledAlbums": {
       "badge": "专辑已停用",

@@ -7,20 +7,27 @@ import {
 import type { StageSettings } from '../../settings/types/stage-settings'
 import { DEFAULT_COUNTDOWN_DISPLAY_CONFIG, type CountdownDisplayConfig } from '../types/countdown'
 
-/** Palco do escopo countdown (reativo) + config efetiva (características do módulo vindas do Palco). */
-export function useCountdownStage(config: MaybeRefOrGetter<CountdownDisplayConfig>) {
-  const stage = ref<StageSettings>(readEffectiveStageSettings('countdown'))
+export type CountdownStageScope = 'countdown' | 'sabbathSchool'
+
+/** Palco do escopo (reativo) + config efetiva (características vindas do Palco). */
+export function useCountdownStage(
+  config: MaybeRefOrGetter<CountdownDisplayConfig>,
+  scope: CountdownStageScope = 'countdown',
+) {
+  const stage = ref<StageSettings>(readEffectiveStageSettings(scope))
   let unsubStage: (() => void) | null = null
 
   onMounted(() => {
     unsubStage = subscribeStageSettings(() => {
-      stage.value = readEffectiveStageSettings('countdown')
+      stage.value = readEffectiveStageSettings(scope)
     })
   })
   onUnmounted(() => unsubStage?.())
 
   const effectiveConfig = computed(() => {
-    const mod = stage.value.countdown
+    // Nested `countdown` no StageSettings vale só para o Timer; Escola Sabatina
+    // usa a aparência do próprio módulo (não herda formato/cores do Timer).
+    const mod = scope === 'countdown' ? stage.value.countdown : undefined
     const merged = mod ? { ...toValue(config), ...mod } : { ...toValue(config) }
     return {
       ...DEFAULT_COUNTDOWN_DISPLAY_CONFIG,

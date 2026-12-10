@@ -19,7 +19,11 @@ export interface BibleVersion {
 /** Versículos de um capítulo: número → texto. */
 export type BibleChapterVerses = Record<string, string>
 
+/** Testamento canônico do livro (resolveTestament). */
 export type BibleTestament = 'ot' | 'nt'
+
+/** Filtro da grade de livros: AT, NT ou lista única. */
+export type BibleTestamentFilter = BibleTestament | 'all'
 
 /** Tom visual do tile do livro — categorias canônicas. */
 export type BibleBookTone =

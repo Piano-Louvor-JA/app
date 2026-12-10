@@ -416,18 +416,40 @@ describe('useLiturgyStore — gaps2', () => {
     expect(store.itemDraft.durationMs).toBe(0)
   })
 
-  it('trocar a música: o título vira o nome da música nova e as anotações são limpas', () => {
+  it('criar e trocar a música: o título vira o nome da música nova e as anotações são limpas', () => {
     const store = useLiturgyStore()
+    store.editingIndex = null
     store.musicList = [
       { id: 1, name: 'Digno', durationMs: 1000 },
       { id: 5, name: 'Jubilosos Te Adoramos', durationMs: 2000 },
     ] as never
-    // Mesmo com título próprio, trocar a música força o título novo.
+    // Mesmo com título próprio, trocar a música no create força o título novo.
     store.itemDraft = { ...store.itemDraft, musicId: 1, name: 'Digno', subtitle: 'Música adoradores', notesHtml: '<p>Música adoradores</p>' }
     store.onMusicPick(5)
     expect(store.itemDraft.name).toBe('Jubilosos Te Adoramos')
     expect(store.itemDraft.subtitle).toBe('')
     expect(store.itemDraft.notesHtml ?? '').toBe('')
+  })
+
+  it('editar e trocar a música: mantém título e anotações já digitados', () => {
+    const store = useLiturgyStore()
+    store.editingIndex = 0
+    store.musicList = [
+      { id: 1, name: 'Digno', durationMs: 1000 },
+      { id: 5, name: 'Jubilosos Te Adoramos', durationMs: 2000 },
+    ] as never
+    store.itemDraft = {
+      ...store.itemDraft,
+      musicId: 1,
+      name: 'Regência inicial',
+      subtitle: 'Música adoradores',
+      notesHtml: '<p>Teste</p>',
+    }
+    store.onMusicPick(5)
+    expect(store.itemDraft.musicId).toBe(5)
+    expect(store.itemDraft.name).toBe('Regência inicial')
+    expect(store.itemDraft.subtitle).toBe('Música adoradores')
+    expect(store.itemDraft.notesHtml).toBe('<p>Teste</p>')
   })
 
   it('remover a música (X) e escolher outra também troca o título e limpa as anotações', () => {

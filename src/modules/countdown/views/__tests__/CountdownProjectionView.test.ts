@@ -33,8 +33,11 @@ vi.mock('../../services/countdown-preferences', () => ({
 vi.mock('../../services/countdown-runtime', () => ({
   COUNTDOWN_RUNTIME_CHANNEL: 'countdown-runtime-test',
   COUNTDOWN_RUNTIME_STORAGE_KEY: 'countdown-runtime-key',
+  COUNTDOWN_STAGE_SCOPE_CHANNEL: 'countdown-stage-scope-test',
+  COUNTDOWN_STAGE_SCOPE_STORAGE_KEY: 'countdown-stage-scope-key',
   normalizeCountdownRuntime: vi.fn((v: unknown) => v),
   readCountdownRuntimeFromStorage: mockReadRuntime,
+  readCountdownStageScope: vi.fn(() => 'countdown'),
 }))
 
 vi.mock('../../components/CountdownPreview.vue', () => ({

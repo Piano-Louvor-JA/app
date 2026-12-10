@@ -327,6 +327,8 @@ contextBridge.exposeInMainWorld('louvorja', {
       ipcRenderer.invoke('media:check-many', mediaType, filenames ?? []),
     delete: (mediaType, filename) => ipcRenderer.invoke('media:delete', mediaType, filename),
     probeDuration: (path) => ipcRenderer.invoke('media:probe-duration', path ?? ''),
+    prepareVideo: (path) => ipcRenderer.invoke('media:prepare-video', path ?? ''),
+    onVideoCompatProgress: (callback) => subscribe('video-compat:progress', callback),
   },
 
   externalPlayer: {
@@ -347,6 +349,7 @@ contextBridge.exposeInMainWorld('louvorja', {
 
   dialog: {
     openFile: (options) => ipcRenderer.invoke('dialog:open-file', options ?? {}),
+    saveBinary: (payload) => ipcRenderer.invoke('dialog:save-binary', payload ?? {}),
     /** Path absoluto de File solto no renderer (drag-and-drop na liturgia). */
     getPathForFile: (file) => {
       try {

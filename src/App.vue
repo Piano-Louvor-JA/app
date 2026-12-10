@@ -19,6 +19,7 @@ import { isProjectionPopupLocation } from '@shared/services/projection-window-lo
 import { useOperatorEscapeToCloseProjection } from '@shared/composables/useOperatorEscapeToCloseProjection'
 import { useMediaPlayerHotkeys } from '@modules/media/composables/useMediaPlayerHotkeys'
 import ApiStatusBanner from '@shared/components/ApiStatusBanner.vue'
+import VideoCompatBanner from '@shared/components/VideoCompatBanner.vue'
 import UpdateBanner from '@shared/components/UpdateBanner.vue'
 import UpdateDialog from '@shared/components/UpdateDialog.vue'
 import { useUpdateChecker } from '@shared/composables/useUpdateChecker'
@@ -84,26 +85,35 @@ watch(
 )
 
 onMounted(() => {
-  // sync v2 fase 2 (app#336): flush on-online + pull no boot
-  startOutboxTriggers()
-  // sync v2 (SPEC piano-sync-v2-post-login-pull): pull pós-login — login em
-  // app já aberto puxa prefs/liturgia/agendados da conta sem edição local
-  watchAuthSession()
-  // sync v2 fase 3 (app#336): pós-login, oferece migrar .slja locais pra conta
-  void startSljaMigrationWatch()
-  updateChecker.init()
-  // Palco (cast TV): a bridge sobe no BOOT da janela principal, não quando
-  // uma tela de configuração monta. Sem isso, hino/bíblia/timer só
-  // espelhavam depois de o operador visitar Configurações.
-  if (!isProjectionWindow.value) {
-    prewarmMediaProjection()
-    import('@modules/settings/services/palco-bridge')
-      .then((m) => {
-        m.startPalcoBridge()
-        console.info('[palco-bridge] subiu no boot')
-      })
-      .catch((e) => console.error('[palco-bridge] FALHOU ao subir no boot:', e))
+  // S6: serviços de background sobem quando o browser está ocioso —
+  // depois da primeira pintura, sem competir com o boot.
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+  const deferBoot = (fn: () => void): void => {
+    if (typeof idle === 'function') idle(fn, { timeout: 3000 })
+    else window.setTimeout(fn, 500)
   }
+  deferBoot(() => {
+    // sync v2 fase 2 (app#336): flush on-online + pull no boot
+    startOutboxTriggers()
+    // sync v2 (SPEC piano-sync-v2-post-login-pull): pull pós-login — login em
+    // app já aberto puxa prefs/liturgia/agendados da conta sem edição local
+    watchAuthSession()
+    // sync v2 fase 3 (app#336): pós-login, oferece migrar .slja locais pra conta
+    void startSljaMigrationWatch()
+    updateChecker.init()
+    // Palco (cast TV): a bridge sobe no BOOT da janela principal, não quando
+    // uma tela de configuração monta. Sem isso, hino/bíblia/timer só
+    // espelhavam depois de o operador visitar Configurações.
+    if (!isProjectionWindow.value) {
+      prewarmMediaProjection()
+      import('@modules/settings/services/palco-bridge')
+        .then((m) => {
+          m.startPalcoBridge()
+          console.info('[palco-bridge] subiu no boot')
+        })
+        .catch((e) => console.error('[palco-bridge] FALHOU ao subir no boot:', e))
+    }
+  })
 })
 
 function handleViewNotes() {
@@ -117,6 +127,7 @@ function handleViewNotes() {
     :class="{ 'app-frame--projection': isProjectionWindow }"
   >
     <ApiStatusBanner v-if="!isProjectionWindow" />
+    <VideoCompatBanner v-if="!isProjectionWindow" />
     <UpdateBanner v-if="!isProjectionWindow" @view-notes="handleViewNotes" />
     <AppTitlebar />
     <div class="app-frame__body">

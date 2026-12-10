@@ -89,6 +89,22 @@ export default {
       "updateNotAvailable": "Оновлень немає",
       "updateTitle": "Оновлення застосунку"
     },
+      "tickets": {
+        "report": {
+          "title": "Повідомити про проблему",
+          "hint": "Опишіть проблему — технічна діагностика додається автоматично, щоб команда могла розібратися.",
+          "placeholder": "Що сталося? На якому екрані?",
+          "send": "Надіслати звіт",
+          "sending": "Надсилання…",
+          "collecting": "Збір діагностики…",
+          "ok": "Отримано! Протокол: {protocol}",
+          "errorShort": "Опишіть проблему (щонайменше 3 символи).",
+          "errorSend": "Не вдалося надіслати:",
+          "noDiagnostics": "Технічна діагностика недоступна поза десктоп-застосунком.",
+          "requesterName": "Користувач застосунку PIANO (десктоп)"
+        }
+      },
+
     "stage": {
       "title": "Налаштування Сцени",
       "scopeGlobal": "Типово (глобально)",
@@ -153,10 +169,10 @@ export default {
     "onHold": "{slot} · на паузі"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "Виявлення та оновлення підключень OBS…",
     "active": "Віддалені підключення",
     "activateHint": "Запустіть підключення в Налаштування → Трансляція, щоб використати його тут.",
-    "title": "OBS connections",
+    "title": "Підключення OBS",
     "activeConnections": "Активні підключення: {count}"
   },
   "floating": {
@@ -170,7 +186,7 @@ export default {
     verifyFailed: "Оновлення не вдалося перевірити. Спробуйте пізніше.",
     updateFailed: "Помилка оновлення. Спробуйте пізніше.",
     "downloadMacInstaller": "Завантажити інсталятор для macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "У macOS встановіть це оновлення вручну. Завантажте інсталятор нижче, закрийте LouvorJA, відкрийте DMG і перетягніть застосунок до «Програм», замінивши попередню версію. Ваші дані та налаштування збережуться.",
     "version": "Версія {version}",
     "noReleaseNotes": "Нотаток до випуску немає.",
     "download": "Завантажити оновлення",
@@ -187,6 +203,11 @@ export default {
   },
   "a11y": {
     "mainNav": "Основна навігація"
+  },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
   },
   "apiOffline": {
     "message": "Немає з'єднання зі службою — перевірте інтернет",

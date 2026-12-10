@@ -77,6 +77,7 @@ const playlistHintParts = computed(() => {
 
 const {
   categories,
+  previewCategories,
   hubSearchQuery,
   musicIndex,
   hubSearchResults,
@@ -377,11 +378,11 @@ async function playPlaylist(playlist: Playlist, mode: MediaPlaybackMode = 'audio
   await router.push({ name: 'media' })
 }
 
-async function playPlaylistTrack(playlist: Playlist, index: number) {
+async function playPlaylistTrack(playlist: Playlist, index: number, mode?: MediaPlaybackMode) {
   const item = playlist.items[index]
   if (!item) return
   // Play da linha é avulso: ao terminar, o player fecha sem avançar na playlist.
-  await mediaStore.playQueue([item], 0, undefined, playlist.name, { minimized: true })
+  await mediaStore.playQueue([item], 0, mode, playlist.name, { minimized: true })
 }
 
 async function shufflePlaylist(playlist: Playlist) {
@@ -926,16 +927,39 @@ async function runAction(
                       <i class="ti ti-grip-vertical" aria-hidden="true" />
                     </button>
                     <span class="albums-view__playlist-track-index">{{ index + 1 }}</span>
-                    <button type="button" class="albums-view__playlist-track-play"
-                      :aria-label="t('albums.playlists.playTrack', { title: item.title })"
-                      @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
-                    @mouseleave="playlistHint = null"
-                    @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
-                    @blur="playlistHint = null"
-                      @click="playPlaylistTrack(playlist, index)">
-                      <i class="ti ti-player-play" aria-hidden="true" />
-                    </button>
                     <span class="albums-view__playlist-track-title">{{ item.title }}</span>
+                    <div class="albums-view__playlist-actions albums-view__playlist-track-actions">
+                      <button type="button" class="albums-view__playlist-play"
+                        data-test="playlist-track-play"
+                        :aria-label="t('albums.playlists.playTrack', { title: item.title })"
+                        @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
+                        @mouseleave="playlistHint = null"
+                        @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
+                        @blur="playlistHint = null"
+                        @click="playPlaylistTrack(playlist, index)">
+                        <i class="ti ti-player-play" aria-hidden="true" />
+                      </button>
+                      <button type="button" class="albums-view__playlist-play"
+                        data-test="playlist-track-play-instrumental"
+                        :aria-label="t('albums.playlists.playTrackInstrumental', { title: item.title })"
+                        @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleInstrumentalHint' }"
+                        @mouseleave="playlistHint = null"
+                        @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleInstrumentalHint' }"
+                        @blur="playlistHint = null"
+                        @click="playPlaylistTrack(playlist, index, 'instrumental')">
+                        <i class="ti ti-piano" aria-hidden="true" />
+                      </button>
+                      <button type="button" class="albums-view__playlist-play"
+                        data-test="playlist-track-play-no-audio"
+                        :aria-label="t('albums.playlists.playTrackNoAudio', { title: item.title })"
+                        @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleNoAudioHint' }"
+                        @mouseleave="playlistHint = null"
+                        @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleNoAudioHint' }"
+                        @blur="playlistHint = null"
+                        @click="playPlaylistTrack(playlist, index, 'no_audio')">
+                        <i class="ti ti-volume-off" aria-hidden="true" />
+                      </button>
+                    </div>
                     <button
                       type="button"
                       class="albums-view__playlist-track-remove"
@@ -1023,11 +1047,44 @@ async function runAction(
       v-else-if="!isLoadingCatalog && categories.length === 0 && !isHubSearching"
       class="albums-view__convite"
     >
+      <!-- Preview pt-BR (não interativo) desfocado atrás do convite. -->
+      <div
+        v-if="(previewCategories?.length ?? 0) > 0"
+        aria-hidden="true"
+        class="albums-view__convite-backdrop"
+      >
+        <section
+          v-for="category in previewCategories"
+          :key="`preview-${String(category.id)}`"
+          class="albums-view__category"
+        >
+          <header class="albums-view__category-header">
+            <div>
+              <h2 class="albums-view__category-title">{{ categoryTitle(category) }}</h2>
+              <p class="albums-view__category-subtitle">{{ categorySubtitle(category) }}</p>
+            </div>
+          </header>
+          <GlassCard class="albums-view__grid-wrap" :padding="false" elevated>
+            <div class="albums-view__grid">
+              <AlbumCollectionCard
+                v-for="collection in category.collections"
+                :key="`preview-${String(collection.id)}`"
+                :collection="collection"
+                :library-album="undefined"
+                :show-download-controls="false"
+                tabindex="-1"
+              />
+            </div>
+          </GlassCard>
+        </section>
+      </div>
+
       <!-- Convite premium em cima do preview. -->
       <div class="albums-view__convite-card">
         <i class="ti ti-seedling" aria-hidden="true" />
         <h2>{{ t('albums.messages.convite_titulo') }}</h2>
         <p>{{ t('albums.messages.convite_catalogo') }}</p>
+        <span class="albums-view__convite-hint">{{ t('albums.messages.convite_hint') }}</span>
       </div>
     </div>
 
@@ -2149,6 +2206,12 @@ async function runAction(
   border-top: 1px solid var(--ds-color-outline);
 }
 .albums-view__playlist-tracks li:first-child { border-top: 0; }
+.albums-view__playlist-track-actions { gap: 0.3rem; }
+.albums-view__playlist-track-actions .albums-view__playlist-play {
+  width: 1.85rem;
+  height: 1.85rem;
+  font-size: 0.85rem;
+}
 
 .albums-view__playlist-track-index {
   width: 1.4rem;
@@ -2339,8 +2402,7 @@ async function runAction(
 
 
 <style scoped>
-.albums-view__playlist-track-drag,
-.albums-view__playlist-track-play {
+.albums-view__playlist-track-drag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2355,5 +2417,4 @@ async function runAction(
 }
 .albums-view__playlist-track-drag { cursor: grab; color: var(--ds-color-on-surface-variant); }
 .albums-view__playlist-track-drag:active { cursor: grabbing; }
-.albums-view__playlist-track-play:hover { background: color-mix(in srgb, var(--ds-color-primary) 20%, transparent); }
 </style>
