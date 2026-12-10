@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import PageBackStack from '@shared/components/PageBackStack.vue'
 import { useMinimizablePage } from '@shared/composables/useMinimizablePage'
 
+import type { ModuleShortcutId } from '@shared/services/module-shortcuts'
 import UtilitiesHubCard from '../components/UtilitiesHubCard.vue'
 import type { UtilityHubItem } from '../types/clock'
 
@@ -17,7 +18,7 @@ const { minimize, prepare } = useMinimizablePage({
 })
 const router = useRouter()
 
-const items: UtilityHubItem[] = [
+const items: Array<UtilityHubItem & { shortcutId: ModuleShortcutId }> = [
   {
     key: 'clock',
     titleKey: 'utilities.clock',
@@ -25,6 +26,7 @@ const items: UtilityHubItem[] = [
     icon: 'ti-clock',
     to: '/utilities/clock',
     available: true,
+    shortcutId: 'utilities.clock',
   },
   {
     key: 'timer',
@@ -33,6 +35,7 @@ const items: UtilityHubItem[] = [
     icon: 'ti-clock',
     to: '/utilities/timer',
     available: true,
+    shortcutId: 'utilities.timer',
   },
   {
     key: 'countdown',
@@ -41,6 +44,7 @@ const items: UtilityHubItem[] = [
     icon: 'ti-hourglass',
     to: '/utilities/countdown',
     available: true,
+    shortcutId: 'utilities.countdown',
   },
 ]
 
@@ -85,6 +89,7 @@ function goBack() {
         :icon="item.icon"
         :to="item.to"
         :available="item.available"
+        :shortcut-id="item.shortcutId"
       />
     </div>
   </section>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { computed, watch, onMounted, ref } from 'vue'
+import { computed, watch, onMounted, onUnmounted, ref } from 'vue'
 import { startOutboxTriggers, watchAuthSession } from '@modules/sync/services/sync-outbox-service'
 import { startSljaMigrationWatch } from '@modules/sync/services/slja-migration-watch'
-import { useRoute, RouterView } from 'vue-router'
+import { useRoute, useRouter, RouterView } from 'vue-router'
 import { useTheme } from 'vuetify'
 
 import OnboardingDialog from '@modules/onboarding/components/OnboardingDialog.vue'
@@ -18,6 +18,10 @@ import { prewarmMediaProjection } from '@shared/composables/useProjectionWindow'
 import { isProjectionPopupLocation } from '@shared/services/projection-window-location'
 import { useOperatorEscapeToCloseProjection } from '@shared/composables/useOperatorEscapeToCloseProjection'
 import { useMediaPlayerHotkeys } from '@modules/media/composables/useMediaPlayerHotkeys'
+import {
+  installCoreModuleShortcutActions,
+  useGlobalModuleShortcuts,
+} from '@shared/composables/useModuleShortcuts'
 import ApiStatusBanner from '@shared/components/ApiStatusBanner.vue'
 import VideoCompatBanner from '@shared/components/VideoCompatBanner.vue'
 import UpdateBanner from '@shared/components/UpdateBanner.vue'
@@ -25,6 +29,7 @@ import UpdateDialog from '@shared/components/UpdateDialog.vue'
 import { useUpdateChecker } from '@shared/composables/useUpdateChecker'
 
 const route = useRoute()
+const router = useRouter()
 const vuetifyTheme = useTheme()
 const { currentTheme } = useThemeManager()
 const startingStore = useStartingStore()
@@ -51,6 +56,18 @@ const showUpdateDialog = ref(false)
 useOperatorEscapeToCloseProjection(() => isProjectionWindow.value)
 // ←/→ do player assim que a sessão maximiza (não depende do foco da MediaView).
 useMediaPlayerHotkeys(() => isProjectionWindow.value)
+// Ctrl+letra/número de módulos: vale em qualquer tela do operador.
+useGlobalModuleShortcuts(() => isProjectionWindow.value)
+let stopCoreShortcuts: (() => void) | null = null
+if (!isProjectionPopupLocation()) {
+  onMounted(() => {
+    stopCoreShortcuts = installCoreModuleShortcutActions(router)
+  })
+  onUnmounted(() => {
+    stopCoreShortcuts?.()
+    stopCoreShortcuts = null
+  })
+}
 
 watch(
   () => currentTheme.value.mode,

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
+import type { ModuleShortcutId } from '@shared/services/module-shortcuts'
 import UtilitiesHubCard from '../components/UtilitiesHubCard.vue'
 import type { UtilityHubItem } from '../types/clock'
 
 const { t } = useI18n()
 
-const items: UtilityHubItem[] = [
+const items: Array<UtilityHubItem & { shortcutId?: ModuleShortcutId }> = [
   {
     key: 'temporizador',
     titleKey: 'utilities.temporizador',
@@ -22,6 +23,7 @@ const items: UtilityHubItem[] = [
     icon: 'ti-ticket',
     to: '/utilities/random',
     available: true,
+    shortcutId: 'utilities.random',
   },
   {
     key: 'sabbath-school',
@@ -30,6 +32,7 @@ const items: UtilityHubItem[] = [
     icon: 'ti-book-2',
     to: '/utilities/sabbath-school',
     available: true,
+    shortcutId: 'utilities.sabbathSchool',
   },
   {
     key: 'announcements',
@@ -38,6 +41,7 @@ const items: UtilityHubItem[] = [
     icon: 'ti-speakerphone',
     to: '/utilities/announcements',
     available: true,
+    shortcutId: 'utilities.announcements',
   },
 ]
 </script>
@@ -62,6 +66,7 @@ const items: UtilityHubItem[] = [
         :icon="item.icon"
         :to="item.to"
         :available="item.available"
+        :shortcut-id="item.shortcutId"
       />
     </div>
   </section>

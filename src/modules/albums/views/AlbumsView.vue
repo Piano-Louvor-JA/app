@@ -8,6 +8,13 @@ import { useMediaStore } from '@modules/media/stores/useMediaStore'
 import type { MediaPlaybackMode } from '@modules/media/types/media'
 
 import { GlassCard } from '@design-system/index'
+import { appConfirm } from '@shared/composables/useAppConfirm'
+import ShortcutBadge from '@shared/components/ShortcutBadge.vue'
+import { useModuleShortcutsState } from '@shared/composables/useModuleShortcuts'
+import {
+  formatCtrlShortcut,
+  type ModuleShortcutId,
+} from '@shared/services/module-shortcuts'
 import { useMinimizablePage } from '@shared/composables/useMinimizablePage'
 import type { LibraryAlbum } from '@modules/sync/types/library'
 import AlbumCollectionCard from '../components/AlbumCollectionCard.vue'
@@ -45,6 +52,34 @@ const route = useRoute()
 const router = useRouter()
 const mediaStore = useMediaStore()
 const playlists = ref<Playlist[]>(listPlaylists())
+
+/** Badges locais; o listener Ctrl+… é global (App.vue). */
+const { shortcuts: moduleShortcuts, assignShortcut } = useModuleShortcutsState()
+function shortcutLabel(id: ModuleShortcutId): string {
+  return t(`shortcuts.labels.${id}`)
+}
+async function onShortcutChange(id: ModuleShortcutId, key: string) {
+  const result = assignShortcut(id, key)
+  if (result.ok) return
+  if (result.reason === 'conflict' && result.conflictId) {
+    await appConfirm({
+      title: t('shortcuts.conflictTitle'),
+      message: t('shortcuts.conflictMessage', {
+        combo: formatCtrlShortcut(key),
+        owner: shortcutLabel(result.conflictId),
+      }),
+      confirmLabel: t('common.ok'),
+      cancelLabel: t('common.close'),
+    })
+    return
+  }
+  await appConfirm({
+    title: t('shortcuts.invalidTitle'),
+    message: t('shortcuts.invalidMessage'),
+    confirmLabel: t('common.ok'),
+    cancelLabel: t('common.close'),
+  })
+}
 const searchPlaylistItem = ref<PlaylistItem | null>(null)
 const searchPlaylistFeedback = ref('')
 let searchPlaylistFeedbackTimer: ReturnType<typeof setTimeout> | undefined
@@ -590,30 +625,48 @@ async function runAction(
       </div>
 
       <div class="albums-view__header-actions">
-        <button
-          type="button"
-          class="albums-view__toolbar-btn"
-          data-testid="albums-open-youtube"
-          :aria-label="t('youtube.open')"
-          :title="t('youtube.open')"
-          @click="router.push({ name: 'albums-youtube' })"
-        >
-          <i class="ti ti-brand-youtube" aria-hidden="true" />
-          {{ t('youtube.title') }}
-        </button>
-        <button
-          type="button"
-          class="albums-view__toolbar-btn"
-          :aria-label="t('albums.playlists.title')"
-          @click="playlistsModalOpen = true"
-        >
-          <i class="ti ti-playlist" aria-hidden="true" />
-          {{ t('albums.playlists.title') }}
-          <span
-            v-if="playlists.length > 0"
-            class="albums-view__toolbar-count"
-          >{{ playlists.length }}</span>
-        </button>
+        <div class="albums-view__toolbar-shortcut">
+          <button
+            type="button"
+            class="albums-view__toolbar-btn"
+            data-testid="albums-open-youtube"
+            :aria-label="t('youtube.open')"
+            :title="`${t('youtube.open')} (${formatCtrlShortcut(moduleShortcuts['albums.youtube'].key)})`"
+            @click="router.push({ name: 'albums-youtube' })"
+          >
+            <i class="ti ti-brand-youtube" aria-hidden="true" />
+            {{ t('youtube.title') }}
+          </button>
+          <ShortcutBadge
+            shortcut-id="albums.youtube"
+            :shortcut-key="moduleShortcuts['albums.youtube'].key"
+            :label="shortcutLabel('albums.youtube')"
+            @change="(key) => onShortcutChange('albums.youtube', key)"
+          />
+        </div>
+        <div class="albums-view__toolbar-shortcut">
+          <button
+            type="button"
+            class="albums-view__toolbar-btn"
+            data-testid="albums-open-playlists"
+            :aria-label="t('albums.playlists.title')"
+            :title="`${t('albums.playlists.title')} (${formatCtrlShortcut(moduleShortcuts['albums.playlists'].key)})`"
+            @click="playlistsModalOpen = true"
+          >
+            <i class="ti ti-playlist" aria-hidden="true" />
+            {{ t('albums.playlists.title') }}
+            <span
+              v-if="playlists.length > 0"
+              class="albums-view__toolbar-count"
+            >{{ playlists.length }}</span>
+          </button>
+          <ShortcutBadge
+            shortcut-id="albums.playlists"
+            :shortcut-key="moduleShortcuts['albums.playlists'].key"
+            :label="shortcutLabel('albums.playlists')"
+            @change="(key) => onShortcutChange('albums.playlists', key)"
+          />
+        </div>
         <!-- Adendo v1.1.0: categoria custom removida da Central — o botão de
              mostrar/ocultar "Minhas Coletâneas" saiu junto (vive na Comunidade). -->
         <button
@@ -1565,6 +1618,12 @@ async function runAction(
 
 .albums-view__rules-ok:hover {
   background: rgba(255, 255, 255, 0.18);
+}
+
+.albums-view__toolbar-shortcut {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
 .albums-view__toolbar-btn {

@@ -75,12 +75,67 @@ export default {
   },
   "common": {
     "close": "Cerrar",
+    "ok": "Entendido",
     "comingSoon": "Próximamente",
     "openFolder": "Abrir carpeta",
     "addToPlaylist": "Añadir a la lista",
     "suggestFix": "Sugerir corrección de letra/timing",
     "cancel": "Cancelar",
     "copied": "¡Copiado!"
+  },
+  "shortcuts": {
+    "mapTitle": "Mapa de atajos",
+    "mapHint":
+      "Atajos Ctrl + letra o número. Haz clic en la bolita para cambiar; la app avisa si la tecla ya está en uso.",
+    "hideBadgesMessage":
+      "Ocultar las insignias de atajos en botones y menús, y dejarlas solo aquí para consulta",
+    "captureHint": "Pulse Ctrl + letra o número para definir el atajo. Esc cancela.",
+    "captureLegendTitle": "Definir atajo",
+    "captureLegendBody": "Pulse la combinación Ctrl + letra (A–Z) o número (0–9). Esc cancela.",
+    "badgeTitle": "{action}: {combo}. Clic para cambiar.",
+    "conflictTitle": "Atajo ya en uso",
+    "conflictMessage":
+      "{combo} ya está asignado a “{owner}”. Elija otra letra o número.",
+    "invalidTitle": "Tecla no válida",
+    "invalidMessage": "Use una letra (A–Z) o un número (0–9) con Ctrl.",
+    "groups": {
+      "nav": "Pie de página",
+      "albums": "Central de Medios",
+      "timers": "Temporizadores",
+      "utilities": "Utilidades",
+      "connections": "Conexiones remotas"
+    },
+    "labels": {
+      "nav": {
+        "home": "Inicio",
+        "albums": "Central de Medios",
+        "albumsLetter": "Central de Medios (M)",
+        "community": "Comunidad",
+        "liturgy": "Liturgia",
+        "bible": "Biblia",
+        "bibleLetter": "Biblia (búsqueda)",
+        "utilities": "Utilidades",
+        "settings": "Configuración"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Fondos musicales",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Reloj",
+        "timer": "Cronómetro",
+        "countdown": "Timer",
+        "random": "Sorteo",
+        "sabbathSchool": "Escuela Sabática",
+        "announcements": "Anuncios y presentaciones"
+      },
+      "settings": {
+        "transmission": "Transmisión",
+        "remote": "Control Remoto",
+        "palco": "Palco"
+      }
+    }
   },
   "independentProjection": {
     "title": "Proyección independiente",
