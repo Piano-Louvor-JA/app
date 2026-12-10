@@ -44,6 +44,7 @@ import {
   buildLiturgyItemFromDraft,
   clampMomentDurationMs,
   cloneLiturgyItems,
+  duplicateLiturgyItem,
   createLiturgyItemId,
   draftFromLiturgyItem,
   findCategoryInsertIndex,
@@ -900,6 +901,20 @@ export const useLiturgyStore = defineStore('liturgy', () => {
     }
   }
 
+  /** Clona o subitem na linha seguinte (mesmo categoryId; não aplica a categorias). */
+  function duplicateItem(index: number) {
+    if (deletionLocked.value) return false
+    const target = currentItems.value[index]
+    if (!target || target.type === 'category') return false
+    const cloned = duplicateLiturgyItem(target)
+    if (!cloned) return false
+    const next = [...currentItems.value]
+    next.splice(index + 1, 0, cloned)
+    currentItems.value = next
+    selectedItemIndex.value = index + 1
+    return true
+  }
+
   function clearAllItems() {
     if (deletionLocked.value) return
     currentItems.value = []
@@ -1572,6 +1587,7 @@ export const useLiturgyStore = defineStore('liturgy', () => {
     saveItemDraft,
     setItemPlayer,
     removeItem,
+    duplicateItem,
     clearAllItems,
     toggleDeletionLock,
     toggleItemDone,

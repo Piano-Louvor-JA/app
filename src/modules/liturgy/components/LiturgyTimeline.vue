@@ -37,6 +37,7 @@ const emit = defineEmits<{
   select: [index: number]
   playScreens: [index: number]
   edit: [index: number]
+  duplicate: [index: number]
   remove: [index: number]
   toggleDone: [index: number]
   reorder: [fromIndex: number, toIndex: number]
@@ -324,6 +325,7 @@ function isCategorySectionInProgress(categoryId: string): boolean {
           @play-screens="emit('playScreens', segment.entry.index)"
           @edit="emit('edit', segment.entry.index)"
           @add-sub-item="emit('addSubItem', segment.entry.item.id)"
+          @duplicate="emit('duplicate', segment.entry.index)"
           @remove="emit('remove', segment.entry.index)"
           @toggle-done="emit('toggleDone', segment.entry.index)"
           @toggle-collapse="toggleCategoryCollapse(segment.entry.item.id)"
@@ -371,6 +373,7 @@ function isCategorySectionInProgress(categoryId: string): boolean {
             @select="emit('select', child.index)"
             @play-screens="emit('playScreens', child.index)"
             @edit="emit('edit', child.index)"
+            @duplicate="emit('duplicate', child.index)"
             @remove="emit('remove', child.index)"
             @toggle-done="emit('toggleDone', child.index)"
             @music-sung="emit('musicSung', child.index)"
