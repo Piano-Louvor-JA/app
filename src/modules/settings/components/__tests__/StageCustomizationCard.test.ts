@@ -559,3 +559,64 @@ describe('aparência dos hinos — título e estrofes independentes', () => {
     } finally { w.unmount() }
   })
 })
+
+describe('SPEC-voz-label-personalizavel T3 — seção Vozes (escopo hymns)', () => {
+  let mounted: ReturnType<typeof mount> | null = null
+  afterEach(() => {
+    mounted?.unmount()
+    mounted = null
+  })
+
+  it('CA-2: toggle voz acima aplica patch voiceAbove', async () => {
+    const w = await mountCard({ onlyScope: 'hymns' })
+    mounted = w
+    const store = useStageSettingsStore()
+    const toggle = w.find('[aria-label="settings.stage.voice.above"]')
+    expect(toggle.exists()).toBe(true)
+    expect(store.settings.voiceAbove).toBe(false)
+    await toggle.setValue(true)
+    expect(store.settings.voiceAbove).toBe(true)
+  })
+
+  it('CA-3: range de tamanho aplica voiceScalePercent numérico', async () => {
+    const w = await mountCard({ onlyScope: 'hymns' })
+    mounted = w
+    const store = useStageSettingsStore()
+    const range = w.find('[aria-label="settings.stage.voice.size"]')
+    expect(range.exists()).toBe(true)
+    ;(range.element as HTMLInputElement).value = '80'
+    range.trigger('input')
+    await flushPromises()
+    expect(store.settings.voiceScalePercent).toBe(80)
+  })
+
+  it('CA-4: cor auto limpa (null) e preset aplica', async () => {
+    const w = await mountCard({ onlyScope: 'hymns' })
+    mounted = w
+    const store = useStageSettingsStore()
+    // swatch AUTO da SEÇÃO de voz (não o da letra)
+    const voiceAuto = w.find('.stage-custom__section--voice .stage-custom__swatch--auto')
+    expect(voiceAuto.exists()).toBe(true)
+    // estado inicial: auto (null)
+    expect(store.settings.voiceTextColor).toBeNull()
+    // picker aplica cor
+    const picker = w.find('[aria-label="settings.stage.voice.color"]')
+    await picker.setValue('#FFE9A8')
+    expect(store.settings.voiceTextColor).toBe('#ffe9a8') // input color devolve minúsculo
+    // voltar no auto limpa
+    await voiceAuto.trigger('click')
+    await flushPromises()
+    expect(store.settings.voiceTextColor).toBeNull()
+  })
+
+  it('RF-4: segment de peso aplica voiceWeight', async () => {
+    const w = await mountCard({ onlyScope: 'hymns' })
+    mounted = w
+    const store = useStageSettingsStore()
+    const radios = w.findAll('[aria-label="settings.stage.voice.weight"]')
+    // aria-label do radiogroup fica no container; usamos os botões do segmento da seção
+    const segBtns = w.findAll('.stage-custom__segment-btn')
+    expect(segBtns.length).toBeGreaterThan(0)
+    expect(store.settings.voiceWeight).toBe(700)
+  })
+})

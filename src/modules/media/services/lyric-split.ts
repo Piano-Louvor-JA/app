@@ -27,6 +27,25 @@ export interface LyricStanza {
 
 const SECTION_RE = /^\s*(?:\[(.+)\]|\((.+)\)|\{(.+)\})\s*$/
 
+const VOICE_RE = /^(homens|mulheres|todos|coro)\s*:\s*/i
+
+export interface VoicePrefix {
+  /** Marcador de voz com dois-pontos (ex.: "Homens:"), ou null. */
+  voice: string | null
+  /** Texto da linha sem o prefixo (trim). */
+  text: string
+}
+
+/**
+ * Separa marcador de voz opcional no começo da linha
+ * (Homens:/Mulheres:/Todos:/Coro:, case-insensitive).
+ */
+export function splitVoicePrefix(line: string): VoicePrefix {
+  const match = VOICE_RE.exec(line)
+  if (!match) return { voice: null, text: line.trim() }
+  return { voice: match[0].replace(/\s*:\s*$/, ':'), text: line.slice(match[0].length).trim() }
+}
+
 export function splitLyricText(raw: string): LyricStanza[] {
   const lines = raw.replace(/\r\n?/g, '\n').split('\n')
   const stanzas: LyricStanza[] = []
