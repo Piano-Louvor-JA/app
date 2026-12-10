@@ -2,7 +2,10 @@ import type { BibleBook, BibleChapterVerses, BibleSelection } from '../types/bib
 
 /** Minúsculas + sem diacríticos (mesma regra de search-terms.ts). */
 function foldText(value: string): string {
-  return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
 }
 
 /** Resultado do parser de referência completa. */
@@ -45,11 +48,9 @@ export function formatScripturalReference(selection: {
 }): string {
   if (!selection.bookName || !selection.chapter) return ''
 
-  const versePart =
-    selection.verses.length > 0 ? `:${formatVerseIntervals(selection.verses)}` : ''
+  const versePart = selection.verses.length > 0 ? `:${formatVerseIntervals(selection.verses)}` : ''
   const versionPart =
-    selection.versionAbbreviation &&
-    selection.versionAbbreviation.toLowerCase() !== 'null'
+    selection.versionAbbreviation && selection.versionAbbreviation.toLowerCase() !== 'null'
       ? ` (${selection.versionAbbreviation})`
       : ''
 
@@ -57,10 +58,7 @@ export function formatScripturalReference(selection: {
 }
 
 /** Concatena o texto dos versículos selecionados. */
-export function buildProjectionText(
-  verses: BibleChapterVerses,
-  selected: number[],
-): string {
+export function buildProjectionText(verses: BibleChapterVerses, selected: number[]): string {
   return selected
     .map((num) => verses[String(num)])
     .filter((text): text is string => Boolean(text))
@@ -72,13 +70,14 @@ function addVerseRange(
   selected: Set<number>,
   from: number,
   to: number,
-  verses: BibleChapterVerses,
+  verses: BibleChapterVerses
 ): void {
   const lo = Math.min(from, to)
   const hi = Math.max(from, to)
   for (const key of Object.keys(verses)) {
     const verse = Number(key)
-    if (Number.isSafeInteger(verse) && verse >= lo && verse <= hi && verses[key]) selected.add(verse)
+    if (Number.isSafeInteger(verse) && verse >= lo && verse <= hi && verses[key])
+      selected.add(verse)
   }
 }
 
@@ -106,10 +105,7 @@ function parseSinglePart(part: string, verses: BibleChapterVerses): number[] {
  * Interpreta busca por números/intervalos (`1`, `1-3`, `1,3-5`).
  * Retorna apenas versículos existentes no capítulo, ordenados.
  */
-export function parseVerseQuery(
-  query: string,
-  verses: BibleChapterVerses,
-): number[] {
+export function parseVerseQuery(query: string, verses: BibleChapterVerses): number[] {
   const all = new Set<number>()
   for (const part of query.split(',')) {
     for (const v of parseSinglePart(part, verses)) all.add(v)
@@ -165,7 +161,7 @@ export function emptySelection(): BibleSelection {
     chapter: 1,
     verses: [],
     scripturalReference: '',
-    text: '',
+    text: ''
   }
 }
 
@@ -204,7 +200,7 @@ function parseVerseList(raw: string): number[] {
  */
 export function parseBibleReference(
   query: string,
-  books: BibleBook[],
+  books: BibleBook[]
 ): ParsedBibleReference | null {
   const trimmed = query.trim()
   if (!trimmed) return null
