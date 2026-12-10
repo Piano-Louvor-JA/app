@@ -1,14 +1,125 @@
 name: louvorja-piano
 title: LouvorJA PIANO
 version: "1.29.1"
-summary: Projeção de louvor, hinários e mídia para cultos
+# Localized store listing (snap store infers "Languages" from these keys)
+summary: Desktop worship-service manager
+summary[pt-br]: Projeção de louvor, hinários e mídia para cultos
+summary[en]: Desktop worship-service manager
+summary[es]: Proyección de alabanza, himnarios y multimedia para cultos
+summary[fr]: Projection de louange, recueils et médias pour cultes
+summary[it]: Proiezione di lode, innari e media per culti
+summary[nl]: Lofprojectie, liedboeken en media voor diensten
+summary[pl]: Projekcja uwielbienia, śpiewniki i media na nabożeństwa
+summary[ar]: عرض العبادة وترانيم ووسائط للخدمات
+summary[hi]: आराधना प्रक्षेपण, हिन्दी गीतपुस्तक और मीडिया
+summary[ja]: 礼拝のための賛美投影・聖歌集・メディア
+summary[ko]: 예배용 찬양 투영, 찬송가 및 미디어
+summary[ru]: Проекция прославления, песенники и медиа для богослужений
+summary[tr]: İbadet için tapınma projeksiyonu, ilahi kitapları ve medya
+summary[uk]: Проекція прославлення, співаники та медіа для богослужінь
+summary[zh]: 敬拜投影、诗歌本与媒体
 description: |
+  LouvorJA PIANO is a desktop app for worship projection:
+  full hymnals, synced lyrics, Bible, liturgy and utilities
+  (timer, draw).
+
+  Multi-monitor projection: control on one screen, fullscreen
+  output on the other. Works offline after downloading content.
+description[pt-br]: |
   LouvorJA - PIANO é um aplicativo desktop para projeção de louvor em
   cultos: hinários completos, letras sincronizadas, bíblia, liturgia e
   utilitários (temporizador, sorteio).
 
   Projeção multi-monitor: controle em uma tela, saída fullscreen na outra.
   Funciona offline após baixar o conteúdo.
+description[es]: |
+  LouvorJA PIANO es una aplicación de escritorio para proyección de
+  alabanza en cultos: himnarios completos, letras sincronizadas,
+  biblia, liturgia y utilidades (temporizador, sorteo).
+
+  Proyección multimonitor: control en una pantalla, salida a pantalla
+  completa en la otra. Funciona sin conexión tras descargar el contenido.
+description[fr]: |
+  LouvorJA PIANO est une application de bureau pour la projection de
+  louange : recueils complets, paroles synchronisées, bible, liturgie
+  et utilitaires (minuteur, tirage).
+
+  Projection multi-écrans : contrôle sur un écran, sortie plein écran
+  sur l'autre. Fonctionne hors ligne après téléchargement du contenu.
+description[it]: |
+  LouvorJA PIANO è un'app desktop per la proiezione di lode nei culti:
+  innari completi, testi sincronizzati, bibbia, liturgia e utilità
+  (timer, estrazione).
+
+  Proiezione multischermo: controllo su uno schermo, uscita a schermo
+  intero sull'altro. Funziona offline dopo il download dei contenuti.
+description[nl]: |
+  LouvorJA PIANO is een desktopapp voor lofprojectie in diensten:
+  complete liedboeken, gesynchroniseerde teksten, bijbel, liturgie en
+  hulpmiddelen (timer, trekking).
+
+  Multi-monitorprojectie: bediening op één scherm, fullscreen uitvoer
+  op het andere. Werkt offline na downloaden van content.
+description[pl]: |
+  LouvorJA PIANO to aplikacja desktopowa do projekcji uwielbienia na
+  nabożeństwach: kompletne śpiewniki, zsynchronizowane teksty, biblia,
+  liturgia i narzędzia (timer, losowanie).
+
+  Projekcja wielomonitorowa: sterowanie na jednym ekranie, pełnoekranowe
+  wyjście na drugim. Działa offline po pobraniu treści.
+description[ar]: |
+  LouvorJA PIANO تطبيق سطح مكتب لعرض العبادة في الاجتماعات:
+  ترانيم كاملة، كلمات متزامنة، الكتاب المقدس، الطقس وأدوات مساعدة
+  (مؤقت، سحب).
+
+  عرض متعدد الشاشات: التحكم على شاشة والإخراج بملء الشاشة على الأخرى.
+  يعمل دون اتصال بعد تنزيل المحتوى.
+description[hi]: |
+  LouvorJA PIANO डेस्कटॉप ऐप है आराधना प्रक्षेपण के लिए: पूरे गीतपुस्तक,
+  सिंक किए गए बोल, बाइबल, लिटर्जी और उपयोगिताएँ (टाइमर, ड्रा)।
+
+  मल्टी-मॉनिटर प्रक्षेपण: एक स्क्रीन पर नियंत्रण, दूसरी पर फुलस्क्रीन आउटपुट।
+  कंटेंट डाउनलोड के बाद ऑफ़लाइन काम करता है।
+description[ja]: |
+  LouvorJA PIANO は礼拝での賛美投影用デスクトップアプリです：
+  完全な聖歌集、同期された歌詞、聖書、典礼、ユーティリティ
+  （タイマー、くじ引き）。
+
+  マルチモニター投影：片方の画面で操作し、もう片方にフルスクリーン出力。
+  コンテンツのダウンロード後はオフラインで動作します。
+description[ko]: |
+  LouvorJA PIANO는 예배 찬양 투영용 데스크탑 앱입니다: 전체 찬송가,
+  동기화된 가사, 성경, 예전(전례) 및 유틸리티(타이머, 추첨).
+
+  다중 모니터 투영: 한 화면에서 제어, 다른 화면에 전체 화면 출력.
+  콘텐츠 다운로드 후 오프라인으로 작동합니다.
+description[ru]: |
+  LouvorJA PIANO — настольное приложение для проекции прославления на
+  богослужениях: полные песенники, синхронизированные тексты, библия,
+  литургия и утилиты (таймер, жеребьёвка).
+
+  Многомониторная проекция: управление на одном экране, полноэкранный
+  вывод на другом. Работает офлайн после загрузки контента.
+description[tr]: |
+  LouvorJA PIANO, ibadetlerde tapınma projeksiyonu için bir masaüstü
+  uygulamasıdır: eksiksiz ilahi kitapları, senkronize sözler, kutsal
+  kitap, liturji ve yardımcı araçlar (zamanlayıcı, çekiliş).
+
+  Çoklu monitör projeksiyonu: bir ekranda kontrol, diğerinde tam ekran
+  çıktı. İçerik indirildikten sonra çevrimdışı çalışır.
+description[uk]: |
+  LouvorJA PIANO — настільна програма для проекції прославлення на
+  богослужіннях: повні співаники, синхронізовані тексти, біблія,
+  літургія та утиліти (таймер, жереб).
+
+  Багатомоніторна проекція: керування на одному екрані, повноекранний
+  вивід на іншому. Працює офлайн після завантаження контенту.
+description[zh]: |
+  LouvorJA PIANO 是一款用于敬拜投影的桌面应用：完整诗歌本、
+  同步歌词、圣经、礼仪和实用工具（计时器、抽签）。
+
+  多显示器投影：一屏控制，另一屏全屏输出。
+  下载内容后可离线使用。
 icon: snap/gui/icon.png
 license: MIT
 contact: pianolouvorja@gmail.com
