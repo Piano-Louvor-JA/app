@@ -178,6 +178,8 @@ export default {
       "bgSaved": "تم حفظ الخلفية",
       "bgUploadFailed": "فشل حفظ الخلفية",
       "bgMultiExcess": "تم تجاهل {n} صورة — صور أكثر من العبارات",
+      "bgLocal": "صورة محلية",
+      "bgRemove": "إزالة صورة الخلفية",
       "addStanza": "مقطع جديد",
       "onboardingTitle": "ابدأ من هنا",
       "onboardingSub": "اختر خيارًا — يعمل حتى بدون حساب (يُحفظ على هذا الجهاز).",

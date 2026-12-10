@@ -243,6 +243,8 @@ export default {
       "bgSaved": "Fond enregistré",
       "bgUploadFailed": "Échec de l'enregistrement du fond",
       "bgMultiExcess": "{n} image(s) ignorée(s) — plus d'images que de phrases",
+      "bgLocal": "Image locale",
+      "bgRemove": "Retirer l’image de fond",
       "addStanza": "Nouvelle strophe",
       "onboardingTitle": "Commencez ici",
       "onboardingSub": "Choisissez une option — fonctionne même sans compte (enregistré sur cet appareil).",

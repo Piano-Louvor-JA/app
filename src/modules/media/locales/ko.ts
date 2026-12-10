@@ -178,6 +178,8 @@ export default {
       "bgSaved": "배경 저장됨",
       "bgUploadFailed": "배경 저장 실패",
       "bgMultiExcess": "{n}개 이미지 무시됨 — 구절보다 이미지가 많음",
+      "bgLocal": "로컬 이미지",
+      "bgRemove": "배경 이미지 제거",
       "addStanza": "새 절",
       "onboardingTitle": "여기서 시작하세요",
       "onboardingSub": "옵션을 선택하세요 — 계정 없이도 작동합니다(이 기기에 저장됨).",
