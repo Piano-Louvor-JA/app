@@ -31,10 +31,6 @@ vi.mock("../../components/YoutubeOfflineCard.vue", () => ({
   default: { name: "YoutubeOfflineCard", template: "<div class='stub-yt-offline' />" },
 }));
 
-vi.mock("@modules/albums/components/DisabledAlbumsCard.vue", () => ({
-  default: { name: "DisabledAlbumsCard", template: "<div class='stub-albums' />" },
-}));
-
 import MediaView from "../MediaView.vue";
 
 describe("MediaView", () => {
@@ -48,12 +44,6 @@ describe("MediaView", () => {
     expect(wrapper.find(".stub-auto-project").exists()).toBe(true);
   });
 
-  it("álbuns ativos (desativar álbum, paridade Classic) vem por último", () => {
-    const html = mount(MediaView).html();
-    expect(html).toContain("stub-albums");
-    expect(html.indexOf("stub-ext")).toBeLessThan(html.indexOf("stub-albums"));
-  });
-
   it("ordem: YoutubeAccount, YoutubeOffline, PptEngine, ExternalPlayer, AutoProject", () => {
     const wrapper = mount(MediaView);
     const html = wrapper.html();
@@ -61,6 +51,5 @@ describe("MediaView", () => {
     expect(html.indexOf("stub-yt-offline")).toBeLessThan(html.indexOf("stub-ppt"));
     expect(html.indexOf("stub-ppt")).toBeLessThan(html.indexOf("stub-ext"));
     expect(html.indexOf("stub-ext")).toBeLessThan(html.indexOf("stub-auto-project"));
-    expect(html.indexOf("stub-auto-project")).toBeLessThan(html.indexOf("stub-albums"));
   });
 });

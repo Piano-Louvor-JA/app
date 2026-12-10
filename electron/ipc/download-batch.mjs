@@ -8,6 +8,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync, statSync, fstatSync, ftruncateSync, constants, openSync, writeSync, closeSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
 import { pianoNetFetch } from '../piano-fetch.mjs'
+import { resolveProvaiEVedeDir } from '../scheduled-media-paths.mjs'
 
 const QUEUE_VERSION = 1
 
@@ -42,7 +43,7 @@ function saveQueue(queuePath, queue) {
 }
 
 export function createDownloadBatch({ mediaDir, queuePath, sender, fetch, retries = 3 }) {
-  const targetDir = path.join(mediaDir, 'provai-e-vede')
+  const targetDir = resolveProvaiEVedeDir(mediaDir)
   const doFetch = fetch || ((url, init) => pianoNetFetch(url, init))
 
   const queue = loadQueue(queuePath)

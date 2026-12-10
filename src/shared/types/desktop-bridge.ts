@@ -10,7 +10,7 @@ export type ProgressPayload = {
 export type WorkspaceApi = {
   /** Lê bytes de arquivo escolhido via openFile (decode fica no caller). */
   readBinaryFile?: (path: string) => Promise<Uint8Array | null>
-  /** Baixa url → Media/provai-e-vede/<fileName>. Retorna o caminho local ou null. */
+  /** Baixa url → Media/modulos/itens-agendados/provai-e-vede/<fileName>. Retorna o caminho local ou null. */
   downloadToMedia?: (url: string, fileName: string) => Promise<string | null>
   /** Fetch de página remota pelo main process (sem CORS). Retorna texto ou null. */
   fetchText?: (url: string) => Promise<string | null>
@@ -297,18 +297,52 @@ export type LegacyMediaImportResult = {
   reason?: string
 }
 
+export type LegacyMediaDownloadProgress = {
+  current: number
+  total: number
+  unit: 'bytes'
+}
+
+export type LegacyMediaDownloadResult = {
+  ok: boolean
+  reason?: string
+  path: string | null
+  bytes?: number
+  message?: string
+}
+
 export type LegacyMediaApi = {
   analyze: (selectedPath?: string) => Promise<LegacyMediaAnalyzeResult>
   import: (selectedPath?: string) => Promise<LegacyMediaImportResult>
   pickFolder: () => Promise<string | null>
-  /** Escolhe o arquivo compactado de mídias (.tar.gz). Ausente em builds antigos. */
+  /** Escolhe o arquivo compactado de mídias (.tar.gz/.zip/.rar/.tar…). Ausente em builds antigos. */
   pickArchive?: () => Promise<string | null>
+  /** Pasta onde salvar o pacote baixado do site. Ausente em builds antigos. */
+  pickSaveFolder?: () => Promise<string | null>
+  /** Consulta /api/media-pack no main (sem CORS). Ausente em builds antigos. */
+  resolvePack?: () => Promise<{
+    available: boolean
+    url?: string
+    downloadUrl?: string
+    fileName?: string
+    reason?: string
+  }>
+  /** Baixa o pacote (Drive/CDN) para a pasta. Ausente em builds antigos. */
+  downloadPack?: (payload: {
+    downloadUrl: string
+    folder: string
+    fileName?: string
+  }) => Promise<LegacyMediaDownloadResult>
+  cancelDownload?: () => Promise<boolean>
   /** Importação em andamento (entre um arquivo e outro). Ausentes em builds antigos. */
   pause?: () => Promise<boolean>
   resume?: () => Promise<boolean>
   cancel?: () => Promise<boolean>
   onImportProgress: (
     callback: (progress: LegacyMediaImportProgress) => void,
+  ) => () => void
+  onDownloadProgress?: (
+    callback: (progress: LegacyMediaDownloadProgress) => void,
   ) => () => void
 }
 
@@ -350,6 +384,30 @@ export type BackupApi = {
   youtubeUsage?: () => Promise<{ bytes: number; count: number }>
   restore: () => Promise<BackupResult>
   onProgress: (callback: (progress: BackupProgress) => void) => () => void
+}
+
+export type StorageUsageEntry = {
+  id: string
+  kind: 'media' | 'agendados' | 'youtube' | 'cache'
+  bytes: number
+  /** Bytes que a exclusão remove (sem defaults do sistema). */
+  clearableBytes?: number
+  /** Exclusão preserva mídia empacotada do sistema. */
+  preservesDefaults?: boolean
+  path?: string
+}
+
+export type StorageClearResult = {
+  ok: boolean
+  reason?: string
+  id?: string
+  cleared?: string[]
+  message?: string
+}
+
+export type StorageApi = {
+  usage: () => Promise<StorageUsageEntry[]>
+  clear: (id: string) => Promise<StorageClearResult>
 }
 
 export type MediaDownloadFailure = {
@@ -834,6 +892,7 @@ export type LouvorJaBridge = {
   legacyMedia?: LegacyMediaApi
   mediaFolder?: MediaFolderApi
   backup?: BackupApi
+  storage?: StorageApi
   media: MediaApi
   displays: DisplaysApi
   dialog: DialogApi

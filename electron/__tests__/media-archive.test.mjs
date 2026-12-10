@@ -5,8 +5,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { createRequire } from 'node:module'
+
 import { createImportControl } from '../legacy-media-import.mjs'
-import { importMediaArchive, isMediaArchive, mediaTargetOfArchivePath } from '../media-archive.mjs'
+import { importMediaArchive, isMediaArchive, mediaTargetOfArchivePath, peekMediaArchive } from '../media-archive.mjs'
+
+const require = createRequire(import.meta.url)
+const yazl = require('yazl')
 
 let hasTar = true
 try {
@@ -62,8 +67,9 @@ describe('media-archive: importar o .tar.gz baixado do site', () => {
     expect(isMediaArchive('/home/x/LouvorJA-PIANO.tar.gz')).toBe(true)
     expect(isMediaArchive('/home/x/LouvorJA-PIANO.TGZ')).toBe(true)
     expect(isMediaArchive('/home/x/LouvorJA-PIANO.tar')).toBe(true)
+    expect(isMediaArchive('/home/x/midia.zip')).toBe(true)
+    expect(isMediaArchive('/home/x/midia.rar')).toBe(true)
     expect(isMediaArchive('/home/x/LouvorJA-PIANO')).toBe(false)
-    expect(isMediaArchive('/home/x/midia.zip')).toBe(false)
   })
 
   it('caminho dentro do arquivo → tipo e destino (PIANO e Louvor JA antigo)', () => {
@@ -195,6 +201,45 @@ describe('media-archive: conferir o arquivo antes de importar', () => {
     writeFileSync(bad, 'nada')
     const { peekMediaArchive } = await import('../media-archive.mjs')
     expect((await peekMediaArchive(bad)).found).toBe(false)
+  })
+})
+
+describe('media-archive: importar .zip', () => {
+  async function makeZip() {
+    const work = mkdtempSync(join(tmpdir(), 'piano-zip-'))
+    dirs.push(work)
+    const archive = join(work, 'LouvorJA-PIANO.zip')
+    const zip = new yazl.ZipFile()
+    zip.addBuffer(Buffer.from('cache'), 'LouvorJA-PIANO/Cache/x')
+    zip.addBuffer(Buffer.from('bmp'), 'LouvorJA-PIANO/Media/covers/2024.bmp')
+    zip.addBuffer(Buffer.from('mp3'), 'LouvorJA-PIANO/Media/music/pt/90108i.mp3')
+    zip.addBuffer(Buffer.from('font'), 'LouvorJA-PIANO/Media/fontes/face.woff2')
+    await new Promise((resolve, reject) => {
+      zip.outputStream
+        .pipe(require('node:fs').createWriteStream(archive))
+        .on('close', resolve)
+        .on('error', reject)
+      zip.end()
+    })
+    return { archive, dest: join(work, 'destino') }
+  }
+
+  it('importa só as mídias do zip', async () => {
+    const { archive, dest } = await makeZip()
+    const result = await importMediaArchive(archive, undefined, {
+      resolveDest: resolveDestIn(dest),
+      lang: 'pt',
+      progressEveryMs: 0,
+    })
+    expect(result).toMatchObject({ imported: 2, skipped: 0, failed: 0, cancelled: false })
+    expect(listFiles(dest).sort()).toEqual(['covers/2024.bmp', 'music/pt/90108i.mp3'])
+  })
+
+  it('peek encontra mídia no zip sem gravar', async () => {
+    const { archive, dest } = await makeZip()
+    const peek = await peekMediaArchive(archive)
+    expect(peek.found).toBe(true)
+    expect(existsSync(dest)).toBe(false)
   })
 })
 

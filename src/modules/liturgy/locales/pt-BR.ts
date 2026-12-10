@@ -261,7 +261,7 @@ export default {
       "playerDefault": "Padrão das Configurações",
       "playerDefaultNamed": "{name} (padrão)",
       "playerAssociated": "Player do sistema Piano",
-      "playerSelectHint": "O padrão é o player escolhido em Configurações → Mídia & Player. Só este item muda se você escolher outro aqui.",
+      "playerSelectHint": "O padrão é o player escolhido em Configurações → Player & Apresentação. Só este item muda se você escolher outro aqui.",
       "engine": {
         "auto": "Automático",
         "powerpoint": "PowerPoint",

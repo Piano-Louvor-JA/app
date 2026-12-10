@@ -4,6 +4,10 @@
  */
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
+import {
+  CACHE_MEDIA_SUBDIRS,
+  resolveCacheMediaDir,
+} from '../cache-media-paths.mjs'
 import { CacheStore } from './cache-store.mjs'
 import { MultiCache, customVideosDir } from './multi-cache.mjs'
 import { OnlineVideoManager } from './manager.mjs'
@@ -71,7 +75,10 @@ export class OnlineVideoService {
     /** Abre o seletor de pasta do sistema; `null` = cancelado. */
     this.chooseDirectory = opts.chooseDirectory ?? null
     this.cache = opts.cache ?? new MultiCache({
-      system: new CacheStore({ dir: path.join(opts.userDataDir, 'video-cache'), limitBytes: NO_LIMIT_BYTES }),
+      system: new CacheStore({
+        dir: resolveCacheMediaDir(opts.userDataDir, CACHE_MEDIA_SUBDIRS.video),
+        limitBytes: NO_LIMIT_BYTES,
+      }),
       custom: this.settings.customDir ? this.#customStore(this.settings.customDir) : null,
       active: this.settings.folder,
     })

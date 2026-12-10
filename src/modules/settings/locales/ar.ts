@@ -73,7 +73,8 @@ export default {
       transmission: "البث",
       appearance: "إعدادات المظهر",
       general: "الإعدادات العامة",
-      media: "الوسائط والمشغّل",
+      media: "المشغّل والعرض",
+      mediaData: "البيانات والوسائط",
       projection: "العرض والشاشات",
       remote: "التحكم عن بُعد",
       remoteP2p: "تحكم P2P",
@@ -155,7 +156,8 @@ export default {
       transmission: "البث",
       appearance: "المظهر",
       general: "عام",
-      media: "الوسائط والمشغّل",
+      media: "المشغّل والعرض",
+      mediaData: "البيانات والوسائط",
       projection: "العرض والشاشات",
       remote: "التحكم عن بُعد",
     },
@@ -428,6 +430,50 @@ export default {
       languagePolish: "البولندية",
       languageFrench: "الفرنسية",
       languageRussian: "الروسية",
+      storageTitle: "Storage",
+      storageHint:
+        "See how much space each media type and cache uses. You can delete by type. Caches are rebuilt when needed; deleting media removes downloaded files.",
+      storageRefresh: "Refresh",
+      storageGrandTotal: "Total",
+      storageMediaSection: "Media",
+      storageAgendadosSection: "Scheduled items",
+      storageYoutubeSection: "YouTube",
+      storageCacheSection: "Caches",
+      storageClearAction: "Delete",
+      storageClearMediaTitle: "Delete {name}?",
+      storageClearMediaMessage:
+        "This removes {size} of {name}. Files will need to be downloaded again. This cannot be undone.",
+      storageClearUserMediaMessage:
+        "This removes {size} of files you added in {name}. Built-in system audio is kept.",
+      storageDefaultsOnlyNote:
+        "Built-in system media cannot be deleted. Only files you added can be removed.",
+      storageClearCacheTitle: "Clear {name}?",
+      storageClearCacheMessage:
+        "This frees {size} of cache ({name}). The app will recreate what it needs later.",
+      storageClearAllCachesTitle: "Clear all caches?",
+      storageClearAllCachesMessage:
+        "This frees about {size} of caches (presentations, videos, conversions and app cache). Downloaded media is not deleted.",
+      storageClearAllCachesAction: "Clear all caches",
+      storageError: "Could not read disk usage. Try refreshing.",
+      storageClearError: "Could not delete. Try again.",
+      storageItem: {
+        covers: "Covers",
+        music: "Songs",
+        images: "Images and slides",
+        anuncios: "Announcements and presentations",
+        "escola-sabatina": "Sabbath School",
+        sorteios: "Draws",
+        fontes: "Fonts",
+        "youtube-system": "System folder",
+        "youtube-custom": "Custom folder",
+        agendadosCollection: {
+          "provai-e-vede": "Provai e Vede",
+        },
+        "pptx-cache": "Presentation cache (PDF)",
+        "pptx-png-cache": "Presentation cache (PNG)",
+        "video-compat": "Video conversion",
+        "chromium-cache": "App cache",
+      },
       dataTitle: "البيانات المحلية",
       dataHint:
         "يزيل الكتالوج والوسائط المنزَّلة والتفضيلات المحفوظة في مجلد بيانات التطبيق (Windows: C:\\\\ProgramData\\\\LouvorJA-PIANO؛ Linux: /var/lib/LouvorJA-PIANO؛ macOS: /Users/Shared/LouvorJA-PIANO — مشترك بين المستخدمين). يعيد التطبيق تشغيل الإعداد عند الفتح التالي.",
@@ -538,7 +584,7 @@ export default {
       legacyMediaNotFound:
         "لم يُعثر على مجلد Louvor JA القديم. تحقق من وجوده في Program Files (x86)\\\\Louvor JA\\\\config.",
       legacyMediaHintLinux:
-        "اختر الملف المنزَّل من الموقع (.tar.gz): ينسخ التطبيق الوسائط منه مباشرة دون الحاجة لفك الضغط. إن أردت، فُك الضغط واختر المجلد. تُنسخ فقط الملفات (capas وimagens والموسيقى) غير الموجودة بعد.",
+        "اختر الملف المنزَّل من الموقع (.tar.gz, .zip, .rar…): ينسخ التطبيق الوسائط منه مباشرة دون الحاجة لفك الضغط. إن أردت، فُك الضغط واختر المجلد. تُنسخ فقط الملفات (capas وimagens والموسيقى) غير الموجودة بعد.",
       legacyMediaPickFolderLinux: "اختيار مجلد الوسائط",
       legacyMediaPickHintLinux:
         "اختر المجلد المفكوك من الملف (مثلاً LouvorJA-PIANO) أو مجلد Media داخله. يجد التطبيق capas وimagens والموسيقى تلقائيًا.",
@@ -550,7 +596,22 @@ export default {
       legacyMediaPaused: "متوقف مؤقتًا عند {current} من {total}",
       legacyMediaCancelled:
         "توقف الاستيراد: {imported} ملف منسوخ. اختر الملف أو المجلد مجددًا للمتابعة من حيث توقف.",
-      legacyMediaPickArchive: "اختيار ملف منزَّل (.tar.gz)",
+      legacyMediaPickArchive: "اختيار ملف منزَّل (.tar.gz, .zip, .rar…)",
+
+      legacyMediaDownloadSite: "Download from site and import",
+      legacyMediaFetchingUrl: "Checking site…",
+      legacyMediaChoosingFolder: "Choose a folder to save…",
+      legacyMediaDownloading: "Downloading pack…",
+      legacyMediaSiteUnavailable:
+        "Could not get the media link from the site. Try again later or download the file manually.",
+      legacyMediaDownloadError:
+        "Could not download the media pack. Check your connection and try again.",
+      legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive asked for an extra confirmation for this file. Download it from the site and use “Choose downloaded file”.",
+      legacyMediaOpenMidiasPage: "Open media page on the site",
+      legacyMediaOpenDriveLink: "Open in Google Drive",
+      legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaArchiveSummary:
         "ملف مضغوط بحجم {size}: تُنسخ الوسائط غير الموجودة منه مباشرة دون فك الضغط.",
       legacyMediaProgressBytes: "قراءة {current} من {total}",
