@@ -1,10 +1,13 @@
 import {
+  constants as fsConstants,
   copyFileSync,
   existsSync,
+  mkdtempSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   statSync,
   unlinkSync,
   writeFileSync,
@@ -334,7 +337,7 @@ function writeComposedThumbnail(destPng, design) {
       try {
         const st = statSync(src)
         if (st.isFile() && st.size > 32) {
-          copyFileSync(src, destPng)
+          copyFileSync(src, destPng, fsConstants.COPYFILE_EXCL)
           return
         }
       } catch {
@@ -342,7 +345,7 @@ function writeComposedThumbnail(destPng, design) {
       }
     }
   }
-  writeFileSync(destPng, FALLBACK_THUMB_PNG)
+  writeFileSync(destPng, FALLBACK_THUMB_PNG, { flag: 'wx', mode: 0o600 })
 }
 
 /**
@@ -363,37 +366,36 @@ export function saveComposedWallpaper(payload) {
       ? requested
       : `${title.replace(/\s+/g, '-').toLowerCase() || 'papel'}-${randomUUID().slice(0, 8)}.png`
   const dest = path.join(dirs.composed, fileName)
-  const tmp = `${dest}.tmp`
-
-  const pngBase64 = String(payload?.pngBase64 || '').replace(/^data:image\/\w+;base64,/, '')
-  if (pngBase64) {
-    const buf = Buffer.from(pngBase64, 'base64')
-    if (buf.length >= 32) {
-      writeFileSync(tmp, buf)
-      renameSync(tmp, dest)
+  const jsonPath = dest.replace(/\.png$/i, '.json')
+  const json = JSON.stringify(
+    {
+      title,
+      updatedAt: Date.now(),
+      design: payload.design,
+    },
+    null,
+    2,
+  )
+  // Diretório privado e imprevisível, no mesmo volume dos arquivos finais.
+  // Um arquivo/link no antigo `${dest}.tmp` não participa da gravação.
+  const temporaryDir = mkdtempSync(path.join(dirs.composed, '.papel-composto-'))
+  try {
+    const tmp = path.join(temporaryDir, 'preview.png')
+    const tmpJson = path.join(temporaryDir, 'design.json')
+    const pngBase64 = String(payload?.pngBase64 || '').replace(/^data:image\/\w+;base64,/, '')
+    if (pngBase64) {
+      const buf = Buffer.from(pngBase64, 'base64')
+      if (buf.length >= 32) writeFileSync(tmp, buf, { flag: 'wx', mode: 0o600 })
+      else writeComposedThumbnail(tmp, payload.design)
     } else {
       writeComposedThumbnail(tmp, payload.design)
-      renameSync(tmp, dest)
     }
-  } else {
-    writeComposedThumbnail(tmp, payload.design)
+    writeFileSync(tmpJson, json, { encoding: 'utf8', flag: 'wx', mode: 0o600 })
     renameSync(tmp, dest)
+    renameSync(tmpJson, jsonPath)
+  } finally {
+    rmSync(temporaryDir, { recursive: true, force: true })
   }
-
-  const jsonPath = dest.replace(/\.png$/i, '.json')
-  writeFileSync(
-    jsonPath,
-    JSON.stringify(
-      {
-        title,
-        updatedAt: Date.now(),
-        design: payload.design,
-      },
-      null,
-      2,
-    ),
-    'utf8',
-  )
   return {
     ok: true,
     fileName,

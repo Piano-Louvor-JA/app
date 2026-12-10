@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, linkSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -46,6 +46,36 @@ describe('papel-de-parede', () => {
 
   afterEach(() => {
     rmSync(root, { recursive: true, force: true })
+  })
+
+  it.each(['png', 'background', 'fallback'])('não sobrescreve arquivo ligado ao temporário previsível (%s)', async (source) => {
+    const mod = await import('../papel-de-parede.mjs')
+    const dirs = mod.ensurePapelDeParedeDefaults()
+    const previousFiles = new Set(readdirSync(dirs.composed))
+    const victim = path.join(root, 'preservar.txt')
+    writeFileSync(victim, 'não alterar', { flag: 'wx', mode: 0o600 })
+    const fileName = 'seguro.png'
+    const dest = path.join(dirs.composed, fileName)
+    linkSync(victim, `${dest}.tmp`)
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    if (source === 'background') {
+      writeFileSync(path.join(root, 'Media', 'background.png'), Buffer.from(png, 'base64'), { flag: 'wx', mode: 0o600 })
+    }
+
+    const result = mod.saveComposedWallpaper({
+      fileName,
+      pngBase64: source === 'png' ? png : undefined,
+      design: { bgRelativePath: source === 'background' ? 'background.png' : null, layers: [] },
+    })
+
+    expect(result.ok).toBe(true)
+    expect(readFileSync(victim, 'utf8')).toBe('não alterar')
+    expect(readFileSync(`${dest}.tmp`, 'utf8')).toBe('não alterar')
+    expect(readFileSync(dest).length).toBeGreaterThan(32)
+    expect(JSON.parse(readFileSync(dest.replace(/\.png$/, '.json'), 'utf8')).design.layers).toEqual([])
+    expect(readdirSync(dirs.composed).filter((name) => !previousFiles.has(name)).sort()).toEqual([
+      'seguro.json', 'seguro.png', 'seguro.png.tmp',
+    ])
   })
 
   it('lista e salva composto', async () => {

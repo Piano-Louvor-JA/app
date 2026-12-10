@@ -1,6 +1,6 @@
 import path from 'node:path'
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
-import { readdir, stat, unlink, writeFile } from 'node:fs/promises'
+import { constants as fsConstants, copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { open, readdir, stat, unlink, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { closeBaseProjectionWindows } from '../projection-base.mjs'
@@ -1058,7 +1058,17 @@ export function registerWorkspaceIpc() {
       const response = await pianoNetFetch(url)
       if (!response.ok) return { ok: false, reason: `http_${response.status}` }
       const buffer = Buffer.from(await response.arrayBuffer())
-      await writeFile(dest, buffer, { flag: 'wx', mode: 0o600 })
+      // A checagem anterior só reutiliza o cache; o descritor garante criação exclusiva.
+      const file = await open(
+        dest,
+        fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_WRONLY,
+        0o600,
+      )
+      try {
+        await file.writeFile(buffer)
+      } finally {
+        await file.close()
+      }
       return { ok: true, fileName: safeFile }
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST') {
