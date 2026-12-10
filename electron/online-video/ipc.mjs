@@ -21,6 +21,19 @@ export const DEFAULT_SETTINGS = Object.freeze({ enabled: false, maxHeight: DEFAU
 export const DEFERRED_INSTALL_MS = 3 * 60 * 1000
 export const PLAY_TIMEOUT_MS = 15_000
 export const FALLBACK_TIMEOUT_MS = 60_000
+
+/** @type {OnlineVideoService | null} */
+let sharedOnlineVideoService = null
+
+/** Expõe o serviço para outros módulos do main (ex.: fundos musicais). */
+export function setSharedOnlineVideoService(service) {
+  sharedOnlineVideoService = service
+}
+
+/** @returns {OnlineVideoService | null} */
+export function getSharedOnlineVideoService() {
+  return sharedOnlineVideoService
+}
 /**
  * Sem limite automático: o operador escolhe a pasta e apaga os vídeos quando quiser.
  * (`limitGb` continua no registro só por compatibilidade com versões antigas.)

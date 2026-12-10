@@ -1,9 +1,5 @@
 import { computed, ref } from 'vue'
 
-function cloneAnnouncement(item: Announcement): Announcement {
-  return JSON.parse(JSON.stringify(item)) as Announcement
-}
-
 import { parseLiturgyWebTarget } from '@modules/liturgy/services/liturgy-web-runtime'
 import { notesHtmlToPlainText, sanitizeNotesHtml } from '@modules/liturgy/services/rich-notes'
 
@@ -14,6 +10,11 @@ import {
   type PickRejected,
 } from '../services/announcements-files'
 import type { Announcement, AnnouncementFile } from '../types/announcements'
+import { overlayHasContent } from '../types/announcements'
+
+function cloneAnnouncement(item: Announcement): Announcement {
+  return JSON.parse(JSON.stringify(item)) as Announcement
+}
 
 export type DraftPickOutcome =
   | { ok: true; rejected: PickRejected[] }
@@ -50,7 +51,9 @@ export function useAnnouncementDraft(initial: Announcement, isNew: boolean) {
 
   async function pickFiles(): Promise<DraftPickOutcome> {
     const current = draft.value
-    if (current.kind === 'text' || current.kind === 'url') return { ok: false, reason: 'invalid_kind' }
+    if (current.kind === 'text' || current.kind === 'url' || current.kind === 'overlay') {
+      return { ok: false, reason: 'invalid_kind' }
+    }
     busy.value = true
     try {
       const result = await pickAnnouncementFiles(current.id, current.kind)
@@ -66,6 +69,45 @@ export function useAnnouncementDraft(initial: Announcement, isNew: boolean) {
       return { ok: true, rejected: result.rejected }
     } finally {
       busy.value = false
+    }
+  }
+
+  async function pickOverlayMedia(slot: 'image' | 'video'): Promise<DraftPickOutcome> {
+    const current = draft.value
+    if (current.kind !== 'overlay') return { ok: false, reason: 'invalid_kind' }
+    busy.value = true
+    try {
+      const result = await pickAnnouncementFiles(current.id, slot === 'video' ? 'video' : 'images')
+      if (!result.ok) return result
+      for (const file of result.files) added.add(file.relativePath)
+      if (result.files.length > 0) {
+        const next = result.files[0]!
+        if (slot === 'image') {
+          const previous = current.imageFile
+          current.imageFile = next
+          if (previous) await discardIfAdded(previous)
+        } else {
+          const previous = current.videoFile
+          current.videoFile = next
+          if (previous) await discardIfAdded(previous)
+        }
+      }
+      return { ok: true, rejected: result.rejected }
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function clearOverlayMedia(slot: 'image' | 'video'): Promise<void> {
+    const current = draft.value
+    if (current.kind !== 'overlay') return
+    if (slot === 'image' && current.imageFile) {
+      await discardIfAdded(current.imageFile)
+      current.imageFile = null
+    }
+    if (slot === 'video' && current.videoFile) {
+      await discardIfAdded(current.videoFile)
+      current.videoFile = null
     }
   }
 
@@ -100,6 +142,8 @@ export function useAnnouncementDraft(initial: Announcement, isNew: boolean) {
         return current.files.length > 0
       case 'url':
         return parseLiturgyWebTarget(current.url) !== null
+      case 'overlay':
+        return overlayHasContent(current)
       default:
         return current.file !== null
     }
@@ -114,6 +158,9 @@ export function useAnnouncementDraft(initial: Announcement, isNew: boolean) {
       current.plainText = current.html ? notesHtmlToPlainText(current.html) : ''
     }
     if (current.kind === 'url') current.url = current.url.trim()
+    if (current.kind === 'overlay') {
+      current.text = current.text.trim()
+    }
     await removeAnnouncementFiles([...removed])
     added.clear()
     removed.clear()
@@ -128,5 +175,17 @@ export function useAnnouncementDraft(initial: Announcement, isNew: boolean) {
     removed.clear()
   }
 
-  return { draft, busy, isValid, pickFiles, removeImage, moveImage, setText, commit, discard }
+  return {
+    draft,
+    busy,
+    isValid,
+    pickFiles,
+    pickOverlayMedia,
+    clearOverlayMedia,
+    removeImage,
+    moveImage,
+    setText,
+    commit,
+    discard,
+  }
 }

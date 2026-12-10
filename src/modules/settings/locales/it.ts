@@ -422,12 +422,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         "agendadosCollection": {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       "dataTitle": "Dati locali",
       "dataHint": "Rimuove catalogo, file scaricati e preferenze salvate nella cartella dati dell'app (Windows: C:\\ProgramData\\LouvorJA-PIANO; Linux: /var/lib/LouvorJA-PIANO; macOS: /Users/Shared/LouvorJA-PIANO — condivisa tra utenti). L'app riavvia la configurazione al prossimo avvio.",
@@ -550,8 +552,9 @@ export default {
       "mediaFolderMoved": "Media spostati in {path}",
       "mediaFolderError": "Impossibile spostare la cartella media. Riprova.",
       "mediaFolderDestInside": "Scegli una cartella esterna alla cartella media attuale.",
-      "mediaFolderPersistError": "I file sono stati copiati, ma non è stato possibile salvare il percorso condiviso."
-    },
+      "mediaFolderPersistError": "I file sono stati copiati, ma non è stato possibile salvare il percorso condiviso.",
+      "storageFundosSection": "Fundos Musicais",
+},
     "remote": {
       "renewToken": "Aggiorna token",
       "tokenPersistent": "Il token rimane lo stesso finché non lo aggiorni.",

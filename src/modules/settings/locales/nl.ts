@@ -422,12 +422,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         "agendadosCollection": {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       "dataTitle": "Lokale gegevens",
       "dataHint": "Verwijdert de catalogus, gedownloade media en opgeslagen voorkeuren in de gegevensmap van de app (Windows: C:\\ProgramData\\LouvorJA-PIANO; Linux: /var/lib/LouvorJA-PIANO; macOS: /Users/Shared/LouvorJA-PIANO — gedeeld tussen gebruikers). De app herstart de setup bij de volgende keer openen.",
@@ -550,8 +552,9 @@ export default {
       "mediaFolderMoved": "Media verplaatst naar {path}",
       "mediaFolderError": "Kan de mediamap niet verplaatsen. Probeer het opnieuw.",
       "mediaFolderDestInside": "Kies een map buiten de huidige mediamap.",
-      "mediaFolderPersistError": "Media is gekopieerd, maar het gedeelde pad kon niet worden opgeslagen."
-    },
+      "mediaFolderPersistError": "Media is gekopieerd, maar het gedeelde pad kon niet worden opgeslagen.",
+      "storageFundosSection": "Fundos Musicais",
+},
     "remote": {
       "renewToken": "Token vernieuwen",
       "tokenPersistent": "Het token blijft hetzelfde totdat u het vernieuwt.",

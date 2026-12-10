@@ -158,8 +158,22 @@ export default {
       "overlay": "오버레이",
       "share": "공유"
     },
-    "hintShare": "모니터 하나를 선택하세요. 해당 화면은 이미 투영 중인 내용과 절반씩 나뉘며, 한쪽이 종료되면 다른 쪽이 화면 전체를 다시 사용합니다."
-  },
+    "hintShare": "모니터 하나를 선택하세요. 해당 화면은 이미 투영 중인 내용과 절반씩 나뉘며, 한쪽이 종료되면 다른 쪽이 화면 전체를 다시 사용합니다.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "유선 연결",
     "selectScreens": "화면 선택",
@@ -170,7 +184,9 @@ export default {
     "primary": "기본",
     "returnScreen": "화면 되돌리기",
     "selectedCount": "{count}개 선택됨",
-    "projectNeedsScreens": "투영하려면 확장 화면을 하나 이상 선택하세요"
+    "projectNeedsScreens": "투영하려면 확장 화면을 하나 이상 선택하세요",
+    "projectWallpaper": "배경화면 투영",
+    "clearWallpaper": "배경화면 제거"
   },
   "popupCount": {
     "label": "화면",
@@ -266,21 +282,6 @@ export default {
       "updateNotAvailable": "업데이트 없음",
       "updateTitle": "앱 업데이트"
     },
-      "tickets": {
-        "report": {
-          "title": "문제 보고",
-          "hint": "문제를 설명하세요. 기술 진단 정보가 자동으로 첨부되어 팀이 조사할 수 있습니다.",
-          "placeholder": "무슨 일이 있었나요? 어떤 화면에서?",
-          "send": "보고서 보내기",
-          "sending": "전송 중…",
-          "collecting": "진단 정보 수집 중…",
-          "ok": "접수되었습니다! 프로토콜: {protocol}",
-          "errorShort": "문제를 설명하세요(최소 3자).",
-          "errorSend": "전송 실패:",
-          "noDiagnostics": "데스크톱 앱 외부에서는 기술 진단을 사용할 수 없습니다.",
-          "requesterName": "PIANO 앱 사용자(데스크톱)"
-        }
-      },
 
     "stage": {
       "title": "무대 사용자 지정",
@@ -339,5 +340,20 @@ export default {
       "media": "오디오·비디오·플레이어 설정 — 곧 제공됩니다.",
       "projection": "투사 및 화면 설정 — 곧 제공됩니다."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "문제 보고",
+      "hint": "문제를 설명하세요. 기술 진단 정보가 자동으로 첨부되어 팀이 조사할 수 있습니다.",
+      "placeholder": "무슨 일이 있었나요? 어떤 화면에서?",
+      "send": "보고서 보내기",
+      "sending": "전송 중…",
+      "collecting": "진단 정보 수집 중…",
+      "ok": "접수되었습니다! 프로토콜: {protocol}",
+      "errorShort": "문제를 설명하세요(최소 3자).",
+      "errorSend": "전송 실패:",
+      "noDiagnostics": "데스크톱 앱 외부에서는 기술 진단을 사용할 수 없습니다.",
+      "requesterName": "PIANO 앱 사용자(데스크톱)"
+    }
+  },
 }

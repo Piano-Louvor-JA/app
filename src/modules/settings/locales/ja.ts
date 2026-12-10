@@ -422,12 +422,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         "agendadosCollection": {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       "dataTitle": "ローカルデータ",
       "dataHint": "アプリのデータフォルダー（Windows：C:\\ProgramData\\LouvorJA-PIANO、Linux：/var/lib/LouvorJA-PIANO、macOS：/Users/Shared/LouvorJA-PIANO — ユーザー間で共有）から、カタログ、ダウンロード済みメディア、設定を削除します。次回起動時に初期設定が再開されます。",
@@ -550,8 +552,9 @@ export default {
       "legacyMediaPickHintLinux": "ファイルから展開したフォルダー（例：LouvorJA-PIANO）か、その中の Media フォルダーを選んでください。カバー、画像、曲はアプリが自動で見つけます。",
       "legacyMediaProgressBytes": "{total} 中 {current} を読み込み中",
       "legacyMediaResume": "再開",
-      "legacyMediaStop": "停止"
-    },
+      "legacyMediaStop": "停止",
+      "storageFundosSection": "Fundos Musicais",
+},
     "remote": {
       "renewToken": "トークンを更新",
       "tokenPersistent": "トークンは更新するまで変わりません。",

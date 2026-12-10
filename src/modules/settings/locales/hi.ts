@@ -467,12 +467,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         agendadosCollection: {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       dataTitle: "स्थानीय डेटा",
       dataHint:
@@ -637,7 +639,8 @@ export default {
       mediaFolderDestInside: "वर्तमान मीडिया फ़ोल्डर के बाहर कोई फ़ोल्डर चुनें।",
       mediaFolderPersistError:
         "मीडिया कॉपी हो गई, पर साझा पथ सहेजा नहीं जा सका।",
-    },
+      "storageFundosSection": "Fundos Musicais",
+},
     remote: {
       renewToken: "टोकन अद्यतन करें",
       tokenPersistent: "जब तक आप टोकन अद्यतन न करें, वह वही रहता है।",

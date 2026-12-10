@@ -158,8 +158,22 @@ export default {
       "overlay": "Overlappen",
       "share": "Delen"
     },
-    "hintShare": "Kies één monitor. Het scherm wordt doormidden gedeeld met wat al wordt geprojecteerd; als één kant weggaat, neemt de andere weer het hele scherm in."
-  },
+    "hintShare": "Kies één monitor. Het scherm wordt doormidden gedeeld met wat al wordt geprojecteerd; als één kant weggaat, neemt de andere weer het hele scherm in.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "Bekabelde verbindingen",
     "selectScreens": "Schermen selecteren",
@@ -170,7 +184,9 @@ export default {
     "primary": "Primair",
     "returnScreen": "Retourscherm",
     "selectedCount": "{count} geselecteerd",
-    "projectNeedsScreens": "Selecteer ten minste één uitgebreid scherm om te projecteren"
+    "projectNeedsScreens": "Selecteer ten minste één uitgebreid scherm om te projecteren",
+    "projectWallpaper": "Wallpaper projecteren",
+    "clearWallpaper": "Wallpaper verwijderen"
   },
   "popupCount": {
     "label": "Schermen",
@@ -266,21 +282,6 @@ export default {
       "updateNotAvailable": "Geen updates",
       "updateTitle": "App-update"
     },
-      "tickets": {
-        "report": {
-          "title": "Probleem melden",
-          "hint": "Beschrijf het probleem — technische diagnose wordt automatisch bijgevoegd zodat het team kan onderzoeken.",
-          "placeholder": "Wat gebeurde er? Op welk scherm?",
-          "send": "Rapport verzenden",
-          "sending": "Verzenden…",
-          "collecting": "Diagnose verzamelen…",
-          "ok": "Ontvangen! Protocol: {protocol}",
-          "errorShort": "Beschrijf het probleem (minimaal 3 tekens).",
-          "errorSend": "Verzenden mislukt:",
-          "noDiagnostics": "Technische diagnose niet beschikbaar buiten de desktop-app.",
-          "requesterName": "Gebruiker van de PIANO-app (desktop)"
-        }
-      },
 
     "stage": {
       "title": "Palco aanpassen",
@@ -339,5 +340,20 @@ export default {
       "media": "Audio-, video- en spelerinstellingen binnenkort.",
       "projection": "Projectie- en scherminstellingen binnenkort."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Probleem melden",
+      "hint": "Beschrijf het probleem — technische diagnose wordt automatisch bijgevoegd zodat het team kan onderzoeken.",
+      "placeholder": "Wat gebeurde er? Op welk scherm?",
+      "send": "Rapport verzenden",
+      "sending": "Verzenden…",
+      "collecting": "Diagnose verzamelen…",
+      "ok": "Ontvangen! Protocol: {protocol}",
+      "errorShort": "Beschrijf het probleem (minimaal 3 tekens).",
+      "errorSend": "Verzenden mislukt:",
+      "noDiagnostics": "Technische diagnose niet beschikbaar buiten de desktop-app.",
+      "requesterName": "Gebruiker van de PIANO-app (desktop)"
+    }
+  },
 }

@@ -1,3 +1,4 @@
+import { DEFAULT_FONT_FAMILY } from '@modules/settings/data/font-catalog'
 import { STAGE_TRANSITION_OPTIONS, type StageTransition } from '@modules/settings/types/stage-settings'
 import { notesHtmlToPlainText, normalizeTitleColor, sanitizeNotesHtml } from '@modules/liturgy/services/rich-notes'
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
@@ -77,6 +78,111 @@ function asAnnouncement(value: unknown): Announcement | null {
       return { id, kind: 'presentation', title, file: asFile(source.file) }
     case 'url':
       return { id, kind: 'url', title, url: asText(source.url).trim() }
+    case 'overlay': {
+      const clamp01 = (value: unknown, fallback: number) => {
+        const n = typeof value === 'number' && Number.isFinite(value) ? value : fallback
+        return Math.min(1, Math.max(0, n))
+      }
+      const clampScale = (value: unknown, fallback = 1) => {
+        const n = typeof value === 'number' && Number.isFinite(value) ? value : fallback
+        return Math.min(3, Math.max(0.2, n))
+      }
+      const fontSize =
+        typeof source.fontSize === 'number' && Number.isFinite(source.fontSize) ? source.fontSize : 72
+
+      // Formato antigo (contentKind + file + x/y/scale) → camadas compostas.
+      const legacyKind =
+        source.contentKind === 'text' || source.contentKind === 'image' || source.contentKind === 'video'
+          ? source.contentKind
+          : null
+      const legacyFile = asFile(source.file)
+      const legacyX = clamp01(source.x, 0.85)
+      const legacyY = clamp01(source.y, 0.85)
+      const legacyScale = clampScale(source.scale, 1)
+
+      let imageFile = asFile(source.imageFile)
+      let videoFile = asFile(source.videoFile)
+      let textX = clamp01(source.textX, 0.5)
+      let textY = clamp01(source.textY, 0.18)
+      let imageX = clamp01(source.imageX, 0.85)
+      let imageY = clamp01(source.imageY, 0.85)
+      let imageScale = clampScale(source.imageScale, 1)
+      let videoX = clamp01(source.videoX, 0.5)
+      let videoY = clamp01(source.videoY, 0.5)
+      let videoScale = clampScale(source.videoScale, 1)
+
+      if (legacyKind === 'image' && !imageFile && legacyFile) {
+        imageFile = legacyFile
+        imageX = legacyX
+        imageY = legacyY
+        imageScale = legacyScale
+      } else if (legacyKind === 'video' && !videoFile && legacyFile) {
+        videoFile = legacyFile
+        videoX = legacyX
+        videoY = legacyY
+        videoScale = legacyScale
+      } else if (legacyKind === 'text' && source.textX == null && source.textY == null) {
+        textX = legacyX
+        textY = legacyY
+      } else if (!legacyKind && legacyFile && !imageFile && !videoFile) {
+        // Sem contentKind: assume imagem (padrão antigo).
+        imageFile = legacyFile
+        imageX = legacyX
+        imageY = legacyY
+        imageScale = legacyScale
+      }
+
+      const fontId =
+        typeof source.fontId === 'string' && source.fontId.trim() ? source.fontId.trim() : null
+      const fontFamily =
+        typeof source.fontFamily === 'string' && source.fontFamily.trim()
+          ? source.fontFamily.trim()
+          : DEFAULT_FONT_FAMILY
+      const clockFontId =
+        typeof source.clockFontId === 'string' && source.clockFontId.trim()
+          ? source.clockFontId.trim()
+          : null
+      const clockFontFamily =
+        typeof source.clockFontFamily === 'string' && source.clockFontFamily.trim()
+          ? source.clockFontFamily.trim()
+          : DEFAULT_FONT_FAMILY
+      const clockFontSize =
+        typeof source.clockFontSize === 'number' && Number.isFinite(source.clockFontSize)
+          ? source.clockFontSize
+          : 64
+
+      return {
+        id,
+        kind: 'overlay',
+        title,
+        text: asText(source.text),
+        textColor: normalizeTitleColor(source.textColor) || '#ffffff',
+        fontId,
+        fontFamily,
+        fontSize: Math.min(240, Math.max(18, Math.round(fontSize))),
+        textX,
+        textY,
+        imageFile,
+        imageX,
+        imageY,
+        imageScale,
+        videoFile,
+        videoX,
+        videoY,
+        videoScale,
+        loopVideo: source.loopVideo === false ? false : true,
+        clockEnabled: source.clockEnabled === true,
+        clockShowSeconds: source.clockShowSeconds === true,
+        clockFormat24h: source.clockFormat24h === false ? false : true,
+        clockFontId,
+        clockFontFamily,
+        clockFontSize: Math.min(240, Math.max(18, Math.round(clockFontSize))),
+        clockColor: normalizeTitleColor(source.clockColor) || '#ffffff',
+        clockBold: source.clockBold === false ? false : true,
+        clockX: clamp01(source.clockX, 0.5),
+        clockY: clamp01(source.clockY, 0.08),
+      }
+    }
     default:
       return null
   }

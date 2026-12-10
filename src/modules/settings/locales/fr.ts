@@ -275,12 +275,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         agendadosCollection: {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       dataTitle: "Données locales",
       dataHint:
@@ -464,7 +466,8 @@ export default {
       legacyMediaProgressBytes: "Lecture de {current} sur {total}",
       legacyMediaResume: "Reprendre",
       legacyMediaStop: "Arrêter",
-    },
+      "storageFundosSection": "Fundos Musicais",
+},
     remote: {
       p2pTitle: "Contrôle P2P (QR)",
       wsTitle: "Connecter par téléphone",

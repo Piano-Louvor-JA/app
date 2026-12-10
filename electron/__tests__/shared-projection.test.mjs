@@ -4,6 +4,11 @@ import {
   createSharedProjectionLayout,
   displayForBounds,
   isSharedProjectionUrl,
+  normalizeShareLayout,
+  resolveShareSlot,
+  shareLayoutClearsStageBackground,
+  shareLayoutFromUrl,
+  shareLayoutShrinksOthers,
   splitDisplayBounds,
 } from '../shared-projection.mjs'
 
@@ -81,6 +86,49 @@ describe('splitDisplayBounds / displayForBounds', () => {
   it('acha o monitor pelo centro da janela', () => {
     expect(displayForBounds({ x: 1920, y: 0, width: 960, height: 1080 }, DISPLAYS)).toBe(SECOND)
     expect(displayForBounds({ x: -5000, y: 0, width: 10, height: 10 }, DISPLAYS)).toBeNull()
+  })
+})
+
+describe('share layouts (temporizadores)', () => {
+  it('lê shareLayout da URL e normaliza', () => {
+    expect(shareLayoutFromUrl('http://x/popup.html?share=1&shareLayout=footer')).toBe('footer')
+    expect(normalizeShareLayout('corner-br')).toBe('corner-br')
+    expect(normalizeShareLayout('weird')).toBe('split')
+    expect(shareLayoutShrinksOthers('split')).toBe(true)
+    expect(shareLayoutShrinksOthers('footer')).toBe(false)
+    expect(shareLayoutClearsStageBackground('split')).toBe(false)
+    expect(shareLayoutClearsStageBackground('footer')).toBe(true)
+  })
+
+  it('resolveShareSlot posiciona rodapé e canto', () => {
+    const bounds = { x: 0, y: 0, width: 1920, height: 1080 }
+    expect(resolveShareSlot(bounds, 'footer')).toEqual({
+      x: 0,
+      y: 1080 - Math.round(1080 * 0.24),
+      width: 1920,
+      height: Math.round(1080 * 0.24),
+    })
+    const br = resolveShareSlot(bounds, 'corner-br')
+    expect(br.width).toBe(Math.round(1920 * 0.3))
+    expect(br.x + br.width).toBe(1920)
+    expect(br.y + br.height).toBe(1080)
+  })
+
+  it('footer não encolhe a projeção principal', () => {
+    const bible = fakeWindow(SECOND.bounds)
+    const clock = fakeWindow(SECOND.bounds)
+    const { layout } = setup([bible, clock])
+
+    layout.addShared(clock, 2, 'footer')
+    layout.relayout()
+
+    expect(bible.bounds).toEqual(SECOND.bounds)
+    expect(clock.bounds).toEqual({
+      x: SECOND.bounds.x,
+      y: SECOND.bounds.y + SECOND.bounds.height - Math.round(SECOND.bounds.height * 0.24),
+      width: SECOND.bounds.width,
+      height: Math.round(SECOND.bounds.height * 0.24),
+    })
   })
 })
 

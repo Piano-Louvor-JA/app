@@ -158,8 +158,22 @@ export default {
       "overlay": "叠加",
       "share": "共享"
     },
-    "hintShare": "选择一台显示器。其屏幕将与现有投影内容对半分屏；若一侧退出，另一侧将重新占据整个屏幕。"
-  },
+    "hintShare": "选择一台显示器。其屏幕将与现有投影内容对半分屏；若一侧退出，另一侧将重新占据整个屏幕。",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "有线连接",
     "selectScreens": "选择屏幕",
@@ -170,7 +184,9 @@ export default {
     "primary": "主显示器",
     "returnScreen": "返回屏幕",
     "selectedCount": "已选择 {count} 台",
-    "projectNeedsScreens": "请至少选择一个扩展屏幕进行投影"
+    "projectNeedsScreens": "请至少选择一个扩展屏幕进行投影",
+    "projectWallpaper": "投影壁纸",
+    "clearWallpaper": "移除壁纸"
   },
   "popupCount": {
     "label": "屏幕",
@@ -266,21 +282,6 @@ export default {
       "updateNotAvailable": "暂无更新",
       "updateTitle": "应用更新"
     },
-      "tickets": {
-        "report": {
-          "title": "报告问题",
-          "hint": "描述问题 — 系统会自动附上技术诊断信息，供团队排查。",
-          "placeholder": "发生了什么？在哪个界面？",
-          "send": "发送报告",
-          "sending": "发送中…",
-          "collecting": "正在收集诊断信息…",
-          "ok": "已收到！协议号：{protocol}",
-          "errorShort": "请描述问题（至少 3 个字符）。",
-          "errorSend": "发送失败：",
-          "noDiagnostics": "桌面应用之外无法使用技术诊断。",
-          "requesterName": "PIANO 桌面应用用户"
-        }
-      },
 
     "stage": {
       "title": "自定义舞台",
@@ -339,5 +340,20 @@ export default {
       "media": "音频、视频和播放器设置即将推出。",
       "projection": "投影和屏幕设置即将推出。"
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "报告问题",
+      "hint": "描述问题 — 系统会自动附上技术诊断信息，供团队排查。",
+      "placeholder": "发生了什么？在哪个界面？",
+      "send": "发送报告",
+      "sending": "发送中…",
+      "collecting": "正在收集诊断信息…",
+      "ok": "已收到！协议号：{protocol}",
+      "errorShort": "请描述问题（至少 3 个字符）。",
+      "errorSend": "发送失败：",
+      "noDiagnostics": "桌面应用之外无法使用技术诊断。",
+      "requesterName": "PIANO 桌面应用用户"
+    }
+  },
 }

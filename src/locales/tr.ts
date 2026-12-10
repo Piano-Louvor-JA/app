@@ -158,8 +158,22 @@ export default {
       "overlay": "Katman",
       "share": "Paylaş"
     },
-    "hintShare": "Bir monitör seçin. Ekranı, zaten yansıtılan içerikle ikiye bölünür; bir taraf ayrılırsa diğer taraf ekranın tamamını geri alır."
-  },
+    "hintShare": "Bir monitör seçin. Ekranı, zaten yansıtılan içerikle ikiye bölünür; bir taraf ayrılırsa diğer taraf ekranın tamamını geri alır.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "Kablolu bağlantılar",
     "selectScreens": "Ekranları seç",
@@ -170,7 +184,9 @@ export default {
     "primary": "Birincil",
     "returnScreen": "Ekranı geri al",
     "selectedCount": "{count} seçildi",
-    "projectNeedsScreens": "Projeksiyon için en az bir genişletilmiş ekran seçin"
+    "projectNeedsScreens": "Projeksiyon için en az bir genişletilmiş ekran seçin",
+    "projectWallpaper": "Duvar kağıdını yansıt",
+    "clearWallpaper": "Duvar kağıdını kaldır"
   },
   "popupCount": {
     "label": "Ekranlar",
@@ -266,21 +282,6 @@ export default {
       "updateNotAvailable": "Güncelleme yok",
       "updateTitle": "Uygulama güncellemesi"
     },
-      "tickets": {
-        "report": {
-          "title": "Sorun bildir",
-          "hint": "Sorunu açıklayın — ekibin incelemesi için teknik tanılama otomatik olarak eklenir.",
-          "placeholder": "Ne oldu? Hangi ekranda?",
-          "send": "Raporu gönder",
-          "sending": "Gönderiliyor…",
-          "collecting": "Tanılama toplanıyor…",
-          "ok": "Alındı! Protokol: {protocol}",
-          "errorShort": "Sorunu açıklayın (en az 3 karakter).",
-          "errorSend": "Gönderilemedi:",
-          "noDiagnostics": "Teknik tanılama masaüstü uygulaması dışında kullanılamaz.",
-          "requesterName": "PIANO uygulaması kullanıcısı (masaüstü)"
-        }
-      },
 
     "stage": {
       "title": "Sahneyi Özelleştir",
@@ -339,5 +340,20 @@ export default {
       "media": "Ses, video ve oynatıcı ayarları yakında.",
       "projection": "Yansıtma ve ekran ayarları yakında."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Sorun bildir",
+      "hint": "Sorunu açıklayın — ekibin incelemesi için teknik tanılama otomatik olarak eklenir.",
+      "placeholder": "Ne oldu? Hangi ekranda?",
+      "send": "Raporu gönder",
+      "sending": "Gönderiliyor…",
+      "collecting": "Tanılama toplanıyor…",
+      "ok": "Alındı! Protokol: {protocol}",
+      "errorShort": "Sorunu açıklayın (en az 3 karakter).",
+      "errorSend": "Gönderilemedi:",
+      "noDiagnostics": "Teknik tanılama masaüstü uygulaması dışında kullanılamaz.",
+      "requesterName": "PIANO uygulaması kullanıcısı (masaüstü)"
+    }
+  },
 }

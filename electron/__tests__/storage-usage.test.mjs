@@ -81,6 +81,12 @@ describe('storage-usage', () => {
     writeFileSync(join(paths.media, 'modulos', 'escola-sabatina', 't.mp3'), 'e'.repeat(200))
     mkdirSync(join(paths.media, 'modulos', 'sorteios'), { recursive: true })
     writeFileSync(join(paths.media, 'modulos', 'sorteios', 's.mp3'), 's'.repeat(120))
+    mkdirSync(join(paths.media, 'modulos', 'fundos-musicais', 'usuario'), { recursive: true })
+    writeFileSync(join(paths.media, 'modulos', 'fundos-musicais', '01.mp3'), 'f'.repeat(180))
+    writeFileSync(join(paths.media, 'modulos', 'fundos-musicais', 'usuario', 'u.mp3'), 'u'.repeat(90))
+    // pasta auxiliar não deve entrar no total do sistema
+    mkdirSync(join(paths.media, 'modulos', 'fundos-musicais', 'outro'), { recursive: true })
+    writeFileSync(join(paths.media, 'modulos', 'fundos-musicais', 'outro', 'x.mp3'), 'x'.repeat(50))
 
     const customRoot = join(root, 'Ext')
     mkdirSync(join(customRoot, 'LouvorJA-PIANO-videos'), { recursive: true })
@@ -98,6 +104,8 @@ describe('storage-usage', () => {
     const anuncios = entries.find((e) => e.id === 'anuncios')
     const es = entries.find((e) => e.id === 'escola-sabatina')
     const sorteios = entries.find((e) => e.id === 'sorteios')
+    const fundosSystem = entries.find((e) => e.id === 'fundos-system')
+    const fundosUser = entries.find((e) => e.id === 'fundos-user')
     expect(music?.kind).toBe('media')
     expect(music?.bytes).toBeGreaterThanOrEqual(1000)
     expect(ytSystem?.kind).toBe('youtube')
@@ -114,6 +122,27 @@ describe('storage-usage', () => {
     expect(es?.bytes).toBeGreaterThanOrEqual(200)
     expect(sorteios?.kind).toBe('media')
     expect(sorteios?.bytes).toBeGreaterThanOrEqual(120)
+    expect(fundosSystem?.kind).toBe('fundos')
+    expect(fundosSystem?.bytes).toBe(180)
+    expect(fundosUser?.kind).toBe('fundos')
+    expect(fundosUser?.bytes).toBe(90)
+  })
+
+  it('clear fundos-system e fundos-user limpam pastas separadas', async () => {
+    const root = scratch()
+    const paths = fakePaths(root)
+    const fundos = join(paths.media, 'modulos', 'fundos-musicais')
+    mkdirSync(join(fundos, 'usuario'), { recursive: true })
+    writeFileSync(join(fundos, '01-eu-me-rendo.mp3'), 'sys')
+    writeFileSync(join(fundos, 'usuario', 'custom.mp3'), 'user')
+
+    expect((await clearStorageEntry('fundos-system', { getPaths: () => paths })).ok).toBe(true)
+    expect(existsSync(join(fundos, '01-eu-me-rendo.mp3'))).toBe(false)
+    expect(existsSync(join(fundos, 'usuario', 'custom.mp3'))).toBe(true)
+
+    expect((await clearStorageEntry('fundos-user', { getPaths: () => paths })).ok).toBe(true)
+    expect(existsSync(join(fundos, 'usuario', 'custom.mp3'))).toBe(false)
+    expect(existsSync(join(fundos, 'usuario'))).toBe(true)
   })
 
   it('youtube soma pasta personalizada quando configurada', () => {

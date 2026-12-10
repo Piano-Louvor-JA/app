@@ -158,8 +158,22 @@ export default {
       "overlay": "Sovrapponi",
       "share": "Condividi"
     },
-    "hintShare": "Scegli un monitor. Il suo schermo viene diviso a metà con ciò che è già proiettato; se un lato esce, l'altro torna a occupare tutto lo schermo."
-  },
+    "hintShare": "Scegli un monitor. Il suo schermo viene diviso a metà con ciò che è già proiettato; se un lato esce, l'altro torna a occupare tutto lo schermo.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "Connessioni cablate",
     "selectScreens": "Seleziona schermi",
@@ -170,7 +184,9 @@ export default {
     "primary": "Principale",
     "returnScreen": "Schermo di ritorno",
     "selectedCount": "{count} selezionato/i",
-    "projectNeedsScreens": "Seleziona almeno uno schermo esteso per proiettare"
+    "projectNeedsScreens": "Seleziona almeno uno schermo esteso per proiettare",
+    "projectWallpaper": "Proietta sfondo",
+    "clearWallpaper": "Rimuovi sfondo"
   },
   "popupCount": {
     "label": "Schermi",
@@ -266,21 +282,6 @@ export default {
       "updateNotAvailable": "Nessun aggiornamento",
       "updateTitle": "Aggiornamento dell'app"
     },
-      "tickets": {
-        "report": {
-          "title": "Segnala un problema",
-          "hint": "Descrivi il problema: la diagnostica tecnica viene allegata automaticamente affinché il team indaghi.",
-          "placeholder": "Cosa è successo? In quale schermata?",
-          "send": "Invia segnalazione",
-          "sending": "Invio…",
-          "collecting": "Raccolta diagnostica…",
-          "ok": "Ricevuto! Protocollo: {protocol}",
-          "errorShort": "Descrivi il problema (almeno 3 caratteri).",
-          "errorSend": "Invio non riuscito:",
-          "noDiagnostics": "Diagnostica tecnica non disponibile fuori dall'app desktop.",
-          "requesterName": "Utente dell'app PIANO (desktop)"
-        }
-      },
 
     "stage": {
       "title": "Personalizza Palco",
@@ -339,5 +340,20 @@ export default {
       "media": "Impostazioni audio, video e lettore in arrivo.",
       "projection": "Impostazioni di proiezione e schermi in arrivo."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Segnala un problema",
+      "hint": "Descrivi il problema: la diagnostica tecnica viene allegata automaticamente affinché il team indaghi.",
+      "placeholder": "Cosa è successo? In quale schermata?",
+      "send": "Invia segnalazione",
+      "sending": "Invio…",
+      "collecting": "Raccolta diagnostica…",
+      "ok": "Ricevuto! Protocollo: {protocol}",
+      "errorShort": "Descrivi il problema (almeno 3 caratteri).",
+      "errorSend": "Invio non riuscito:",
+      "noDiagnostics": "Diagnostica tecnica non disponibile fuori dall'app desktop.",
+      "requesterName": "Utente dell'app PIANO (desktop)"
+    }
+  },
 }

@@ -158,8 +158,22 @@ export default {
       "overlay": "طبقة فوق",
       "share": "مشاركة"
     },
-    "hintShare": "اختر شاشة واحدة. تُقسم شاشتها إلى نصفين مع ما يُعرض عليها بالفعل؛ وإذا غادر أحد الجانبين، استعاد الجانب الآخر الشاشة كاملة."
-  },
+    "hintShare": "اختر شاشة واحدة. تُقسم شاشتها إلى نصفين مع ما يُعرض عليها بالفعل؛ وإذا غادر أحد الجانبين، استعاد الجانب الآخر الشاشة كاملة.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "اتصالات سلكية",
     "selectScreens": "تحديد الشاشات",
@@ -170,7 +184,9 @@ export default {
     "primary": "الرئيسية",
     "returnScreen": "شاشة العودة",
     "selectedCount": "تم تحديد {count}",
-    "projectNeedsScreens": "حدّد شاشة موسّعة واحدة على الأقل للعرض"
+    "projectNeedsScreens": "حدّد شاشة موسّعة واحدة على الأقل للعرض",
+    "projectWallpaper": "عرض الخلفية",
+    "clearWallpaper": "إزالة الخلفية"
   },
   "popupCount": {
     "label": "الشاشات",
@@ -266,21 +282,6 @@ export default {
       "updateNotAvailable": "لا تحديثات",
       "updateTitle": "تحديث التطبيق"
     },
-      "tickets": {
-        "report": {
-          "title": "الإبلاغ عن مشكلة",
-          "hint": "صف المشكلة — يتم إرفاق التشخيص الفني تلقائيًا ليتحقق الفريق.",
-          "placeholder": "ماذا حدث؟ في أي شاشة؟",
-          "send": "إرسال التقرير",
-          "sending": "جارٍ الإرسال…",
-          "collecting": "جارٍ جمع التشخيص…",
-          "ok": "تم الاستلام! البروتوكول: {protocol}",
-          "errorShort": "صف المشكلة (3 أحرف على الأقل).",
-          "errorSend": "فشل الإرسال:",
-          "noDiagnostics": "التشخيص الفني غير متاح خارج تطبيق سطح المكتب.",
-          "requesterName": "مستخدم تطبيق PIANO (سطح المكتب)"
-        }
-      },
 
     "stage": {
       "title": "تخصيص المسرح",
@@ -339,5 +340,20 @@ export default {
       "media": "إعدادات الصوت والفيديو والمشغّل قريبًا.",
       "projection": "إعدادات العرض والشاشات قريبًا."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "الإبلاغ عن مشكلة",
+      "hint": "صف المشكلة — يتم إرفاق التشخيص الفني تلقائيًا ليتحقق الفريق.",
+      "placeholder": "ماذا حدث؟ في أي شاشة؟",
+      "send": "إرسال التقرير",
+      "sending": "جارٍ الإرسال…",
+      "collecting": "جارٍ جمع التشخيص…",
+      "ok": "تم الاستلام! البروتوكول: {protocol}",
+      "errorShort": "صف المشكلة (3 أحرف على الأقل).",
+      "errorSend": "فشل الإرسال:",
+      "noDiagnostics": "التشخيص الفني غير متاح خارج تطبيق سطح المكتب.",
+      "requesterName": "مستخدم تطبيق PIANO (سطح المكتب)"
+    }
+  },
 }

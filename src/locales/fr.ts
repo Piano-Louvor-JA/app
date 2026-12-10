@@ -33,6 +33,8 @@ export default {
     "returnScreen": "Écran de retour",
     "selectedCount": "{count} sélectionné(s)",
     "projectNeedsScreens": "Sélectionnez au moins un écran étendu pour projeter",
+    "projectWallpaper": "Projeter le fond d’écran",
+    "clearWallpaper": "Retirer le fond d’écran",
     "wiredTitle": "Connexions filaires"
   },
   "common": {
@@ -145,21 +147,6 @@ export default {
       "updateNotAvailable": "Aucune mise à jour",
       "updateTitle": "Mise à jour de l'appli"
     },
-      "tickets": {
-        "report": {
-          "title": "Signaler un problème",
-          "hint": "Décrivez le problème — le diagnostic technique est joint automatiquement pour que l'équipe enquête.",
-          "placeholder": "Que s'est-il passé ? Sur quel écran ?",
-          "send": "Envoyer le rapport",
-          "sending": "Envoi…",
-          "collecting": "Collecte du diagnostic…",
-          "ok": "Reçu ! Protocole : {protocol}",
-          "errorShort": "Décrivez le problème (3 caractères minimum).",
-          "errorSend": "Échec de l'envoi :",
-          "noDiagnostics": "Diagnostic technique indisponible hors de l'application de bureau.",
-          "requesterName": "Utilisateur de l'app PIANO (bureau)"
-        }
-      },
 
     "stage": {
       "title": "Personnaliser la Scène",
@@ -289,8 +276,22 @@ export default {
       "overlay": "Superposer",
       "share": "Partager"
     },
-    "hintShare": "Choisissez un écran. Son affichage est divisé en deux avec ce qui est déjà projeté ; si l'un des côtés quitte, l'autre réoccupe tout l'écran."
-  },
+    "hintShare": "Choisissez un écran. Son affichage est divisé en deux avec ce qui est déjà projeté ; si l'un des côtés quitte, l'autre réoccupe tout l'écran.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "connectedDevices": {
     "title": "Appareils connectés",
     "remote": "Contrôle à distance",
@@ -339,5 +340,20 @@ export default {
     "indicatorTitle": "Téléchargements en arrière-plan : {done}/{total} ({percent}%)",
     "indicatorCounts": "{done} sur {total} terminés",
     "indicatorIdle": "Préparation du téléchargement…"
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Signaler un problème",
+      "hint": "Décrivez le problème — le diagnostic technique est joint automatiquement pour que l'équipe enquête.",
+      "placeholder": "Que s'est-il passé ? Sur quel écran ?",
+      "send": "Envoyer le rapport",
+      "sending": "Envoi…",
+      "collecting": "Collecte du diagnostic…",
+      "ok": "Reçu ! Protocole : {protocol}",
+      "errorShort": "Décrivez le problème (3 caractères minimum).",
+      "errorSend": "Échec de l'envoi :",
+      "noDiagnostics": "Diagnostic technique indisponible hors de l'application de bureau.",
+      "requesterName": "Utilisateur de l'app PIANO (bureau)"
+    }
+  },
 }

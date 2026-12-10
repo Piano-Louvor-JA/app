@@ -434,6 +434,7 @@ export default {
       storageGrandTotal: "Total",
       storageMediaSection: "Media",
       storageAgendadosSection: "Scheduled items",
+      storageFundosSection: "Musical Backgrounds",
       storageYoutubeSection: "YouTube",
       storageCacheSection: "Caches",
       storageClearAction: "Delete",
@@ -461,6 +462,8 @@ export default {
         "escola-sabatina": "Sabbath School",
         sorteios: "Draws",
         fontes: "Fonts",
+        "fundos-system": "System backgrounds",
+        "fundos-user": "User backgrounds",
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         agendadosCollection: {

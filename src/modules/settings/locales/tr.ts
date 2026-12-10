@@ -422,12 +422,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         "agendadosCollection": {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       "dataTitle": "Yerel veriler",
       "dataHint": "Uygulama veri klasöründen (Windows: C:\\ProgramData\\LouvorJA-PIANO, Linux: /var/lib/LouvorJA-PIANO, macOS: /Users/Shared/LouvorJA-PIANO — kullanıcılar arasında paylaşılır) katalog, indirilen medyalar ve ayarlar silinir. Sonraki açılışta ilk kurulum yeniden başlar.",
@@ -550,8 +552,9 @@ export default {
       "legacyMediaPickHintLinux": "Dosyadan çıkarılan klasörü (ör. LouvorJA-PIANO) veya içindeki Media klasörünü seçin. Uygulama kapakları, görselleri ve şarkıları kendisi bulur.",
       "legacyMediaProgressBytes": "{total} içinden {current} okunuyor",
       "legacyMediaResume": "Devam et",
-      "legacyMediaStop": "Durdur"
-    },
+      "legacyMediaStop": "Durdur",
+      "storageFundosSection": "Fundos Musicais",
+},
     "remote": {
       "renewToken": "Anahtarı yenile",
       "tokenPersistent": "Anahtar yenilenene dek değişmez.",

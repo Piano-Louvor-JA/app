@@ -1,7 +1,9 @@
 import path from 'node:path'
-import { existsSync, mkdirSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { constants as fsConstants, copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { open, readdir, stat, unlink, writeFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { closeBaseProjectionWindows } from '../projection-base.mjs'
 
 import { detectClassoInstallation, probeClassoRegistry } from '../classo-detect.mjs'
 import {
@@ -39,6 +41,7 @@ import { ensureWorkspaceDirectories, getWorkspacePaths } from '../paths.mjs'
 import { getBibleStore } from '../bible-store.mjs'
 import { getBibleUpdater } from '../bible-updater.mjs'
 import { pianoNetFetch } from '../piano-fetch.mjs'
+import { API_BASE_URL, WORKSPACE_DIRS } from '../constants.mjs'
 import {
   ensureSorteioDefaultAudio,
   importSorteioCustomAudio,
@@ -71,6 +74,8 @@ import { registerDisplayIpc } from './displays.mjs'
 import { registerDialogIpc, registerReadBinaryFileIpc } from './dialog.mjs'
 import { probeMediaDurationMsMain } from './media-probe.mjs'
 import { replaceWithPlayableCopy, sharedVideoCompat } from '../video-compat.mjs'
+import { getSharedOnlineVideoService } from '../online-video/ipc.mjs'
+import { videoFileBase } from '../online-video/file-name.mjs'
 import {
   detectInstalledPresentationEngines,
   EXTERNAL_PRESENTATION_ENGINES,
@@ -144,6 +149,152 @@ import {
   getSourceMediaInfo,
   isExternalProjectionAlive, } from './web-projection.mjs'
 import { collectAliveProjectionWindows, isProjectionPopupWindow } from '../projection-hotkey.mjs'
+
+const FUNDOS_IMPORT_EXTENSIONS = new Set(['.mp3', '.mp4', '.m4a', '.aac', '.wav', '.ogg', '.flac', '.webm', '.mkv', '.mov'])
+const FFMPEG_CANDIDATES = ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg']
+
+function sanitizeFundosName(name) {
+  const clean = String(name || '')
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase()
+  return clean || `fundo-${Date.now()}`
+}
+
+function resolveFundosMusicaisDirs() {
+  const paths = getWorkspacePaths()
+  return {
+    // Defaults no mesmo path da VPS: Media/modulos/fundos-musicais/
+    sistema: paths.fundosMusicais,
+    usuario: paths.fundosMusicaisUsuario,
+  }
+}
+
+async function listMp3InDir(dir) {
+  const entries = await readdir(dir, { withFileTypes: true })
+  const files = []
+  for (const entry of entries) {
+    if (!entry.isFile()) continue
+    if (!entry.name.toLowerCase().endsWith('.mp3')) continue
+    const full = path.join(dir, entry.name)
+    const info = await stat(full)
+    files.push({ fileName: entry.name, bytes: info.size, modifiedAt: info.mtimeMs })
+  }
+  files.sort((a, b) => a.fileName.localeCompare(b.fileName, 'pt-BR'))
+  return files
+}
+
+function ffmpegPathOrNull() {
+  return FFMPEG_CANDIDATES.find((candidate) => existsSync(candidate)) ?? null
+}
+
+function extractYoutubeVideoId(rawUrl) {
+  try {
+    const url = new URL(String(rawUrl || '').trim())
+    const host = url.hostname.replace(/^www\./i, '').toLowerCase()
+    if (host === 'youtu.be') {
+      const id = url.pathname.split('/').filter(Boolean)[0] || ''
+      return /^[\w-]{11}$/.test(id) ? id : null
+    }
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'music.youtube.com') {
+      const v = url.searchParams.get('v')
+      if (v && /^[\w-]{11}$/.test(v)) return v
+      const parts = url.pathname.split('/').filter(Boolean)
+      if ((parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') && /^[\w-]{11}$/.test(parts[1] || '')) {
+        return parts[1]
+      }
+    }
+  } catch {
+    // URL inválida
+  }
+  return null
+}
+
+function delayMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** Espera o mesmo pipeline do módulo YouTube (prefetch → ready/error). */
+async function waitOnlineVideoReady(service, id, timeoutMs = 15 * 60 * 1000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const st = service.manager.status(id)
+    if (st.state === 'ready' && service.cache.has(id)) return { ok: true, status: st }
+    if (st.state === 'error') {
+      return { ok: false, reason: 'download_failed', details: st.message || st.code || 'erro' }
+    }
+    await delayMs(400)
+  }
+  return { ok: false, reason: 'download_failed', details: 'tempo esgotado' }
+}
+
+async function convertVideoToFundosMp3(service, videoId, usuarioDir) {
+  const ffmpeg = service.tools.paths().ffmpeg || ffmpegPathOrNull()
+  if (!ffmpeg) return { ok: false, reason: 'ffmpeg_missing' }
+  const mp4 = service.cache.videoPath(videoId)
+  if (!existsSync(mp4)) return { ok: false, reason: 'download_failed', details: 'video-ausente' }
+  const entry = service.cache.get(videoId)
+  const base = sanitizeFundosName(videoFileBase(entry?.title || videoId, videoId).replace(/\s+/g, '-'))
+  let fileName = `${base}.mp3`
+  let dest = path.join(usuarioDir, fileName)
+  let i = 2
+  while (existsSync(dest)) {
+    fileName = `${base}-${i}.mp3`
+    dest = path.join(usuarioDir, fileName)
+    i += 1
+  }
+  const result = await runSpawn(ffmpeg, ['-y', '-i', mp4, '-vn', '-codec:a', 'libmp3lame', '-q:a', '2', dest])
+  if (result.code !== 0 || !existsSync(dest)) {
+    if (existsSync(dest)) await unlink(dest).catch(() => {})
+    return {
+      ok: false,
+      reason: 'convert_failed',
+      details: result.stderr.trim().split('\n').filter(Boolean).at(-1) || 'ffmpeg-error',
+    }
+  }
+  return { ok: true, fileName, title: entry?.title || null }
+}
+
+function runSpawn(bin, args) {
+  return new Promise((resolve) => {
+    const proc = spawn(bin, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    let stdout = ''
+    let stderr = ''
+    proc.stdout.on('data', (chunk) => { stdout += String(chunk) })
+    proc.stderr.on('data', (chunk) => { stderr += String(chunk) })
+    proc.on('error', (error) => resolve({ code: -1, stdout: '', stderr: error?.message ?? String(error) }))
+    proc.on('close', (code) => resolve({ code: Number(code ?? 0), stdout, stderr }))
+  })
+}
+
+async function importFundosAudio(sourceFile, targetDir) {
+  const ext = path.extname(sourceFile).toLowerCase()
+  if (!FUNDOS_IMPORT_EXTENSIONS.has(ext)) return { ok: false, reason: 'unsupported' }
+  const base = sanitizeFundosName(path.basename(sourceFile, path.extname(sourceFile)))
+  let fileName = `${base}.mp3`
+  let dest = path.join(targetDir, fileName)
+  let i = 2
+  while (existsSync(dest)) {
+    fileName = `${base}-${i}.mp3`
+    dest = path.join(targetDir, fileName)
+    i += 1
+  }
+  if (ext === '.mp3') {
+    copyFileSync(sourceFile, dest)
+    return { ok: true, fileName }
+  }
+  const ffmpeg = ffmpegPathOrNull()
+  if (!ffmpeg) return { ok: false, reason: 'ffmpeg_missing' }
+  const result = await runSpawn(ffmpeg, ['-y', '-i', sourceFile, '-vn', '-codec:a', 'libmp3lame', '-q:a', '2', dest])
+  if (result.code !== 0 || !existsSync(dest)) {
+    if (existsSync(dest)) await unlink(dest).catch(() => {})
+    return { ok: false, reason: 'convert_failed', details: result.stderr.trim().split('\n').at(-1) || 'ffmpeg-error' }
+  }
+  return { ok: true, fileName }
+}
 
 export function registerWorkspaceIpc() {
   registerDisplayIpc()
@@ -283,11 +434,49 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  ipcMain.handle('projection:close-base', () => {
+    try {
+      closeBaseProjectionWindows()
+      return true
+    } catch (error) {
+      console.error('[ipc] projection:close-base', error)
+      return false
+    }
+  })
+
   ipcMain.handle('projection:focus-source', () => {
     try {
       return focusWebProjectionSource()
     } catch (error) {
       console.error('[ipc] projection:focus-source', error)
+      return false
+    }
+  })
+
+  /** Fecha só overlays transparentes (avisos), inclusive órfãos pós-HMR. */
+  ipcMain.handle('projection:close-transparent', () => {
+    try {
+      for (const win of collectAliveProjectionWindows()) {
+        if (win.isDestroyed()) continue
+        let url = ''
+        try {
+          url = win.webContents.getURL()
+        } catch {
+          continue
+        }
+        const transparent =
+          /[?&]transparent=1(?:&|$)/.test(url) ||
+          /[?&]module=announcements-overlay(?:&|$)/.test(url)
+        if (!transparent) continue
+        try {
+          win.close()
+        } catch {
+          /* ignore */
+        }
+      }
+      return true
+    } catch (error) {
+      console.error('[ipc] projection:close-transparent', error)
       return false
     }
   })
@@ -309,6 +498,28 @@ export function registerWorkspaceIpc() {
       return Boolean(hasPopup || isExternalProjectionAlive())
     } catch {
       return false
+    }
+  })
+
+  /** Módulos das popups vivas no main (sobrevive a reload do renderer). */
+  ipcMain.handle('projection:list-popup-modules', () => {
+    try {
+      const modules = new Set()
+      for (const win of collectAliveProjectionWindows()) {
+        if (win.isDestroyed()) continue
+        let url = ''
+        try {
+          url = win.webContents.getURL()
+        } catch {
+          continue
+        }
+        if (!isProjectionPopupWindow(url) || /[?&]warm=1(?:&|$)/.test(url)) continue
+        const fromQuery = /[?&#]module=([^&]+)/.exec(url)
+        if (fromQuery?.[1]) modules.add(decodeURIComponent(fromQuery[1]))
+      }
+      return [...modules]
+    } catch {
+      return []
     }
   })
 
@@ -817,6 +1028,225 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  ipcMain.handle('fundos-musicais:list', async () => {
+    try {
+      const { sistema, usuario } = resolveFundosMusicaisDirs()
+      if (!existsSync(sistema)) mkdirSync(sistema, { recursive: true, mode: 0o700 })
+      if (!existsSync(usuario)) mkdirSync(usuario, { recursive: true, mode: 0o700 })
+      const [systemFiles, userFiles] = await Promise.all([listMp3InDir(sistema), listMp3InDir(usuario)])
+      return { ok: true, systemFiles, userFiles }
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:list', error)
+      return { ok: false, systemFiles: [], userFiles: [] }
+    }
+  })
+
+  ipcMain.handle('fundos-musicais:download-system', async (_event, relativePath, fileName) => {
+    try {
+      const { sistema } = resolveFundosMusicaisDirs()
+      if (!existsSync(sistema)) mkdirSync(sistema, { recursive: true, mode: 0o700 })
+      const safeRelative = String(relativePath || '').replace(/^\/+/, '')
+      const safeFile = path.basename(String(fileName || '')).replace(/[\\/:*?"<>|]/g, '_')
+      // Local e VPS: modulos/fundos-musicais/<arquivo>.mp3 (sem subpasta).
+      const remotePrefix = `${WORKSPACE_DIRS.modulos}/${WORKSPACE_DIRS.fundosMusicais}/`
+      if (!safeRelative.startsWith(remotePrefix)) return { ok: false, reason: 'invalid_path' }
+      if (safeRelative.slice(remotePrefix.length) !== safeFile) return { ok: false, reason: 'invalid_path' }
+      if (!safeFile.toLowerCase().endsWith('.mp3')) return { ok: false, reason: 'invalid_file' }
+      const dest = path.join(sistema, safeFile)
+      // Criação exclusiva antes do download: sem checar-e-usar (EEXIST = já em cache).
+      let file
+      try {
+        file = await open(
+          dest,
+          fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_WRONLY,
+          0o600,
+        )
+      } catch (error) {
+        if (error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST') {
+          return { ok: true, fileName: safeFile, skipped: true }
+        }
+        throw error
+      }
+      let written = false
+      try {
+        const url = `${API_BASE_URL.replace(/\/+$/, '')}/file/${safeRelative}`
+        const response = await pianoNetFetch(url)
+        if (!response.ok) return { ok: false, reason: `http_${response.status}` }
+        await file.writeFile(Buffer.from(await response.arrayBuffer()))
+        written = true
+      } finally {
+        await file.close()
+        if (!written) await unlink(dest).catch(() => {})
+      }
+      return { ok: true, fileName: safeFile }
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:download-system', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('fundos-musicais:import-user-file', async (event) => {
+    try {
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const result = await dialog.showOpenDialog(win ?? undefined, {
+        title: 'Escolher mídia para fundo musical',
+        filters: [{ name: 'Mídia', extensions: ['mp3', 'mp4', 'm4a', 'aac', 'wav', 'ogg', 'flac', 'webm', 'mkv', 'mov'] }],
+        properties: ['openFile'],
+      })
+      if (result.canceled || !result.filePaths?.[0]) return { ok: false, reason: 'cancelled' }
+      const { usuario } = resolveFundosMusicaisDirs()
+      if (!existsSync(usuario)) mkdirSync(usuario, { recursive: true, mode: 0o700 })
+      return await importFundosAudio(result.filePaths[0], usuario)
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:import-user-file', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('fundos-musicais:import-user-youtube', async (_event, youtubeUrl) => {
+    try {
+      const videoId = extractYoutubeVideoId(String(youtubeUrl || '').trim())
+      if (!videoId) return { ok: false, reason: 'invalid_url' }
+
+      // Mesmo pipeline do módulo YouTube: OnlineVideoService.download → cache mp4 → extrai mp3.
+      const service = getSharedOnlineVideoService()
+      if (!service || service.hidden || !service.tools?.available) {
+        return { ok: false, reason: 'ytdlp_missing', details: 'serviço-youtube-indisponivel' }
+      }
+
+      const { usuario } = resolveFundosMusicaisDirs()
+      if (!existsSync(usuario)) mkdirSync(usuario, { recursive: true, mode: 0o700 })
+
+      const started = await service.download([videoId])
+      if (!started) return { ok: false, reason: 'ytdlp_missing', details: 'falha-ao-iniciar-download' }
+
+      const wait = await waitOnlineVideoReady(service, videoId)
+      if (!wait.ok) return wait
+
+      return await convertVideoToFundosMp3(service, videoId, usuario)
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:import-user-youtube', error)
+      return { ok: false, reason: 'error', details: error?.message || String(error) }
+    }
+  })
+
+  async function deleteFundosLocalMp3(dir, fileName) {
+    const raw = String(fileName || '').trim()
+    const safeName = path.basename(raw)
+    if (!safeName || safeName !== raw || safeName.includes('..')) {
+      return { ok: false, reason: 'invalid_file' }
+    }
+    if (!safeName.toLowerCase().endsWith('.mp3')) return { ok: false, reason: 'invalid_file' }
+    const target = path.join(dir, safeName)
+    if (!target.startsWith(dir + path.sep)) return { ok: false, reason: 'invalid_path' }
+    if (!existsSync(target)) return { ok: true, missing: true }
+    await unlink(target)
+    return { ok: true, fileName: safeName }
+  }
+
+  // Só remove o arquivo local do usuário — nunca chama API remota.
+  ipcMain.handle('fundos-musicais:delete-user', async (_event, fileName) => {
+    try {
+      const { usuario } = resolveFundosMusicaisDirs()
+      return await deleteFundosLocalMp3(usuario, fileName)
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:delete-user', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  // Só remove o default baixado do disco local — nunca chama API remota.
+  ipcMain.handle('fundos-musicais:delete-system', async (_event, fileName) => {
+    try {
+      const { sistema } = resolveFundosMusicaisDirs()
+      return await deleteFundosLocalMp3(sistema, fileName)
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:delete-system', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:list', async () => {
+    try {
+      const {
+        listPapelDeParede,
+      } = await import('../papel-de-parede.mjs')
+      return listPapelDeParede()
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:list', error)
+      return {
+        ok: false,
+        systemFiles: [],
+        userFiles: [],
+        composedFiles: [],
+        logoFiles: [],
+        galleryFiles: [],
+      }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:import-user', async (event) => {
+    try {
+      const { importUserWallpaper } = await import('../papel-de-parede.mjs')
+      const win = BrowserWindow.fromWebContents(event.sender)
+      return await importUserWallpaper(win)
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:import-user', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:import-logo', async (event) => {
+    try {
+      const { importLogoWallpaper } = await import('../papel-de-parede.mjs')
+      const win = BrowserWindow.fromWebContents(event.sender)
+      return await importLogoWallpaper(win)
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:import-logo', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:delete-user', async (_event, fileName) => {
+    try {
+      const { deleteUserWallpaper } = await import('../papel-de-parede.mjs')
+      return deleteUserWallpaper(fileName)
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:delete-user', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:delete-composed', async (_event, fileName) => {
+    try {
+      const { deleteComposedWallpaper } = await import('../papel-de-parede.mjs')
+      return deleteComposedWallpaper(fileName)
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:delete-composed', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:save-composed', async (_event, payload) => {
+    try {
+      const { saveComposedWallpaper } = await import('../papel-de-parede.mjs')
+      return saveComposedWallpaper(payload ?? {})
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:save-composed', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('papel-de-parede:read-composed-design', async (_event, fileName) => {
+    try {
+      const { readComposedDesign } = await import('../papel-de-parede.mjs')
+      return readComposedDesign(fileName)
+    } catch (error) {
+      console.error('[ipc] papel-de-parede:read-composed-design', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
   ipcMain.handle('random:ensure-default-audio', () => {
     try {
       const { media } = getWorkspacePaths()
@@ -923,12 +1353,25 @@ export function registerWorkspaceIpc() {
       const { media } = getWorkspacePaths()
       const imported = importAvisoFiles(media, avisoId, result.filePaths, kind)
       if (!imported.ok) return { ok: false, reason: imported.error }
-      // Vídeo dos avisos toca pelo player do Piano: pré-converte em segundo plano.
+      // Overlay/avisos usam <video> com local://media: o arquivo guardado precisa
+      // já ser compatível (mpeg4/mp4v etc.). Igual à Escola Sabatina (RF-07).
       if (kind === 'video') {
         const compat = sharedVideoCompat()
+        const files = []
         for (const file of imported.files ?? []) {
-          void compat?.ensurePlayable(path.join(media, ...file.relativePath.split('/'))).catch(() => {})
+          const stored = path.join(media, ...file.relativePath.split('/'))
+          const playable = await replaceWithPlayableCopy(compat, stored).catch(() => stored)
+          if (playable === stored) {
+            files.push(file)
+            continue
+          }
+          files.push({
+            ...file,
+            relativePath: `${file.relativePath.slice(0, -path.basename(file.relativePath).length)}${path.basename(playable)}`,
+            name: file.name,
+          })
         }
+        return { ...imported, files }
       }
       return imported
     } catch (error) {

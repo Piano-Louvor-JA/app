@@ -42,6 +42,10 @@ vi.mock('../../components/StageCustomizationCard.vue', () => ({
   },
 }))
 
+vi.mock('../../components/WallpaperProjectionCard.vue', () => ({
+  default: { name: 'WallpaperProjectionCard', template: '<div class="card-mock wallpaper-projection" />' },
+}))
+
 import ProjectionView from '../ProjectionView.vue'
 
 async function mountView() {
@@ -59,6 +63,7 @@ describe('ProjectionView.vue', () => {
   it('renderiza todos os 7 cards do layout', async () => {
     const w = await mountView()
     expect(w.find('.monitor-arrangement').exists()).toBe(true)
+    expect(w.find('.wallpaper-projection').exists()).toBe(true)
     expect(w.find('.multi-screen').exists()).toBe(true)
     expect(w.find('.main-screen').exists()).toBe(true)
     expect(w.find('.return-screen').exists()).toBe(true)

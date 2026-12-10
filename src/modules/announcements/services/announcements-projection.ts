@@ -8,7 +8,12 @@ import { stageTextPayload } from '@modules/liturgy/services/text-control-payload
 import type { LiturgyItem } from '@modules/liturgy/types/liturgy'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
 
-import type { Announcement, TextAnnouncement, UrlAnnouncement } from '../types/announcements'
+import {
+  isOverlayProjecting,
+  startOverlayProjection,
+  stopOverlayProjection,
+} from '../composables/useAnnouncementsOverlay'
+import type { Announcement, OverlayAnnouncement, TextAnnouncement, UrlAnnouncement } from '../types/announcements'
 import { resolveAnnouncementFiles } from './announcements-files'
 
 export type AnnouncementProjectionResult =
@@ -56,7 +61,7 @@ function isPdf(path: string): boolean {
 
 /** Item de Liturgia equivalente, com caminhos absolutos: os players da Liturgia fazem o resto. */
 export function announcementAsLiturgyItem(
-  item: Exclude<Announcement, TextAnnouncement | UrlAnnouncement>,
+  item: Exclude<Announcement, TextAnnouncement | UrlAnnouncement | OverlayAnnouncement>,
   absolutePaths: string[],
 ): LiturgyItem {
   const base = {
@@ -98,6 +103,10 @@ export async function projectAnnouncement(item: Announcement, router: Router): P
     return { ok: true }
   }
 
+  if (item.kind === 'overlay') {
+    return projectOverlayAnnouncement(item)
+  }
+
   if (item.kind === 'url') {
     if (!isProjectableUrl(item.url)) return { ok: false, key: 'announcements.dialog.invalidUrl' }
     const result = await executeLiturgyItem(urlAnnouncementAsLiturgyItem(item), router)
@@ -112,4 +121,30 @@ export async function projectAnnouncement(item: Announcement, router: Router): P
 
   const result = await executeLiturgyItem(announcementAsLiturgyItem(item, absolutePaths), router)
   return result.ok ? { ok: true } : { ok: false, key: result.messageKey }
+}
+
+async function projectOverlayAnnouncement(
+  item: OverlayAnnouncement,
+): Promise<AnnouncementProjectionResult> {
+  if (!getDesktopBridge()) return { ok: false, key: 'announcements.notices.desktopOnly' }
+
+  if (isOverlayProjecting(item.id)) {
+    stopOverlayProjection()
+    return { ok: true }
+  }
+
+  if (!item.text.trim() && !item.imageFile && !item.videoFile && !item.clockEnabled) {
+    return { ok: false, key: 'announcements.dialog.emptyOverlayContent' }
+  }
+  if (item.imageFile || item.videoFile) {
+    const { missing } = await resolveAnnouncementFiles(item)
+    if (missing.length > 0) {
+      return { ok: false, key: 'announcements.notices.missing', params: { names: missing.join(', ') } }
+    }
+  }
+
+  // Um overlay por vez: troca o anterior.
+  stopOverlayProjection()
+  const opened = await startOverlayProjection(item)
+  return opened ? { ok: true } : { ok: false, key: 'announcements.notices.projectionFailed' }
 }

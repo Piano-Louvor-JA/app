@@ -15,6 +15,7 @@ import AnnouncementRow from '../components/AnnouncementRow.vue'
 import AnnouncementsCarouselStage from '../components/AnnouncementsCarouselStage.vue'
 import { newAnnouncementDraft, useAnnouncements } from '../composables/useAnnouncements'
 import { useAnnouncementsCarousel } from '../composables/useAnnouncementsCarousel'
+import { useAnnouncementsOverlay } from '../composables/useAnnouncementsOverlay'
 import { announcementFiles, resolveAnnouncementFiles } from '../services/announcements-files'
 import { projectAnnouncement } from '../services/announcements-projection'
 import { CAROUSEL_PROJECTION_MODULE } from '../services/carousel-runtime'
@@ -43,6 +44,9 @@ const { minimize, prepare } = useMinimizablePage({
 const ui = useAnnouncements()
 const { lists, activeList, activeListId, notice } = ui
 const carousel = useAnnouncementsCarousel()
+const overlay = useAnnouncementsOverlay()
+/** Ref de topo: auto-unwrap no template (objeto plain do composable não unwrap). */
+const overlayProjectingItemId = overlay.projectingItemId
 const { projectingItemId } = useAnnotationProjection()
 
 const KIND_ICONS: Record<AnnouncementKind, string> = {
@@ -51,6 +55,7 @@ const KIND_ICONS: Record<AnnouncementKind, string> = {
   video: 'ti-video',
   presentation: 'ti-presentation',
   url: 'ti-link',
+  overlay: 'ti-layers-intersect',
 }
 
 // ── aviso de feedback (some sozinho) ─────────────────────────────
@@ -284,7 +289,10 @@ function goBack() {
             :item="item"
             :index="index"
             :total="activeList.items.length"
-            :projecting="item.kind === 'text' && projectingItemId === item.id"
+            :projecting="
+              (item.kind === 'text' && projectingItemId === item.id) ||
+                (item.kind === 'overlay' && overlayProjectingItemId === item.id)
+            "
             :missing="missingIds.has(item.id)"
             @project="onProject(item)"
             @edit="openEdit(item)"

@@ -1,13 +1,15 @@
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
-import { app, protocol } from 'electron'
+import { app, net, protocol } from 'electron'
 
 import { API_BASE_URL } from './constants.mjs'
 import { pianoNetFetch } from './piano-fetch.mjs'
+import { sharedVideoCompat } from './video-compat.mjs'
 import { resolveMediaRoot } from './windows-media-root.mjs'
 
 const IMAGE_EXT = /\.(bmp|jpe?g|png|gif|webp|ico)$/i
+const VIDEO_EXT = /\.(mp4|webm|mkv|mov|avi|wmv|flv|m4v)$/i
 
 export function registerLocalScheme() {
   protocol.registerSchemesAsPrivileged([
@@ -223,6 +225,13 @@ export function registerLocalFileProtocol() {
       // Font files are exclusively managed by explicit Google Fonts downloads.
       // A missing/cancelled local face must never fall through to the media API.
       if (resolved.mediaRelative.startsWith('fontes/')) return new Response(null, { status: 404 })
+      // Áudio: só via media.download explícito — nunca fill-through no play
+      // (rede lenta na igreja travava o culto com arquivo “já baixado”).
+      if (resolved.mediaRelative.startsWith('music/')) {
+        return new Response(null, { status: 404 })
+      }
+      // Offline ou sem rede: 404 rápido — não segurar o main em pianoNetFetch.
+      if (!net.isOnline()) return new Response(null, { status: 404 })
       const apiUrl = `${API_BASE_URL}/file/${resolved.mediaRelative}`
       try {
         const response = await pianoNetFetch(apiUrl)
@@ -254,6 +263,12 @@ export function registerLocalFileProtocol() {
         console.error('[protocol] falha ao ler imagem local:', error)
         return new Response(null, { status: 404 })
       }
+    }
+
+    // Vídeo incompatível com o Chromium (ex.: mpeg4/mp4v): serve a cópia H.264 do cache.
+    if (VIDEO_EXT.test(resolved.filePath)) {
+      const playable = sharedVideoCompat()?.cachedPlayable(resolved.filePath)
+      if (playable) return serveDiskFile(playable, request)
     }
 
     return serveDiskFile(resolved.filePath, request)

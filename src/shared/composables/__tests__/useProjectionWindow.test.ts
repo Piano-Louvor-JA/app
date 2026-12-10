@@ -275,6 +275,30 @@ describe('useProjectionWindow', () => {
     expect(closeUrl).not.toHaveBeenCalled()
   })
 
+  it('preserva papel de parede e Player ao abrir e fechar um módulo', async () => {
+    const closeUrl = vi.fn()
+    const closeBase = vi.fn()
+    const focusSource = vi.fn()
+    getDesktopBridge.mockReturnValue({ projection: { closeUrl, closeBase, focusSource } })
+    const mod = await loadFresh()
+    await mod.openProjectionModule('wallpaper')
+    const baseWindows = winOpen.mock.results.map((result) => result.value as Window)
+    expect(baseWindows).toHaveLength(2)
+
+    await mod.openProjectionModule('bible')
+    mod.closeProjectionModule()
+
+    expect(mod.isProjectionModuleOpen('wallpaper')).toBe(true)
+    for (const win of baseWindows) expect(win.close).not.toHaveBeenCalled()
+    expect(closeUrl).not.toHaveBeenCalled()
+    expect(closeBase).not.toHaveBeenCalled()
+    expect(focusSource).toHaveBeenCalled()
+
+    mod.closeWallpaperProjection()
+    expect(closeBase).toHaveBeenCalledTimes(1)
+    for (const win of baseWindows) expect(win.close).toHaveBeenCalledTimes(1)
+  })
+
   it('toggle abre e fecha', async () => {
     const mod = await loadFresh()
     expect(await mod.toggleProjectionModule('clock')).toBe(true)

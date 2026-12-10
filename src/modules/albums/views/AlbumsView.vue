@@ -644,6 +644,17 @@ async function runAction(
             @change="(key) => onShortcutChange('albums.youtube', key)"
           />
         </div>
+        <button
+          type="button"
+          class="albums-view__toolbar-btn"
+          data-testid="albums-open-fundos-musicais"
+          aria-label="Fundos musicais"
+          title="Fundos musicais"
+          @click="router.push({ name: 'albums-fundos-musicais' })"
+        >
+          <i class="ti ti-wave-square" aria-hidden="true" />
+          Fundos musicais
+        </button>
         <div class="albums-view__toolbar-shortcut">
           <button
             type="button"

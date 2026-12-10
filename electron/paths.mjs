@@ -14,6 +14,7 @@ import {
   ensureScheduledMediaDirs,
   migrateScheduledMediaIntoModulos,
 } from './scheduled-media-paths.mjs'
+import { ensurePapelDeParedeDefaults } from './papel-de-parede.mjs'
 import { ensureSorteioDefaultAudio } from './sorteio-audio.mjs'
 import { resolvePreferredSharedUserDataPath } from './user-data-path.mjs'
 import { resolveMediaRoot } from './windows-media-root.mjs'
@@ -28,6 +29,12 @@ import { resolveMediaRoot } from './windows-media-root.mjs'
  * @property {string} images
  * @property {string} modulos
  * @property {string} sorteios
+ * @property {string} fundosMusicais
+ * @property {string} fundosMusicaisUsuario
+ * @property {string} papelDeParede
+ * @property {string} papelDeParedeUsuario
+ * @property {string} papelDeParedeComposed
+ * @property {string} papelDeParedeGaleria
  * @property {string} tempDatabase
  * @property {string} downloadCompleteFlag
  */
@@ -39,6 +46,8 @@ export function getWorkspacePaths() {
   const root = app.getPath('userData')
   const media = resolveMediaRoot(root)
   const modulos = path.join(media, WORKSPACE_DIRS.modulos)
+  const fundosMusicais = path.join(modulos, WORKSPACE_DIRS.fundosMusicais)
+  const papelDeParede = path.join(modulos, WORKSPACE_DIRS.papelDeParede)
 
   return {
     root,
@@ -49,6 +58,12 @@ export function getWorkspacePaths() {
     images: path.join(media, WORKSPACE_DIRS.images),
     modulos,
     sorteios: path.join(modulos, WORKSPACE_DIRS.sorteios),
+    fundosMusicais,
+    fundosMusicaisUsuario: path.join(fundosMusicais, WORKSPACE_DIRS.fundosMusicaisUsuario),
+    papelDeParede,
+    papelDeParedeUsuario: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeUsuario),
+    papelDeParedeComposed: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeComposed),
+    papelDeParedeGaleria: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeGaleria),
     tempDatabase: path.join(root, TEMP_DATABASE_FILE),
     downloadCompleteFlag: path.join(root, DB_DOWNLOAD_COMPLETE_FLAG),
   }
@@ -86,10 +101,17 @@ export function ensureWorkspaceDirectories() {
     paths.images,
     paths.modulos,
     paths.sorteios,
+    paths.fundosMusicais,
+    paths.fundosMusicaisUsuario,
+    paths.papelDeParede,
+    paths.papelDeParedeUsuario,
+    paths.papelDeParedeComposed,
+    paths.papelDeParedeGaleria,
   ].forEach(ensureDir)
 
   ensureSorteioDefaultAudio(paths.media)
   ensureEscolaSabatinaAudio(paths.media)
+  ensurePapelDeParedeDefaults(paths.media)
   ensureScheduledMediaDirs(paths.media)
   // Caches regeneráveis → {userData}/cache_media/… (nunca em Media/).
   // Também migra o root compartilhado se o processo de dev usar pasta per-user.

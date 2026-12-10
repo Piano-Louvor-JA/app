@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({
   app: { getPath: vi.fn(() => '/tmp/userData') },
-  net: { fetch: vi.fn() },
+  net: { fetch: vi.fn(), isOnline: vi.fn(() => true) },
   protocol: {
     registerSchemesAsPrivileged: vi.fn(),
     handle: vi.fn(),
@@ -116,6 +116,29 @@ describe('local offline fonts', () => {
     registerLocalFileProtocol()
     const handler = protocol.handle.mock.calls.at(-1)[1]
     const response = await handler(new Request('local://media/fontes/inter/missing.woff2'))
+    expect(response.status).toBe(404)
+    expect(net.fetch).not.toHaveBeenCalled()
+  })
+
+  it('não faz fill-through da API para áudio music/ ausente', async () => {
+    const { net, protocol } = await import('electron')
+    const { registerLocalFileProtocol } = await import('../protocol.mjs')
+    net.fetch.mockClear()
+    registerLocalFileProtocol()
+    const handler = protocol.handle.mock.calls.at(-1)[1]
+    const response = await handler(new Request('local://media/music/pt/missing.mp3'))
+    expect(response.status).toBe(404)
+    expect(net.fetch).not.toHaveBeenCalled()
+  })
+
+  it('offline: não faz fill-through nem para capas', async () => {
+    const { net, protocol } = await import('electron')
+    const { registerLocalFileProtocol } = await import('../protocol.mjs')
+    net.isOnline.mockReturnValueOnce(false)
+    net.fetch.mockClear()
+    registerLocalFileProtocol()
+    const handler = protocol.handle.mock.calls.at(-1)[1]
+    const response = await handler(new Request('local://media/covers/missing-offline.png'))
     expect(response.status).toBe(404)
     expect(net.fetch).not.toHaveBeenCalled()
   })

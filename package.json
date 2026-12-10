@@ -147,6 +147,10 @@
         "to": "midia/modulos/escola-sabatina"
       },
       {
+        "from": "resources/midia/modulos/papel-de-parede",
+        "to": "midia/modulos/papel-de-parede-projecao"
+      },
+      {
         "from": "resources/bible",
         "to": "bible",
         "filter": [

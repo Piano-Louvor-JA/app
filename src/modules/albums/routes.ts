@@ -11,6 +11,14 @@ export const albumsRoutes: RouteRecordRaw[] = [
     },
   },
   {
+    path: 'albums/fundos-musicais',
+    name: 'albums-fundos-musicais',
+    component: () => import('./views/FundosMusicaisView.vue'),
+    meta: {
+      navKey: 'albums',
+    },
+  },
+  {
     path: 'albums/:collectionId',
     name: 'albums-collection',
     component: () => import('./views/AlbumCollectionView.vue'),

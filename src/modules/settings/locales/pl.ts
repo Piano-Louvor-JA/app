@@ -467,12 +467,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         agendadosCollection: {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       dataTitle: "Dane lokalne",
       dataHint:
@@ -637,7 +639,8 @@ export default {
       mediaFolderDestInside: "Wybierz folder poza bieżącym folderem mediów.",
       mediaFolderPersistError:
         "Media zostały skopiowane, ale nie udało się zapisać współdzielonej ścieżki.",
-    },
+      "storageFundosSection": "Fundos Musicais",
+},
     remote: {
       renewToken: "Odśwież token",
       tokenPersistent: "Token pozostaje ten sam, dopóki go nie odświeżysz.",

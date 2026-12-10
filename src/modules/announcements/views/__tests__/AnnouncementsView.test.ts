@@ -23,7 +23,12 @@ vi.mock('@shared/composables/useMinimizablePage', () => ({ useMinimizablePage: (
 vi.mock('@shared/components/PageBackStack.vue', () => ({ default: { template: '<div><slot /></div>' } }))
 vi.mock('@shared/composables/useAppConfirm', () => ({ appConfirm: mocks.confirm }))
 vi.mock('@modules/liturgy/services/annotation-projection', () => ({
-  useAnnotationProjection: () => ({ projectingItemId: ref('t1') }),
+  ANNOTATION_PROJECTION_MODULE: 'annotation',
+  prepareAnnotationIndependent: vi.fn(() => true),
+  useAnnotationProjection: () => ({
+    projectingItemId: ref('t1'),
+    independentItemId: ref<string | null>(null),
+  }),
 }))
 vi.mock('../../services/announcements-projection', () => ({ projectAnnouncement: mocks.project }))
 vi.mock('../../services/announcements-files', async (original) => ({

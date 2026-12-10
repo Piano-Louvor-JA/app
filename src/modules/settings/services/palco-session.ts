@@ -19,6 +19,7 @@ import {
 } from '../types/stage-settings'
 import { getPalcoRoute, type PalcoModule } from './palco-routing'
 import { buildStageReturn } from './stage-return'
+import { toRelativeMediaPath } from '@modules/sync/services/media-paths'
 import type { MediaProjectionRuntime } from '../../media/types/media'
 import type {
   PalcoSlotStatus,
@@ -277,7 +278,18 @@ class PalcoSession {
    */
   private async resolveBgUrl(bg: string | null | undefined): Promise<string | undefined> {
     if (!bg) return undefined
-    if (/^https?:\/\//i.test(bg)) return bg
+    // HTTPS/CDN: tenta disco local primeiro (hinário baixado). Só devolve a
+    // URL remota se não houver cópia — evita a TV puxar files.* em Wi‑Fi lento.
+    if (/^https?:\/\//i.test(bg)) {
+      const relative = toRelativeMediaPath(bg).replace(/\\/g, '/')
+      if (relative) {
+        for (const folder of ['images', 'covers'] as const) {
+          const served = await this.serveLocal(`local://media/${folder}/${relative}`)
+          if (served) return served
+        }
+      }
+      return bg
+    }
     const base = await this.ensureBaseUrl()
     // bg oficial do build: /assets/bg-XX-<hash>.png
     const m = bg.match(/bg-\d+/)

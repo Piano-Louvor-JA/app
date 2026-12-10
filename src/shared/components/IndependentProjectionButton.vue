@@ -13,10 +13,16 @@ import {
 import { assignPalcoTv, clearPalcoTvModule, tvAssignmentModes, tvAssignments } from '@modules/settings/services/palco-tv-assignments'
 import { identifySystemDisplays } from '@modules/settings/services/display-service'
 import { loadProjectionSettings } from '@modules/settings/services/projection-preferences'
+import IndependentShareStage from '@shared/components/IndependentShareStage.vue'
 import {
   useIndependentProjectionControl,
   type IndependentProjectionMode,
 } from '@shared/composables/useIndependentProjection'
+import {
+  DEFAULT_SHARE_LAYOUT,
+  SHARE_LAYOUT_MODULES,
+  type ShareLayoutId,
+} from '@shared/services/share-layout'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -37,8 +43,18 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-const { monitors, available, activeMonitorIds: moduleMonitorIds, activeMode, project, unproject, stop } =
-  useIndependentProjectionControl(props.moduleId)
+const {
+  monitors,
+  available,
+  activeMonitorIds: moduleMonitorIds,
+  activeMode,
+  activeShareLayout,
+  project,
+  unproject,
+  stop,
+} = useIndependentProjectionControl(props.moduleId)
+const supportsShareLayouts = SHARE_LAYOUT_MODULES.has(props.moduleId)
+const shareLayout = ref<ShareLayoutId>(DEFAULT_SHARE_LAYOUT)
 /** Monitores (vários) onde este botão tem o módulo no ar. */
 const activeMonitorIds = computed<number[]>(() => (props.claimed ? moduleMonitorIds.value : []))
 
@@ -147,7 +163,11 @@ async function onToggle(monitorId: number) {
   try {
     await detectObsBeforeProjection()
     if (props.beforeProject && !(await props.beforeProject())) return
-    await project(monitorId, mode.value)
+    await project(
+      monitorId,
+      mode.value,
+      mode.value === 'share' ? shareLayout.value : DEFAULT_SHARE_LAYOUT,
+    )
   } finally {
     busy.value = false
   }
@@ -166,8 +186,9 @@ function onIdentify() {
 
 /** Abre como popup no centro da tela (a lista presa ao botão ficava espremida). */
 function updatePanelPosition() {
+  const wide = supportsShareLayouts && mode.value === 'share'
   panelStyle.value = {
-    width: 'min(28rem, calc(100vw - 2rem))',
+    width: wide ? 'min(34rem, calc(100vw - 2rem))' : 'min(28rem, calc(100vw - 2rem))',
     maxHeight: 'calc(100vh - 4rem)',
   }
 }
@@ -192,8 +213,31 @@ watch(open, async (isOpen) => {
   mode.value = (selectedObs ? obsAssignmentModes.value[selectedObs.id] : null)
     ?? (selectedTvKey ? tvAssignmentModes.value[selectedTvKey] : null)
     ?? activeMode.value ?? 'overlay'
+  shareLayout.value = activeShareLayout.value ?? DEFAULT_SHARE_LAYOUT
   await nextTick()
   updatePanelPosition()
+})
+
+watch(mode, (next) => {
+  if (next !== 'share') return
+  shareLayout.value = activeShareLayout.value ?? shareLayout.value ?? DEFAULT_SHARE_LAYOUT
+  if (open.value) updatePanelPosition()
+})
+
+/** Trocar o palco com monitores já no ar reaplica o compartilhamento. */
+watch(shareLayout, async (layout, previous) => {
+  if (!supportsShareLayouts || mode.value !== 'share') return
+  if (layout === previous) return
+  const ids = [...activeMonitorIds.value]
+  if (ids.length === 0 || busy.value) return
+  busy.value = true
+  try {
+    for (const monitorId of ids) {
+      await project(monitorId, 'share', layout)
+    }
+  } finally {
+    busy.value = false
+  }
 })
 
 onMounted(() => {
@@ -332,8 +376,21 @@ onBeforeUnmount(() => {
         </div>
 
         <p class="independent-projection__hint">
-          {{ t(mode === 'share' ? 'independentProjection.hintShare' : 'independentProjection.hint') }}
+          {{
+            t(
+              mode === 'share'
+                ? supportsShareLayouts
+                  ? 'independentProjection.hintShareLayouts'
+                  : 'independentProjection.hintShare'
+                : 'independentProjection.hint',
+            )
+          }}
         </p>
+
+        <IndependentShareStage
+          v-if="mode === 'share' && supportsShareLayouts"
+          v-model="shareLayout"
+        />
 
         <p v-if="monitors.length" class="independent-projection__section-title" data-testid="independent-wired-title">
           <i class="ti ti-device-desktop" aria-hidden="true" /> {{ t('monitors.wiredTitle') }}

@@ -33,6 +33,8 @@ export default {
     "returnScreen": "Екран повернення",
     "selectedCount": "Вибрано: {count}",
     "projectNeedsScreens": "Виберіть принаймні один розширений екран для проєктування",
+    "projectWallpaper": "Проєктувати шпалери",
+    "clearWallpaper": "Прибрати шпалери",
     "wiredTitle": "Дротові з'єднання"
   },
   "common": {
@@ -145,21 +147,6 @@ export default {
       "updateNotAvailable": "Оновлень немає",
       "updateTitle": "Оновлення застосунку"
     },
-      "tickets": {
-        "report": {
-          "title": "Повідомити про проблему",
-          "hint": "Опишіть проблему — технічна діагностика додається автоматично, щоб команда могла розібратися.",
-          "placeholder": "Що сталося? На якому екрані?",
-          "send": "Надіслати звіт",
-          "sending": "Надсилання…",
-          "collecting": "Збір діагностики…",
-          "ok": "Отримано! Протокол: {protocol}",
-          "errorShort": "Опишіть проблему (щонайменше 3 символи).",
-          "errorSend": "Не вдалося надіслати:",
-          "noDiagnostics": "Технічна діагностика недоступна поза десктоп-застосунком.",
-          "requesterName": "Користувач застосунку PIANO (десктоп)"
-        }
-      },
 
     "stage": {
       "title": "Налаштування Сцени",
@@ -289,8 +276,22 @@ export default {
       "overlay": "Накладання",
       "share": "Транслювати"
     },
-    "hintShare": "Виберіть монітор. Його екран розділяється навпіл із тим, що вже проєктується; якщо один із боків закриється, інший знову займе весь екран."
-  },
+    "hintShare": "Виберіть монітор. Його екран розділяється навпіл із тим, що вже проєктується; якщо один із боків закриється, інший знову займе весь екран.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "connectedDevices": {
     "title": "Підключені пристрої",
     "remote": "Дистанційне керування",
@@ -339,5 +340,20 @@ export default {
     "indicatorTitle": "Фонові завантаження: {done}/{total} ({percent}%)",
     "indicatorCounts": "{done} з {total} завершено",
     "indicatorIdle": "Підготовка до завантаження…"
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Повідомити про проблему",
+      "hint": "Опишіть проблему — технічна діагностика додається автоматично, щоб команда могла розібратися.",
+      "placeholder": "Що сталося? На якому екрані?",
+      "send": "Надіслати звіт",
+      "sending": "Надсилання…",
+      "collecting": "Збір діагностики…",
+      "ok": "Отримано! Протокол: {protocol}",
+      "errorShort": "Опишіть проблему (щонайменше 3 символи).",
+      "errorSend": "Не вдалося надіслати:",
+      "noDiagnostics": "Технічна діагностика недоступна поза десктоп-застосунком.",
+      "requesterName": "Користувач застосунку PIANO (десктоп)"
+    }
+  },
 }

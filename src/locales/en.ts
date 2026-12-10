@@ -157,7 +157,21 @@ export default {
       "overlay": "Overlay",
       "share": "Share"
     },
-    "hintShare": "Pick one monitor. Its screen is split in half with whatever is already projected; if one side leaves, the other takes the whole screen again."
+    "hintShare": "Pick one monitor. Its screen is split in half with whatever is already projected; if one side leaves, the other takes the whole screen again.",
+    "hintShareLayouts": "Pick a stage layout and a monitor. Split screen remains available; bands and corners sit on top without shrinking what is already projected.",
+    "shareLayout": {
+      "label": "Stage layout",
+      "hint": "Preview where the content appears on the shared screen.",
+      "split": "Split screen",
+      "footer": "Footer",
+      "header": "Header",
+      "bottom-center": "Bottom center",
+      "top-center": "Top center",
+      "corner-tl": "Top-left corner",
+      "corner-tr": "Top-right corner",
+      "corner-bl": "Bottom-left corner",
+      "corner-br": "Bottom-right corner"
+    }
   },
   "monitors": {
     "wiredTitle": "Wired connections",
@@ -169,7 +183,9 @@ export default {
     "primary": "Primary",
     "returnScreen": "Return screen",
     "selectedCount": "{count} selected",
-    "projectNeedsScreens": "Select at least one extended screen to project"
+    "projectNeedsScreens": "Select at least one extended screen to project",
+    "projectWallpaper": "Project wallpaper",
+    "clearWallpaper": "Remove wallpaper"
   },
   "popupCount": {
     "label": "Screens",
@@ -265,21 +281,6 @@ export default {
       "updateNotAvailable": "No updates",
       "updateTitle": "App update"
     },
-      "tickets": {
-        "report": {
-          "title": "Report a problem",
-          "hint": "Describe the issue — technical diagnostics are attached automatically so the team can investigate.",
-          "placeholder": "What happened? On which screen?",
-          "send": "Send report",
-          "sending": "Sending…",
-          "collecting": "Collecting diagnostics…",
-          "ok": "Received! Protocol: {protocol}",
-          "errorShort": "Please describe the problem (at least 3 characters).",
-          "errorSend": "Failed to send:",
-          "noDiagnostics": "Technical diagnostics unavailable outside the desktop app.",
-          "requesterName": "PIANO app user (desktop)"
-        }
-      },
 
     "stage": {
       "title": "Customize Stage",
@@ -338,5 +339,20 @@ export default {
       "media": "Audio, video and player settings coming soon.",
       "projection": "Projection and screens settings coming soon."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Report a problem",
+      "hint": "Describe the issue — technical diagnostics are attached automatically so the team can investigate.",
+      "placeholder": "What happened? On which screen?",
+      "send": "Send report",
+      "sending": "Sending…",
+      "collecting": "Collecting diagnostics…",
+      "ok": "Received! Protocol: {protocol}",
+      "errorShort": "Please describe the problem (at least 3 characters).",
+      "errorSend": "Failed to send:",
+      "noDiagnostics": "Technical diagnostics unavailable outside the desktop app.",
+      "requesterName": "PIANO app user (desktop)"
+    }
+  },
 }

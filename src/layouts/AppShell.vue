@@ -42,8 +42,14 @@ import {
   stopAnnotationProjection,
   useAnnotationProjection,
 } from '@modules/liturgy/services/annotation-projection'
+import FundosMusicaisChrome from '@modules/albums/components/FundosMusicaisChrome.vue'
+import { OVERLAY_PROJECTION_MODULE } from '@modules/announcements/services/overlay-runtime'
 import MediaChrome from '@modules/media/components/MediaChrome.vue'
 import { useMediaPlayer } from '@modules/media/composables/useMediaPlayer'
+import {
+  useWallpaperProjectionStore,
+  WALLPAPER_MODULE_ID,
+} from '@modules/settings/stores/useWallpaperProjectionStore'
 import { useRandomStore } from '@modules/random/stores/useRandomStore'
 import { useTimerStore } from '@modules/timer/stores/useTimerStore'
 import MonitorTargetSelect from '@shared/components/MonitorTargetSelect.vue'
@@ -51,7 +57,7 @@ import UiZoomControls from '@shared/components/UiZoomControls.vue'
 import DownloadIndicator from '@shared/components/DownloadIndicator.vue'
 import {
   closeProjectionModule,
-  isProjectionModuleOpen,
+  hasNonWallpaperProjectionOpen,
   syncProjectionAfterDisplayChange,
 } from '@shared/composables/useProjectionWindow'
 import { subscribeDisplaysChanged } from '@modules/settings/services/display-service'
@@ -124,6 +130,7 @@ const {
   isProjecting: isMediaProjecting,
   toggleProjection: toggleMediaProjection,
   clearProjection: clearMediaProjection,
+  stopProjection: stopMediaProjection,
 } = useMediaPlayer()
 
 const bibleStore = useBibleStore()
@@ -164,7 +171,15 @@ const {
   inAppPreview: clockInAppPreview,
 } = storeToRefs(clockStore)
 
+const wallpaperStore = useWallpaperProjectionStore()
+
 const { inAppPreview: annotationInAppPreview } = useAnnotationProjection()
+
+/** Camadas que o header ignora (como papel de parede): só saem pelo controle próprio. */
+const HEADER_IGNORED_PROJECTION_MODULES = new Set([
+  WALLPAPER_MODULE_ID,
+  OVERLAY_PROJECTION_MODULE,
+])
 
 const liturgyStore = useLiturgyStore()
 const {
@@ -234,20 +249,35 @@ const isProjecting = computed(
     isLiturgyProjecting.value,
 )
 
-/** Janelas de módulo abertas (não reativo — poll no mount). */
+/** Janelas de módulo abertas (não reativo — poll no mount). Papel de parede não conta. */
 const hasModuleScreens = ref(false)
+/** Popups/mídia externa no main, ignorando só-papel-de-parede. */
+const hasMainPopups = ref(false)
 let screensPollTimer: ReturnType<typeof setInterval> | null = null
 let unsubscribeDisplaysChanged: (() => void) | undefined = undefined
 
 const hasOpenScreens = computed(
-  () => isProjecting.value || hasModuleScreens.value,
+  () => isProjecting.value || hasModuleScreens.value || hasMainPopups.value,
 )
 
 const projectionStore = useProjectionStore()
 const { hasSelectedAudienceTargets } = storeToRefs(projectionStore)
 
 function refreshOpenScreens() {
-  hasModuleScreens.value = isProjectionModuleOpen()
+  // Papel de parede / overlay transparente: botões globais nunca os detectam.
+  hasModuleScreens.value = hasNonWallpaperProjectionOpen()
+  void (async () => {
+    await wallpaperStore.syncProjectingFromWindows()
+    try {
+      const bridge = window.louvorja?.projection
+      const mods = (await bridge?.listPopupModules?.()) ?? []
+      const hasOtherPopup = mods.some((id) => !HEADER_IGNORED_PROJECTION_MODULES.has(id))
+      const externalMedia = Boolean(await bridge?.externalMediaAlive?.())
+      hasMainPopups.value = hasOtherPopup || externalMedia
+    } catch {
+      hasMainPopups.value = false
+    }
+  })()
 }
 
 async function onCloseAllScreens() {
@@ -259,8 +289,16 @@ async function onCloseAllScreens() {
   if (isSabbathSchoolProjecting.value) sabbathSchoolStore.clearProjection()
   if (isClockProjecting.value) clockStore.clearProjection()
   if (isLiturgyProjecting.value) await liturgyStore.clearWebProjection()
+  // Não chama stopWallpaper nem stopOverlay: saem só pelo controle próprio.
   closeProjectionModule()
+  await wallpaperStore.restoreIfDesired()
   refreshOpenScreens()
+}
+
+function onProjectionClosedForWallpaper() {
+  // Sempre tenta restaurar: stopWallpaper do card zera sessionDesired e o restore vira no-op.
+  // Se o header/X fechou o papel por acidente, sessionDesired ainda true → volta.
+  void wallpaperStore.restoreIfDesired()
 }
 
 onMounted(() => {
@@ -276,49 +314,52 @@ onMounted(() => {
       refreshOpenScreens()
     })()
   })
+
+  window.addEventListener('louvorja:projection-closed', onProjectionClosedForWallpaper)
+  void wallpaperStore.reload().then(async () => {
+    await wallpaperStore.maybeAutostart()
+    // Reabre se a sessão pedia papel e o renderer perdeu as janelas (HMR/reload).
+    await wallpaperStore.restoreIfDesired()
+  })
 })
 
 onUnmounted(() => {
 /* v8 ignore next -- invariante: onMounted seta o poll timer incondicionalmente; no unmount ele nunca é null */
   if (screensPollTimer) clearInterval(screensPollTimer)
   unsubscribeDisplaysChanged?.()
+  window.removeEventListener('louvorja:projection-closed', onProjectionClosedForWallpaper)
 })
 
-/** Conteúdo projetável (mídia, bíblia, utilitários, liturgia…). */
-const hasProjectableContent = computed(
-  () =>
-    hasMediaSession.value ||
-    isMediaProjecting.value ||
-    hasBibleContent.value ||
-    isBibleProjecting.value ||
-    isOnRandomRoute.value ||
-    isRandomProjecting.value ||
-    isOnTimerRoute.value ||
-    isTimerProjecting.value ||
-    isOnCountdownRoute.value ||
-    isCountdownProjecting.value ||
-    isOnSabbathSchoolRoute.value ||
-    isSabbathSchoolProjecting.value ||
-    isOnClockRoute.value ||
-    isClockProjecting.value ||
-    isLiturgyProjecting.value ||
-    (isOnLiturgyRoute.value && hasLiturgyProjectableSelection.value),
+/**
+ * Conteúdo que esta tela pode iniciar (sem residual de outro módulo).
+ * Papel de parede nunca entra.
+ */
+const hasStartableContentHere = computed(() => {
+  if (isOnLiturgyRoute.value) return hasLiturgyProjectableSelection.value
+  if (route.meta.navKey === 'bible') return hasBibleContent.value
+  if (isOnRandomRoute.value || isOnTimerRoute.value) return true
+  if (isOnCountdownRoute.value || isOnSabbathSchoolRoute.value) return true
+  if (isOnClockRoute.value) return true
+  if (hasMediaSession.value) {
+    const nav = route.meta.navKey
+    return nav === 'albums' || nav === 'media' || nav === 'home' || nav == null
+  }
+  return false
+})
+
+const canStartProjectionHere = computed(
+  () => hasStartableContentHere.value && hasSelectedAudienceTargets.value,
 )
 
-/**
- * Pode alternar projeção: com conteúdo + telas estendidas selecionadas.
- * Se já estiver projetando, permanece habilitado para poder parar.
- */
+/** Projetando → pode parar; senão só se esta tela tiver o que iniciar. */
 const canToggleProjection = computed(
-  () =>
-    isProjecting.value ||
-    (hasProjectableContent.value && hasSelectedAudienceTargets.value),
+  () => isProjecting.value || canStartProjectionHere.value,
 )
 
 const projectAriaLabel = computed(() => {
   if (
     !isProjecting.value &&
-    hasProjectableContent.value &&
+    hasStartableContentHere.value &&
     !hasSelectedAudienceTargets.value
   ) {
     return t('monitors.projectNeedsScreens')
@@ -339,43 +380,58 @@ const projectAriaLabel = computed(() => {
   return t('media.project')
 })
 
+async function restoreWallpaperAfterContentStop() {
+  await wallpaperStore.restoreIfDesired()
+  refreshOpenScreens()
+}
+
 async function onToggleProjection() {
   if (!canToggleProjection.value) return
 
   if (isMediaProjecting.value) {
-    await toggleMediaProjection()
+    // stopProjection fecha as janelas; toggle só limpa o flag e deixava o papel “órfão”.
+    stopMediaProjection()
+    await restoreWallpaperAfterContentStop()
     return
   }
   if (isBibleProjecting.value) {
     await bibleStore.clearProjectionWindow()
+    await restoreWallpaperAfterContentStop()
     return
   }
   if (isRandomProjecting.value) {
     await randomStore.clearProjection()
+    await restoreWallpaperAfterContentStop()
     return
   }
   if (isTimerProjecting.value) {
     await timerStore.clearProjection()
+    await restoreWallpaperAfterContentStop()
     return
   }
   if (isCountdownProjecting.value) {
     await countdownStore.clearProjection()
+    await restoreWallpaperAfterContentStop()
     return
   }
   if (isSabbathSchoolProjecting.value) {
     await sabbathSchoolStore.clearProjection()
+    await restoreWallpaperAfterContentStop()
     return
   }
   if (isClockProjecting.value) {
     await clockStore.clearProjection()
+    await restoreWallpaperAfterContentStop()
     return
   }
   if (isLiturgyProjecting.value) {
     await liturgyStore.clearWebProjection()
+    await restoreWallpaperAfterContentStop()
     return
   }
 
   // Preferência: módulo atual; senão o que tiver conteúdo.
+  // Papel de parede NÃO entra aqui — só o botão do card aplica/remove.
   if (isOnLiturgyRoute.value && hasLiturgyProjectableSelection.value) {
     const index = selectedItemIndex.value
 /* v8 ignore next -- invariante: selectedItemIndex null implica selectedItem null implica hasLiturgyProjectableSelection false; este if só avalia com index != null */
@@ -410,7 +466,7 @@ async function onToggleProjection() {
     await toggleMediaProjection()
     return
   }
-/* v8 ignore next -- invariante: rota bible sem conteúdo não satisfaz canToggleProjection (hasProjectableContent não inclui a rota), então onToggleProjection retorna antes deste if */
+/* v8 ignore next -- invariante: sem conteúdo startável nesta tela canToggleProjection já bloqueou */
   if (hasBibleContent.value) {
     await bibleStore.toggleProjection()
   }
@@ -656,6 +712,7 @@ function viewKey(viewRoute: typeof route) {
 
     <Teleport to="body">
       <MediaChrome />
+      <FundosMusicaisChrome />
     </Teleport>
 
     <BibleChrome />

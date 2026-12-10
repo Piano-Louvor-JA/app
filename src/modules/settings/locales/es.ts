@@ -470,12 +470,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         agendadosCollection: {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       dataTitle: "Datos locales",
       dataHint:
@@ -641,7 +643,8 @@ export default {
         "Este archivo no contiene los medios de Louvor JA (portadas, imágenes o músicas). Elige el archivo descargado del sitio.",
       legacyMediaLiveCounts:
         "{imported} guardada(s) ahora · {skipped} ya existían (ya aparecen en la Central de Medios)",
-    },
+      "storageFundosSection": "Fundos Musicais",
+},
     remote: {
       renewToken: "Renovar token",
       tokenPersistent: "El token permanece igual hasta que lo renueves.",

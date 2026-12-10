@@ -10,18 +10,24 @@ vi.mock('@modules/settings/services/obs-detection', () => ({ detectObsBeforeProj
 const monitors = ref<Array<{ id: number; index: number; resolutionLabel: string }>>([])
 const activeMonitorIds = ref<number[]>([])
 const activeMode = ref<'overlay' | 'share' | null>(null)
-const project = vi.fn(async (id: number, mode: 'overlay' | 'share' = 'overlay') => {
+const activeShareLayout = ref<'split' | 'footer' | null>(null)
+const project = vi.fn(async (id: number, mode: 'overlay' | 'share' = 'overlay', layout = 'split') => {
   if (!activeMonitorIds.value.includes(id)) activeMonitorIds.value = [...activeMonitorIds.value, id]
   activeMode.value = mode
+  activeShareLayout.value = mode === 'share' ? (layout as 'split' | 'footer') : null
   return true
 })
 const unproject = vi.fn((id: number) => {
   activeMonitorIds.value = activeMonitorIds.value.filter((item) => item !== id)
-  if (activeMonitorIds.value.length === 0) activeMode.value = null
+  if (activeMonitorIds.value.length === 0) {
+    activeMode.value = null
+    activeShareLayout.value = null
+  }
 })
 const stop = vi.fn(() => {
   activeMonitorIds.value = []
   activeMode.value = null
+  activeShareLayout.value = null
 })
 
 vi.mock('@shared/composables/useIndependentProjection', () => ({
@@ -32,7 +38,8 @@ vi.mock('@shared/composables/useIndependentProjection', () => ({
     activeMonitorIds,
     activeMonitorId: computed(() => activeMonitorIds.value[0] ?? null),
     activeMode,
-    project: (id: number, mode?: 'overlay' | 'share') => project(id, mode),
+    activeShareLayout,
+    project: (id: number, mode?: 'overlay' | 'share', layout?: string) => project(id, mode, layout),
     unproject: (id: number) => unproject(id),
     stop: () => stop(),
   }),
@@ -215,11 +222,11 @@ describe('IndependentProjectionButton', () => {
     expect(panel()!.querySelector('[data-monitor-id="3"]')!.getAttribute('role')).toBe('checkbox')
     ;(panel()!.querySelector('[data-monitor-id="3"]') as HTMLButtonElement).click()
     await flushPromises()
-    expect(project).toHaveBeenCalledWith(3, 'overlay')
+    expect(project).toHaveBeenCalledWith(3, 'overlay', 'split')
     expect(panel()).not.toBeNull()
     ;(panel()!.querySelector('[data-monitor-id="2"]') as HTMLButtonElement).click()
     await flushPromises()
-    expect(project).toHaveBeenCalledWith(2, 'overlay')
+    expect(project).toHaveBeenCalledWith(2, 'overlay', 'split')
     expect([...panel()!.querySelectorAll('[data-monitor-id][aria-checked="true"]')].map((el) => el.getAttribute('data-monitor-id'))).toEqual(['2', '3'])
     expect(panel()!.querySelector('[data-monitor-id="2"] .ti-square-check')).not.toBeNull()
     const trigger = wrapper.get('[data-testid="independent-projection-trigger"]')
@@ -308,7 +315,7 @@ describe('IndependentProjectionButton', () => {
     await wrapper.get('[data-testid="independent-projection-trigger"]').trigger('click')
     ;(panel()!.querySelector('[data-monitor-id="2"]') as HTMLButtonElement).click()
     await flushPromises()
-    expect(project).toHaveBeenCalledWith(2, 'overlay')
+    expect(project).toHaveBeenCalledWith(2, 'overlay', 'split')
     wrapper.unmount()
   })
 
@@ -350,7 +357,7 @@ describe('IndependentProjectionButton', () => {
   })
 
   it('fecha com clique fora, ESC e ao perder os estendidos', async () => {
-    const wrapper = mountButton()
+    const wrapper = mountButton({ moduleId: 'bible' })
     const trigger = wrapper.get('[data-testid="independent-projection-trigger"]')
 
     await trigger.trigger('click')
@@ -394,7 +401,7 @@ describe('IndependentProjectionButton', () => {
   })
 
   it('modo compartilhar projeta com share e muda ícone e tooltip', async () => {
-    const wrapper = mountButton()
+    const wrapper = mountButton({ moduleId: 'bible' })
     await wrapper.get('[data-testid="independent-projection-trigger"]').trigger('click')
     const overlay = panel()!.querySelector('[data-mode="overlay"]')!
     const share = panel()!.querySelector('[data-mode="share"]') as HTMLButtonElement
@@ -404,12 +411,58 @@ describe('IndependentProjectionButton', () => {
     await flushPromises()
     expect(share.getAttribute('aria-checked')).toBe('true')
     expect(panel()!.textContent).toContain('independentProjection.hintShare')
+    expect(panel()!.querySelector('[data-testid="independent-share-stage"]')).toBeNull()
     ;(panel()!.querySelector('[data-monitor-id="2"]') as HTMLButtonElement).click()
     await flushPromises()
-    expect(project).toHaveBeenCalledWith(2, 'share')
+    expect(project).toHaveBeenCalledWith(2, 'share', 'split')
     const trigger = wrapper.get('[data-testid="independent-projection-trigger"]')
     expect(trigger.attributes('title')).toBe('independentProjection.sharedOn:2')
     expect(trigger.find('.ti').classes()).toContain('ti-layout-columns')
+    wrapper.unmount()
+  })
+
+  it('relógio mostra palco e projeta com layout de rodapé', async () => {
+    const wrapper = mountButton({ moduleId: 'clock' })
+    await wrapper.get('[data-testid="independent-projection-trigger"]').trigger('click')
+    ;(panel()!.querySelector('[data-mode="share"]') as HTMLButtonElement).click()
+    await flushPromises()
+    const stage = panel()!.querySelector('[data-testid="independent-share-stage"]')
+    expect(stage).toBeTruthy()
+    expect(panel()!.textContent).toContain('independentProjection.hintShareLayouts')
+    ;(stage!.querySelector('[data-layout="footer"]') as HTMLButtonElement).click()
+    await flushPromises()
+    ;(panel()!.querySelector('[data-monitor-id="2"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(project).toHaveBeenCalledWith(2, 'share', 'footer')
+    wrapper.unmount()
+  })
+
+  it('anotação mostra o mesmo palco de compartilhamento', async () => {
+    const wrapper = mountButton({ moduleId: 'annotation', obs: false })
+    await wrapper.get('[data-testid="independent-projection-trigger"]').trigger('click')
+    ;(panel()!.querySelector('[data-mode="share"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(panel()!.querySelector('[data-testid="independent-share-stage"]')).toBeTruthy()
+    ;(panel()!.querySelector('[data-layout="corner-tl"]') as HTMLButtonElement).click()
+    await flushPromises()
+    ;(panel()!.querySelector('[data-monitor-id="2"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(project).toHaveBeenCalledWith(2, 'share', 'corner-tl')
+    wrapper.unmount()
+  })
+
+  it('trocar o palco com monitor ativo reaplica o layout', async () => {
+    const wrapper = mountButton({ moduleId: 'clock' })
+    await wrapper.get('[data-testid="independent-projection-trigger"]').trigger('click')
+    ;(panel()!.querySelector('[data-mode="share"]') as HTMLButtonElement).click()
+    await flushPromises()
+    ;(panel()!.querySelector('[data-monitor-id="2"]') as HTMLButtonElement).click()
+    await flushPromises()
+    project.mockClear()
+    const stage = panel()!.querySelector('[data-testid="independent-share-stage"]')!
+    ;(stage.querySelector('[data-layout="corner-br"]') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(project).toHaveBeenCalledWith(2, 'share', 'corner-br')
     wrapper.unmount()
   })
 

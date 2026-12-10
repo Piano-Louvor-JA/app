@@ -158,8 +158,22 @@ export default {
       "overlay": "ओवरले",
       "share": "साझा"
     },
-    "hintShare": "एक मॉनिटर चुनें। उसकी स्क्रीन पहले से प्रोजेक्ट हो रही सामग्री के साथ आधी-आधी बँट जाती है; यदि एक पक्ष चला जाए, तो दूसरा पूरी स्क्रीन वापस ले लेता है।"
-  },
+    "hintShare": "एक मॉनिटर चुनें। उसकी स्क्रीन पहले से प्रोजेक्ट हो रही सामग्री के साथ आधी-आधी बँट जाती है; यदि एक पक्ष चला जाए, तो दूसरा पूरी स्क्रीन वापस ले लेता है।",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "वायर्ड कनेक्शन",
     "selectScreens": "स्क्रीन चुनें",
@@ -170,7 +184,9 @@ export default {
     "primary": "प्राथमिक",
     "returnScreen": "स्क्रीन वापस लाएँ",
     "selectedCount": "{count} चुने गए",
-    "projectNeedsScreens": "प्रोजेक्शन हेतु कम से कम एक विस्तारित स्क्रीन चुनें"
+    "projectNeedsScreens": "प्रोजेक्शन हेतु कम से कम एक विस्तारित स्क्रीन चुनें",
+    "projectWallpaper": "वॉलपेपर प्रोजेक्ट करें",
+    "clearWallpaper": "वॉलपेपर हटाएँ"
   },
   "popupCount": {
     "label": "स्क्रीन",
@@ -266,21 +282,6 @@ export default {
       "updateNotAvailable": "कोई अद्यतन नहीं",
       "updateTitle": "ऐप अद्यतन"
     },
-      "tickets": {
-        "report": {
-          "title": "समस्या की रिपोर्ट करें",
-          "hint": "समस्या का वर्णन करें — तकनीकी निदान स्वतः जुड़ जाता है ताकि टीम जांच कर सके।",
-          "placeholder": "क्या हुआ? किस स्क्रीन पर?",
-          "send": "रिपोर्ट भेजें",
-          "sending": "भेज रहे हैं…",
-          "collecting": "निदान एकत्र कर रहे हैं…",
-          "ok": "प्राप्त हुआ! प्रोटोकॉल: {protocol}",
-          "errorShort": "समस्या का वर्णन करें (कम से कम 3 वर्ण)।",
-          "errorSend": "भेजने में विफल:",
-          "noDiagnostics": "डेस्कटॉप ऐप के बाहर तकनीकी निदान उपलब्ध नहीं है।",
-          "requesterName": "PIANO ऐप उपयोगकर्ता (डेस्कटॉप)"
-        }
-      },
 
     "stage": {
       "title": "मंच अनुकूलित करें",
@@ -339,5 +340,20 @@ export default {
       "media": "ऑडियो, वीडियो और प्लेयर सेटिंग जल्द आ रही हैं।",
       "projection": "प्रोजेक्शन और स्क्रीन सेटिंग जल्द आ रही हैं।"
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "समस्या की रिपोर्ट करें",
+      "hint": "समस्या का वर्णन करें — तकनीकी निदान स्वतः जुड़ जाता है ताकि टीम जांच कर सके।",
+      "placeholder": "क्या हुआ? किस स्क्रीन पर?",
+      "send": "रिपोर्ट भेजें",
+      "sending": "भेज रहे हैं…",
+      "collecting": "निदान एकत्र कर रहे हैं…",
+      "ok": "प्राप्त हुआ! प्रोटोकॉल: {protocol}",
+      "errorShort": "समस्या का वर्णन करें (कम से कम 3 वर्ण)।",
+      "errorSend": "भेजने में विफल:",
+      "noDiagnostics": "डेस्कटॉप ऐप के बाहर तकनीकी निदान उपलब्ध नहीं है।",
+      "requesterName": "PIANO ऐप उपयोगकर्ता (डेस्कटॉप)"
+    }
+  },
 }

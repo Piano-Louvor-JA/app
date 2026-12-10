@@ -467,12 +467,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         agendadosCollection: {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       dataTitle: "البيانات المحلية",
       dataHint:
@@ -637,7 +639,8 @@ export default {
       mediaFolderDestInside: "اختر مجلدًا خارج مجلد الوسائط الحالي.",
       mediaFolderPersistError:
         "نُسخت الوسائط، لكن تعذَّر حفظ المسار المشترك.",
-    },
+      "storageFundosSection": "Fundos Musicais",
+},
     remote: {
       renewToken: "تحديث الرمز",
       tokenPersistent: "يبقى الرمز نفسه حتى تحدّثه.",

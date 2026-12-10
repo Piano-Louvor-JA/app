@@ -158,8 +158,22 @@ export default {
       "overlay": "オーバーレイ",
       "share": "共有"
     },
-    "hintShare": "モニターを 1 台選択してください。画面は既にプロジェクションされている内容と半分ずつに分割されます。片方が終了すると、もう片方が画面全体を使用します。"
-  },
+    "hintShare": "モニターを 1 台選択してください。画面は既にプロジェクションされている内容と半分ずつに分割されます。片方が終了すると、もう片方が画面全体を使用します。",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "有線接続",
     "selectScreens": "画面を選択",
@@ -170,7 +184,9 @@ export default {
     "primary": "メイン",
     "returnScreen": "画面を戻す",
     "selectedCount": "{count} 台選択中",
-    "projectNeedsScreens": "プロジェクションするには拡張画面を 1 台以上選択してください"
+    "projectNeedsScreens": "プロジェクションするには拡張画面を 1 台以上選択してください",
+    "projectWallpaper": "壁紙を投影",
+    "clearWallpaper": "壁紙を解除"
   },
   "popupCount": {
     "label": "画面",
@@ -266,21 +282,6 @@ export default {
       "updateNotAvailable": "更新はありません",
       "updateTitle": "アプリの更新"
     },
-      "tickets": {
-        "report": {
-          "title": "問題を報告",
-          "hint": "問題を説明してください。技術的な診断情報が自動的に添付され、チームが調査できます。",
-          "placeholder": "何が起きましたか？どの画面で？",
-          "send": "レポートを送信",
-          "sending": "送信中…",
-          "collecting": "診断情報を収集中…",
-          "ok": "受信しました！プロトコル: {protocol}",
-          "errorShort": "問題を説明してください（3文字以上）。",
-          "errorSend": "送信に失敗しました：",
-          "noDiagnostics": "デスクトップアプリ以外では技術診断を利用できません。",
-          "requesterName": "PIANO アプリユーザー（デスクトップ）"
-        }
-      },
 
     "stage": {
       "title": "ステージのカスタマイズ",
@@ -339,5 +340,20 @@ export default {
       "media": "オーディオ・動画・プレーヤーの設定は近日公開。",
       "projection": "投影と画面の設定は近日公開。"
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "問題を報告",
+      "hint": "問題を説明してください。技術的な診断情報が自動的に添付され、チームが調査できます。",
+      "placeholder": "何が起きましたか？どの画面で？",
+      "send": "レポートを送信",
+      "sending": "送信中…",
+      "collecting": "診断情報を収集中…",
+      "ok": "受信しました！プロトコル: {protocol}",
+      "errorShort": "問題を説明してください（3文字以上）。",
+      "errorSend": "送信に失敗しました：",
+      "noDiagnostics": "デスクトップアプリ以外では技術診断を利用できません。",
+      "requesterName": "PIANO アプリユーザー（デスクトップ）"
+    }
+  },
 }

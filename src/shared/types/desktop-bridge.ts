@@ -388,7 +388,7 @@ export type BackupApi = {
 
 export type StorageUsageEntry = {
   id: string
-  kind: 'media' | 'agendados' | 'youtube' | 'cache'
+  kind: 'media' | 'agendados' | 'fundos' | 'youtube' | 'cache'
   bytes: number
   /** Bytes que a exclusão remove (sem defaults do sistema). */
   clearableBytes?: number
@@ -692,6 +692,10 @@ export type ProjectionNavigationState = {
 export type ProjectionApi = {
   openUrl: (payload: OpenUrlProjectionPayload) => Promise<boolean>
   closeUrl: () => Promise<boolean>
+  /** Fecha só popups da camada base (papel de parede). */
+  closeBase?: () => Promise<boolean>
+  /** Fecha overlays transparentes de avisos (inclui órfãos no main). */
+  closeTransparent?: () => Promise<boolean>
   /** Mostra juntas as janelas de mídia já carregadas em segundo plano. */
   revealWarm?: (payload: {
     shows: { monitorId: number; fullscreen?: boolean; layout?: 'audience' | 'return' }[]
@@ -700,6 +704,8 @@ export type ProjectionApi = {
   externalAlive: () => Promise<boolean>
   /** SÓ mídia externa de verdade (vídeo/pdf/ppt do web-projection) — sem popups. */
   externalMediaAlive: () => Promise<boolean>
+  /** Módulos das popups de projeção vivas no main (ex.: `wallpaper`). */
+  listPopupModules?: () => Promise<string[]>
   getSourceMediaId?: () => Promise<string | null>
   publishPlaybackSync?: (payload: PlaybackSyncPayload) => void
   onPlaybackSync?: (callback: (payload: PlaybackSyncPayload) => void) => () => void
@@ -839,6 +845,96 @@ export type SabbathSchoolVideoApi = {
   clearVideo: () => Promise<{ ok: boolean; reason?: string }>
 }
 
+export type FundosMusicaisFileInfo = {
+  fileName: string
+  bytes: number
+  modifiedAt: number
+}
+
+export type FundosMusicaisApi = {
+  list: () => Promise<{
+    ok: boolean
+    systemFiles: FundosMusicaisFileInfo[]
+    userFiles: FundosMusicaisFileInfo[]
+  }>
+  downloadSystem: (
+    relativePath: string,
+    fileName: string,
+  ) => Promise<{ ok: boolean; fileName?: string; skipped?: boolean; reason?: string }>
+  importUserFile: () => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string | null
+    reason?: 'cancelled' | 'unsupported' | 'ffmpeg_missing' | 'convert_failed' | 'error'
+    details?: string
+  }>
+  importUserYoutube: (youtubeUrl: string) => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string | null
+    reason?: 'invalid_url' | 'ytdlp_missing' | 'ffmpeg_missing' | 'download_failed' | 'convert_failed' | 'error'
+    details?: string
+  }>
+  deleteUser: (fileName: string) => Promise<{
+    ok: boolean
+    fileName?: string
+    missing?: boolean
+    reason?: 'invalid_file' | 'invalid_path' | 'error' | string
+  }>
+  /** Remove só o arquivo local do default baixado — nunca da API. */
+  deleteSystem: (fileName: string) => Promise<{
+    ok: boolean
+    fileName?: string
+    missing?: boolean
+    reason?: 'invalid_file' | 'invalid_path' | 'error' | string
+  }>
+}
+
+export type PapelDeParedeFileInfo = {
+  id: string
+  fileName: string
+  scope: 'system' | 'user' | 'composed' | 'logo' | 'gallery'
+  bytes: number
+  modifiedAt: number
+  relativePath: string
+}
+
+export type PapelDeParedeApi = {
+  list: () => Promise<{
+    ok: boolean
+    systemFiles: PapelDeParedeFileInfo[]
+    userFiles: PapelDeParedeFileInfo[]
+    composedFiles: PapelDeParedeFileInfo[]
+    logoFiles: PapelDeParedeFileInfo[]
+    galleryFiles: PapelDeParedeFileInfo[]
+  }>
+  importUser: () => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string
+    reason?: 'cancelled' | 'error' | string
+  }>
+  importLogo: () => Promise<{
+    ok: boolean
+    fileName?: string
+    relativePath?: string
+    title?: string
+    reason?: 'cancelled' | 'unsupported' | 'error' | string
+  }>
+  deleteUser: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
+  deleteComposed: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
+  saveComposed: (payload: {
+    title?: string
+    /** Miniatura opcional; se ausente, o main gera a partir do fundo do design. */
+    pngBase64?: string
+    design: unknown
+    fileName?: string
+  }) => Promise<{ ok: boolean; fileName?: string; relativePath?: string; reason?: string }>
+  readComposedDesign: (
+    fileName: string,
+  ) => Promise<{ ok: boolean; design?: unknown; title?: string; reason?: string }>
+}
+
 export type AnnouncementFileKind = 'images' | 'video' | 'presentation'
 
 export type AnnouncementImportedFile = { relativePath: string; name: string }
@@ -906,6 +1002,8 @@ export type LouvorJaBridge = {
   projection: ProjectionApi
   remote?: RemoteApi
   monitorShare?: MonitorShareApi
+  fundosMusicais?: FundosMusicaisApi
+  papelDeParede?: PapelDeParedeApi
   random?: RandomAudioApi
   sabbathSchool?: SabbathSchoolVideoApi
   announcements?: AnnouncementsFilesApi

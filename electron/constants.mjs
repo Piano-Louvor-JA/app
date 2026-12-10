@@ -36,6 +36,24 @@ export const WORKSPACE_DIRS = {
   itensAgendados: 'itens-agendados',
   /** Bíblia offline atualizada pela API (bundles <versionId>.json.gz). */
   bible: 'bible',
+  /**
+   * Módulo Fundos Musicais.
+   * Defaults (iguais à VPS): Media/modulos/fundos-musicais/*.mp3
+   * Usuário: Media/modulos/fundos-musicais/usuario/
+   */
+  fundosMusicais: 'fundos-musicais',
+  fundosMusicaisUsuario: 'usuario',
+  /**
+   * Papel de parede de projeção (camada base / idle).
+   * Defaults: Media/modulos/papel-de-parede-projecao/*.png
+   * Usuário: Media/modulos/papel-de-parede-projecao/usuario/
+   * Compostos do editor: .../composed/
+   */
+  papelDeParede: 'papel-de-parede-projecao',
+  papelDeParedeUsuario: 'usuario',
+  papelDeParedeComposed: 'composed',
+  /** Fundos extras selecionáveis no editor. */
+  papelDeParedeGaleria: 'galeria',
 }
 
 /** Arquivo SQLite temporário (legado FTP — não usado no first-boot HTTP). */

@@ -437,6 +437,7 @@ export default {
       storageGrandTotal: "Total",
       storageMediaSection: "Mídias",
       storageAgendadosSection: "Itens agendados",
+      storageFundosSection: "Fundos Musicais",
       storageYoutubeSection: "YouTube",
       storageCacheSection: "Caches",
       storageClearAction: "Excluir",
@@ -464,6 +465,8 @@ export default {
         "escola-sabatina": "Escola Sabatina",
         sorteios: "Sorteios",
         fontes: "Fontes",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário",
         "youtube-system": "Pasta do sistema",
         "youtube-custom": "Pasta personalizada",
         agendadosCollection: {

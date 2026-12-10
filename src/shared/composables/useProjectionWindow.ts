@@ -28,6 +28,8 @@ type MonitorTargets = {
 }
 
 let openWindows: ProjectionWindow[] = []
+/** Camada base: permanece aberta por baixo do conteúdo (bíblia, mídia…). */
+let wallpaperWindows: ProjectionWindow[] = []
 let activeModule: string | null = null
 let networkOnlyModule: string | null = null
 /** Último módulo projetado — permite reabrir após close acidental no reapply. */
@@ -40,12 +42,18 @@ let projectionWindowSeq = 0
 let warmWindows: ProjectionWindow[] = []
 let prewarmTask: Promise<void> | null = null
 
+const WALLPAPER_MODULE = 'wallpaper'
+
 function pruneWindows() {
   openWindows = openWindows.filter((win) => win && !win.closed)
   if (openWindows.length === 0 && !reapplyingTargets && !networkOnlyModule) {
     activeModule = null
     lastProjectedModule = null
   }
+}
+
+function pruneWallpaperWindows() {
+  wallpaperWindows = wallpaperWindows.filter((win) => win && !win.closed)
 }
 
 function delay(ms: number) {
@@ -62,6 +70,12 @@ function buildPopupUrl(
     layout?: ProjectionLayout
     independent?: boolean
     share?: boolean
+    /** Camada base (papel de parede): fora do fechar-conteúdo, fica por baixo. */
+    base?: boolean
+    /** Janela Electron transparente (overlay de avisos). */
+    transparent?: boolean
+    /** Modalidade de compartilhar (split/footer/cantos…). */
+    shareLayout?: string
   },
 ): string {
   const params = new URLSearchParams()
@@ -85,6 +99,15 @@ function buildPopupUrl(
   if (options?.share) {
     // Main: divide o monitor com o que já está projetado nele.
     params.set('share', '1')
+  }
+  if (options?.share && options.shareLayout) {
+    params.set('shareLayout', options.shareLayout)
+  }
+  if (options?.base || moduleId === WALLPAPER_MODULE) {
+    params.set('base', '1')
+  }
+  if (options?.transparent) {
+    params.set('transparent', '1')
   }
   const query = params.toString()
   // Entrada leve (S2): popup de projeção carrega popup.html — runtime de
@@ -270,9 +293,21 @@ function openOnMonitor(
   layout: ProjectionLayout = 'audience',
   independent = false,
   share = false,
+  transparent = false,
+  shareLayout?: string,
 ): ProjectionWindow | null {
   projectionWindowSeq += 1
-  const url = buildPopupUrl(moduleId, { monitorId, fullscreen, layout, independent, share })
+  const asBase = moduleId === WALLPAPER_MODULE
+  const url = buildPopupUrl(moduleId, {
+    monitorId,
+    fullscreen,
+    layout,
+    independent,
+    share,
+    shareLayout,
+    base: asBase,
+    transparent,
+  })
   // frame=no é opção reconhecida pelo Electron; fullscreen/monitor também na URL
   const features = [
     'width=800',
@@ -289,7 +324,13 @@ function openOnMonitor(
 
   // Sequência no nome evita falha ao reabrir após close (mesmo targetName).
   /* v8 ignore start -- monitorId != null em todos os callers */
-  const prefix = independent ? 'ProjectionIndependent' : 'Projection'
+  const prefix = independent
+    ? transparent
+      ? 'ProjectionTransparent'
+      : 'ProjectionIndependent'
+    : asBase
+      ? 'ProjectionBase'
+      : 'Projection'
   const name =
     monitorId != null
       ? `${prefix}_${moduleId}_${layout}_${monitorId}_${projectionWindowSeq}`
@@ -310,12 +351,17 @@ function openOnMonitor(
 
 /**
  * Abre uma popup de projeção avulsa, fora do registro da projeção principal
- * (usada pela projeção independente).
+ * (usada pela projeção independente / overlay transparente).
  */
 export function openProjectionPopupWindow(
   moduleId: string,
   monitorId: number,
-  options: { independent?: boolean; share?: boolean } = {},
+  options: {
+    independent?: boolean
+    share?: boolean
+    transparent?: boolean
+    shareLayout?: string
+  } = {},
 ): Window | null {
   return openOnMonitor(
     moduleId,
@@ -324,6 +370,8 @@ export function openProjectionPopupWindow(
     'audience',
     options.independent === true,
     options.share === true,
+    options.transparent === true,
+    options.shareLayout,
   )
 }
 
@@ -344,6 +392,11 @@ function isReturnWindow(win: ProjectionWindow) {
 }
 
 export function isProjectionModuleOpen(moduleId?: string): boolean {
+  if (moduleId === WALLPAPER_MODULE) {
+    pruneWallpaperWindows()
+    return wallpaperWindows.length > 0
+  }
+
   if (reapplyingTargets && activeModule) {
     if (!moduleId) return true
     return activeModule === moduleId
@@ -355,7 +408,18 @@ export function isProjectionModuleOpen(moduleId?: string): boolean {
   return activeModule === moduleId
 }
 
+/** Há projeção “de conteúdo” aberta (ignora papel de parede — camada base). */
+export function hasNonWallpaperProjectionOpen(): boolean {
+  pruneWindows()
+  if (reapplyingTargets && activeModule && activeModule !== WALLPAPER_MODULE) return true
+  if (networkOnlyModule && networkOnlyModule !== WALLPAPER_MODULE) return true
+  if (openWindows.length === 0) return false
+  return activeModule != null && activeModule !== WALLPAPER_MODULE
+}
+
+/** Fecha só o conteúdo (bíblia/mídia/…). Papel de parede permanece por baixo. */
 export function closeProjectionModule(): void {
+  const previous = activeModule
   networkOnlyModule = null
   reapplyingTargets = false
   pruneWindows()
@@ -372,12 +436,68 @@ export function closeProjectionModule(): void {
   // Não chama closeUrl: a apresentação foi só ocultada e volta sozinha.
   restorePresentationControllerFocus()
   prewarmMediaProjection()
+  try {
+    window.dispatchEvent(
+      new CustomEvent('louvorja:projection-closed', {
+        detail: { previousModuleId: previous },
+      }),
+    )
+  } catch {
+    // ignore
+  }
+}
+
+/** Fecha só a camada base (papel de parede). Não mexe no conteúdo. */
+export function closeWallpaperProjection(): void {
+  pruneWallpaperWindows()
+  for (const win of wallpaperWindows) {
+    try {
+      win.close()
+    } catch {
+      // janela já fechada
+    }
+  }
+  wallpaperWindows = []
+  void getDesktopBridge()?.projection?.closeBase?.()
+}
+
+async function openWallpaperLayer(
+  preferredIds?: number[] | null,
+): Promise<boolean> {
+  pruneWallpaperWindows()
+  if (wallpaperWindows.length > 0) {
+    wallpaperWindows[0]?.focus()
+    try {
+      window.focus()
+    } catch {
+      /* ignore */
+    }
+    return true
+  }
+
+  const targets = await resolveMonitorTargets(WALLPAPER_MODULE, preferredIds)
+  const nextWindows: ProjectionWindow[] = []
+  for (const monitorId of targets.monitorIds) {
+    const win = openOnMonitor(WALLPAPER_MODULE, monitorId, true, 'audience')
+    if (win) nextWindows.push(win)
+  }
+  wallpaperWindows = nextWindows
+  try {
+    window.focus()
+  } catch {
+    /* ignore */
+  }
+  return nextWindows.length > 0
 }
 
 export async function openProjectionModule(
   moduleId: string,
   preferredIds?: number[] | null,
 ): Promise<boolean> {
+  if (moduleId === WALLPAPER_MODULE) {
+    return openWallpaperLayer(preferredIds)
+  }
+
   pruneWindows()
   networkOnlyModule = null
 
@@ -390,6 +510,7 @@ export async function openProjectionModule(
 
   // Fecha só outras janelas de módulo. O Player (pptx/pdf/imagens) fica
   // aberto; as telas dele são ocultadas pelo main enquanto o módulo projeta.
+  // O papel de parede (wallpaperWindows) permanece na camada base.
   for (const win of openWindows) {
     try {
       win.close()
@@ -560,6 +681,21 @@ export async function reapplyProjectionTargets(
     activeModule = opened ? moduleId : null
     if (opened) lastProjectedModule = moduleId
     notifyProjectionReapplied(moduleId, opened)
+
+    // Reaplica a camada base nas mesmas telas, sem fechar o conteúdo.
+    pruneWallpaperWindows()
+    if (wallpaperWindows.length > 0) {
+      for (const win of wallpaperWindows) {
+        try {
+          win.close()
+        } catch {
+          /* ignore */
+        }
+      }
+      wallpaperWindows = []
+      await openWallpaperLayer(preferredIds)
+    }
+
     return opened
   } finally {
     reapplyingTargets = false
@@ -567,6 +703,13 @@ export async function reapplyProjectionTargets(
 }
 
 export async function toggleProjectionModule(moduleId: string): Promise<boolean> {
+  if (moduleId === WALLPAPER_MODULE) {
+    if (isProjectionModuleOpen(WALLPAPER_MODULE)) {
+      closeWallpaperProjection()
+      return false
+    }
+    return openProjectionModule(WALLPAPER_MODULE)
+  }
   if (isProjectionModuleOpen(moduleId)) {
     closeProjectionModule()
     return false
@@ -637,6 +780,7 @@ export function useProjectionWindow() {
   return {
     open: openProjectionModule,
     closeAll: closeProjectionModule,
+    closeWallpaper: closeWallpaperProjection,
     isOpen: isProjectionModuleOpen,
     toggle: toggleProjectionModule,
     reapplyTargets: reapplyProjectionTargets,

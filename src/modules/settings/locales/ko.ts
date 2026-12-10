@@ -422,12 +422,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         "agendadosCollection": {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       "dataTitle": "로컬 데이터",
       "dataHint": "앱 데이터 폴더(Windows: C:\\ProgramData\\LouvorJA-PIANO, Linux: /var/lib/LouvorJA-PIANO, macOS: /Users/Shared/LouvorJA-PIANO — 사용자 간 공유)에서 카탈로그, 다운로드한 미디어, 설정을 삭제합니다. 다음 실행 시 초기 설정이 다시 시작됩니다.",
@@ -550,8 +552,9 @@ export default {
       "legacyMediaPickHintLinux": "파일에서 압축을 푼 폴더(예: LouvorJA-PIANO)나 그 안의 Media 폴더를 선택하세요. 커버, 이미지, 곡은 앱이 알아서 찾습니다.",
       "legacyMediaProgressBytes": "{total} 중 {current} 읽는 중",
       "legacyMediaResume": "다시 시작",
-      "legacyMediaStop": "중지"
-    },
+      "legacyMediaStop": "중지",
+      "storageFundosSection": "Fundos Musicais",
+},
     "remote": {
       "renewToken": "토큰 갱신",
       "tokenPersistent": "토큰은 갱신할 때까지 변하지 않습니다.",

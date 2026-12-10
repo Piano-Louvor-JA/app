@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AnnouncementsCarouselStage from "@modules/announcements/components/AnnouncementsCarouselStage.vue";
+import AnnouncementsOverlayStage from "@modules/announcements/components/AnnouncementsOverlayStage.vue";
 import BibleProjectionView from "@modules/bible/views/BibleProjectionView.vue";
 import ClockProjectionView from "@modules/clock/views/ClockProjectionView.vue";
 import CountdownProjectionView from "@modules/countdown/views/CountdownProjectionView.vue";
@@ -8,6 +9,7 @@ import LiturgyWebProjectionView from "@modules/liturgy/views/LiturgyWebProjectio
 import MediaProjectionView from "@modules/media/views/MediaProjectionView.vue";
 import MediaReturnProjectionView from "@modules/media/views/MediaReturnProjectionView.vue";
 import RandomProjectionView from "@modules/random/views/RandomProjectionView.vue";
+import WallpaperProjectionView from "@modules/settings/views/WallpaperProjectionView.vue";
 import TimerProjectionView from "@modules/timer/views/TimerProjectionView.vue";
 import { computed } from "vue";
 
@@ -44,6 +46,8 @@ const layout = computed(() => readQueryParam("layout"));
   <LiturgyWebProjectionView v-else-if="moduleId === 'liturgy-web'" />
   <LiturgyAnnotationStage v-else-if="moduleId === 'annotation'" />
   <AnnouncementsCarouselStage v-else-if="moduleId === 'announcements-carousel'" />
+  <AnnouncementsOverlayStage v-else-if="moduleId === 'announcements-overlay'" />
+  <WallpaperProjectionView v-else-if="moduleId === 'wallpaper'" />
   <div
     v-else
     class="projection-host-empty"

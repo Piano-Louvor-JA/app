@@ -192,9 +192,14 @@ watch(activeListIndex, async (index) => {
 
 const stageLyric = computed(() => currentSlide.value?.lyric ?? '')
 const stageTitle = computed(() => session.value?.title ?? '')
-const stageImage = computed(
-  () => resolvedSlideImageUrl.value ?? currentSlide.value?.imageUrl ?? null,
-)
+const stageImage = computed(() => {
+  if (resolvedSlideImageUrl.value) return resolvedSlideImageUrl.value
+  // data:/blob: (slja local) podem ir crus; HTTPS/path de catálogo só após
+  // resolve local — senão o preview puxa CDN com a mídia já no disco.
+  const raw = currentSlide.value?.imageUrl
+  if (raw && /^(data|blob):/i.test(raw)) return raw
+  return null
+})
 const isCover = computed(() => Boolean(currentSlide.value?.isCover))
 const showOndemandNotice = computed(() => ondemandNoticeVisible.value)
 const ondemandProgressRatio = computed(() =>

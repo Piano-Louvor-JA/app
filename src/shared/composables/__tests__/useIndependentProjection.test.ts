@@ -111,8 +111,13 @@ describe('useIndependentProjection', () => {
   it('modo compartilhado abre com share e fica registrado', async () => {
     const mod = await loadFresh()
     expect(await mod.openIndependentProjection('clock', 2, 'share')).toBe(true)
-    expect(openProjectionPopupWindow).toHaveBeenCalledWith('clock', 2, { independent: true, share: true })
+    expect(openProjectionPopupWindow).toHaveBeenCalledWith('clock', 2, {
+      independent: true,
+      share: true,
+      shareLayout: 'split',
+    })
     expect(mod.getIndependentMode('clock')).toBe('share')
+    expect(mod.getIndependentShareLayout('clock')).toBe('split')
   })
 
   it('trocar de sobrepor para compartilhar no mesmo monitor reabre a janela', async () => {

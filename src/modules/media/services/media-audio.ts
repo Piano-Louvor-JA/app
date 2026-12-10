@@ -1,13 +1,22 @@
 import { getDesktopBridge, isDesktopApp } from '@shared/services/desktop-bridge'
-import { defaultFilesBase } from '@shared/services/api-env'
+import {
+  resolveRemoteFileUrl,
+  toRelativeMediaPath,
+} from '@modules/sync/services/media-paths'
 
 export type MediaUrlResolveResult =
   | { ok: true; url: string; source: 'local' | 'remote' }
   | { ok: false; reason: 'missing' }
 
-function toRelativeMediaPath(urlPath: string): string {
-  return urlPath.replace(/^\/(musics|images|covers)\//, '')
+export type MediaUrlResolveOptions = {
+  /**
+   * Desktop: se true (faixa já offline-ready), nunca cai em HTTPS/CDN —
+   * disco ou missing. Evita stream silencioso com net lenta.
+   */
+  localOnly?: boolean
 }
+
+export { resolveRemoteFileUrl }
 
 /**
  * app#331: URLs autocontidas (data: do áudio local base64, blob: de mídia
@@ -18,17 +27,16 @@ function isSelfContainedUrl(urlPath: string): boolean {
   return /^(data|blob):/i.test(urlPath)
 }
 
-export function resolveRemoteFileUrl(urlPath: string): string {
-  // API oficial (14/09/2026): URLs absolutas (host Mayco ou R2) usadas na íntegra.
-  if (/^https?:\/\//i.test(urlPath)) return urlPath
-  const cleanPath = urlPath.startsWith('/') ? urlPath.slice(1) : urlPath
-  const base = import.meta.env.VITE_URL_FILES ?? defaultFilesBase()
-  return `${base}/${cleanPath}`
+function allowRemoteFallback(localOnly: boolean | undefined): boolean {
+  if (localOnly) return false
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
+  return true
 }
 
 /** Resolve URL de áudio (local no desktop; remoto no browser ou sob demanda). */
 export async function resolveMusicAudioUrl(
   catalogPath: string | null,
+  options?: MediaUrlResolveOptions,
 ): Promise<MediaUrlResolveResult> {
   if (!catalogPath?.trim()) {
     return { ok: false, reason: 'missing' }
@@ -46,7 +54,11 @@ export async function resolveMusicAudioUrl(
     const relative = toRelativeMediaPath(catalogPath)
     const local = await bridge.media.check('music', relative)
     if (local) return { ok: true, url: local, source: 'local' }
-    // Ainda não baixada: stream da API (como na web) enquanto baixa em background.
+    // Sem cópia local: stream remoto só se a faixa NÃO está marcada offline
+    // e há rede — senão missing (não segurar o culto em timeout de CDN).
+    if (!allowRemoteFallback(options?.localOnly)) {
+      return { ok: false, reason: 'missing' }
+    }
     return { ok: true, url: resolveRemoteFileUrl(catalogPath), source: 'remote' }
   }
 
@@ -56,6 +68,7 @@ export async function resolveMusicAudioUrl(
 /** Resolve URL de imagem de slide/capa (local, ou remoto sob demanda). */
 export async function resolveSlideImageUrl(
   catalogPath: string | null,
+  options?: MediaUrlResolveOptions,
 ): Promise<string | null> {
   if (!catalogPath?.trim()) return null
 
@@ -74,6 +87,7 @@ export async function resolveSlideImageUrl(
     const cover = await bridge.media.check('covers', relative)
     if (cover) return cover
 
+    if (!allowRemoteFallback(options?.localOnly)) return null
     return resolveRemoteFileUrl(catalogPath)
   }
 

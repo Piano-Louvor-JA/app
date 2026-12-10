@@ -146,6 +146,21 @@ export default {
       share: 'Compartilhar',
     },
     hintShare: 'Escolha um monitor. A tela dele é dividida ao meio com o que já está projetado; se um dos lados sair, o outro volta a ocupar a tela toda.',
+    hintShareLayouts:
+      'Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.',
+    shareLayout: {
+      label: 'Formato no palco',
+      hint: 'Veja no palco onde o conteúdo aparece na tela compartilhada.',
+      split: 'Dividir tela',
+      footer: 'Rodapé',
+      header: 'Topo',
+      'bottom-center': 'Centro inferior',
+      'top-center': 'Centro superior',
+      'corner-tl': 'Canto superior esquerdo',
+      'corner-tr': 'Canto superior direito',
+      'corner-bl': 'Canto inferior esquerdo',
+      'corner-br': 'Canto inferior direito',
+    },
   },
   monitors: {
     wiredTitle: 'Conexões Cabeadas',
@@ -158,6 +173,8 @@ export default {
     returnScreen: 'Tela retorno',
     selectedCount: '{count} selecionada(s)',
     projectNeedsScreens: 'Selecione ao menos uma tela estendida para projetar',
+    projectWallpaper: 'Projetar papel de parede',
+    clearWallpaper: 'Retirar papel de parede',
   },
   popupCount: {
     label: 'Telas',
@@ -203,21 +220,6 @@ export default {
         updateHint: 'Reinicie para aplicar',
         updateNotAvailable: 'Sem atualizações',
         updateTitle: 'Atualização do app',
-      },
-      tickets: {
-        report: {
-          title: 'Reportar problema',
-          hint: 'Descreva o problema — o diagnóstico técnico é anexado automaticamente para a equipe investigar.',
-          placeholder: 'O que aconteceu? Em qual tela?',
-          send: 'Enviar relatório',
-          sending: 'Enviando…',
-          collecting: 'Coletando diagnóstico…',
-          ok: 'Recebido! Protocolo: {protocol}',
-          errorShort: 'Descreva o problema (mínimo 3 caracteres).',
-          errorSend: 'Falha ao enviar:',
-          noDiagnostics: 'Diagnóstico técnico indisponível fora do app desktop.',
-          requesterName: 'Usuário do app PIANO (desktop)',
-        },
       },
       stage: {
         title: 'Personalizar Palco',
@@ -320,5 +322,20 @@ sljaMigration: {
     indicatorTitle: 'Downloads em segundo plano: {done}/{total} ({percent}%)',
     indicatorCounts: '{done} de {total} concluídos',
     indicatorIdle: 'Preparando download…',
+  },
+  tickets: {
+    report: {
+      title: 'Reportar problema',
+      hint: 'Descreva o problema — o diagnóstico técnico é anexado automaticamente para a equipe investigar.',
+      placeholder: 'O que aconteceu? Em qual tela?',
+      send: 'Enviar relatório',
+      sending: 'Enviando…',
+      collecting: 'Coletando diagnóstico…',
+      ok: 'Recebido! Protocolo: {protocol}',
+      errorShort: 'Descreva o problema (mínimo 3 caracteres).',
+      errorSend: 'Falha ao enviar:',
+      noDiagnostics: 'Diagnóstico técnico indisponível fora do app desktop.',
+      requesterName: 'Usuário do app PIANO (desktop)',
+    },
   },
 }

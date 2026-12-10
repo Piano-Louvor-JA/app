@@ -45,6 +45,7 @@ const flags = {
 const storeFns = {
   mediaToggle: vi.fn(async () => {}),
   mediaClear: vi.fn(),
+  mediaStop: vi.fn(),
   bibleToggle: vi.fn(async () => {}),
   bibleClearWindow: vi.fn(),
   randomClear: vi.fn(async () => {}),
@@ -155,7 +156,12 @@ vi.mock('@modules/media/composables/useMediaPlayer', () => ({
     isProjecting: flags.mediaProjecting,
     toggleProjection: storeFns.mediaToggle,
     clearProjection: storeFns.mediaClear,
+    stopProjection: storeFns.mediaStop,
   }),
+}))
+
+vi.mock('@modules/announcements/services/overlay-runtime', () => ({
+  OVERLAY_PROJECTION_MODULE: 'announcements-overlay',
 }))
 
 vi.mock('@modules/settings/stores/useProjectionStore', async () => {
@@ -175,6 +181,7 @@ vi.mock('@modules/settings/services/display-service', () => ({
 
 vi.mock('@shared/composables/useProjectionWindow', () => ({
   isProjectionModuleOpen: vi.fn(() => false),
+  hasNonWallpaperProjectionOpen: vi.fn(() => false),
   closeProjectionModule: vi.fn(),
   syncProjectionAfterDisplayChange: vi.fn(async () => {}),
 }))
@@ -222,6 +229,9 @@ vi.mock('@shared/components/InAppProjectionOverlay.vue', () => ({
 
 vi.mock('@modules/media/components/MediaChrome.vue', () => ({
   default: { name: 'MediaChrome', template: '<div class="media-chrome-mock" />' },
+}))
+vi.mock('@modules/albums/components/FundosMusicaisChrome.vue', () => ({
+  default: { name: 'FundosMusicaisChrome', template: '<div class="fundos-chrome-mock" />' },
 }))
 
 vi.mock('@modules/bible/components/BibleChrome.vue', () => ({
@@ -390,12 +400,12 @@ describe('AppShell — botão Projetar (canToggle + rotas de módulo)', () => {
     w.unmount()
   })
 
-  it('toggle com mídia projetando → mediaToggle', async () => {
+  it('toggle com mídia projetando → mediaStop', async () => {
     flags.mediaProjecting.value = true
     const { w } = await mountShell(null)
     await w.find('.app-shell__project-btn').trigger('click')
     await flushPromises()
-    expect(storeFns.mediaToggle).toHaveBeenCalled()
+    expect(storeFns.mediaStop).toHaveBeenCalled()
     w.unmount()
   })
 

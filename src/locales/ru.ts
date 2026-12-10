@@ -105,6 +105,8 @@ export default {
     "returnScreen": "Экран возврата",
     "selectedCount": "Выбрано: {count}",
     "projectNeedsScreens": "Выберите хотя бы один расширенный экран для проекции",
+    "projectWallpaper": "Проецировать обои",
+    "clearWallpaper": "Убрать обои",
     "wiredTitle": "Проводные подключения"
   },
   "nav": {
@@ -145,21 +147,6 @@ export default {
       "updateNotAvailable": "Обновлений нет",
       "updateTitle": "Обновление приложения"
     },
-      "tickets": {
-        "report": {
-          "title": "Сообщить о проблеме",
-          "hint": "Опишите проблему — техническая диагностика прикладывается автоматически, чтобы команда могла разобраться.",
-          "placeholder": "Что случилось? На каком экране?",
-          "send": "Отправить отчёт",
-          "sending": "Отправка…",
-          "collecting": "Сбор диагностических данных…",
-          "ok": "Получено! Протокол: {protocol}",
-          "errorShort": "Опишите проблему (минимум 3 символа).",
-          "errorSend": "Не удалось отправить:",
-          "noDiagnostics": "Техническая диагностика недоступна вне десктоп-приложения.",
-          "requesterName": "Пользователь приложения PIANO (десктоп)"
-        }
-      },
 
     "stage": {
       "title": "Настройка Сцены",
@@ -289,8 +276,22 @@ export default {
       "overlay": "Поверх",
       "share": "Транслировать"
     },
-    "hintShare": "Выберите монитор. Его экран делится пополам с тем, что уже проецируется; если одна из половин закроется, другая снова займёт весь экран."
-  },
+    "hintShare": "Выберите монитор. Его экран делится пополам с тем, что уже проецируется; если одна из половин закроется, другая снова займёт весь экран.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "connectedDevices": {
     "title": "Подключенные устройства",
     "remote": "Дистанционное управление",
@@ -339,5 +340,20 @@ export default {
     "indicatorTitle": "Фоновые загрузки: {done}/{total} ({percent}%)",
     "indicatorCounts": "{done} из {total} завершено",
     "indicatorIdle": "Подготовка загрузки…"
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Сообщить о проблеме",
+      "hint": "Опишите проблему — техническая диагностика прикладывается автоматически, чтобы команда могла разобраться.",
+      "placeholder": "Что случилось? На каком экране?",
+      "send": "Отправить отчёт",
+      "sending": "Отправка…",
+      "collecting": "Сбор диагностических данных…",
+      "ok": "Получено! Протокол: {protocol}",
+      "errorShort": "Опишите проблему (минимум 3 символа).",
+      "errorSend": "Не удалось отправить:",
+      "noDiagnostics": "Техническая диагностика недоступна вне десктоп-приложения.",
+      "requesterName": "Пользователь приложения PIANO (десктоп)"
+    }
+  },
 }

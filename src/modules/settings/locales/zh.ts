@@ -467,12 +467,14 @@ export default {
         "youtube-system": "System folder",
         "youtube-custom": "Custom folder",
         agendadosCollection: {
-          "provai-e-vede": "Provai e Vede",
+          "provai-e-vede": "Provai e Vede"
         },
         "pptx-cache": "Presentation cache (PDF)",
         "pptx-png-cache": "Presentation cache (PNG)",
         "video-compat": "Video conversion",
         "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
       },
       dataTitle: "本地数据",
       dataHint:
@@ -637,7 +639,8 @@ export default {
       mediaFolderDestInside: "请选择当前媒体文件夹之外的文件夹。",
       mediaFolderPersistError:
         "媒体已复制，但无法保存共享路径。",
-    },
+      "storageFundosSection": "Fundos Musicais",
+},
     remote: {
       renewToken: "更新令牌",
       tokenPersistent: "在您更新令牌之前，它保持不变。",
