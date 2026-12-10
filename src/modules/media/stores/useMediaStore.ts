@@ -35,7 +35,6 @@ import {
   playMediaAudio,
   resolveMusicAudioUrl,
   resolveSlideImageUrl,
-  resolveRemoteFileUrl,
   stopAllMediaAudio,
   switchMediaAudioElement,
 } from '../services/media-audio'
@@ -104,6 +103,11 @@ export const useMediaStore = defineStore('media', () => {
   const durationSec = ref(0)
   const volume = ref(1)
   const resolvedSlideImageUrl = ref<string | null>(null)
+  /**
+   * Sessão com mídia completa no disco: resolve áudio/slide só local:// —
+   * nunca CDN/API (evita lag com internet lenta na igreja).
+   */
+  const sessionLocalOnly = ref(false)
   /** Progresso do download sob demanda (null = barra inativa). */
   const ondemandDownloadPercent = ref<number | null>(null)
   /** Download PRÉ-play: player mostra 'baixando' e toca ao concluir. */
@@ -247,13 +251,10 @@ export const useMediaStore = defineStore('media', () => {
       title: session.value.title,
       subtitle: session.value.subtitle,
       lyric: stripHtmlBreaks(slide.lyric),
-      // Sem cru: enquanto o resolved async não chega, URL absoluta síncrona
-      // (mesma origem do resolved p/ não-baixado). Path cru chegava ao palco,
-      // virava bg undefined e o receiver caía no fallback a cada troca de
-      // slide (oscilação fallback↔imagem reportada 04/10).
-      imageUrl:
-        resolvedSlideImageUrl.value ??
-        (slide.imageUrl ? resolveRemoteFileUrl(slide.imageUrl) : null),
+      // Offline-first: nunca publicar CDN/HTTPS como interim. Enquanto o
+      // resolve async não chega, null — a TV/popup usa último local ou
+      // fallback visual; path cru/`https` na internet lenta travava a letra.
+      imageUrl: resolvedSlideImageUrl.value,
       imagePosition: slide.imagePosition,
       // Frame PDF/PPT (frame-slide): data:image/ direto, sem véu (paridade receiver).
       frameDataUrl: slide.frameDataUrl ?? null,
@@ -279,7 +280,9 @@ export const useMediaStore = defineStore('media', () => {
       publishProjectionState()
       return
     }
-    resolvedSlideImageUrl.value = await resolveSlideImageUrl(slide.imageUrl)
+    resolvedSlideImageUrl.value = await resolveSlideImageUrl(slide.imageUrl, {
+      localOnly: sessionLocalOnly.value,
+    })
     publishProjectionState()
   }
 
@@ -570,20 +573,25 @@ export const useMediaStore = defineStore('media', () => {
     let warningKey: string | undefined
     // Áudio do catálogo a tocar quando o download pré-play terminar.
     let preplayAudio: string | null = null
+    const needsPreplay = mode !== 'no_audio' && (await needsPreplayDownload(musicId))
+    // Disco completo → localOnly; pré-play ainda baixa, depois vira localOnly.
+    sessionLocalOnly.value = !needsPreplay
 
     if (mode !== 'no_audio') {
       const catalogAudio = pickSourceUrl(mode, track.audioUrl, track.instrumentalUrl)
-      if (await needsPreplayDownload(musicId)) {
+      if (needsPreplay) {
         // Sem cópia local: abre o player JÁ (progresso nele) e toca ao fim do
         // download. Antes o download inteiro rodava com o operador parado na
         // lista, sem retorno (caso real de usuário).
         preplayAudio = catalogAudio
       } else {
-        const resolved = await resolveMusicAudioUrl(catalogAudio)
+        const resolved = await resolveMusicAudioUrl(catalogAudio, {
+          localOnly: true,
+        })
         if (resolved.ok) {
           playbackUrl = resolved.url
         } else {
-          // Sem path de áudio no catálogo: segue só com slides.
+          // Sem path de áudio no catálogo / disco: segue só com slides.
           mode = 'no_audio'
           warningKey = 'media.messages.slidesOnlyNoAudio'
         }
@@ -621,14 +629,16 @@ export const useMediaStore = defineStore('media', () => {
     slideIndex.value = 0
     currentTimeSec.value = 0
     durationSec.value = 0
+    resolvedSlideImageUrl.value = null
     minimized.value =
       params.minimized ?? loadProjectionSettings().autoMinimizePlayer === true
 
-    // A janela de projeção sobe junto com o áudio, não depois dele.
+    // Resolve slide LOCAL antes de qualquer publish/projeção — evita race que
+    // mandava HTTPS/CDN pro Palco/popup com a mídia já no disco.
+    await refreshResolvedSlideImage()
+
     const shouldProject = params.project !== false
     const retainProjection = shouldProject && Boolean(params.keepQueue) && isProjecting.value
-    const projectionTask =
-      shouldProject && !retainProjection ? startProjection() : null
 
     if (preplayAudio !== null) {
       status.value = 'loading'
@@ -642,7 +652,6 @@ export const useMediaStore = defineStore('media', () => {
       status.value = 'ready'
     }
 
-    await refreshResolvedSlideImage()
     // No pré-play o download já está em curso (não iniciar outro: cancelaria).
     if (preplayAudio === null) void maybeStartOndemandDownload(musicId)
 
@@ -655,8 +664,8 @@ export const useMediaStore = defineStore('media', () => {
       isProjecting.value = true
       publishProjectionState()
       if (!projectionWatchTimer) startProjectionWatch()
-    } else if (projectionTask) {
-      await projectionTask
+    } else if (shouldProject) {
+      await startProjection()
       publishProjectionState()
     }
 
@@ -690,7 +699,17 @@ export const useMediaStore = defineStore('media', () => {
     const canPlay = await runPreplayDownload(musicId)
     if (!canPlay || !isCurrentSession(musicId, mode)) return
 
-    const resolved = await resolveMusicAudioUrl(catalogAudio)
+    // Download concluído (ou falhou e segue stream): após sucesso no disco,
+    // trava em localOnly. Se falhou, canPlay ainda é true com stream — aí
+    // localOnly fica false até o check achar arquivo.
+    const onDisk = await isTrackMediaDownloaded(musicId, { priority: true }).catch(
+      () => false,
+    )
+    sessionLocalOnly.value = onDisk
+
+    const resolved = await resolveMusicAudioUrl(catalogAudio, {
+      localOnly: onDisk,
+    })
     const current = session.value
     if (!current || !isCurrentSession(musicId, mode)) return
 
@@ -708,6 +727,7 @@ export const useMediaStore = defineStore('media', () => {
 
     session.value = { ...current, audioUrl: resolved.url }
     await startSessionAudio(resolved.url)
+    await refreshResolvedSlideImage()
     void maybeStartOndemandDownload(musicId)
   }
 
@@ -1096,7 +1116,9 @@ export const useMediaStore = defineStore('media', () => {
     let warningKey: string | undefined
 
     const catalogAudio = pickSourceUrl(nextMode, track.audioUrl, track.instrumentalUrl)
-    const resolved = await resolveMusicAudioUrl(catalogAudio)
+    const resolved = await resolveMusicAudioUrl(catalogAudio, {
+      localOnly: sessionLocalOnly.value,
+    })
     if (resolved.ok) {
       playbackUrl = resolved.url
     } else {
@@ -1354,6 +1376,7 @@ export const useMediaStore = defineStore('media', () => {
     }
 
     session.value = null
+    sessionLocalOnly.value = false
     status.value = 'idle'
     lastErrorKey.value = null
     slideIndex.value = 0

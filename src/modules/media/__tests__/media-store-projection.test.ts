@@ -149,7 +149,8 @@ describe('useMediaStore — controle de projeção e ocultação de conteúdo', 
     expect(store.isProjecting).toBe(false)
     const runtime = readMediaRuntimeFromStorage()
     expect(runtime.active).toBe(false)
-    expect(runtime.imageUrl).toBe('https://example.com/slide1.jpg')
+    // Offline-first: sem resolved local, não publica CDN/HTTPS interim.
+    expect(runtime.imageUrl).toBeNull()
     expect(runtime.title).toBe('Hino Teste')
   })
 

@@ -1,7 +1,7 @@
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
-import { app, protocol } from 'electron'
+import { app, net, protocol } from 'electron'
 
 import { API_BASE_URL } from './constants.mjs'
 import { pianoNetFetch } from './piano-fetch.mjs'
@@ -225,6 +225,13 @@ export function registerLocalFileProtocol() {
       // Font files are exclusively managed by explicit Google Fonts downloads.
       // A missing/cancelled local face must never fall through to the media API.
       if (resolved.mediaRelative.startsWith('fontes/')) return new Response(null, { status: 404 })
+      // Áudio: só via media.download explícito — nunca fill-through no play
+      // (rede lenta na igreja travava o culto com arquivo “já baixado”).
+      if (resolved.mediaRelative.startsWith('music/')) {
+        return new Response(null, { status: 404 })
+      }
+      // Offline ou sem rede: 404 rápido — não segurar o main em pianoNetFetch.
+      if (!net.isOnline()) return new Response(null, { status: 404 })
       const apiUrl = `${API_BASE_URL}/file/${resolved.mediaRelative}`
       try {
         const response = await pianoNetFetch(apiUrl)

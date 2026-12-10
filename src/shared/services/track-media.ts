@@ -4,6 +4,7 @@ import { fetchRemoteCatalogJson } from '@shared/services/remote-catalog'
 import { readCatalogRecord } from '@shared/services/workspace-api'
 import { syncBundle } from '@shared/services/bundle-sync-client'
 import { getCurrentApiPrefix } from '@modules/sync/services/library-catalog'
+import { toRelativeMediaPath as normalizeMediaRelativePath } from '@modules/sync/services/media-paths'
 import { CUSTOM_MUSIC_ID_OFFSET } from '@modules/media/services/custom-catalog'
 
 export type TrackMediaKind = 'music' | 'slides' | 'covers'
@@ -112,15 +113,9 @@ export function peekTrackDownloadCache(musicId: number): boolean | undefined {
 }
 
 /** Normaliza path do catálogo para o filename relativo usado no bridge. */
+/** Reexport canônico — mesma normalização do download e do playback. */
 export function toRelativeMediaPath(urlPath: string): string {
-  let path = urlPath.trim()
-  if (!path) return ''
-
-  // URL absoluta da API: .../file/images/pt/foo.jpg → images/pt/foo.jpg
-  path = path.replace(/^https?:\/\/[^/]+\/(?:file\/)?/i, '')
-  path = path.replace(/^\/+/, '')
-  path = path.replace(/^(musics|images|covers|imagens|capas|musicas)\//i, '')
-  return path
+  return normalizeMediaRelativePath(urlPath)
 }
 
 /** Infere o tipo de pasta a partir do path do catálogo. */
@@ -178,7 +173,9 @@ function collectLyricImageUrls(music: CatalogMusicRecord): string[] {
 
 async function readMusicRecord(
   musicId: number,
+  options: { network?: boolean } = {},
 ): Promise<CatalogMusicRecord | null> {
+  const allowNetwork = options.network !== false
   // Fora do catálogo oficial: custom (id >= 1M) e local (id negativo do
   // import .slja). Sem isso o fallback remoto tenta `music_-N` duas vezes
   // antes do áudio data: tocar.
@@ -190,6 +187,13 @@ async function readMusicRecord(
   // json_db remoto — tentar buscar gerava 404 em cascata nas 3 APIs
   // (feedback Ezequias/Rafael 02/10).
   if (musicId < 0) return null
+
+  // Checagem offline (isDownloaded no open): só JSON local — sem syncBundle
+  // nem fetch que seguram o culto em rede lenta.
+  if (!allowNetwork) return null
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return null
+  }
 
   // SPEC piano-bundle-sync: quando falta local, tentar 1x o bundle do
   // catálogo (1 request) antes do fetch item-a-item (ADR-03 — o fallback
@@ -214,8 +218,9 @@ async function readMusicRecord(
 /** Coleta áudios, slides e capas associados à faixa. */
 export async function collectTrackMediaItems(
   musicId: number,
+  options: { network?: boolean } = {},
 ): Promise<TrackMediaItem[]> {
-  const music = await readMusicRecord(musicId)
+  const music = await readMusicRecord(musicId, options)
   if (!music) return []
 
   const items: TrackMediaItem[] = []
@@ -267,7 +272,8 @@ export async function isTrackMediaDownloaded(
     const bridge = getDesktopBridge()
     if (!bridge) return false
 
-    const items = await collectTrackMediaItems(musicId)
+    // network:false — no hot path do play não dispara syncBundle/API.
+    const items = await collectTrackMediaItems(musicId, { network: false })
     if (items.length === 0) {
       downloadedCache.set(cacheKey, false)
       return false

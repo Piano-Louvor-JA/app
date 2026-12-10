@@ -125,10 +125,18 @@ export async function loadMediaTrack(
   // Contrato compat.ts: record individual sem prefixo de idioma (music_{id}).
   const filename = `music_${musicId}`
   const local = await readCatalogRecord<CatalogMusicRow>(filename)
-  // Fallback remoto: faixa nova (ex: Infantis/Doxologia 90xxx) pode não estar
-  // no cache local ainda — busca do backend antes de desistir (trackMissing).
+  // Offline-first: registro local basta — não consulta API no play.
+  if (local) return mapTrack(local, musicId)
+
+  // Sem cache e sem rede: não segurar o player em retries longos.
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return null
+  }
+
+  // Fallback remoto curto: faixa nova (ex: Infantis/Doxologia 90xxx) pode
+  // não estar no cache — 1 retry leve antes de trackMissing.
   try {
-    const row = local ?? (await fetchRemoteCatalogJson<CatalogMusicRow>(filename))
+    const row = await fetchRemoteCatalogJson<CatalogMusicRow>(filename, 1, 400)
     return row ? mapTrack(row, musicId) : null
   } catch {
     // Registro remoto ausente/indisponível é apresentado pelo store como
