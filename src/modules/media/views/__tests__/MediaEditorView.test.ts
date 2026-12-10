@@ -84,8 +84,8 @@ vi.mock("../../../../shared/services/slja", () => ({
 	parseSljaFile: vi.fn(),
 }));
 
-vi.mock("../components/MediaSlideStage.vue", () => ({
-	default: { template: '<div class="media-slide-stage-stub" />' },
+vi.mock("../components/MediaStageRenderer.vue", () => ({
+	default: { template: '<div class="media-stage-renderer-stub" />' },
 }));
 
 import {

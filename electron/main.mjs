@@ -20,6 +20,7 @@ import { registerWorkspaceIpc } from "./ipc/register.mjs";
 import { registerDownloadBatchIpc } from "./ipc/download-batch-ipc.mjs";
 import { registerDiagnosticsIpc, setClockSkewProvider, setDiagnosticsToken } from "./diagnostics.mjs";
 import { createMainLogger } from "./main-log.mjs";
+import { watchRendererRevive } from "./renderer-revive.mjs";
 import { attachHistoryAppCommand, attachWindowStateEvents, mainWindowChromeOptions, registerWindowIpc } from "./ipc/window.mjs";
 import { registerScreenContextIpc } from "./ipc/screen-context.mjs";
 import { registerSystemInfoIpc } from "./ipc/system-info.mjs";
@@ -74,6 +75,13 @@ const isDev = Boolean(VITE_DEV_SERVER_URL);
 const PRELOAD_PATH = path.join(__dirname, "preload.mjs");
 const bootT0 = Date.now();
 const mainLog = createMainLogger(() => app.getPath('userData'));
+// Renderers mortos (crash/OOM) voltam sozinhos com guarda anti crash-loop;
+// sem isto a janela congela até reiniciar o app (caso 06/12). Precisa ficar
+// no top-level: web-contents-created não retroage para janelas já criadas.
+watchRendererRevive(app, (message) => {
+  console.log(`[${new Date().toISOString()}] ${message}`)
+  mainLog.info(message)
+});
 
 function bootMark(label) {
 	console.log(`[boot +${Date.now() - bootT0}ms] ${label}`);
