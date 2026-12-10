@@ -38,7 +38,7 @@ it.each([
   ['palco', 'settings-palco'],
 ])('o card %s abre o módulo', async (key, route) => {
   const { wrapper, router } = await mountHub()
-  await wrapper.get(`[data-testid="connections-card-${key}"]`).trigger('click')
+  await wrapper.get(`[data-testid="connections-card-${key}"] .utilities-hub-card`).trigger('click')
   await flushPromises()
   expect(router.currentRoute.value.name).toBe(route)
 })

@@ -7,8 +7,14 @@ import { nextTick, ref } from "vue";
 // ---- mocks das dependências do App.vue ----
 vi.mock("vue-router", () => ({
   useRoute: () => routeState.route,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   RouterView: { name: "RouterView", render: () => null },
 }));
+vi.mock("@shared/composables/useModuleShortcuts", () => ({
+  useGlobalModuleShortcuts: vi.fn(),
+  installCoreModuleShortcutActions: vi.fn(() => () => {}),
+}));
+
 
 vi.mock("vuetify", () => ({
   useTheme: () => ({ change: vi.fn(async () => {}) }),

@@ -65,6 +65,11 @@ async function onShortcutChange(id: ModuleShortcutId, key: string) {
     cancelLabel: t('common.close'),
   })
 }
+
+function onBadgeChange(key: string) {
+  if (!props.shortcutId) return
+  void onShortcutChange(props.shortcutId, key)
+}
 </script>
 
 <template>
@@ -122,7 +127,7 @@ async function onShortcutChange(id: ModuleShortcutId, key: string) {
       :shortcut-id="shortcutId"
       :shortcut-key="shortcuts[shortcutId].key"
       :label="shortcutLabel(shortcutId)"
-      @change="(key) => onShortcutChange(shortcutId, key)"
+      @change="onBadgeChange"
     />
   </div>
 </template>
