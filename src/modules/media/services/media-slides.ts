@@ -45,23 +45,49 @@ export function buildMediaSlides(
 
   let prevImage = backgroundUrl
   let prevPosition = track.coverPosition
+  // RF-1: regra alternante do Delphi (fmMusica.pas:770-787) — texto igual ao
+  // anterior imediato marca repetição alternando a cada match consecutivo.
+  let prevText = ''
+  let repeatedToggle = false
 
   const lyricSlides = track.lyrics
     .filter((slide) => slide.showSlide)
-    // Slides sem texto (solfejo/pausa do upstream: lyric vazio + url_image de
-    // partitura) viram slide vazio -> receiver mostra o TITULO no meio do hino
-    // (showTitle fallback). Removidos para nao confundir quem nao conhece o hino.
-    .filter((slide) => (slide.lyric ?? '').trim().length > 0)
+    // RF-2: pausas do upstream são slides de texto vazio. Regra antiga
+    // (pitfall 76) descartava tudo vazio porque o fallback mostrava o TÍTULO
+    // no meio do hino. Agora: vazio com time real vira slide de PAUSA (só
+    // fundo, sem texto e sem título); vazio com time 00:00:00 (ghost/intro)
+    // continua descartado.
+    .filter((slide) => {
+      const text = (slide.lyric ?? '').trim()
+      if (text.length > 0) return true
+      return parseSlideTimeToSeconds(slide.time) > 0
+    })
     .map((slide) => {
       if (slide.imageUrl) {
         prevImage = slide.imageUrl
         prevPosition = slide.imagePosition
+      }
+      const text = (slide.lyric ?? '').trim()
+      const isPause = text.length === 0
+      // Pausa não entra na comparação de repetição (texto vazio nunca repete).
+      let isRepeated = false
+      if (!isPause) {
+        isRepeated = prevText !== '' && prevText === text && !repeatedToggle ? true : false
+        // alternância: match consecutivo alterna a flag; texto novo reseta
+        if (prevText === text) {
+          repeatedToggle = !repeatedToggle
+        } else {
+          repeatedToggle = false
+        }
+        prevText = text
       }
       return {
         ...slide,
         imageUrl: prevImage,
         imagePosition: prevPosition,
         isCover: false,
+        ...(isPause ? { isPause: true, lyric: '' } : {}),
+        isRepeated,
       }
     })
 

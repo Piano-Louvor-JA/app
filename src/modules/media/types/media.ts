@@ -27,6 +27,12 @@ export type MediaLyricSlide = {
   /** Frame PDF/PPT capturado (data:image/) — slide de frame, sem véu. */
   frameDataUrl?: string
   isCover: boolean
+  /** RF-1 (SPEC rep-pausas-vozes v1.0.0): estrofe repetida (texto == anterior, regra alternante Delphi). */
+  isRepeated?: boolean
+  /** RF-2: slide de pausa instrumental (texto vazio + time > 0) — só fundo, sem texto. */
+  isPause?: boolean
+  /** RF-3: texto auxiliar de vozes (HOMENS:/MULHERES:/TODOS:) renderizado abaixo da letra. */
+  auxLyric?: string | null
 }
 
 export type MediaAlbumRef = {
@@ -95,6 +101,12 @@ export type MediaProjectionRuntime = {
   progressRatio: number
   slideProgressRatio: number
   seq?: number
+  /** RF-1: slide atual é repetição (cor repetido na projeção). */
+  isRepeated: boolean
+  /** RF-2: slide atual é pausa instrumental — só fundo, sem texto e sem título. */
+  isPause: boolean
+  /** RF-3: linha auxiliar de vozes (HOMENS:/MULHERES:/TODOS:) abaixo da letra. */
+  auxLyric: string
 }
 
 export type MediaOpenResult =
@@ -117,4 +129,7 @@ export const DEFAULT_MEDIA_PROJECTION: MediaProjectionRuntime = {
   nextIsCover: false,
   progressRatio: 0,
   slideProgressRatio: 0,
+  isRepeated: false,
+  isPause: false,
+  auxLyric: '',
 }
