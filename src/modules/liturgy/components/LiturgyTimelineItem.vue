@@ -80,6 +80,7 @@ const emit = defineEmits<{
   select: []
   playScreens: []
   edit: []
+  duplicate: []
   remove: []
   toggleDone: []
   toggleCollapse: []
@@ -1156,6 +1157,21 @@ const projectActionTitle = computed(() => {
               />
             </button>
           </template>
+          <button
+            v-if="!deletionLocked && !isCategory"
+            type="button"
+            class="liturgy-item__action"
+            :title="t('liturgy.actions.duplicate')"
+            :aria-label="t('liturgy.actions.duplicate')"
+            :disabled="item.done"
+            data-testid="liturgy-item-duplicate"
+            @click.stop="emit('duplicate')"
+          >
+            <i
+              class="ti ti-copy"
+              aria-hidden="true"
+            />
+          </button>
           <button
             v-if="!deletionLocked"
             type="button"
