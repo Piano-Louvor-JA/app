@@ -173,6 +173,8 @@ export default {
       "bgSaved": "Achtergrond opgeslagen",
       "bgUploadFailed": "Achtergrond opslaan mislukt",
       "bgMultiExcess": "{n} afbeelding(en) genegeerd — meer afbeeldingen dan zinnen",
+      "bgLocal": "Lokale afbeelding",
+      "bgRemove": "Achtergrondafbeelding verwijderen",
       "addStanza": "Nieuwe strofe",
       "onboardingTitle": "Begin hier",
       "onboardingSub": "Kies een optie — werkt ook zonder account (opgeslagen op dit apparaat).",

@@ -1202,8 +1202,8 @@ export async function updateCustomLyric(
     time?: string
     time_end?: string | null
     order?: number
-    /** Background da estrofe via asset /custom/... (upload). */
-    id_file_image?: number
+    /** Background da estrofe via asset /custom/... (upload); null = limpar. */
+    id_file_image?: number | null
     /** Apenas local: blob de background no IndexedDB. */
     imageMediaId?: string
   },

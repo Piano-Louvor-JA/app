@@ -179,6 +179,8 @@ export default {
       "bgSaved": "Background salvo",
       "bgUploadFailed": "Falha ao salvar o background",
       "bgMultiExcess": "{n} imagem(ns) ignorada(s) — mais imagens que frases",
+      "bgLocal": "Imagem local",
+      "bgRemove": "Remover imagem de fundo",
       "addStanza": "Nova frase",
       "onboardingTitle": "Comece por aqui",
       "onboardingSub": "Escolha uma das opções — funciona mesmo sem conta (fica salvo neste dispositivo).",
