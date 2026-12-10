@@ -130,6 +130,17 @@ export type StageSettings = {
   /** Transição ao trocar o slide da música (só vale com `lyricTransitionEnabled`). */
   lyricTransition: StageTransition
   lyricTransitionSpeed: 'fast' | 'normal' | 'slow'
+  /**
+   * Label de voz (aux_lyric "Homens:/Mulheres:...") — SPEC-voz-label-personalizavel v1.0.0.
+   * `voiceAbove=true` → voz ACIMA da letra (default false = abaixo, como sempre foi).
+   */
+  voiceAbove: boolean
+  /** Label de voz: tamanho % RELATIVO à fonte da letra (30–100; default 55 = CSS atual). */
+  voiceScalePercent: number
+  /** Cor do label de voz null-first: null = cor de fábrica rgb(79 132 235). */
+  voiceTextColor: string | null
+  /** Peso do label de voz (mesmos passos do segmento Normal/Média/Forte; default 700 = atual). */
+  voiceWeight: 400 | 600 | 700
   /** Liga as animações ao trocar o texto da anotação da Liturgia (padrão: desligado). */
   textTransitionEnabled: boolean
   /** Transição ao trocar a anotação (só vale com `textTransitionEnabled`). */
@@ -341,6 +352,10 @@ export const DEFAULT_STAGE_SETTINGS: StageSettings = {
   lyricTransitionEnabled: false,
   lyricTransition: 'fade',
   lyricTransitionSpeed: 'normal',
+  voiceAbove: false,
+  voiceScalePercent: 55,
+  voiceTextColor: null,
+  voiceWeight: 700,
   textTransitionEnabled: false,
   textTransition: 'fade',
   textTransitionSpeed: 'normal',
@@ -455,6 +470,10 @@ export const STAGE_REF_PRESETS = [
 
 const WEIGHTS: StageFontWeight[] = [400, 600, 800]
 const BIBLE_WEIGHTS: StageSettings['bibleFontWeight'][] = [400, 500, 700]
+const VOICE_WEIGHTS: StageSettings['voiceWeight'][] = [400, 600, 700]
+
+/** Opções do segmento de peso do label de voz (Normal/Média/Forte). */
+export const VOICE_WEIGHT_OPTIONS: StageSettings['voiceWeight'][] = [400, 600, 700]
 
 /** Opções de capitalização do versículo (bíblia) — paridade web. */
 export const BIBLE_TEXT_TRANSFORM_OPTIONS: StageSettings['bibleTextTransform'][] = [
@@ -638,6 +657,12 @@ export function parseStageSettings(raw: unknown): StageSettings {
     lyricTransitionSpeed: BIBLE_TRANSITION_SPEED_OPTIONS.includes(s['lTransSpd'] as StageSettings['lyricTransitionSpeed'])
       ? (s['lTransSpd'] as StageSettings['lyricTransitionSpeed'])
       : DEFAULT_STAGE_SETTINGS.lyricTransitionSpeed,
+    voiceAbove: s['vAbove'] === true,
+    voiceScalePercent: clamp(asNumber(s['vSize'], DEFAULT_STAGE_SETTINGS.voiceScalePercent), 30, 100),
+    voiceTextColor: asColorOrNull(s['vFg']),
+    voiceWeight: VOICE_WEIGHTS.includes(asNumber(s['vWeight'], 700) as StageSettings['voiceWeight'])
+      ? (asNumber(s['vWeight'], 700) as StageSettings['voiceWeight'])
+      : 700,
     textTransitionEnabled:
       typeof s['xTransOn'] === 'boolean' ? s['xTransOn'] : DEFAULT_STAGE_SETTINGS.textTransitionEnabled,
     textTransition: BIBLE_TRANSITION_OPTIONS.includes(s['xTrans'] as StageTransition)
@@ -768,6 +793,10 @@ export function serializeStageSettings(s: StageSettings): Record<string, unknown
     lTransOn: s.lyricTransitionEnabled,
     lTrans: s.lyricTransition,
     lTransSpd: s.lyricTransitionSpeed,
+    ...(s.voiceAbove ? { vAbove: true } : {}),
+    vSize: s.voiceScalePercent,
+    ...(s.voiceTextColor ? { vFg: s.voiceTextColor } : {}),
+    vWeight: s.voiceWeight,
     xTransOn: s.textTransitionEnabled,
     xTrans: s.textTransition,
     xTransSpd: s.textTransitionSpeed,
