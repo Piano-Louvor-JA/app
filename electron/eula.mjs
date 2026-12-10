@@ -95,6 +95,7 @@ function getEulaDir() {
 export function getEulaText(locale) {
 	const candidates = [
 		path.join(getEulaDir(), `${locale}.txt`),
+		path.join(getEulaDir(), "en.txt"),
 		path.join(getEulaDir(), "pt-BR.txt"),
 	];
 
