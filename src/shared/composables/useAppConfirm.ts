@@ -17,7 +17,7 @@ interface ConfirmOptions {
   cancelLabel?: string
   danger?: boolean
   enterConfirms?: boolean
-  /** Acima de modais como o editor de papel de parede (z-index 4000). */
+  /** Eleva o modal acima de overlays locais (ex.: mapa de atalhos, editor de papel de parede z-index 4000). */
   zIndex?: number
   /** Confirma por fora do modal (ex.: tecla em outra janela); devolve o desligamento. */
   externalConfirm?: (confirm: () => void) => (() => void) | null | undefined | void

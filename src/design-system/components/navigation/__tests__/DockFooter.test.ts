@@ -47,4 +47,29 @@ describe("DockFooter", () => {
 		await wrapper.findAll("button")[2]?.trigger("click");
 		expect(wrapper.emitted("select")?.[0]).toEqual(["settings"]);
 	});
+
+	it("expõe slot item-badges por item", () => {
+		const wrapper = mount(DockFooter, {
+			props: { items },
+			global: { plugins: [i18n] },
+			slots: {
+				"item-badges": `<template #item-badges="{ item }"><span class="badge-stub">{{ item.key }}</span></template>`,
+			},
+		});
+		const badges = wrapper.findAll(".badge-stub");
+		expect(badges).toHaveLength(3);
+		expect(badges.map((b) => b.text())).toEqual(["home", "media", "settings"]);
+	});
+
+	it("reserva slot de badges em cada item (visíveis só no hover via CSS)", () => {
+		const wrapper = mount(DockFooter, {
+			props: { items },
+			global: { plugins: [i18n] },
+			slots: {
+				"item-badges": `<span class="badge-stub">1</span>`,
+			},
+		});
+		expect(wrapper.findAll(".ds-dock__slot")).toHaveLength(3);
+		expect(wrapper.findAll(".ds-dock__badges")).toHaveLength(3);
+	});
 });

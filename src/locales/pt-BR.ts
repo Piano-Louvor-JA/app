@@ -62,12 +62,67 @@ export default {
   },
   common: {
     close: 'Fechar',
+    ok: 'Entendi',
     comingSoon: 'Em breve',
     openFolder: 'Abrir pasta',
     addToPlaylist: 'Adicionar à playlist',
     suggestFix: 'Sugerir correção de letra/timing',
     cancel: 'Cancelar',
     copied: 'Copiado!',
+  },
+  shortcuts: {
+    mapTitle: 'Mapa de atalhos',
+    mapHint:
+      'Atalhos Ctrl + letra ou número. Clique na bolinha para alterar; o app avisa se a tecla já estiver em uso.',
+    hideBadgesMessage:
+      'Ocultar os badges dos atalhos nos botões e menus, e deixar somente aqui para consulta',
+    captureHint: 'Pressione Ctrl + letra ou número para definir o atalho. Esc cancela.',
+    captureLegendTitle: 'Definir atalho',
+    captureLegendBody: 'Pressione a combinação Ctrl + letra (A–Z) ou número (0–9). Esc cancela.',
+    badgeTitle: '{action}: {combo}. Clique para alterar.',
+    conflictTitle: 'Atalho já em uso',
+    conflictMessage:
+      '{combo} já está ligado a “{owner}”. Escolha outra letra ou número.',
+    invalidTitle: 'Tecla inválida',
+    invalidMessage: 'Use uma letra (A–Z) ou um número (0–9) com Ctrl.',
+    groups: {
+      nav: 'Rodapé',
+      albums: 'Central de Mídia',
+      timers: 'Temporizadores',
+      utilities: 'Utilitários',
+      connections: 'Conexões remotas',
+    },
+    labels: {
+      nav: {
+        home: 'Início',
+        albums: 'Central de Mídia',
+        albumsLetter: 'Central de Mídia (M)',
+        community: 'Comunidade',
+        liturgy: 'Liturgia',
+        bible: 'Bíblia',
+        bibleLetter: 'Bíblia (busca)',
+        utilities: 'Utilitários',
+        settings: 'Configurações',
+      },
+      albums: {
+        youtube: 'YouTube',
+        fundosMusicais: 'Fundos musicais',
+        playlists: 'Playlists',
+      },
+      utilities: {
+        clock: 'Relógio',
+        timer: 'Cronômetro',
+        countdown: 'Timer',
+        random: 'Sorteio',
+        sabbathSchool: 'Escola Sabatina',
+        announcements: 'Anúncios e apresentações',
+      },
+      settings: {
+        transmission: 'Transmissão',
+        remote: 'Controle Remoto',
+        palco: 'Palco',
+      },
+    },
   },
   independentProjection: {
     title: 'Projeção independente',

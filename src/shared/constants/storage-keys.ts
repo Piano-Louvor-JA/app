@@ -79,6 +79,10 @@ export const USER_PREFERENCE_KEYS = {
   fundosMusicaisChromePosition: 'fundosMusicais.chromePosition',
   /** Prefixo das personalizações do Palco por escopo (stage.settings.global|hymns|bible|...). */
   stageSettingsPrefix: 'stage.settings.',
+  /** Atalhos de módulos/recursos (Ctrl+letra/número), mapa id → { key }. */
+  moduleShortcuts: 'module.shortcuts.v1',
+  /** Ocultar bolinhas de atalho nos botões/menus (consulta só no mapa). */
+  moduleShortcutsHideBadges: 'module.shortcuts.hideBadges.v1',
 } as const
 
 /** Registros do workspace em disco (`.sysdata/*.bin`). */

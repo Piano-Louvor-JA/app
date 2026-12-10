@@ -3,6 +3,13 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 import { GlassCard } from '@design-system/index'
+import ShortcutBadge from '@shared/components/ShortcutBadge.vue'
+import { appConfirm } from '@shared/composables/useAppConfirm'
+import { useModuleShortcutsState } from '@shared/composables/useModuleShortcuts'
+import {
+  formatCtrlShortcut,
+  type ModuleShortcutId,
+} from '@shared/services/module-shortcuts'
 
 const props = defineProps<{
   titleKey: string
@@ -10,10 +17,13 @@ const props = defineProps<{
   icon: string
   to?: string | null
   available?: boolean
+  /** Atalho Ctrl+tecla (bolinha editável). */
+  shortcutId?: ModuleShortcutId
 }>()
 
 const { t } = useI18n()
 const router = useRouter()
+const { shortcuts, assignShortcut } = useModuleShortcutsState()
 
 const isAvailable = props.available !== false
 
@@ -28,55 +38,107 @@ function onKeydown(event: KeyboardEvent) {
     onActivate()
   }
 }
+
+function shortcutLabel(id: ModuleShortcutId): string {
+  return t(`shortcuts.labels.${id}`)
+}
+
+async function onShortcutChange(id: ModuleShortcutId, key: string) {
+  const result = assignShortcut(id, key)
+  if (result.ok) return
+  if (result.reason === 'conflict' && result.conflictId) {
+    await appConfirm({
+      title: t('shortcuts.conflictTitle'),
+      message: t('shortcuts.conflictMessage', {
+        combo: formatCtrlShortcut(key),
+        owner: shortcutLabel(result.conflictId),
+      }),
+      confirmLabel: t('common.ok'),
+      cancelLabel: t('common.close'),
+    })
+    return
+  }
+  await appConfirm({
+    title: t('shortcuts.invalidTitle'),
+    message: t('shortcuts.invalidMessage'),
+    confirmLabel: t('common.ok'),
+    cancelLabel: t('common.close'),
+  })
+}
+
+function onBadgeChange(key: string) {
+  if (!props.shortcutId) return
+  void onShortcutChange(props.shortcutId, key)
+}
 </script>
 
 <template>
-  <GlassCard
-    class="utilities-hub-card"
-    :class="{
-      'utilities-hub-card--disabled': !isAvailable,
-      'utilities-hub-card--interactive': isAvailable,
-    }"
-    :padding="false"
-    role="button"
-    :tabindex="isAvailable ? 0 : -1"
-    :aria-disabled="!isAvailable"
-    :aria-label="t(titleKey)"
-    @click="onActivate"
-    @keydown="onKeydown"
-  >
-    <div class="utilities-hub-card__icon-wrap">
+  <div class="utilities-hub-card-wrap">
+    <GlassCard
+      class="utilities-hub-card"
+      :class="{
+        'utilities-hub-card--disabled': !isAvailable,
+        'utilities-hub-card--interactive': isAvailable,
+      }"
+      :padding="false"
+      role="button"
+      :tabindex="isAvailable ? 0 : -1"
+      :aria-disabled="!isAvailable"
+      :aria-label="
+        shortcutId
+          ? `${t(titleKey)} (${formatCtrlShortcut(shortcuts[shortcutId].key)})`
+          : t(titleKey)
+      "
+      @click="onActivate"
+      @keydown="onKeydown"
+    >
+      <div class="utilities-hub-card__icon-wrap">
+        <i
+          class="ti utilities-hub-card__icon"
+          :class="icon"
+          aria-hidden="true"
+        />
+      </div>
+
+      <div class="utilities-hub-card__body">
+        <h2 class="utilities-hub-card__title">
+          {{ t(titleKey) }}
+        </h2>
+        <p class="utilities-hub-card__description">
+          {{ t(descriptionKey) }}
+        </p>
+        <span
+          v-if="!isAvailable"
+          class="utilities-hub-card__badge"
+        >
+          {{ t('common.comingSoon') }}
+        </span>
+      </div>
+
       <i
-        class="ti utilities-hub-card__icon"
-        :class="icon"
+        v-if="isAvailable"
+        class="ti ti-chevron-right utilities-hub-card__chevron"
         aria-hidden="true"
       />
-    </div>
+    </GlassCard>
 
-    <div class="utilities-hub-card__body">
-      <h2 class="utilities-hub-card__title">
-        {{ t(titleKey) }}
-      </h2>
-      <p class="utilities-hub-card__description">
-        {{ t(descriptionKey) }}
-      </p>
-      <span
-        v-if="!isAvailable"
-        class="utilities-hub-card__badge"
-      >
-        {{ t('common.comingSoon') }}
-      </span>
-    </div>
-
-    <i
-      v-if="isAvailable"
-      class="ti ti-chevron-right utilities-hub-card__chevron"
-      aria-hidden="true"
+    <ShortcutBadge
+      v-if="shortcutId"
+      :shortcut-id="shortcutId"
+      :shortcut-key="shortcuts[shortcutId].key"
+      :label="shortcutLabel(shortcutId)"
+      @change="onBadgeChange"
     />
-  </GlassCard>
+  </div>
 </template>
 
 <style scoped lang="scss">
+.utilities-hub-card-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 22rem;
+}
+
 .utilities-hub-card {
   display: flex;
   align-items: center;
