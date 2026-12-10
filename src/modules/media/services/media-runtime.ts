@@ -50,6 +50,10 @@ export function normalizeMediaRuntime(raw: unknown): MediaProjectionRuntime {
     progressRatio: asRatio(source.progressRatio, 0),
     slideProgressRatio: asRatio(source.slideProgressRatio, 0),
     ...(typeof source.seq === 'number' && Number.isFinite(source.seq) ? { seq: source.seq } : {}),
+    // RF-1/2/3 (SPEC rep-pausas-vozes v1.0.0): repetição, pausa e vozes
+    isRepeated: source.isRepeated === true,
+    isPause: source.isPause === true,
+    auxLyric: asString(source.auxLyric, ''),
   }
 }
 
