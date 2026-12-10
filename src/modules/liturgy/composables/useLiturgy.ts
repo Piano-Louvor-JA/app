@@ -490,6 +490,7 @@ export function useLiturgy() {
     setItemDraft: store.setItemDraft,
     setMusicSearchQuery: store.setMusicSearchQuery,
     confirmRemoveItem,
+    duplicateItem: store.duplicateItem,
     confirmClearLiturgy,
     reorderItems: store.reorderItems,
     selectItem: onSelectItem,

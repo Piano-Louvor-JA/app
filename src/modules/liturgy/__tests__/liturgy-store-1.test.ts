@@ -258,6 +258,33 @@ describe('useLiturgyStore — parte 1: estado, computed, sessão, custom, clone'
     expect(s.currentItems).toHaveLength(0)
   })
 
+  it('duplicateItem clona subitem após o original e seleciona o clone', () => {
+    const s = useLiturgyStore()
+    s.selectDay('sunday')
+    addCategory(s, 'C1')
+    s.openAddSubItemDialog(s.currentItems[0]!.id)
+    s.setItemDraft({
+      ...s.itemDraft,
+      type: 'music',
+      name: 'Hino',
+      musicId: 14,
+      complementaryTitle: 'Jubilosos',
+    })
+    expect(s.saveItemDraft()).toBe(true)
+    expect(s.currentItems).toHaveLength(2)
+    const originalId = s.currentItems[1]!.id
+    expect(s.duplicateItem(1)).toBe(true)
+    expect(s.currentItems).toHaveLength(3)
+    expect(s.currentItems[2]!.id).not.toBe(originalId)
+    expect(s.currentItems[2]!.name).toBe('Hino')
+    expect(s.currentItems[2]!.categoryId).toBe(s.currentItems[0]!.id)
+    expect(s.currentItems[2]!.done).toBe(false)
+    expect(s.selectedItemIndex).toBe(2)
+    expect(s.duplicateItem(0)).toBe(false) // categoria
+    s.toggleDeletionLock()
+    expect(s.duplicateItem(1)).toBe(false)
+  })
+
   it('setItemPlayer aplica/remove playerId só em audio/video', () => {
     const s = useLiturgyStore()
     s.selectDay('sunday')
