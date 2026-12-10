@@ -24,6 +24,8 @@ vi.mock('../../components/MainScreenOptionsCard.vue', () => ({ default: { name: 
 vi.mock('../../components/ReturnScreenOptionsCard.vue', () => ({ default: { name: 'ReturnScreenOptionsCard', template: '<div class="stub-return" />' } }))
 vi.mock('../../components/StageCustomizationCard.vue', () => ({ default: { name: 'StageCustomizationCard', props: ['onlyScope'], template: '<div class="stub-stage">{{ onlyScope }}</div>' } }))
 
+vi.mock('../../components/WallpaperProjectionCard.vue', () => ({ default: { name: 'WallpaperProjectionCard', template: '<div class="stub-wallpaper" />' } }))
+
 import ProjectionView from '../ProjectionView.vue'
 
 const i18n = createI18n({ legacy: false, locale: 'pt-BR', messages: { 'pt-BR': {} } })
@@ -33,6 +35,7 @@ describe('ProjectionView', () => {
     const w = mount(ProjectionView, { global: { plugins: [i18n] } })
     await flushPromises()
     expect(w.find('.stub-mon').exists()).toBe(true)
+    expect(w.find('.stub-wallpaper').exists()).toBe(true)
     expect(w.find('.stub-multi').exists()).toBe(true)
     expect(w.find('.stub-main').exists()).toBe(true)
     expect(w.find('.stub-return').exists()).toBe(true)

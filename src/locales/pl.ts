@@ -102,8 +102,22 @@ export default {
       "overlay": "Nałóż",
       "share": "Podziel"
     },
-    "hintShare": "Wybierz jeden monitor. Jego ekran zostanie podzielony na pół z tym, co już jest wyświetlane; jeśli jedna strona zniknie, druga ponownie zajmie cały ekran."
-  },
+    "hintShare": "Wybierz jeden monitor. Jego ekran zostanie podzielony na pół z tym, co już jest wyświetlane; jeśli jedna strona zniknie, druga ponownie zajmie cały ekran.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "Połączenia przewodowe",
     "selectScreens": "Wybierz ekrany",

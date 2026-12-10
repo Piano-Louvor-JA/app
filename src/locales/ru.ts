@@ -220,8 +220,22 @@ export default {
       "overlay": "Поверх",
       "share": "Транслировать"
     },
-    "hintShare": "Выберите монитор. Его экран делится пополам с тем, что уже проецируется; если одна из половин закроется, другая снова займёт весь экран."
-  },
+    "hintShare": "Выберите монитор. Его экран делится пополам с тем, что уже проецируется; если одна из половин закроется, другая снова займёт весь экран.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "connectedDevices": {
     "title": "Подключенные устройства",
     "remote": "Дистанционное управление",

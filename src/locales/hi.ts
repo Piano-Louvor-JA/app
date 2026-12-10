@@ -102,8 +102,22 @@ export default {
       "overlay": "ओवरले",
       "share": "साझा"
     },
-    "hintShare": "एक मॉनिटर चुनें। उसकी स्क्रीन पहले से प्रोजेक्ट हो रही सामग्री के साथ आधी-आधी बँट जाती है; यदि एक पक्ष चला जाए, तो दूसरा पूरी स्क्रीन वापस ले लेता है।"
-  },
+    "hintShare": "एक मॉनिटर चुनें। उसकी स्क्रीन पहले से प्रोजेक्ट हो रही सामग्री के साथ आधी-आधी बँट जाती है; यदि एक पक्ष चला जाए, तो दूसरा पूरी स्क्रीन वापस ले लेता है।",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "वायर्ड कनेक्शन",
     "selectScreens": "स्क्रीन चुनें",

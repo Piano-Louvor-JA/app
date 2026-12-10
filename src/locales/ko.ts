@@ -102,8 +102,22 @@ export default {
       "overlay": "오버레이",
       "share": "공유"
     },
-    "hintShare": "모니터 하나를 선택하세요. 해당 화면은 이미 투영 중인 내용과 절반씩 나뉘며, 한쪽이 종료되면 다른 쪽이 화면 전체를 다시 사용합니다."
-  },
+    "hintShare": "모니터 하나를 선택하세요. 해당 화면은 이미 투영 중인 내용과 절반씩 나뉘며, 한쪽이 종료되면 다른 쪽이 화면 전체를 다시 사용합니다.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "유선 연결",
     "selectScreens": "화면 선택",
