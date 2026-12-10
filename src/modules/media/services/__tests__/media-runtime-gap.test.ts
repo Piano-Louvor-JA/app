@@ -59,6 +59,9 @@ describe('normalizeMediaRuntime', () => {
       nextIsCover: false,
       progressRatio: 1,
       slideProgressRatio: 0,
+      isRepeated: false,
+      isPause: false,
+      auxLyric: '',
     })
   })
 
@@ -83,6 +86,9 @@ describe('normalizeMediaRuntime', () => {
       nextIsCover: true,
       progressRatio: 0.5,
       slideProgressRatio: 0.25,
+      isRepeated: true,
+      isPause: false,
+      auxLyric: 'HOMENS:',
     })
     expect(r.active).toBe(true)
     expect(r.title).toBe('T')
@@ -91,6 +97,9 @@ describe('normalizeMediaRuntime', () => {
     expect(r.slideIndex).toBe(2)
     expect(r.nextIsCover).toBe(true)
     expect(r.progressRatio).toBe(0.5)
+    expect(r.isRepeated).toBe(true)
+    expect(r.isPause).toBe(false)
+    expect(r.auxLyric).toBe('HOMENS:')
   })
 })
 
@@ -118,6 +127,9 @@ describe('storage read/write', () => {
       nextIsCover: false,
       progressRatio: 0,
       slideProgressRatio: 0,
+      isRepeated: false,
+      isPause: false,
+      auxLyric: '',
     })
     expect(readMediaRuntimeFromStorage().title).toBe('T')
     const original = Storage.prototype.setItem
@@ -140,6 +152,9 @@ describe('storage read/write', () => {
         nextIsCover: false,
         progressRatio: 0,
         slideProgressRatio: 0,
+        isRepeated: false,
+        isPause: false,
+        auxLyric: '',
       }),
     ).not.toThrow()
     Storage.prototype.setItem = original
@@ -180,6 +195,9 @@ describe('publish/clear', () => {
       nextIsCover: false,
       progressRatio: 0,
       slideProgressRatio: 0,
+      isRepeated: false,
+      isPause: false,
+      auxLyric: '',
     })
     expect(FakeBC.instances[0]?.name).toBe(MEDIA_RUNTIME_CHANNEL)
     expect((posted as { title: string }).title).toBe('P')

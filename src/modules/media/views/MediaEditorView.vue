@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
-import MediaSlideStage from '../components/MediaSlideStage.vue'
+import MediaStageRenderer from '../components/MediaStageRenderer.vue'
 import AppConfirm from '@shared/components/AppConfirm.vue'
 import { getAuthSession } from '../services/auth-client'
 import { authSession } from '@modules/auth/services/auth-session-ref'
@@ -51,7 +51,7 @@ import type {
 } from '../services/custom-catalog'
 import PublicationRulesCard from '../components/PublicationRulesCard.vue'
 import { customApiUrl } from '../services/custom-catalog'
-import { flattenLyricStanzas, splitLyricText } from '../services/lyric-split'
+import { flattenLyricStanzas, splitLyricText, splitVoicePrefix } from '../services/lyric-split'
 import type { LyricPhrase } from '../services/lyric-split'
 import { buildSlja, parseSljaFile } from '../../../shared/services/slja'
 import type { SljaArchive, SljaSlide } from '../../../shared/services/slja'
@@ -69,6 +69,8 @@ import { collectionNameForImport } from '../services/import-collection-name'
 type EditorLyric = {
   id: number | null
   lyric: string
+  /** Voz/label opcional (ex.: "Homens", "Coro") — persiste como aux_lyric. */
+  auxLyric: string
   time: string
   /** Fim da frase (MM:SS.mmm) — vazio = vai até o início da próxima. */
   timeEnd: string
@@ -178,6 +180,7 @@ async function loadOfficialForSuggestion(musicId: number): Promise<void> {
     lyrics.value = (track.lyrics ?? []).map((s) => ({
       id: s.order,
       lyric: s.lyric,
+      auxLyric: s.auxLyric ?? '',
       time: s.time ?? '00:00',
       timeEnd: s.timeEnd ?? '',
       imageUrl: s.imageUrl ?? '',
@@ -385,16 +388,30 @@ async function onCreateCollection(): Promise<void> {
 }
 
 /** Cria N registros de letra pra uma música já criada (split em frases).
- * Retorna quantos criou; usado pelo "Colar letra" e pela criação de música. */
+ * Retorna quantos criou; usado pelo "Colar letra" e pela criação de música.
+ * Linhas com marcador de voz (Homens:/Mulheres:/Todos:/Coro:) viram
+ * aux_lyric separado — a lyric nasce SEM o prefixo (RF-1.3). */
 async function createLyricEntries(
   musicId: number,
   texts: string[],
 ): Promise<number> {
   let created = 0
-  for (const text of texts) {
-    const result = await createCustomLyric(musicId, { lyric: text, time: '00:00' })
+  for (const raw of texts) {
+    const { voice, text } = splitVoicePrefix(raw)
+    const result = await createCustomLyric(musicId, {
+      lyric: text,
+      time: '00:00',
+      ...(voice ? { aux_lyric: voice } : {}),
+    })
     if (result) {
-      lyrics.value.push({ id: result.id, lyric: text, time: '00:00', timeEnd: '', imageUrl: '' })
+      lyrics.value.push({
+        id: result.id,
+        lyric: text,
+        auxLyric: voice ?? '',
+        time: '00:00',
+        timeEnd: '',
+        imageUrl: '',
+      })
       created += 1
     }
   }
@@ -896,7 +913,7 @@ async function onAddStanza(): Promise<void> {
       time: '00:00',
     })
     if (result) {
-      lyrics.value.push({ id: result.id, lyric: t('media.editor.addStanza'), time: '00:00', timeEnd: '', imageUrl: '' })
+      lyrics.value.push({ id: result.id, lyric: t('media.editor.addStanza'), auxLyric: '', time: '00:00', timeEnd: '', imageUrl: '' })
       notify(t('media.editor.stanzaAdded'))
     } else {
       notify(t('media.editor.addStanzaFailed'))
@@ -1028,6 +1045,7 @@ async function onSaveStanza(index: number): Promise<void> {
   try {
     const ok = await updateCustomLyric(stanza.id, {
       lyric: stanza.lyric,
+      aux_lyric: (stanza.auxLyric ?? '').trim(),
       time: stanza.time,
       time_end: stanza.timeEnd || null,
     })
@@ -1069,6 +1087,7 @@ async function onSelectMusic(id: number): Promise<void> {
         return {
           id: row.id,
           lyric: row.lyric,
+          auxLyric: row.aux_lyric ?? '',
           time: row.time ?? '00:00',
           timeEnd: row.time_end ?? '',
           imageUrl,
@@ -1093,6 +1112,7 @@ async function onSelectMusic(id: number): Promise<void> {
         lyrics?: Array<{
           id_lyric: number
           lyric: string
+          lyric_aux?: string | null
           time: string
           time_end?: string | null
           image_url?: string | null
@@ -1106,6 +1126,7 @@ async function onSelectMusic(id: number): Promise<void> {
       lyrics.value = (data.lyrics ?? []).map((row) => ({
         id: row.id_lyric,
         lyric: row.lyric,
+        auxLyric: row.lyric_aux ?? '',
         time: row.time ?? '00:00',
         timeEnd: row.time_end ?? '',
         imageUrl: row.image_url ?? '',
@@ -1342,6 +1363,7 @@ async function importSingleSlja(file: File): Promise<void> {
       }
       const created = await createCustomLyric(createdMusic.id, {
         lyric: text,
+        ...(slide.auxiliaryLyric?.trim() ? { aux_lyric: slide.auxiliaryLyric.trim() } : {}),
         time: formatMsAsTime(slide.timeMs),
         id_file_image: imageIdByUrl.get(imageUrl),
         imageMediaId,
@@ -1358,6 +1380,7 @@ async function importSingleSlja(file: File): Promise<void> {
         lyrics.value.push({
           id: created.id,
           lyric: text,
+          auxLyric: slide.auxiliaryLyric?.trim() ?? '',
           time: formatMsAsTime(slide.timeMs),
           timeEnd: '',
           imageUrl: stanzaImageUrl,
@@ -1411,7 +1434,7 @@ async function onExportSlja(): Promise<void> {
     const fileName = `${musicName.value || 'apresentacao'}.slja`
     const slides: SljaSlide[] = lyrics.value.map((stanza, index) => ({
       lyric: stanza.lyric,
-      auxiliaryLyric: '',
+      auxiliaryLyric: (stanza.auxLyric ?? '').trim() || undefined,
       type: (index === 0 ? 'CAPA' : 'LETRA') as 'CAPA' | 'LETRA',
       timeMs: timeToMs(stanza.time),
       order: index + 1,
@@ -2598,7 +2621,7 @@ onMounted(async () => {
           <!-- Faixa superior: slide com player INTEGRADO (hover), mesmo tamanho da /media -->
           <div class="editor__stage-row">
             <div class="editor__stage-left">
-              <!-- Preview estilo /media: MediaSlideStage REAL (mesma estética do player) -->
+              <!-- Preview WYSIWYG: MediaStageRenderer (o MESMO da projeção, escala por container) -->
               <div
                 v-if="activeStanza"
                 class="editor__preview editor__preview--with-player"
@@ -2608,8 +2631,12 @@ onMounted(async () => {
                 }"
                 data-testid="editor-preview"
               >
-                <MediaSlideStage
+                <!-- Preview WYSIWYG: MediaStageRenderer (o MESMO da projeção,
+                     RF-2.1 — mesma árvore/estilos, só a escala do container) -->
+                <MediaStageRenderer
+                  variant="operator"
                   :lyric="activeStanza.lyric"
+                  :aux-lyric="activeStanza.auxLyric || ''"
                   :title="musicName || ''"
                   :image-url="activeStanza.imageUrl ? customFileUrl(activeStanza.imageUrl) : null"
                   :is-cover="false"
@@ -2879,6 +2906,16 @@ onMounted(async () => {
                 :placeholder="t('media.editor.lyricPlaceholder')"
                 @dblclick="onSeekToStanza(index)"
               />
+              <input
+                v-if="editOfficialId == null"
+                v-model="stanza.auxLyric"
+                type="text"
+                class="editor__voice-input"
+                data-testid="stanza-voice-input"
+                :placeholder="t('media.editor.voicePlaceholder')"
+                :aria-label="t('media.editor.voiceLabel')"
+                :title="t('media.editor.voiceHint')"
+              >
               <div class="editor__stanza-media">
                 <div
                   class="editor__stanza-thumb"
@@ -3046,6 +3083,8 @@ onMounted(async () => {
               <p class="paste-lyric__hint">
                 Cada linha vira uma frase (um slide). Linhas em branco são ignoradas.
                 Marcadores como <code>[Refrão]</code> ou <code>(Coro)</code> são pulados.
+                Prefixo de voz (ex.: <code>Homens:</code>, <code>Mulheres:</code>) vira o
+                campo "Voz" do slide, separado da letra.
               </p>
               <textarea
                 v-model="pasteText"
@@ -4088,6 +4127,25 @@ onMounted(async () => {
     box-shadow var(--ds-motion-duration, 200ms) var(--ds-motion-easing, ease);
 }
 
+.editor__voice-input {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px dashed var(--ds-color-outline-strong);
+  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
+  background: color-mix(in srgb, var(--ds-color-surface) 40%, transparent);
+  color: var(--ds-color-on-surface);
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.editor__voice-input:focus {
+  outline: none;
+  border-style: solid;
+  border-color: var(--ds-color-primary);
+}
+
 .editor__textarea:focus {
   outline: none;
   border-color: var(--ds-color-primary);
@@ -4495,7 +4553,7 @@ onMounted(async () => {
   cursor: pointer;
 }
 
-/* MediaSlideStage preenche o container do preview (estética idêntica à /media) */
+/* MediaStageRenderer preenche o container do preview (estética idêntica à projeção) */
 .editor__preview :deep(.media-slide-stage) {
   width: 100%;
   height: 100%;

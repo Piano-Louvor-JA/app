@@ -188,3 +188,49 @@ describe('stage-settings (paridade APK)', () => {
     expect(leftBottom.justifyContent).toBe('flex-start')
   })
 })
+
+describe('SPEC-voz-label-personalizavel T1 — voice (label de voz)', () => {
+  it('defaults = CSS de fábrica (abaixo, 55%, cor null, peso 700) — CA-1', () => {
+    expect(DEFAULT_STAGE_SETTINGS.voiceAbove).toBe(false)
+    expect(DEFAULT_STAGE_SETTINGS.voiceScalePercent).toBe(55)
+    expect(DEFAULT_STAGE_SETTINGS.voiceTextColor).toBeNull()
+    expect(DEFAULT_STAGE_SETTINGS.voiceWeight).toBe(700)
+  })
+
+  it('parse vAbove/vSize/vFg/vWeight + clamps (30–100, allowlist de peso)', () => {
+    const s = parseStageSettings({
+      vAbove: true,
+      vSize: 80,
+      vFg: '#FFE9A8',
+      vWeight: 400,
+    })
+    expect(s.voiceAbove).toBe(true)
+    expect(s.voiceScalePercent).toBe(80)
+    expect(s.voiceTextColor).toBe('#FFE9A8')
+    expect(s.voiceWeight).toBe(400)
+
+    const clamped = parseStageSettings({ vSize: 999, vWeight: 900, vFg: 'nope' })
+    expect(clamped.voiceScalePercent).toBe(100)
+    expect(clamped.voiceWeight).toBe(700)
+    expect(clamped.voiceTextColor).toBeNull()
+  })
+
+  it('serialize/parse round-trip: cor null-first, vAbove ausente quando false', () => {
+    const out = serializeStageSettings({
+      ...DEFAULT_STAGE_SETTINGS,
+      voiceAbove: false,
+      voiceTextColor: null,
+      voiceScalePercent: 60,
+      voiceWeight: 600,
+    })
+    expect(out).not.toHaveProperty('vAbove')
+    expect(out).not.toHaveProperty('vFg')
+    expect(out['vSize']).toBe(60)
+    expect(out['vWeight']).toBe(600)
+    const back = parseStageSettings(out)
+    expect(back.voiceAbove).toBe(false)
+    expect(back.voiceTextColor).toBeNull()
+    expect(back.voiceScalePercent).toBe(60)
+    expect(back.voiceWeight).toBe(600)
+  })
+})

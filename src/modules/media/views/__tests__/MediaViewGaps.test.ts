@@ -108,7 +108,7 @@ vi.mock('../services/media-slides', () => ({ stripHtmlBreaks: (s: string) => s }
 vi.mock('../../settings/components/StagePaletteButton.vue', () => ({
   default: { template: '<div class="palette-stub" />' },
 }))
-vi.mock('../components/MediaSlideStage.vue', () => ({
+vi.mock('../components/MediaStageRenderer.vue', () => ({
   default: { template: '<div class="stage-stub" />' },
 }))
 vi.mock('../components/MediaCloseDialog.vue', () => ({

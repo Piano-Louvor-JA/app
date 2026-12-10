@@ -203,6 +203,11 @@ const lyricWeightOptions: { value: StageFontWeight | null; label: string }[] = [
   { value: 400, label: t('settings.stage.weightLightPlus') },
   { value: 600, label: t('settings.stage.weightMedium') },
 ]
+const voiceWeightOptions: { value: StageSettings['voiceWeight']; label: string }[] = [
+  { value: 400, label: t('settings.stage.weightNormal') },
+  { value: 600, label: t('settings.stage.weightMedium') },
+  { value: 700, label: t('settings.stage.weightStrong') },
+]
 const bibleWeightOptions: { value: StageSettings['bibleFontWeight']; label: string }[] = [
   { value: 400, label: t('settings.stage.weightNormal') },
   { value: 500, label: t('settings.stage.weightLightPlus') },
@@ -998,6 +1003,92 @@ const confirmReset = ref(false)
             :aria-label="t('settings.stage.lyricTextShadow')"
             @change="patch({ lyricTextShadow: ($event.target as HTMLInputElement).checked })"
           >
+        </div>
+
+        <!-- Vozes (label de voz) — SPEC-voz-label-personalizavel v1.0.0 -->
+        <div class="stage-custom__section stage-custom__section--voice">
+          <p class="stage-custom__label">{{ t('settings.stage.voice.title') }}</p>
+          <p class="stage-custom__hint">{{ t('settings.stage.voice.hint') }}</p>
+
+          <div class="stage-custom__toggle-row">
+            <button
+              type="button"
+              class="stage-custom__toggle-label"
+              @click="patch({ voiceAbove: !settings.voiceAbove })"
+            >
+              {{ t('settings.stage.voice.above') }}
+            </button>
+            <input
+              type="checkbox"
+              class="stage-custom__toggle"
+              :checked="settings.voiceAbove"
+              :aria-label="t('settings.stage.voice.above')"
+              @change="patch({ voiceAbove: ($event.target as HTMLInputElement).checked })"
+            >
+          </div>
+
+          <div class="stage-custom__row-head">
+            <span>{{ t('settings.stage.voice.size') }}</span>
+            <span class="stage-custom__chip">{{ Math.round(settings.voiceScalePercent) }}%</span>
+          </div>
+          <input
+            type="range"
+            min="30"
+            max="100"
+            step="5"
+            :value="settings.voiceScalePercent"
+            :aria-label="t('settings.stage.voice.size')"
+            @input="patch({ voiceScalePercent: Number(($event.target as HTMLInputElement).value) })"
+          >
+
+          <p class="stage-custom__label stage-custom__label--sub">{{ t('settings.stage.voice.color') }}</p>
+          <div class="stage-custom__swatches">
+            <button
+              type="button"
+              class="stage-custom__swatch stage-custom__swatch--auto"
+              :class="{ 'stage-custom__swatch--active': settings.voiceTextColor == null }"
+              :aria-label="t('settings.stage.autoText')"
+              :title="t('settings.stage.autoText')"
+              @click="patch({ voiceTextColor: null })"
+            >
+              <i class="ti ti-eraser" aria-hidden="true" />
+            </button>
+            <button
+              v-for="preset in STAGE_FG_PRESETS"
+              :key="preset.color"
+              type="button"
+              class="stage-custom__swatch"
+              :class="{ 'stage-custom__swatch--active': settings.voiceTextColor === preset.color }"
+              :style="{ '--swatch': preset.color }"
+              :aria-label="preset.label"
+              @click="patch({ voiceTextColor: preset.color })"
+            />
+            <label class="stage-custom__picker">
+              <i class="ti ti-color-picker" aria-hidden="true" />
+              <input
+                type="color"
+                :value="settings.voiceTextColor ?? '#4F84EB'"
+                :aria-label="t('settings.stage.voice.color')"
+                @input="patch({ voiceTextColor: ($event.target as HTMLInputElement).value })"
+              >
+            </label>
+          </div>
+
+          <p class="stage-custom__label stage-custom__label--sub">{{ t('settings.stage.voice.weight') }}</p>
+          <div class="stage-custom__segment" role="radiogroup">
+            <button
+              v-for="opt in voiceWeightOptions"
+              :key="String(opt.value)"
+              type="button"
+              role="radio"
+              :aria-checked="settings.voiceWeight === opt.value"
+              class="stage-custom__segment-btn"
+              :class="{ 'stage-custom__segment-btn--active': settings.voiceWeight === opt.value }"
+              @click="patch({ voiceWeight: opt.value })"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
         </div>
       </div>
     </template>
