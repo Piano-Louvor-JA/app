@@ -2,19 +2,19 @@
 import { useI18n } from 'vue-i18n'
 
 import { resolveBookTone } from '../services/bible-catalog'
-import type { BibleBook, BibleTestament } from '../types/bible'
+import type { BibleBook, BibleTestamentFilter } from '../types/bible'
 
 defineProps<{
   books: BibleBook[]
   selectedBookId: number | null
-  testament: BibleTestament
+  testament: BibleTestamentFilter
   searchQuery: string
 }>()
 
 const emit = defineEmits<{
   'update:searchQuery': [value: string]
   searchSubmit: []
-  'update:testament': [value: BibleTestament]
+  'update:testament': [value: BibleTestamentFilter]
   selectBook: [bookId: number]
 }>()
 
@@ -47,6 +47,16 @@ const { t } = useI18n()
         class="bible-books__tabs"
         role="tablist"
       >
+        <button
+          type="button"
+          role="tab"
+          class="bible-books__tab"
+          :class="{ 'bible-books__tab--active': testament === 'all' }"
+          :aria-selected="testament === 'all'"
+          @click="emit('update:testament', 'all')"
+        >
+          {{ t('bible.testamentAll') }}
+        </button>
         <button
           type="button"
           role="tab"
@@ -192,10 +202,11 @@ const { t } = useI18n()
   border-radius: 0.4rem 0 0.4rem 0;
   background: transparent;
   color: var(--ds-color-on-surface-variant);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  padding: 0.35rem 0.85rem;
+  padding: 0.35rem 0.65rem;
   cursor: pointer;
+  white-space: nowrap;
 
   &--active {
     background: var(--ds-color-primary);
@@ -204,8 +215,8 @@ const { t } = useI18n()
   }
 
   @media (max-width: 1280px) {
-      font-size: 0.72rem;
-      padding: 0.25rem 0.6rem;
+      font-size: 0.68rem;
+      padding: 0.25rem 0.45rem;
     }
 }
 

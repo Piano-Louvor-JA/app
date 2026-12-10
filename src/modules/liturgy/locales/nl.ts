@@ -276,6 +276,7 @@ export default {
       "changePresentationButton": "Presentatie wijzigen",
       "changeFilesButton": "Afbeeldingen wijzigen",
       "filesSelected": "{count} afbeeldingen geselecteerd",
+      "timelineFilesCount": "{count} bestanden",
       "fileDesktopOnly": "Bestandsselectie is alleen beschikbaar in de desktopversie.",
       "book": "Boek",
       "chapter": "Hoofdstuk",

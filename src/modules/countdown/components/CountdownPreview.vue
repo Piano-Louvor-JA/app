@@ -8,6 +8,7 @@ import type { StageSettings } from '../../settings/types/stage-settings'
 import type { CountdownDisplayConfig, CountdownRuntimeState } from '../types/countdown'
 import { useCountdownDisplay } from '../composables/useCountdown'
 import { computeElapsedMs } from '../services/countdown-format'
+import { fitTimerFontSize } from '@modules/settings/services/timer-font-fit'
 
 const props = withDefaults(
   defineProps<{
@@ -43,7 +44,8 @@ const displayTime = computed(() =>
 const digitalFontSize = computed(() => {
   const st = props.stage
   if (st && sizeWidth.value > 0) {
-    return Math.max(16, (st.fontSize / 1920) * sizeWidth.value)
+    const requested = Math.max(16, (st.fontSize / 1920) * sizeWidth.value)
+    return fitTimerFontSize(requested, sizeWidth.value, sizeHeight.value, displayTime.value.length)
   }
   const v = Math.min(sizeWidth.value, sizeHeight.value)
   const hasMs = props.config.timeFormat.includes('ms')

@@ -115,7 +115,7 @@ describe('bootstrap', () => {
     expect(store.selectedVersionId).toBe(1)
     expect(store.selectedBookId).toBe(1)
     expect(store.selectedChapter).toBe(1)
-    expect(store.testamentFilter).toBe('ot')
+    expect(store.testamentFilter).toBe('all')
     expect(store.isLoadingMeta).toBe(false)
     expect(store.verses).toEqual(GEN1)
   })
@@ -232,10 +232,16 @@ describe('computed de navegação', () => {
 
   it('filteredBooks filtra por testamento e busca', async () => {
     const store = await bootstrappedStore()
+    expect(store.filteredBooks.map((b) => b.id)).toEqual([1, 2, 40])
+
+    store.setTestamentFilter('ot')
     expect(store.filteredBooks.map((b) => b.id)).toEqual([1, 2])
 
     store.setTestamentFilter('nt')
     expect(store.filteredBooks.map((b) => b.id)).toEqual([40])
+
+    store.setTestamentFilter('all')
+    expect(store.filteredBooks.map((b) => b.id)).toEqual([1, 2, 40])
 
     store.setTestamentFilter('ot')
     store.bookSearchQuery = 'gên'
@@ -246,6 +252,14 @@ describe('computed de navegação', () => {
 
     store.bookSearchQuery = 'zzz'
     expect(store.filteredBooks).toEqual([])
+  })
+
+  it('selectBook em Todos não troca o filtro para AT/NT', async () => {
+    const store = await bootstrappedStore()
+    expect(store.testamentFilter).toBe('all')
+    await store.selectBook(40)
+    expect(store.testamentFilter).toBe('all')
+    expect(store.selectedBookId).toBe(40)
   })
 
   it('chapterNumbers lista e filtra por prefixo', async () => {
@@ -368,6 +382,7 @@ describe('navegação', () => {
 
   it('selectBook ajusta capítulo acima do máximo e atualiza testamento', async () => {
     const store = await bootstrappedStore()
+    store.setTestamentFilter('nt')
     store.selectVerse(1)
     await store.selectChapter(2)
     await store.selectBook(2)

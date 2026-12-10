@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { existsSync, mkdirSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
-import { app, BrowserWindow, dialog, ipcMain, net } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 
 import { detectClassoInstallation, probeClassoRegistry } from '../classo-detect.mjs'
 import {
@@ -30,6 +30,7 @@ import {
 import { ensureWorkspaceDirectories, getWorkspacePaths } from '../paths.mjs'
 import { getBibleStore } from '../bible-store.mjs'
 import { getBibleUpdater } from '../bible-updater.mjs'
+import { pianoNetFetch } from '../piano-fetch.mjs'
 import {
   ensureSorteioDefaultAudio,
   importSorteioCustomAudio,
@@ -61,6 +62,7 @@ import {
 import { registerDisplayIpc } from './displays.mjs'
 import { registerDialogIpc, registerReadBinaryFileIpc } from './dialog.mjs'
 import { probeMediaDurationMsMain } from './media-probe.mjs'
+import { replaceWithPlayableCopy, sharedVideoCompat } from '../video-compat.mjs'
 import {
   detectInstalledPresentationEngines,
   EXTERNAL_PRESENTATION_ENGINES,
@@ -723,7 +725,7 @@ export function registerWorkspaceIpc() {
   // Retorna texto ou null em falha.
   ipcMain.handle('workspace:fetch-text', async (_event, url) => {
     try {
-      const response = await net.fetch(String(url))
+      const response = await pianoNetFetch(String(url))
       if (!response.ok) return null
       return await response.text()
     } catch (error) {
@@ -747,7 +749,7 @@ export function registerWorkspaceIpc() {
       if (!safeName || safeName === '.' || safeName === '..') return null
       const destPath = path.join(targetDir, safeName)
       if (!destPath.startsWith(targetDir + path.sep)) return null
-      const response = await net.fetch(String(url))
+      const response = await pianoNetFetch(String(url))
       if (!response.ok) return null
       const buffer = Buffer.from(await response.arrayBuffer())
       // Só `wx`: criação atômica. Se o arquivo já existe, reutiliza o caminho
@@ -825,7 +827,18 @@ export function registerWorkspaceIpc() {
       }
       const { media } = getWorkspacePaths()
       const imported = importEscolaSabatinaVideo(media, result.filePaths[0])
-      return imported.ok ? imported : { ok: false, reason: imported.error }
+      if (!imported.ok) return { ok: false, reason: imported.error }
+      // Toca direto no renderer: o arquivo guardado já precisa ser compatível
+      // (mp4v, Theora…). SPEC video-compat RF-07.
+      const stored = path.join(media, ...imported.relativePath.split('/'))
+      const playable = await replaceWithPlayableCopy(sharedVideoCompat(), stored).catch(() => stored)
+      if (playable === stored) return imported
+      const fileName = path.basename(playable)
+      return {
+        ...imported,
+        fileName,
+        relativePath: `${imported.relativePath.slice(0, -imported.fileName.length)}${fileName}`,
+      }
     } catch (error) {
       console.error('[ipc] sabbath-school:import-video', error)
       return { ok: false, reason: 'error' }
@@ -861,7 +874,15 @@ export function registerWorkspaceIpc() {
       if (result.canceled || !result.filePaths?.length) return { ok: false, reason: 'cancelled' }
       const { media } = getWorkspacePaths()
       const imported = importAvisoFiles(media, avisoId, result.filePaths, kind)
-      return imported.ok ? imported : { ok: false, reason: imported.error }
+      if (!imported.ok) return { ok: false, reason: imported.error }
+      // Vídeo dos avisos toca pelo player do Piano: pré-converte em segundo plano.
+      if (kind === 'video') {
+        const compat = sharedVideoCompat()
+        for (const file of imported.files ?? []) {
+          void compat?.ensurePlayable(path.join(media, ...file.relativePath.split('/'))).catch(() => {})
+        }
+      }
+      return imported
     } catch (error) {
       console.error('[ipc] announcements:pick-and-import', error)
       return { ok: false, reason: 'error' }
@@ -1279,11 +1300,29 @@ export function registerWorkspaceIpc() {
   })
 
   ipcMain.handle('media:probe-duration', async (_event, path) => {
+    const file = String(path ?? '')
     try {
-      return await probeMediaDurationMsMain(String(path ?? ''))
+      const ms = await probeMediaDurationMsMain(file)
+      if (ms > 0) return ms
+      // Sem ffprobe no sistema (Windows/macOS): duração pelo FFmpeg do app.
+      return (await sharedVideoCompat()?.durationMs(file)) ?? 0
     } catch (error) {
       console.error('[ipc] media:probe-duration', error)
       return 0
+    }
+  })
+
+  // Pré-conversão em segundo plano de vídeo que o player do Piano não decodifica.
+  ipcMain.handle('media:prepare-video', async (_event, path) => {
+    const file = String(path ?? '').trim()
+    const compat = sharedVideoCompat()
+    if (!file || !compat) return { converted: false }
+    try {
+      const result = await compat.ensurePlayable(file)
+      return { converted: result.converted }
+    } catch (error) {
+      console.error('[ipc] media:prepare-video', error)
+      return { converted: false }
     }
   })
 

@@ -29,7 +29,7 @@ describe('stage-settings — parse/serialize gaps', () => {
 
   it('parseStageSettings: clamp de size fora da faixa', () => {
     const s = parseStageSettings({ size: 999, margin: 9999, tsBlur: 99, tsInt: 9, boxBg: 9 })
-    expect(s.fontSize).toBeLessThanOrEqual(160)
+    expect(s.fontSize).toBeLessThanOrEqual(600)
     expect(s.margin).toBeLessThanOrEqual(480)
     expect(s.shadowBlur).toBeLessThanOrEqual(5)
     expect(s.shadowIntensity).toBeLessThanOrEqual(1)

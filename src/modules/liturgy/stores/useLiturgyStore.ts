@@ -8,10 +8,11 @@ import {
 import { defineStore } from 'pinia'
 import { getCurrentApiPrefix } from '@modules/sync/services/api-prefix'
 import { useScheduledStore } from './useScheduledStore'
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { Router } from 'vue-router'
 
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
+import { prepareLiturgyVideos } from '../services/video-prepare'
 
 /** Motor PPTX global (Configurações → Mídia & Player): auto|powerpoint|libreoffice. */
 async function getPresentationEnginePref(): Promise<
@@ -94,6 +95,19 @@ export const useLiturgyStore = defineStore('liturgy', () => {
   const dayNotes = ref<WeekdayNotes>(initialState.dayNotes)
   const daySessionTimes = ref<WeekdaySessionTimes>(initialState.daySessionTimes)
   const customLiturgies = ref<CustomLiturgy[]>(initialState.customLiturgies)
+
+  // Vídeo que o player do Piano não decodifica já é convertido em segundo
+  // plano, de todos os dias e avulsas (SPEC video-compat RF-05).
+  watch(
+    [weekdays, customLiturgies],
+    () => {
+      prepareLiturgyVideos([
+        ...Object.values(weekdays.value).flat(),
+        ...customLiturgies.value.flatMap((custom) => custom.items ?? []),
+      ])
+    },
+    { deep: true, immediate: true },
+  )
   const deletionLocks = ref<Record<string, boolean>>(initialState.deletionLocks)
 
   const selectedDay = ref<LiturgyDayKey>(todayWeekday())
@@ -1432,13 +1446,13 @@ export const useLiturgyStore = defineStore('liturgy', () => {
       return
     }
 
-    // Trocar a música (ao editar ou criar) força o título com o nome da
-    // música nova e limpa as anotações da anterior — o item antigo deixava
-    // título e anotações que não batiam mais (feedback 25/11). Escolher a
-    // mesma música de novo não mexe em nada; campo vazio recebe o nome.
+    // Criar: trocar a música força o título novo e limpa anotações da anterior
+    // (feedback 25/11). Editar: mantém título e anotações já digitados.
+    // Mesma música de novo não mexe; campo vazio recebe o nome.
     const previous = itemDraft.value.musicId ?? musicRemovedFrom
     musicRemovedFrom = null
     const changed = previous != null && previous !== musicId
+    const preserveMeta = editingIndex.value != null && changed
     const fullName = music.displayLabel || music.name
     itemDraft.value = {
       ...itemDraft.value,
@@ -1447,9 +1461,12 @@ export const useLiturgyStore = defineStore('liturgy', () => {
         music.durationMs && music.durationMs > 0
           ? clampMomentDurationMs(music.durationMs)
           : 0,
-      // Nome completo do catálogo (com o número do hino: "571 - Tu És Digno").
-      name: changed ? fullName : itemDraft.value.name.trim() || fullName,
-      ...(changed ? { subtitle: '', notesHtml: '', notes: '' } : {}),
+      name: preserveMeta
+        ? itemDraft.value.name.trim() || fullName
+        : changed
+          ? fullName
+          : itemDraft.value.name.trim() || fullName,
+      ...(changed && !preserveMeta ? { subtitle: '', notesHtml: '', notes: '' } : {}),
     }
   }
 

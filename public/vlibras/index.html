@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Unity WebGL Player | Vlibras (PIANO host)</title>
+    <meta name="color-scheme" content="only light" />
     <style>
       * { box-sizing: border-box; }
       html, body {
@@ -10,17 +11,21 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: transparent;
+        background: transparent !important;
+        background-color: rgba(0, 0, 0, 0) !important;
+        color-scheme: only light;
       }
-      #gameContainer {
-        width: 100vw;
-        height: 100vh;
-        background-color: transparent !important;
-      }
+      #gameContainer,
+      #gameContainer canvas,
       canvas {
         width: 100% !important;
         height: 100% !important;
         background: transparent !important;
+        background-color: rgba(0, 0, 0, 0) !important;
+      }
+      #gameContainer {
+        width: 100vw;
+        height: 100vh;
       }
     </style>
   </head>
@@ -28,12 +33,37 @@
     <div id="gameContainer"></div>
 
     <script src="/vlibras/unity-loader.js"></script>
-    <!-- index.js oficial (mesmo código, playerweb.json do gov) — sem cópia local:
-         aponta p/ playerweb.json absoluto via override abaixo -->
     <script src="/vlibras/index.js"></script>
     <script>
-      // playerweb.json original usa camadas relativas; servimos UM json nosso
-      // apontando pros assets absolutos do gov com alpha ativado.
+      // UnityLoader às vezes pinta fundo sólido no container; reafirma
+      // transparência quando o canvas nasce e a cada troca de estilo.
+      function forceTransparentSurface(node) {
+        if (!node || !node.style) return
+        node.style.setProperty('background', 'transparent', 'important')
+        node.style.setProperty('background-color', 'rgba(0,0,0,0)', 'important')
+      }
+      function scan() {
+        forceTransparentSurface(document.documentElement)
+        forceTransparentSurface(document.body)
+        forceTransparentSurface(document.getElementById('gameContainer'))
+        document.querySelectorAll('canvas').forEach(forceTransparentSurface)
+      }
+      // O observer fica desligado enquanto o scan escreve: as próprias
+      // escritas de `style` disparariam o observer de novo (loop infinito
+      // de microtasks que congela o renderer inteiro, janela principal junto).
+      var observerOptions = {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'class'],
+      }
+      var observer = new MutationObserver(function () {
+        observer.disconnect()
+        scan()
+        observer.observe(document.documentElement, observerOptions)
+      })
+      scan()
+      observer.observe(document.documentElement, observerOptions)
     </script>
   </body>
 </html>

@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, useTemplateRef, ref } from 'vue'
 import type { StageSettings } from '../../settings/types/stage-settings'
 import type { TimerDisplayConfig, TimerRuntimeState } from '../types/timer'
 import { useTimerDisplay } from '../composables/useTimer'
+import { fitTimerFontSize } from '@modules/settings/services/timer-font-fit'
 
 const props = withDefaults(
   defineProps<{
@@ -30,8 +31,9 @@ const { formattedTime } = useTimerDisplay(
 const digitalFontSize = computed(() => {
   const st = props.stage
   if (st && sizeWidth.value > 0) {
-    // fontSize é px @1920 — escala pela largura do container.
-    return Math.max(16, (st.fontSize / 1920) * sizeWidth.value)
+    // fontSize é px @1920 — escala pela largura do container; não passa da tela.
+    const requested = Math.max(16, (st.fontSize / 1920) * sizeWidth.value)
+    return fitTimerFontSize(requested, sizeWidth.value, sizeHeight.value, formattedTime.value.length)
   }
   const v = Math.min(sizeWidth.value, sizeHeight.value)
   const hasMs = props.config.timeFormat.includes('ms')

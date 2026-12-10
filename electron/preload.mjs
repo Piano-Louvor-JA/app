@@ -327,6 +327,8 @@ contextBridge.exposeInMainWorld('louvorja', {
       ipcRenderer.invoke('media:check-many', mediaType, filenames ?? []),
     delete: (mediaType, filename) => ipcRenderer.invoke('media:delete', mediaType, filename),
     probeDuration: (path) => ipcRenderer.invoke('media:probe-duration', path ?? ''),
+    prepareVideo: (path) => ipcRenderer.invoke('media:prepare-video', path ?? ''),
+    onVideoCompatProgress: (callback) => subscribe('video-compat:progress', callback),
   },
 
   externalPlayer: {

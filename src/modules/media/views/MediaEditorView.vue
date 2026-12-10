@@ -14,9 +14,10 @@ import {
   isLocalId,
   listLocalCollections,
   updateLocalCollection,
+  updateLocalLyric,
   updateLocalMusic,
 } from '../services/local-custom-store'
-import { getMedia, putMedia } from '../services/local-media-store'
+import { deleteMedia, getMedia, putMedia } from '../services/local-media-store'
 import {
   addOfficialMusicToCollection,
   copyCustomMusic,
@@ -905,6 +906,121 @@ async function onAddStanza(): Promise<void> {
   }
 }
 
+/* ---------- SPEC editor-letras-bg-upload (2026-12-07): RF-1/RF-2 ----------
+ * Upload LOCAL de background por estrofe (file picker) — reuso do asset
+ * pipeline /custom/... (uploadCustomFile 'imagens'); campo URL permanece.
+ * Local (id negativo): blob no IndexedDB (imageMediaId), nunca sobe. */
+const stanzaBgInput = ref<HTMLInputElement | null>(null)
+const stanzaBgAllInput = ref<HTMLInputElement | null>(null)
+const stanzaBgMultiInput = ref<HTMLInputElement | null>(null)
+let stanzaBgTargetIndex = 0
+
+/** BG interno (blob:/data:) — não é link útil pro usuário; o campo URL fica escondido. */
+function isLocalStanzaBg(url: string): boolean {
+  return /^(blob:|data:)/i.test(url)
+}
+
+/** Remove o background da estrofe (persiste: imageMediaId local / id_file_image remoto). */
+async function onStanzaBgRemove(index: number): Promise<void> {
+  const stanza = lyrics.value[index]
+  if (!stanza || !stanza.imageUrl || saving.value) return
+  if (stanza.id == null) return
+  saving.value = true
+  try {
+    if (isLocalId(stanza.id)) {
+      await deleteMedia(`local-lyric-${stanza.id}-bg`)
+      // image_url: null cobre o legado data: URL inline (senão o bg voltaria no reload).
+      updateLocalLyric(stanza.id, { imageMediaId: null, image_url: null })
+    } else {
+      await updateCustomLyric(stanza.id, { id_file_image: null })
+    }
+    stanza.imageUrl = ''
+  } finally {
+    saving.value = false
+  }
+}
+
+/** Sobe 1 imagem e aplica às estrofes dadas. Retorna nº de estrofes OK. */
+async function applyStanzaBackground(stanzas: EditorLyric[], file: File): Promise<number> {
+  const valid = stanzas.filter((s): s is EditorLyric & { id: number } => s.id != null)
+  if (valid.length === 0) return 0
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let uploaded: { idFile: number; url: string } | null | undefined
+  let okCount = 0
+  for (const stanza of valid) {
+    if (isLocalId(stanza.id)) {
+      // Local: 1 blob no IndexedDB por estrofe (mesmo asset repetido = mesmo id).
+      const mediaId = `local-lyric-${stanza.id}-bg`
+      await putMedia(mediaId, bytes)
+      if (updateLocalLyric(stanza.id, { imageMediaId: mediaId })) {
+        stanza.imageUrl = URL.createObjectURL(file)
+        okCount++
+      }
+    } else {
+      // Remoto: sobe 1x (cache) e persiste id_file_image em cada estrofe.
+      if (uploaded === undefined) uploaded = await uploadCustomFile(bytes, file.name, 'imagens')
+      if (uploaded && (await updateCustomLyric(stanza.id, { id_file_image: uploaded.idFile }))) {
+        stanza.imageUrl = uploaded.url
+        okCount++
+      }
+    }
+  }
+  return okCount
+}
+
+async function onStanzaBgFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  const stanza = lyrics.value[stanzaBgTargetIndex]
+  if (!file || !stanza) return
+  saving.value = true
+  try {
+    const ok = await applyStanzaBackground([stanza], file)
+    notify(ok > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), ok === 0)
+  } finally {
+    saving.value = false
+  }
+}
+
+/** RF-2 "usar em todas": 1 imagem sobrescreve todas as estrofes. */
+async function onStanzaBgAllFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || lyrics.value.length === 0) return
+  saving.value = true
+  try {
+    const ok = await applyStanzaBackground(lyrics.value, file)
+    notify(ok > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), ok === 0)
+  } finally {
+    saving.value = false
+  }
+}
+
+/** RF-2 múltiplos: N imagens → atribuição sequencial; excedentes ignorados. */
+async function onStanzaBgMultiFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? [])
+  input.value = ''
+  if (files.length === 0 || lyrics.value.length === 0) return
+  saving.value = true
+  try {
+    const excess = Math.max(0, files.length - lyrics.value.length)
+    let okCount = 0
+    for (let i = 0; i < Math.min(files.length, lyrics.value.length); i++) {
+      okCount += await applyStanzaBackground([lyrics.value[i]], files[i])
+    }
+    notify(okCount > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), okCount === 0)
+    if (excess > 0) {
+      // Aviso separado: imagens além do nº de estrofes são descartadas.
+      notify(t('media.editor.bgMultiExcess', { n: excess }), true)
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
 async function onSaveStanza(index: number): Promise<void> {
   const stanza = lyrics.value[index]
   if (stanza?.id == null) return
@@ -1515,6 +1631,8 @@ const audioSrc = ref<string | null>(null)
 const isPlaying = ref(false)
 const currentTimeMs = ref(0)
 const activeStanzaIndex = ref(-1)
+/** Miniatura: prévia compacta por padrão (não esconde as frases); expandir = palco 16:9. */
+const previewExpanded = ref(false)
 
 /** Índice da estrofe ativa no tempo atual (última com time <= currentTime). */
 const computedActiveIndex = computed(() => {
@@ -2484,7 +2602,11 @@ onMounted(async () => {
               <div
                 v-if="activeStanza"
                 class="editor__preview editor__preview--with-player"
-                :class="{ 'is-playing': isPlaying }"
+                :class="{
+                  'is-playing': isPlaying,
+                  'editor__preview--compact': !previewExpanded,
+                }"
+                data-testid="editor-preview"
               >
                 <MediaSlideStage
                   :lyric="activeStanza.lyric"
@@ -2492,7 +2614,21 @@ onMounted(async () => {
                   :image-url="activeStanza.imageUrl ? customFileUrl(activeStanza.imageUrl) : null"
                   :is-cover="false"
                 />
-                <!-- Player embutido: aparece no hover, igual player da /media -->
+                <!-- Miniatura/expandir: a prévia não pode ocupar a tela toda e
+                     esconder as frases que o usuário está sincronizando. -->
+                <button
+                  type="button"
+                  class="editor__preview-expand"
+                  data-testid="editor-preview-expand"
+                  :title="previewExpanded ? 'Minimizar prévia' : 'Expandir prévia'"
+                  :aria-label="previewExpanded ? 'Minimizar prévia' : 'Expandir prévia'"
+                  @click="previewExpanded = !previewExpanded"
+                >
+                  <i
+                    :class="previewExpanded ? 'ti ti-minimize-2' : 'ti ti-maximize-2'"
+                    aria-hidden="true"
+                  />
+                </button>
                 <!-- Player embutido: só o <audio> nativo, posicionado sobre a base do slide -->
                 <audio
                   v-if="audioSrc"
@@ -2758,7 +2894,7 @@ onMounted(async () => {
                     class="ti ti-photo"
                   />
                 </div>
-                <label class="editor__bg-label">
+                <label v-if="!isLocalStanzaBg(stanza.imageUrl)" class="editor__bg-label">
                   {{ t('media.editor.bgLabel') }}
                   <input
                     v-model="stanza.imageUrl"
@@ -2767,9 +2903,99 @@ onMounted(async () => {
                     :placeholder="t('media.editor.bgPlaceholder')"
                   >
                 </label>
+                <span
+                  v-else
+                  class="editor__bg-local"
+                  data-testid="stanza-bg-local-badge"
+                >{{ t('media.editor.bgLocal') }}</span>
+                <button
+                  v-if="stanza.imageUrl"
+                  type="button"
+                  class="editor__btn editor__btn--icon"
+                  data-testid="stanza-bg-remove"
+                  :aria-label="t('media.editor.bgRemove')"
+                  :title="t('media.editor.bgRemove')"
+                  :disabled="saving"
+                  @click="onStanzaBgRemove(index)"
+                >
+                  <i
+                    class="ti ti-trash"
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  class="editor__btn editor__btn--icon"
+                  data-testid="stanza-bg-upload"
+                  :aria-label="t('media.editor.bgUpload')"
+                  :title="t('media.editor.bgUpload')"
+                  :disabled="saving"
+                  @click="stanzaBgTargetIndex = index; stanzaBgInput?.click()"
+                >
+                  <i
+                    class="ti ti-upload"
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
             </li>
           </ul>
+          <!-- RF-2 (SPEC editor-letras-bg-upload): aplicar a todas + múltiplos -->
+          <div class="editor__stanza-bg-actions">
+            <button
+              type="button"
+              class="editor__btn editor__btn--icon"
+              data-testid="stanza-bg-all-btn"
+              :aria-label="t('media.editor.bgAllBtn')"
+              :title="t('media.editor.bgAllBtn')"
+              :disabled="saving || lyrics.length === 0"
+              @click="stanzaBgAllInput?.click()"
+            >
+              <i
+                class="ti ti-photo-up"
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              type="button"
+              class="editor__btn editor__btn--icon"
+              data-testid="stanza-bg-multi-btn"
+              :aria-label="t('media.editor.bgMultiBtn')"
+              :title="t('media.editor.bgMultiBtn')"
+              :disabled="saving || lyrics.length === 0"
+              @click="stanzaBgMultiInput?.click()"
+            >
+              <i
+                class="ti ti-photo-plus"
+                aria-hidden="true"
+              />
+            </button>
+            <input
+              ref="stanzaBgInput"
+              type="file"
+              accept="image/*"
+              class="sr-only"
+              data-testid="stanza-bg-input"
+              @change="onStanzaBgFile"
+            >
+            <input
+              ref="stanzaBgAllInput"
+              type="file"
+              accept="image/*"
+              class="sr-only"
+              data-testid="stanza-bg-all-input"
+              @change="onStanzaBgAllFile"
+            >
+            <input
+              ref="stanzaBgMultiInput"
+              type="file"
+              accept="image/*"
+              multiple
+              class="sr-only"
+              data-testid="stanza-bg-multi-input"
+              @change="onStanzaBgMultiFile"
+            >
+          </div>
           <button
             type="button"
             class="editor__btn editor__btn--add"
@@ -3824,10 +4050,31 @@ onMounted(async () => {
   align-items: stretch;
 }
 
+/* RF-2: ações de background (aplicar a todas / vários) + inputs ocultos */
+.editor__stanza-bg-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.editor__stanza-bg-actions .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .editor__textarea {
   width: 100%;
   min-height: 72px;
   padding: 0.45rem 0.55rem;
+  /* RF-3 (SPEC editor-letras-bg-upload): altura limitada — o card de estrofe
+   * não cresce na rolagem (≥20 estrofes continuam compactos e legíveis). */
+  resize: none;
+  max-height: 108px;
+  overflow-y: auto;
   border: 1px solid var(--ds-color-outline-strong);
   border-radius: var(--ds-radius-sm, 8px 0 8px 0);
   background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
@@ -4111,6 +4358,21 @@ onMounted(async () => {
     color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
 }
 
+/* Badge no lugar do campo URL quando o bg é interno (blob:/data:) */
+.editor__bg-local {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+  border: 1px dashed var(--ds-color-outline, rgb(255 255 255 / 0.25));
+  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
+  background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
+  color: var(--ds-color-on-surface-variant, rgb(255 255 255 / 0.6));
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .editor__preview {
   position: relative;
   /* 16:9 como a /media — o slide é vídeo, não estica com o container */
@@ -4237,6 +4499,66 @@ onMounted(async () => {
 .editor__preview :deep(.media-slide-stage) {
   width: 100%;
   height: 100%;
+}
+
+/* Botão expandir/minimizar (canto superior direito da prévia) */
+.editor__preview-expand {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ds-color-outline-strong, rgb(255 255 255 / 0.35));
+  border-radius: 8px;
+  background: rgb(0 0 0 / 55%);
+  backdrop-filter: blur(6px);
+  color: rgb(255 255 255 / 0.85);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.editor__preview-expand:hover {
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+}
+
+/* MINIATURA (default): prévia compacta em linha — palco pequeno + player na base.
+   O usuário sincroniza frases; a prévia não pode comer a tela. */
+.editor__preview--compact {
+  aspect-ratio: auto;
+  width: 100%;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  background: rgb(255 255 255 / 0.03);
+}
+
+.editor__preview--compact :deep(.media-slide-stage) {
+  width: 168px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  flex: none;
+  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
+}
+
+/* Na miniatura o player sai de cima do palco e vira linha própria ao lado */
+.editor__preview--compact .editor__player {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  padding: 8px 12px;
+}
+
+.editor__preview--compact .editor__preview-expand {
+  position: absolute;
 }
 
 /* Busca de hino oficial */
