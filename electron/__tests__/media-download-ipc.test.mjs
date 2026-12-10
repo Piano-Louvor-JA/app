@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { WORKSPACE_DIRS } from '../constants.mjs'
@@ -82,13 +82,18 @@ describe('media:download IPC', () => {
     expect(pianoNetFetch).not.toHaveBeenCalled()
   })
 
-  it('preserva arquivo criado por outro download durante a requisição', async () => {
+  it('download concorrente reutiliza o arquivo reservado sem baixar de novo', async () => {
     const dest = path.join(downloadRoot, 'system', 'hino.mp3')
-    pianoNetFetch.mockImplementation(async () => {
-      writeFileSync(dest, 'primeiro download', { flag: 'wx', mode: 0o600 })
-      return { ok: true, arrayBuffer: async () => Buffer.from('não sobrescrever') }
-    })
-    await expect(downloadBackgroundAudio()).resolves.toMatchObject({ ok: true, skipped: true })
-    expect(readFileSync(dest, 'utf8')).toBe('primeiro download')
+    const results = await Promise.all([downloadBackgroundAudio(), downloadBackgroundAudio()])
+    expect(results.filter((r) => r.skipped)).toHaveLength(1)
+    expect(pianoNetFetch).toHaveBeenCalledTimes(1)
+    expect(readFileSync(dest, 'utf8')).toBe('novo áudio')
+  })
+
+  it('remove o arquivo reservado quando o download falha', async () => {
+    const dest = path.join(downloadRoot, 'system', 'hino.mp3')
+    pianoNetFetch.mockResolvedValue({ ok: false, status: 404 })
+    await expect(downloadBackgroundAudio()).resolves.toMatchObject({ ok: false, reason: 'http_404' })
+    expect(existsSync(dest)).toBe(false)
   })
 })

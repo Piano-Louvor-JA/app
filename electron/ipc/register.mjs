@@ -1053,27 +1053,33 @@ export function registerWorkspaceIpc() {
       if (safeRelative.slice(remotePrefix.length) !== safeFile) return { ok: false, reason: 'invalid_path' }
       if (!safeFile.toLowerCase().endsWith('.mp3')) return { ok: false, reason: 'invalid_file' }
       const dest = path.join(sistema, safeFile)
-      if (existsSync(dest)) return { ok: true, fileName: safeFile, skipped: true }
-      const url = `${API_BASE_URL.replace(/\/+$/, '')}/file/${safeRelative}`
-      const response = await pianoNetFetch(url)
-      if (!response.ok) return { ok: false, reason: `http_${response.status}` }
-      const buffer = Buffer.from(await response.arrayBuffer())
-      // A checagem anterior só reutiliza o cache; o descritor garante criação exclusiva.
-      const file = await open(
-        dest,
-        fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_WRONLY,
-        0o600,
-      )
+      // Criação exclusiva antes do download: sem checar-e-usar (EEXIST = já em cache).
+      let file
       try {
-        await file.writeFile(buffer)
+        file = await open(
+          dest,
+          fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_WRONLY,
+          0o600,
+        )
+      } catch (error) {
+        if (error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST') {
+          return { ok: true, fileName: safeFile, skipped: true }
+        }
+        throw error
+      }
+      let written = false
+      try {
+        const url = `${API_BASE_URL.replace(/\/+$/, '')}/file/${safeRelative}`
+        const response = await pianoNetFetch(url)
+        if (!response.ok) return { ok: false, reason: `http_${response.status}` }
+        await file.writeFile(Buffer.from(await response.arrayBuffer()))
+        written = true
       } finally {
         await file.close()
+        if (!written) await unlink(dest).catch(() => {})
       }
       return { ok: true, fileName: safeFile }
     } catch (error) {
-      if (error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST') {
-        return { ok: true, skipped: true }
-      }
       console.error('[ipc] fundos-musicais:download-system', error)
       return { ok: false, reason: 'error' }
     }
