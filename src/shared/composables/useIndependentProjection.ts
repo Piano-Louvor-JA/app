@@ -12,6 +12,7 @@ import {
   normalizeShareLayout,
   type ShareLayoutId,
 } from '@shared/services/share-layout'
+import { restorePresentationControllerFocus } from '@shared/services/presentation-controller-focus'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 /**
@@ -78,7 +79,11 @@ function releaseMonitor(moduleId: string, monitorId: number) {
       shareLayouts.value = nextLayouts
     }
   }
-  if (windows.size === 0) stopWatching()
+  if (windows.size === 0) {
+    stopWatching()
+    // Passador volta ao Player após sair da Bíblia/outro recurso independente.
+    restorePresentationControllerFocus()
+  }
 }
 
 /** Fecha o módulo em todos os monitores e nas saídas OBS. */

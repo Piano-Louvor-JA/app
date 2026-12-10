@@ -97,6 +97,8 @@ import {
   broadcastPlaybackSync,
   closeAllProjectionWindows,
   closeWebProjectionWindows,
+  focusWebProjectionSource,
+  setClickerFocusHold,
   getSourceMediaIdFor,
   getImageSlideState,
   getTextScale,
@@ -442,6 +444,15 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  ipcMain.handle('projection:focus-source', () => {
+    try {
+      return focusWebProjectionSource()
+    } catch (error) {
+      console.error('[ipc] projection:focus-source', error)
+      return false
+    }
+  })
+
   /** Fecha só overlays transparentes (avisos), inclusive órfãos pós-HMR. */
   ipcMain.handle('projection:close-transparent', () => {
     try {
@@ -466,6 +477,16 @@ export function registerWorkspaceIpc() {
       return true
     } catch (error) {
       console.error('[ipc] projection:close-transparent', error)
+      return false
+    }
+  })
+
+  ipcMain.handle('projection:set-clicker-focus-hold', (_event, hold) => {
+    try {
+      setClickerFocusHold(hold === true)
+      return true
+    } catch (error) {
+      console.error('[ipc] projection:set-clicker-focus-hold', error)
       return false
     }
   })

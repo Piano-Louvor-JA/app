@@ -715,6 +715,8 @@ export type ProjectionApi = {
   onConfirmCloseRequested?: (callback: () => void) => () => void
   /** ←/→ na projeção de mídia → operador navega slides. */
   onMediaNavigate?: (callback: (direction: 'previous' | 'next') => void) => () => void
+  /** Passador com módulo (Bíblia etc.) por cima da apresentação. */
+  onModuleNavigate?: (callback: (direction: 'previous' | 'next') => void) => () => void
   remotePlay?: () => Promise<boolean>
   remotePause?: () => Promise<boolean>
   remoteSeek?: (seconds: number) => Promise<boolean>
@@ -739,6 +741,10 @@ export type ProjectionApi = {
   /** Projeção independente do player do Piano (monitor + sobrepor/compartilhar). */
   openIndependent?: (displayIds: number | number[], mode: 'overlay' | 'share') => Promise<boolean>
   closeIndependent?: () => Promise<boolean>
+  /** Devolve o foco ao Player/controlador (passador físico em pptx/pdf/imagens). */
+  focusSource?: () => Promise<boolean>
+  /** Pausa o reclaim de foco enquanto um recurso (ex.: Bíblia) está no operador. */
+  setClickerFocusHold?: (hold: boolean) => Promise<boolean>
   getIndependentState?: () => Promise<{ displayIds: number[]; mode: 'overlay' | 'share' } | null>
   /** Monitores ativos no "Telas" quando o player abriu; os demais ficam desativados no painel. */
   getIndependentEnabledDisplays?: () => Promise<number[]>

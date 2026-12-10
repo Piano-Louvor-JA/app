@@ -251,14 +251,52 @@ describe('useProjectionWindow', () => {
     delete window.louvorja
   })
 
-  it('fecha todas as janelas e limpa estado', async () => {
+  it('fecha janelas de módulo sem derrubar o Player (closeUrl)', async () => {
     const mod = await loadFresh()
     await mod.openProjectionModule('clock')
     const closeUrl = vi.fn()
-    getDesktopBridge.mockReturnValue({ projection: { closeUrl: closeUrl } })
+    const focusSource = vi.fn()
+    getDesktopBridge.mockReturnValue({
+      projection: { closeUrl, focusSource },
+    })
     mod.closeProjectionModule()
     expect(mod.isProjectionModuleOpen()).toBe(false)
-    expect(closeUrl).toHaveBeenCalled()
+    expect(closeUrl).not.toHaveBeenCalled()
+    expect(focusSource).toHaveBeenCalled()
+  })
+
+  it('abrir módulo não chama closeUrl (apresentação fica por baixo)', async () => {
+    const closeUrl = vi.fn()
+    getDesktopBridge.mockReturnValue({
+      projection: { closeUrl },
+    })
+    const mod = await loadFresh()
+    await mod.openProjectionModule('bible')
+    expect(closeUrl).not.toHaveBeenCalled()
+  })
+
+  it('preserva papel de parede e Player ao abrir e fechar um módulo', async () => {
+    const closeUrl = vi.fn()
+    const closeBase = vi.fn()
+    const focusSource = vi.fn()
+    getDesktopBridge.mockReturnValue({ projection: { closeUrl, closeBase, focusSource } })
+    const mod = await loadFresh()
+    await mod.openProjectionModule('wallpaper')
+    const baseWindows = winOpen.mock.results.map((result) => result.value as Window)
+    expect(baseWindows).toHaveLength(2)
+
+    await mod.openProjectionModule('bible')
+    mod.closeProjectionModule()
+
+    expect(mod.isProjectionModuleOpen('wallpaper')).toBe(true)
+    for (const win of baseWindows) expect(win.close).not.toHaveBeenCalled()
+    expect(closeUrl).not.toHaveBeenCalled()
+    expect(closeBase).not.toHaveBeenCalled()
+    expect(focusSource).toHaveBeenCalled()
+
+    mod.closeWallpaperProjection()
+    expect(closeBase).toHaveBeenCalledTimes(1)
+    for (const win of baseWindows) expect(win.close).toHaveBeenCalledTimes(1)
   })
 
   it('toggle abre e fecha', async () => {

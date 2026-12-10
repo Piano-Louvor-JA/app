@@ -10,6 +10,7 @@ import {
   saveProjectionSettings,
 } from '@modules/settings/services/projection-preferences'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
+import { restorePresentationControllerFocus } from '@shared/services/presentation-controller-focus'
 import { isProjectionPopupLocation } from '@shared/services/projection-window-location'
 
 type ProjectionLayout = 'audience' | 'return'
@@ -53,10 +54,6 @@ function pruneWindows() {
 
 function pruneWallpaperWindows() {
   wallpaperWindows = wallpaperWindows.filter((win) => win && !win.closed)
-}
-
-function closeWebUrlProjection() {
-  void getDesktopBridge()?.projection?.closeUrl?.()
 }
 
 function delay(ms: number) {
@@ -436,7 +433,8 @@ export function closeProjectionModule(): void {
   openWindows = []
   activeModule = null
   lastProjectedModule = null
-  closeWebUrlProjection()
+  // Não chama closeUrl: a apresentação foi só ocultada e volta sozinha.
+  restorePresentationControllerFocus()
   prewarmMediaProjection()
   try {
     window.dispatchEvent(
@@ -510,9 +508,9 @@ export async function openProjectionModule(
     return true
   }
 
-  closeWebUrlProjection()
-
-  // Fecha só o conteúdo — o papel de parede (wallpaperWindows) fica por baixo.
+  // Fecha só outras janelas de módulo. O Player (pptx/pdf/imagens) fica
+  // aberto; as telas dele são ocultadas pelo main enquanto o módulo projeta.
+  // O papel de parede (wallpaperWindows) permanece na camada base.
   for (const win of openWindows) {
     try {
       win.close()

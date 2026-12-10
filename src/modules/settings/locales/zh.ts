@@ -430,6 +430,52 @@ export default {
       languagePolish: "波兰语",
       languageFrench: "法语",
       languageRussian: "俄语",
+      storageTitle: "Storage",
+      storageHint:
+        "See how much space each media type and cache uses. You can delete by type. Caches are rebuilt when needed; deleting media removes downloaded files.",
+      storageRefresh: "Refresh",
+      storageGrandTotal: "Total",
+      storageMediaSection: "Media",
+      storageAgendadosSection: "Scheduled items",
+      storageYoutubeSection: "YouTube",
+      storageCacheSection: "Caches",
+      storageClearAction: "Delete",
+      storageClearMediaTitle: "Delete {name}?",
+      storageClearMediaMessage:
+        "This removes {size} of {name}. Files will need to be downloaded again. This cannot be undone.",
+      storageClearUserMediaMessage:
+        "This removes {size} of files you added in {name}. Built-in system audio is kept.",
+      storageDefaultsOnlyNote:
+        "Built-in system media cannot be deleted. Only files you added can be removed.",
+      storageClearCacheTitle: "Clear {name}?",
+      storageClearCacheMessage:
+        "This frees {size} of cache ({name}). The app will recreate what it needs later.",
+      storageClearAllCachesTitle: "Clear all caches?",
+      storageClearAllCachesMessage:
+        "This frees about {size} of caches (presentations, videos, conversions and app cache). Downloaded media is not deleted.",
+      storageClearAllCachesAction: "Clear all caches",
+      storageError: "Could not read disk usage. Try refreshing.",
+      storageClearError: "Could not delete. Try again.",
+      storageItem: {
+        covers: "Covers",
+        music: "Songs",
+        images: "Images and slides",
+        anuncios: "Announcements and presentations",
+        "escola-sabatina": "Sabbath School",
+        sorteios: "Draws",
+        fontes: "Fonts",
+        "youtube-system": "System folder",
+        "youtube-custom": "Custom folder",
+        agendadosCollection: {
+          "provai-e-vede": "Provai e Vede"
+        },
+        "pptx-cache": "Presentation cache (PDF)",
+        "pptx-png-cache": "Presentation cache (PNG)",
+        "video-compat": "Video conversion",
+        "chromium-cache": "App cache",
+        "fundos-system": "Fundos do sistema",
+        "fundos-user": "Fundos do usuário"
+      },
       dataTitle: "本地数据",
       dataHint:
         "删除保存在应用数据文件夹中的目录、已下载媒体和偏好设置（Windows：C:\\\\ProgramData\\\\LouvorJA-PIANO；Linux：/var/lib/LouvorJA-PIANO；macOS：/Users/Shared/LouvorJA-PIANO — 所有用户共享）。下次打开时应用将重新开始设置。",
@@ -565,6 +611,8 @@ export default {
       legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
       legacyMediaDownloadDriveBlocked:
         "Google Drive asked for an extra confirmation for this file. Download it from the site and use “Choose downloaded file”.",
+      legacyMediaOpenMidiasPage: "Open media page on the site",
+      legacyMediaOpenDriveLink: "Open in Google Drive",
       legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaArchiveSummary:
         "压缩文件（{size}）：尚不存在的媒体将直接从中复制，无需解压。",
@@ -591,49 +639,7 @@ export default {
       mediaFolderDestInside: "请选择当前媒体文件夹之外的文件夹。",
       mediaFolderPersistError:
         "媒体已复制，但无法保存共享路径。",
-          "storageTitle": "Armazenamento",
-      "storageHint": "Veja quanto espaço cada tipo de mídia e cache ocupa. Você pode apagar por tipo. Caches são regenerados quando precisar; apagar mídia remove arquivos baixados.",
-      "storageRefresh": "Atualizar",
-      "storageGrandTotal": "Total",
-      "storageMediaSection": "Mídias",
-      "storageAgendadosSection": "Itens agendados",
       "storageFundosSection": "Fundos Musicais",
-      "storageYoutubeSection": "YouTube",
-      "storageCacheSection": "Caches",
-      "storageClearAction": "Excluir",
-      "storageClearMediaTitle": "Excluir {name}?",
-      "storageClearMediaMessage": "Isso remove {size} de {name}. Os arquivos precisarão ser baixados de novo. Não dá para desfazer.",
-      "storageClearUserMediaMessage": "Isso remove {size} de arquivos adicionados por você em {name}. Os áudios padrão do sistema são mantidos.",
-      "storageDefaultsOnlyNote": "As mídias padrão do sistema não podem ser apagadas. Só é possível excluir as inseridas por você.",
-      "storageClearCacheTitle": "Limpar {name}?",
-      "storageClearCacheMessage": "Isso libera {size} de cache ({name}). O app recria o que precisar depois.",
-      "storageClearAllCachesTitle": "Limpar todos os caches?",
-      "storageClearAllCachesMessage": "Isso libera cerca de {size} de caches (apresentações, vídeos, conversões e cache do app). As mídias baixadas não são apagadas.",
-      "storageClearAllCachesAction": "Limpar todos os caches",
-      "storageError": "Não foi possível ler o uso de disco. Tente atualizar.",
-      "storageClearError": "Não foi possível excluir. Tente novamente.",
-      "storageItem": {
-        "covers": "Capas",
-        "music": "Músicas",
-        "images": "Imagens e slides",
-        "anuncios": "Anúncios e apresentações",
-        "escola-sabatina": "Escola Sabatina",
-        "sorteios": "Sorteios",
-        "fontes": "Fontes",
-        "fundos-system": "Fundos do sistema",
-        "fundos-user": "Fundos do usuário",
-        "youtube-system": "Pasta do sistema",
-        "youtube-custom": "Pasta personalizada",
-        "agendadosCollection": {
-          "provai-e-vede": "Provai e Vede"
-        },
-        "pptx-cache": "Cache de apresentações (PDF)",
-        "pptx-png-cache": "Cache de apresentações (PNG)",
-        "video-compat": "Conversão de vídeo",
-        "chromium-cache": "Cache do aplicativo"
-      },
-      "legacyMediaOpenMidiasPage": "Abrir página de mídias no site",
-      "legacyMediaOpenDriveLink": "Abrir no Google Drive",
 },
     remote: {
       renewToken: "更新令牌",

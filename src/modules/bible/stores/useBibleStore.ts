@@ -12,6 +12,10 @@ import {
 import { isIndependentProjectionActive } from '@shared/composables/useIndependentProjection'
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
 import {
+  holdPresentationClickerFocus,
+  restorePresentationControllerFocus,
+} from '@shared/services/presentation-controller-focus'
+import {
   getUserPreference,
   setUserPreference,
 } from '@shared/services/user-preferences'
@@ -90,6 +94,8 @@ export const useBibleStore = defineStore('bible', () => {
         // solta o runtime: sem isto o restore eterno mantinha a bíblia
         // na TV mesmo com a projeção desligada (bug real 27/08)
         publishBibleRuntimeOff()
+        holdPresentationClickerFocus(false)
+        restorePresentationControllerFocus()
       }
     }, 400)
   }
@@ -273,6 +279,7 @@ export const useBibleStore = defineStore('bible', () => {
       isProjecting.value = true
       projectingTvsOnly.value = true // guard do watch: sem janela pra vigiar
       inAppPreview.value = false
+      holdPresentationClickerFocus(true)
       startProjectionWatch()
       return true
     }
@@ -285,6 +292,7 @@ export const useBibleStore = defineStore('bible', () => {
       isProjecting.value = true
       projectingTvsOnly.value = false
       inAppPreview.value = true
+      holdPresentationClickerFocus(true)
       startProjectionWatch()
       return true
     }
@@ -292,8 +300,10 @@ export const useBibleStore = defineStore('bible', () => {
     inAppPreview.value = false
     const opened = await openProjectionModule('bible')
     isProjecting.value = opened
-    if (opened) startProjectionWatch()
-    else stopProjectionWatch()
+    if (opened) {
+      holdPresentationClickerFocus(true)
+      startProjectionWatch()
+    } else stopProjectionWatch()
     return opened
   }
 
@@ -305,6 +315,8 @@ export const useBibleStore = defineStore('bible', () => {
     closeProjectionModule()
     publishProjectionState(emptySelection())
     publishBibleRuntimeOff()
+    holdPresentationClickerFocus(false)
+    restorePresentationControllerFocus()
   }
 
   async function toggleProjection() {

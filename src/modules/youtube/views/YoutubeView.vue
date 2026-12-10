@@ -28,6 +28,7 @@ import {
 } from '../services/youtube-history'
 import {
   fetchYoutubeVideoMeta,
+  youtubeSearchItemFromLink,
   isYoutubeSearchAvailable,
   playYoutubeVideo,
   searchYoutubeVideos,
@@ -129,11 +130,25 @@ async function runSearch(text = query.value) {
   query.value = q
   tab.value = 'search'
 
-  // Link colado: toca direto, sem buscar.
+  // Link colado: mostra o vídeo no mesmo card da busca (sem autoplay).
   const pastedId = youtubeIdFromText(q)
   if (pastedId) {
-    const meta = await fetchYoutubeVideoMeta(pastedId)
-    await play({ videoId: pastedId, title: meta?.title || q, channel: meta?.channel ?? '' }, false)
+    const seq = ++searchSeq
+    searching.value = true
+    searchError.value = false
+    lastQuery.value = q
+    recentQueries.value = rememberYoutubeQuery(q)
+    continuation.value = null
+    try {
+      const meta = await fetchYoutubeVideoMeta(pastedId)
+      if (seq !== searchSeq) return
+      results.value = [youtubeSearchItemFromLink(pastedId, meta)]
+    } catch {
+      if (seq !== searchSeq) return
+      results.value = [youtubeSearchItemFromLink(pastedId, null)]
+    } finally {
+      if (seq === searchSeq) searching.value = false
+    }
     return
   }
 
@@ -404,12 +419,12 @@ function closeChannelSearch() {
   channelSearchError.value = ''
 }
 
-/* Busca enquanto digita (igual ao apk): vídeos e canais. Link colado só toca pelo Enter. */
+/* Busca enquanto digita (igual ao apk): vídeos e canais. Link completo resolve na hora. */
 const typingSearch = useTypingSearch(query, {
   run: (q) => { void runSearch(q) },
   clear: clearSearch,
   current: () => lastQuery.value,
-  skip: (q) => youtubeIdFromText(q) !== null,
+  immediate: (q) => youtubeIdFromText(q) !== null,
 })
 const channelTypingSearch = useTypingSearch(channelSearchText, {
   run: (q) => { void searchChannels(q) },

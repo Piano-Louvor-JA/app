@@ -135,6 +135,68 @@ export function closeLibreOfficeMirror() {
   mirrorWindows = []
 }
 
+/** @type {boolean} */
+let audienceLayersSuppressed = false
+
+/** @param {import('electron').BrowserWindow} win */
+function syncAudienceWindowVisibility(win) {
+  if (!win || win.isDestroyed()) return
+  try {
+    if (audienceLayersSuppressed) {
+      win.setAlwaysOnTop(false)
+      if (win.isVisible()) win.hide()
+      return
+    }
+    win.setAlwaysOnTop(true, 'floating')
+    if (!win.isVisible()) win.showInactive()
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Oculta espelhos + tenta minimizar o slideshow nativo (LibreOffice). */
+export function demoteLibreOfficeAudienceLayers() {
+  audienceLayersSuppressed = true
+  for (const win of mirrorWindows) syncAudienceWindowVisibility(win)
+  minimizeLibreOfficeShowWindows()
+}
+
+/** Reexibe espelhos e tenta restaurar o slideshow nativo. */
+export function promoteLibreOfficeAudienceLayers() {
+  audienceLayersSuppressed = false
+  for (const win of mirrorWindows) syncAudienceWindowVisibility(win)
+  restoreLibreOfficeShowWindows()
+}
+
+function minimizeLibreOfficeShowWindows() {
+  const pid = currentChild?.pid
+  if (!pid || process.platform === 'darwin') return
+  // Best-effort: sem xdotool/wmctrl o Impress nativo pode continuar cobrindo.
+  void import('node:child_process')
+    .then(({ execFile }) => {
+      execFile('xdotool', ['search', '--pid', String(pid), 'windowminimize', '%@'], () => {
+        execFile(
+          'wmctrl',
+          ['-xr', 'libreoffice.Impress', '-b', 'add,below'],
+          () => {},
+        )
+      })
+    })
+    .catch(() => {})
+}
+
+function restoreLibreOfficeShowWindows() {
+  const pid = currentChild?.pid
+  if (!pid || process.platform === 'darwin') return
+  void import('node:child_process')
+    .then(({ execFile }) => {
+      execFile('xdotool', ['search', '--pid', String(pid), 'windowmap', '%@'], () => {
+        execFile('xdotool', ['search', '--pid', String(pid), 'windowactivate', '%@'], () => {})
+      })
+    })
+    .catch(() => {})
+}
+
 /**
  * @param {import('electron').Display} display
  * @param {string} sourceId
@@ -164,15 +226,20 @@ async function createScreenMirrorWindow(display, sourceId) {
       backgroundThrottling: false,
     },
   })
-  win.setAlwaysOnTop(true, 'screen-saver')
   win.webContents.setAudioMuted(true)
   const url = new URL(pathToFileURL(SCREEN_MIRROR_HTML).href)
   url.searchParams.set('source', sourceId)
   win.once('ready-to-show', () => {
     if (win.isDestroyed()) return
-    win.setBounds(display.bounds)
-    win.showInactive()
-    win.setFullScreen(true)
+    // Fake fullscreen no Win/Linux — fullscreen nativo cobria overlays.
+    if (process.platform === 'win32' || process.platform === 'linux') {
+      win.setFullScreen(false)
+      win.setBounds(display.bounds)
+    } else {
+      win.setBounds(display.bounds)
+      win.setFullScreen(true)
+    }
+    syncAudienceWindowVisibility(win)
   })
   await win.loadURL(url.href)
   return win

@@ -2,7 +2,7 @@
 /**
  * YoutubeView — busca enquanto digita (igual ao apk): a busca de vídeos e a pesquisa
  * de canais rodam sozinhas depois da pausa; Enter busca na hora sem repetir; link
- * colado não busca sozinho; apagar o campo limpa o resultado.
+ * completo resolve na hora como card; apagar limpa o resultado.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
@@ -12,6 +12,8 @@ import type { YoutubeSearchItem } from '@shared/types/desktop-bridge'
 const mocks = vi.hoisted(() => ({
   search: vi.fn(),
   searchChannels: vi.fn(),
+  fetchMeta: vi.fn(),
+  playYoutubeVideo: vi.fn(),
 }))
 
 vi.mock('vue-i18n', async (original) => ({
@@ -29,7 +31,8 @@ vi.mock('../services/youtube-player', async (original) => ({
   isYoutubeSearchAvailable: () => true,
   searchYoutubeVideos: (q: string) => mocks.search(q),
   searchYoutubeVideosMore: async () => ({ items: [], continuation: null }),
-  fetchYoutubeVideoMeta: async () => null,
+  fetchYoutubeVideoMeta: (...args: unknown[]) => mocks.fetchMeta(...args),
+  playYoutubeVideo: (...args: unknown[]) => mocks.playYoutubeVideo(...args),
 }))
 vi.mock('../services/youtube-channels', async (original) => ({
   ...await original<typeof import('../services/youtube-channels')>(),
@@ -60,8 +63,16 @@ beforeEach(() => {
   localStorage.clear()
   mocks.search.mockReset()
   mocks.searchChannels.mockReset()
+  mocks.fetchMeta.mockReset()
+  mocks.playYoutubeVideo.mockReset()
   mocks.search.mockResolvedValue({ items: [video('AAAAAAAAAAA', 'Castelo Forte')], continuation: null })
   mocks.searchChannels.mockResolvedValue({ items: [] , error: 'empty' })
+  mocks.fetchMeta.mockResolvedValue({
+    title: 'Hino ao vivo',
+    channel: 'Arautos do Rei',
+    durationText: '4:20',
+  })
+  mocks.playYoutubeVideo.mockResolvedValue(true)
   wrapper = mount(YoutubeView)
 })
 
@@ -90,10 +101,16 @@ describe('YoutubeView — busca de vídeos enquanto digita', () => {
     expect(mocks.search).toHaveBeenCalledTimes(1)
   })
 
-  it('link de vídeo colado não busca sozinho', async () => {
-    await typeIn('[data-testid="youtube-search-input"]', 'https://www.youtube.com/watch?v=AAAAAAAAAAA')
-    await pause()
+  it('link completo colado mostra o card na hora, sem Buscar nem search API', async () => {
+    const url = 'https://www.youtube.com/watch?v=Q6V92PzabX8&list=RDEMIP9NPdbSWO9aoic-5JfV8A&start_radio=1'
+    await typeIn('[data-testid="youtube-search-input"]', url)
+    await flushPromises()
     expect(mocks.search).not.toHaveBeenCalled()
+    expect(mocks.fetchMeta).toHaveBeenCalledWith('Q6V92PzabX8')
+    expect(mocks.playYoutubeVideo).not.toHaveBeenCalled()
+    expect(wrapper!.text()).toContain('Hino ao vivo')
+    expect(wrapper!.text()).toContain('Arautos do Rei')
+    expect(wrapper!.text()).not.toContain('youtube.search.empty')
   })
 
   it('apagar o campo volta para a tela inicial da busca', async () => {
