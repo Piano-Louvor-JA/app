@@ -118,9 +118,14 @@ describe('useBibleReader', () => {
 
     fire('ArrowLeft')
     fire('ArrowRight')
+    fire('PageUp')
+    fire('PageDown')
+    fire(' ')
     await Promise.resolve()
     expect(spyNav).toHaveBeenCalledWith(-1)
     expect(spyNav).toHaveBeenCalledWith(1)
+    expect(spyNav.mock.calls.filter((c) => c[0] === -1)).toHaveLength(2)
+    expect(spyNav.mock.calls.filter((c) => c[0] === 1)).toHaveLength(3)
 
     fire('Escape')
     expect(spyClear).toHaveBeenCalled()
@@ -134,7 +139,7 @@ describe('useBibleReader', () => {
 
     // tecla irrelevante: sai pelo else implícito da cadeia (nenhuma ação)
     fire('KeyA')
-    expect(spyNav).toHaveBeenCalledTimes(2)
+    expect(spyNav).toHaveBeenCalledTimes(5)
 
     // input focado / textarea / contentEditable: sem navegação extra
     const calls = spyNav.mock.calls.length

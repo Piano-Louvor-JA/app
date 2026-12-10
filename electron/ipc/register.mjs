@@ -92,6 +92,8 @@ import {
   broadcastPlaybackSync,
   closeAllProjectionWindows,
   closeWebProjectionWindows,
+  focusWebProjectionSource,
+  setClickerFocusHold,
   getSourceMediaIdFor,
   getImageSlideState,
   getTextScale,
@@ -277,6 +279,25 @@ export function registerWorkspaceIpc() {
       return true
     } catch (error) {
       console.error('[ipc] projection:close-url', error)
+      return false
+    }
+  })
+
+  ipcMain.handle('projection:focus-source', () => {
+    try {
+      return focusWebProjectionSource()
+    } catch (error) {
+      console.error('[ipc] projection:focus-source', error)
+      return false
+    }
+  })
+
+  ipcMain.handle('projection:set-clicker-focus-hold', (_event, hold) => {
+    try {
+      setClickerFocusHold(hold === true)
+      return true
+    } catch (error) {
+      console.error('[ipc] projection:set-clicker-focus-hold', error)
       return false
     }
   })

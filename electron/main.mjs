@@ -33,7 +33,16 @@ import {
 	resolveCacheMediaDir,
 } from "./cache-media-paths.mjs";
 import { registerLocalFileProtocol, registerLocalScheme, setOnlineVideoSource } from "./protocol.mjs";
-import { registerCloseProjectionPopups, setIndependentLayerHooks, setOnlineVideoPlayer } from "./ipc/web-projection.mjs";
+import {
+  demotePresentationAudienceLayers,
+  promotePresentationAudienceLayers,
+  registerCloseProjectionPopups,
+  setClickerFocusDefer,
+  setIndependentLayerHooks,
+  setModuleNavigateSink,
+  setModuleOverlayRaiseHooks,
+  setOnlineVideoPlayer,
+} from "./ipc/web-projection.mjs";
 import { OnlineVideoService, registerOnlineVideoIpc } from "./online-video/ipc.mjs";
 import { VideoCompat, createFfmpegResolver, setSharedVideoCompat } from "./video-compat.mjs";
 import { readWorkspaceRecord, writeWorkspaceRecord } from "./workspace.mjs";
@@ -507,7 +516,13 @@ function applyProjectionDisplayMode(childWindow, fullscreen) {
     const display = screen.getDisplayMatching(bounds)
     childWindow.setFullScreen(false)
     childWindow.setBounds(display.bounds)
-    childWindow.setAlwaysOnTop(true, 'screen-saver')
+    // Nível 1 + visibleOnFullScreen: por cima do Player/PPTX (às vezes fullscreen nativo).
+    childWindow.setAlwaysOnTop(true, 'screen-saver', 1)
+    try {
+      childWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+    } catch {
+      /* ignore */
+    }
     return
   }
 
@@ -517,7 +532,12 @@ function applyProjectionDisplayMode(childWindow, fullscreen) {
   if (process.platform === 'darwin') {
     childWindow.setSimpleFullScreen(true)
   }
-  childWindow.setAlwaysOnTop(true, 'screen-saver')
+  childWindow.setAlwaysOnTop(true, 'screen-saver', 1)
+  try {
+    childWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  } catch {
+    /* ignore */
+  }
 }
 
 function attachProjectionWindowHandlers(parentWindow) {
@@ -550,8 +570,10 @@ function attachProjectionWindowHandlers(parentWindow) {
   const standbyReady = new WeakSet()
   /** Projeções independentes: fora do fechar-tudo e sempre acima das demais. */
   const independentPopups = createIndependentProjectionRegistry()
+  /** Qualquer módulo projetado (Bíblia, mídia, relógio…) — só z-order, fecha no close-all. */
+  const moduleOverlayPopups = createIndependentProjectionRegistry()
   // Qualquer janela nova (popups, vídeo/pdf/site da web-projection) que
-  // aparecer ou mudar de nível devolve as independentes ao topo.
+  // aparecer ou mudar de nível devolve os overlays ao topo.
   /** Projeção compartilhada: divide o monitor com o que já está projetado nele. */
   const sharedLayout = createSharedProjectionLayout({
     getProjectionWindows: collectAliveProjectionWindows,
@@ -560,18 +582,58 @@ function attachProjectionWindowHandlers(parentWindow) {
   app.on('browser-window-created', (_event, win) => {
     if (win === parentWindow) return
     independentPopups.watch(win)
+    moduleOverlayPopups.watch(win)
     sharedLayout.watch(win)
   })
+  const promoteAudienceIfNoOverlay = () => {
+    setTimeout(() => {
+      try {
+        if (moduleOverlayPopups.size() === 0 && independentPopups.size() === 0) {
+          promotePresentationAudienceLayers()
+        }
+      } catch {
+        /* ignore */
+      }
+    }, 0)
+  }
   // Players do Piano (vídeo/imagens/texto/PDF/site): projeção independente usa as mesmas camadas.
   setIndependentLayerHooks({
     add: (win) => {
       independentPopups.add(win)
-      win.once('show', () => independentPopups.raiseSoon())
+      moduleOverlayPopups.add(win)
+      win.on('closed', promoteAudienceIfNoOverlay)
+      win.once('show', () => {
+        independentPopups.raiseSoon()
+        moduleOverlayPopups.raiseSoon()
+      })
     },
     addShared: (win, displayId) => {
       sharedLayout.addShared(win, displayId)
       win.once('show', () => sharedLayout.relayoutSoon())
     },
+  })
+  setModuleOverlayRaiseHooks({
+    raiseSoon: () => {
+      // Só suspende a apresentação se há módulo (Bíblia etc.) no ar.
+      // Sem isso, o show dos espelhos do PPTX se auto-ocultava.
+      if (moduleOverlayPopups.size() > 0 || independentPopups.size() > 0) {
+        demotePresentationAudienceLayers()
+        moduleOverlayPopups.raiseSoon()
+      }
+    },
+  })
+  // Overlay ativo (Bíblia etc.): passador não rouba foco de volta ao Player.
+  setClickerFocusDefer(
+    () => independentPopups.size() > 0 || moduleOverlayPopups.size() > 0,
+  )
+  setModuleNavigateSink((direction) => {
+    try {
+      if (parentWindow && !parentWindow.isDestroyed()) {
+        parentWindow.webContents.send('projection:module-navigate', direction)
+      }
+    } catch {
+      /* ignore */
+    }
   })
   screen.on('display-removed', () => sharedLayout.relayoutSoon())
   screen.on('display-metrics-changed', () => sharedLayout.relayoutSoon())
@@ -628,7 +690,12 @@ function attachProjectionWindowHandlers(parentWindow) {
       for (const { item } of assigned) {
         item.win.showInactive()
         projectionPopups.add(item.win)
+        moduleOverlayPopups.add(item.win)
+        item.win.on('closed', promoteAudienceIfNoOverlay)
+        demotePresentationAudienceLayers()
+        moduleOverlayPopups.raiseOne(item.win)
       }
+      moduleOverlayPopups.raiseSoon()
       ensureProjectionHotkey()
       focusOperator()
     } catch {
@@ -712,6 +779,8 @@ function attachProjectionWindowHandlers(parentWindow) {
     // A janela aquecida fica de fora até ser revelada no play.
     if (isProjection && !warm) {
       projectionPopups.add(childWindow)
+      moduleOverlayPopups.add(childWindow)
+      childWindow.on('closed', promoteAudienceIfNoOverlay)
       ensureProjectionHotkey()
       // Fundo preto na hora: a splash de boot não pode pintar na tela do público.
       try { childWindow.setBackgroundColor('#000000') } catch { /* ignore */ }
@@ -741,8 +810,17 @@ function attachProjectionWindowHandlers(parentWindow) {
         try {
           if (!parentWindow || parentWindow.isDestroyed()) return
           if (input.key === 'Escape') {
-            // ESC na independente encerra só ela; a principal segue.
+            // ESC na independente encerra só ela; a principal (Player) segue.
             if (independent) {
+              childWindow.close()
+              return
+            }
+            // Bíblia/relógio/etc. por cima do Player: ESC fecha só o overlay.
+            const escUrl = childWindow.webContents.getURL()
+            const escIsMedia =
+              /[?&#]module=media(?:&|$)/.test(escUrl) ||
+              escUrl.includes('module=media')
+            if (!escIsMedia) {
               childWindow.close()
               return
             }
@@ -754,20 +832,32 @@ function attachProjectionWindowHandlers(parentWindow) {
             parentWindow.webContents.send('projection:confirm-close-requested')
             return
           }
-          const childUrl = childWindow.webContents.getURL()
+          const childUrlNow = childWindow.webContents.getURL()
           const isMediaProjection =
-            /[?&#]module=media(?:&|$)/.test(childUrl) ||
-            childUrl.includes('module=media')
-          if (!isMediaProjection) return
-          if (input.key === 'ArrowLeft' || input.key === 'Left') {
-            event.preventDefault()
-            parentWindow.webContents.send('projection:media-navigate', 'previous')
-            return
-          }
-          if (input.key === 'ArrowRight' || input.key === 'Right') {
-            event.preventDefault()
-            parentWindow.webContents.send('projection:media-navigate', 'next')
-          }
+            /[?&#]module=media(?:&|$)/.test(childUrlNow) ||
+            childUrlNow.includes('module=media')
+          const key = input.key
+          const goNext =
+            key === 'ArrowRight' ||
+            key === 'Right' ||
+            key === 'ArrowDown' ||
+            key === 'Down' ||
+            key === 'PageDown' ||
+            key === ' '
+          const goPrev =
+            key === 'ArrowLeft' ||
+            key === 'Left' ||
+            key === 'ArrowUp' ||
+            key === 'Up' ||
+            key === 'PageUp'
+          if (!goNext && !goPrev) return
+          event.preventDefault()
+          const direction = goNext ? 'next' : 'previous'
+          // Mídia usa canal próprio; Bíblia e demais overlays usam module-navigate.
+          parentWindow.webContents.send(
+            isMediaProjection ? 'projection:media-navigate' : 'projection:module-navigate',
+            direction,
+          )
         } catch { /* ignore */ }
       })
     }
@@ -781,8 +871,23 @@ function attachProjectionWindowHandlers(parentWindow) {
       }
       const shouldFullscreen = fullscreenByWindow.get(childWindow) ?? fullscreen
       applyProjectionDisplayMode(childWindow, shouldFullscreen)
-      if (independent) independentPopups.raiseOne(childWindow)
+      // Módulos (Bíblia, relógio, mídia…) ficam acima dos espelhos do Player
+      // (pptx/imagens), independentemente de serem “independentes”.
+      if (isProjection && !warm) {
+        demotePresentationAudienceLayers()
+      }
+      if (independent) {
+        independentPopups.raiseOne(childWindow)
+      } else if (isProjection && !warm) {
+        moduleOverlayPopups.raiseOne(childWindow)
+      }
       childWindow.show()
+      if (isProjection && !warm) {
+        try {
+          childWindow.moveTop()
+        } catch { /* ignore */ }
+        moduleOverlayPopups.raiseSoon()
+      }
       if (isProjection) {
         ensureProjectionHotkey()
         // Hint de atalhos ficou no player do operador (não na projeção).

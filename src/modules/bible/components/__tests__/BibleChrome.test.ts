@@ -33,10 +33,29 @@ it('restaura a projeção pelo controle flutuante existente, sem navegar nem enc
 
 const route = reactive<{ meta: Record<string, unknown> }>({ meta: { navKey: 'bible' } })
 const push = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+const bridge = vi.hoisted(() => ({
+  onModuleNavigate: null as ((d: string) => void) | null,
+}))
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
   useRouter: () => ({ push }),
+}))
+
+vi.mock('@shared/services/desktop-bridge', () => ({
+  isDesktopApp: () => false,
+  isElectronShell: () => false,
+  isWindowsDesktop: () => false,
+  getDesktopBridge: () => ({
+    projection: {
+      onModuleNavigate: (cb: (d: string) => void) => {
+        bridge.onModuleNavigate = cb
+        return () => {
+          bridge.onModuleNavigate = null
+        }
+      },
+    },
+  }),
 }))
 
 const readSettings = vi.hoisted(() =>
@@ -191,6 +210,25 @@ describe('BibleChrome — ações', () => {
     await w.find('.bible-chrome__verse-btn--next').trigger('click')
     expect(store.goToAdjacentVerse).toHaveBeenNthCalledWith(1, -1)
     expect(store.goToAdjacentVerse).toHaveBeenNthCalledWith(2, 1)
+  })
+
+  it('passador via IPC e teclado fora da rota navega versículos', async () => {
+    selectVerse()
+    store.isProjecting = true
+    route.meta = { navKey: 'liturgy' }
+    const w = mountChrome()
+    expect(bridge.onModuleNavigate).toBeTruthy()
+    bridge.onModuleNavigate!('next')
+    bridge.onModuleNavigate!('previous')
+    expect(store.goToAdjacentVerse).toHaveBeenCalledWith(1)
+    expect(store.goToAdjacentVerse).toHaveBeenCalledWith(-1)
+
+    store.goToAdjacentVerse.mockClear()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true }))
+    expect(store.goToAdjacentVerse).toHaveBeenCalledWith(1)
+    expect(store.goToAdjacentVerse).toHaveBeenCalledWith(-1)
+    w.unmount()
   })
 
   it('setas desabilitadas sem versículo selecionado (projeção ainda no ar)', () => {

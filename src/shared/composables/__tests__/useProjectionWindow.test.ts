@@ -251,14 +251,28 @@ describe('useProjectionWindow', () => {
     delete window.louvorja
   })
 
-  it('fecha todas as janelas e limpa estado', async () => {
+  it('fecha janelas de módulo sem derrubar o Player (closeUrl)', async () => {
     const mod = await loadFresh()
     await mod.openProjectionModule('clock')
     const closeUrl = vi.fn()
-    getDesktopBridge.mockReturnValue({ projection: { closeUrl: closeUrl } })
+    const focusSource = vi.fn()
+    getDesktopBridge.mockReturnValue({
+      projection: { closeUrl, focusSource },
+    })
     mod.closeProjectionModule()
     expect(mod.isProjectionModuleOpen()).toBe(false)
-    expect(closeUrl).toHaveBeenCalled()
+    expect(closeUrl).not.toHaveBeenCalled()
+    expect(focusSource).toHaveBeenCalled()
+  })
+
+  it('abrir módulo não chama closeUrl (apresentação fica por baixo)', async () => {
+    const closeUrl = vi.fn()
+    getDesktopBridge.mockReturnValue({
+      projection: { closeUrl },
+    })
+    const mod = await loadFresh()
+    await mod.openProjectionModule('bible')
+    expect(closeUrl).not.toHaveBeenCalled()
   })
 
   it('toggle abre e fecha', async () => {
