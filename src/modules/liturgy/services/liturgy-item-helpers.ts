@@ -158,6 +158,20 @@ export function cloneLiturgyItems(items: LiturgyItem[]): LiturgyItem[] {
   })
 }
 
+/**
+ * Clona um subitem mantendo o mesmo categoryId (e demais campos),
+ * com novo id e done=false. Não serve para categorias.
+ */
+export function duplicateLiturgyItem(item: LiturgyItem): LiturgyItem | null {
+  if (!item || item.type === 'category') return null
+  return {
+    ...item,
+    id: createLiturgyItemId(),
+    done: false,
+    filePaths: item.filePaths ? [...item.filePaths] : item.filePaths,
+  }
+}
+
 export function isExecutableItem(item: Pick<LiturgyItem, 'type'>): boolean {
   return EXECUTABLE_ITEM_TYPES.includes(item.type)
 }
