@@ -18,12 +18,22 @@ export const APP_USER_DATA_DIR = 'LouvorJA-PIANO'
 export const WORKSPACE_DIRS = {
   sysdata: '.sysdata',
   media: 'Media',
+  /**
+   * Caches / temporários regeneráveis (`cache-media-paths.mjs`).
+   * Novos caches do app devem ficar sob esta pasta, nunca em Media/.
+   */
+  cacheMedia: 'cache_media',
   covers: 'covers',
   music: 'music',
   images: 'images',
   /** Mídias de módulos utilitários (ex.: áudio do sorteio). */
   modulos: 'modulos',
   sorteios: 'sorteios',
+  /**
+   * Itens agendados (Provai e Vede etc.) sob Media/modulos/itens-agendados/.
+   * @see scheduled-media-paths.mjs
+   */
+  itensAgendados: 'itens-agendados',
   /** Bíblia offline atualizada pela API (bundles <versionId>.json.gz). */
   bible: 'bible',
 }

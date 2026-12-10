@@ -180,6 +180,11 @@ contextBridge.exposeInMainWorld('louvorja', {
     clear: (options) => ipcRenderer.invoke('workspace:clear', options),
   },
 
+  storage: {
+    usage: () => ipcRenderer.invoke('storage:usage'),
+    clear: (id) => ipcRenderer.invoke('storage:clear', { id }),
+  },
+
   // Download em background (Provai e Vede): fila no MAIN, eventos de progresso.
   downloadBatch: {
     enqueue: (items) => ipcRenderer.invoke('download-batch:enqueue', items),
@@ -300,10 +305,15 @@ contextBridge.exposeInMainWorld('louvorja', {
       ipcRenderer.invoke('legacy-media:import', selectedPath ?? ''),
     pickFolder: () => ipcRenderer.invoke('legacy-media:pick-folder'),
     pickArchive: () => ipcRenderer.invoke('legacy-media:pick-archive'),
+    pickSaveFolder: () => ipcRenderer.invoke('legacy-media:pick-save-folder'),
+    resolvePack: () => ipcRenderer.invoke('legacy-media:resolve-pack'),
+    downloadPack: (payload) => ipcRenderer.invoke('legacy-media:download-pack', payload),
+    cancelDownload: () => ipcRenderer.invoke('legacy-media:cancel-download'),
     pause: () => ipcRenderer.invoke('legacy-media:pause'),
     resume: () => ipcRenderer.invoke('legacy-media:resume'),
     cancel: () => ipcRenderer.invoke('legacy-media:cancel'),
     onImportProgress: (callback) => subscribe('legacy-media:import-progress', callback),
+    onDownloadProgress: (callback) => subscribe('legacy-media:download-progress', callback),
   },
 
   mediaFolder: {

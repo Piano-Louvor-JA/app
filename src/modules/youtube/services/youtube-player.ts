@@ -4,7 +4,12 @@ import {
 } from '@modules/liturgy/services/liturgy-web-projection'
 import { parseLiturgyWebTarget } from '@modules/liturgy/services/liturgy-web-runtime'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
-import type { YoutubePlaylistResult, YoutubeSearchContinuation, YoutubeSearchResult } from '@shared/types/desktop-bridge'
+import type {
+  YoutubePlaylistResult,
+  YoutubeSearchContinuation,
+  YoutubeSearchItem,
+  YoutubeSearchResult,
+} from '@shared/types/desktop-bridge'
 
 export function youtubeWatchUrl(videoId: string): string {
   return `https://www.youtube.com/watch?v=${videoId}`
@@ -48,13 +53,54 @@ export async function fetchYoutubePlaylist(text: string): Promise<YoutubePlaylis
   }
 }
 
-/** Título/canal de um vídeo colado por link (para o histórico). */
-export async function fetchYoutubeVideoMeta(videoId: string): Promise<{ title: string; channel: string } | null> {
+/** Formata duração do ytInfo (ms) no mesmo padrão dos cards da busca (m:ss / h:mm:ss). */
+export function formatYoutubeDurationMs(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return ''
+  const totalSec = Math.round(ms / 1000)
+  const hours = Math.floor(totalSec / 3600)
+  const minutes = Math.floor((totalSec % 3600) / 60)
+  const seconds = totalSec % 60
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+  }
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
+}
+
+export type YoutubeVideoMeta = {
+  title: string
+  channel: string
+  durationText: string
+}
+
+/** Título/canal/duração de um vídeo colado por link (card da busca e histórico). */
+export async function fetchYoutubeVideoMeta(videoId: string): Promise<YoutubeVideoMeta | null> {
   try {
     const info = await getDesktopBridge()?.ytInfo?.get(videoId)
-    return info ? { title: info.title, channel: info.channel } : null
+    if (!info) return null
+    return {
+      title: info.title,
+      channel: info.channel,
+      durationText: formatYoutubeDurationMs(info.durationMs),
+    }
   } catch {
     return null
+  }
+}
+
+/** Card de busca a partir de um link colado (mesmas ações da pesquisa por texto). */
+export function youtubeSearchItemFromLink(
+  videoId: string,
+  meta: Pick<YoutubeVideoMeta, 'title' | 'channel' | 'durationText'> | null,
+): YoutubeSearchItem {
+  return {
+    videoId,
+    title: meta?.title || videoId,
+    channel: meta?.channel ?? '',
+    durationText: meta?.durationText ?? '',
+    viewsText: '',
+    publishedText: '',
+    thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    live: false,
   }
 }
 

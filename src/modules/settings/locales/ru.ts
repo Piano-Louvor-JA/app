@@ -4,7 +4,8 @@ export default {
     sectionTitle: {
       appearance: "Настройки внешнего вида",
       general: "Общие настройки",
-      media: "Медиа и плеер",
+      media: "Плеер и презентация",
+      mediaData: "Данные и медиа",
       projection: "Проецирование и экраны",
       remote: "Пульт",
       remoteP2p: "P2P-управление",
@@ -15,7 +16,8 @@ export default {
     tabs: {
       appearance: "Внешний вид",
       general: "Общие",
-      media: "Медиа и плеер",
+      media: "Плеер и презентация",
+      mediaData: "Данные и медиа",
       projection: "Проецирование и экраны",
       remote: "Пульт",
       connections: "Удалённые подключения",
@@ -251,6 +253,50 @@ export default {
       languagePolish: "Польский",
       languageFrench: "Французский",
       languageRussian: "Русский",
+      storageTitle: "Storage",
+      storageHint:
+        "See how much space each media type and cache uses. You can delete by type. Caches are rebuilt when needed; deleting media removes downloaded files.",
+      storageRefresh: "Refresh",
+      storageGrandTotal: "Total",
+      storageMediaSection: "Media",
+      storageAgendadosSection: "Scheduled items",
+      storageYoutubeSection: "YouTube",
+      storageCacheSection: "Caches",
+      storageClearAction: "Delete",
+      storageClearMediaTitle: "Delete {name}?",
+      storageClearMediaMessage:
+        "This removes {size} of {name}. Files will need to be downloaded again. This cannot be undone.",
+      storageClearUserMediaMessage:
+        "This removes {size} of files you added in {name}. Built-in system audio is kept.",
+      storageDefaultsOnlyNote:
+        "Built-in system media cannot be deleted. Only files you added can be removed.",
+      storageClearCacheTitle: "Clear {name}?",
+      storageClearCacheMessage:
+        "This frees {size} of cache ({name}). The app will recreate what it needs later.",
+      storageClearAllCachesTitle: "Clear all caches?",
+      storageClearAllCachesMessage:
+        "This frees about {size} of caches (presentations, videos, conversions and app cache). Downloaded media is not deleted.",
+      storageClearAllCachesAction: "Clear all caches",
+      storageError: "Could not read disk usage. Try refreshing.",
+      storageClearError: "Could not delete. Try again.",
+      storageItem: {
+        covers: "Covers",
+        music: "Songs",
+        images: "Images and slides",
+        anuncios: "Announcements and presentations",
+        "escola-sabatina": "Sabbath School",
+        sorteios: "Draws",
+        fontes: "Fonts",
+        "youtube-system": "System folder",
+        "youtube-custom": "Custom folder",
+        agendadosCollection: {
+          "provai-e-vede": "Provai e Vede",
+        },
+        "pptx-cache": "Presentation cache (PDF)",
+        "pptx-png-cache": "Presentation cache (PNG)",
+        "video-compat": "Video conversion",
+        "chromium-cache": "App cache",
+      },
       dataTitle: "Локальные данные",
       dataHint:
         "Удаляет каталог, загруженные медиа и настройки из папки данных приложения (Windows: C:\\ProgramData\\LouvorJA-PIANO; Linux: /var/lib/LouvorJA-PIANO; macOS: /Users/Shared/LouvorJA-PIANO — общая для всех пользователей). Приложение запустит начальную настройку при следующем старте.",
@@ -383,7 +429,7 @@ export default {
       legacyMediaCancelled:
         "Импорт остановлен: скопировано файлов: {imported}. Выберите файл или папку снова, чтобы продолжить с того же места.",
       legacyMediaHintLinux:
-        "Выберите файл, скачанный с сайта (.tar.gz): приложение копирует медиа прямо из него, распаковывать не нужно. Если хотите, распакуйте его и выберите папку. Копируются только файлы (обложки, изображения и песни), которых здесь ещё нет.",
+        "Выберите файл, скачанный с сайта (.tar.gz, .zip, .rar…): приложение копирует медиа прямо из него, распаковывать не нужно. Если хотите, распакуйте его и выберите папку. Копируются только файлы (обложки, изображения и песни), которых здесь ещё нет.",
       legacyMediaInvalidArchive:
         "Этот файл не содержит медиа Louvor JA (обложки, изображения или песни). Выберите файл, скачанный с сайта.",
       legacyMediaInvalidFolderLinux:
@@ -393,7 +439,22 @@ export default {
       legacyMediaPause: "Пауза",
       legacyMediaPaused: "Пауза на {current} из {total}",
       legacyMediaPausedBytes: "Пауза на {current} из {total}",
-      legacyMediaPickArchive: "Выбрать скачанный файл (.tar.gz)",
+      legacyMediaPickArchive: "Выбрать скачанный файл (.tar.gz, .zip, .rar…)",
+
+      legacyMediaDownloadSite: "Download from site and import",
+      legacyMediaFetchingUrl: "Checking site…",
+      legacyMediaChoosingFolder: "Choose a folder to save…",
+      legacyMediaDownloading: "Downloading pack…",
+      legacyMediaSiteUnavailable:
+        "Could not get the media link from the site. Try again later or download the file manually.",
+      legacyMediaDownloadError:
+        "Could not download the media pack. Check your connection and try again.",
+      legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive asked for an extra confirmation for this file. Download it from the site and use “Choose downloaded file”.",
+      legacyMediaOpenMidiasPage: "Open media page on the site",
+      legacyMediaOpenDriveLink: "Open in Google Drive",
+      legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaPickFolderLinux: "Выбрать папку с медиа",
       legacyMediaPickHintLinux:
         "Выберите папку, распакованную из файла (например, LouvorJA-PIANO), или папку Media внутри неё. Приложение само найдёт обложки, изображения и песни.",

@@ -39,6 +39,14 @@ export const settingsRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'media-data',
+        name: 'settings-media-data',
+        component: () => import('./views/DataManagementView.vue'),
+        meta: {
+          navKey: 'settings',
+        },
+      },
+      {
         path: 'projection',
         name: 'settings-projection',
         component: () => import('./views/ProjectionView.vue'),

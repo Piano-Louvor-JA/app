@@ -14,7 +14,7 @@ import type { Router } from 'vue-router'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
 import { prepareLiturgyVideos } from '../services/video-prepare'
 
-/** Motor PPTX global (Configurações → Mídia & Player): auto|powerpoint|libreoffice. */
+/** Motor PPTX global (Configurações → Player & Apresentação): auto|powerpoint|libreoffice. */
 async function getPresentationEnginePref(): Promise<
   'auto' | 'powerpoint' | 'libreoffice'
 > {

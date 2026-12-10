@@ -17,6 +17,11 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     labelKey: 'settings.tabs.media',
   },
   {
+    id: 'mediaData',
+    routeName: 'settings-media-data',
+    labelKey: 'settings.tabs.mediaData',
+  },
+  {
     id: 'projection',
     routeName: 'settings-projection',
     labelKey: 'settings.tabs.projection',

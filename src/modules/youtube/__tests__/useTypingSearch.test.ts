@@ -67,11 +67,20 @@ describe('useTypingSearch (busca enquanto digita, igual ao apk)', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
-  it('o que `skip` recusar (ex.: link colado) não busca sozinho', async () => {
+  it('o que `skip` recusar não busca sozinho', async () => {
     const { text, run } = setup({ skip: (q) => q.startsWith('http') })
     await type(text, 'https://youtu.be/AAAAAAAAAAA')
     vi.advanceTimersByTime(TYPING_PAUSE_MS)
     expect(run).not.toHaveBeenCalled()
+  })
+
+  it('`immediate` busca na hora, sem esperar a pausa', async () => {
+    const { text, run } = setup({ immediate: (q) => q.startsWith('http') })
+    await type(text, 'https://youtu.be/AAAAAAAAAAA')
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(run).toHaveBeenCalledWith('https://youtu.be/AAAAAAAAAAA')
+    vi.advanceTimersByTime(TYPING_PAUSE_MS)
+    expect(run).toHaveBeenCalledTimes(1)
   })
 
   it('cancel (Enter/botão) evita a busca dobrada; dispose para tudo', async () => {

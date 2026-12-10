@@ -4,7 +4,8 @@ export default {
     sectionTitle: {
       appearance: "Налаштування вигляду",
       general: "Загальні налаштування",
-      media: "Медіа та плеєр",
+      media: "Плеєр і презентація",
+      mediaData: "Дані та медіа",
       projection: "Проєктування та екрани",
       remote: "Пульт",
       remoteP2p: "P2P-керування",
@@ -15,7 +16,8 @@ export default {
     tabs: {
       appearance: "Вигляд",
       general: "Загальні",
-      media: "Медіа та плеєр",
+      media: "Плеєр і презентація",
+      mediaData: "Дані та медіа",
       projection: "Проєктування та екрани",
       remote: "Пульт",
       connections: "Віддалені підключення",
@@ -249,6 +251,50 @@ export default {
       languagePolish: "Польська",
       languageFrench: "Французька",
       languageRussian: "Російська",
+      storageTitle: "Storage",
+      storageHint:
+        "See how much space each media type and cache uses. You can delete by type. Caches are rebuilt when needed; deleting media removes downloaded files.",
+      storageRefresh: "Refresh",
+      storageGrandTotal: "Total",
+      storageMediaSection: "Media",
+      storageAgendadosSection: "Scheduled items",
+      storageYoutubeSection: "YouTube",
+      storageCacheSection: "Caches",
+      storageClearAction: "Delete",
+      storageClearMediaTitle: "Delete {name}?",
+      storageClearMediaMessage:
+        "This removes {size} of {name}. Files will need to be downloaded again. This cannot be undone.",
+      storageClearUserMediaMessage:
+        "This removes {size} of files you added in {name}. Built-in system audio is kept.",
+      storageDefaultsOnlyNote:
+        "Built-in system media cannot be deleted. Only files you added can be removed.",
+      storageClearCacheTitle: "Clear {name}?",
+      storageClearCacheMessage:
+        "This frees {size} of cache ({name}). The app will recreate what it needs later.",
+      storageClearAllCachesTitle: "Clear all caches?",
+      storageClearAllCachesMessage:
+        "This frees about {size} of caches (presentations, videos, conversions and app cache). Downloaded media is not deleted.",
+      storageClearAllCachesAction: "Clear all caches",
+      storageError: "Could not read disk usage. Try refreshing.",
+      storageClearError: "Could not delete. Try again.",
+      storageItem: {
+        covers: "Covers",
+        music: "Songs",
+        images: "Images and slides",
+        anuncios: "Announcements and presentations",
+        "escola-sabatina": "Sabbath School",
+        sorteios: "Draws",
+        fontes: "Fonts",
+        "youtube-system": "System folder",
+        "youtube-custom": "Custom folder",
+        agendadosCollection: {
+          "provai-e-vede": "Provai e Vede",
+        },
+        "pptx-cache": "Presentation cache (PDF)",
+        "pptx-png-cache": "Presentation cache (PNG)",
+        "video-compat": "Video conversion",
+        "chromium-cache": "App cache",
+      },
       dataTitle: "Локальні дані",
       dataHint:
         "Видаляє каталог, завантажені медіа та налаштування з папки даних застосунку (Windows: C:\\ProgramData\\LouvorJA-PIANO; Linux: /var/lib/LouvorJA-PIANO; macOS: /Users/Shared/LouvorJA-PIANO — спільна для всіх користувачів). Застосунок запустить початкове налаштування при наступному запуску.",
@@ -381,7 +427,7 @@ export default {
       legacyMediaCancelled:
         "Імпорт зупинено: скопійовано файлів: {imported}. Виберіть файл або папку знову, щоб продовжити з того ж місця.",
       legacyMediaHintLinux:
-        "Виберіть файл, завантажений із сайту (.tar.gz): застосунок копіює медіа прямо з нього, розпаковувати не потрібно. Якщо хочете, розпакуйте його й виберіть папку. Копіюються лише файли (обкладинки, зображення й пісні), яких тут ще немає.",
+        "Виберіть файл, завантажений із сайту (.tar.gz, .zip, .rar…): застосунок копіює медіа прямо з нього, розпаковувати не потрібно. Якщо хочете, розпакуйте його й виберіть папку. Копіюються лише файли (обкладинки, зображення й пісні), яких тут ще немає.",
       legacyMediaInvalidArchive:
         "Цей файл не містить медіа Louvor JA (обкладинки, зображення чи пісні). Виберіть файл, завантажений із сайту.",
       legacyMediaInvalidFolderLinux:
@@ -391,7 +437,22 @@ export default {
       legacyMediaPause: "Пауза",
       legacyMediaPaused: "Пауза на {current} з {total}",
       legacyMediaPausedBytes: "Пауза на {current} з {total}",
-      legacyMediaPickArchive: "Вибрати завантажений файл (.tar.gz)",
+      legacyMediaPickArchive: "Вибрати завантажений файл (.tar.gz, .zip, .rar…)",
+
+      legacyMediaDownloadSite: "Download from site and import",
+      legacyMediaFetchingUrl: "Checking site…",
+      legacyMediaChoosingFolder: "Choose a folder to save…",
+      legacyMediaDownloading: "Downloading pack…",
+      legacyMediaSiteUnavailable:
+        "Could not get the media link from the site. Try again later or download the file manually.",
+      legacyMediaDownloadError:
+        "Could not download the media pack. Check your connection and try again.",
+      legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive asked for an extra confirmation for this file. Download it from the site and use “Choose downloaded file”.",
+      legacyMediaOpenMidiasPage: "Open media page on the site",
+      legacyMediaOpenDriveLink: "Open in Google Drive",
+      legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaPickFolderLinux: "Вибрати папку з медіа",
       legacyMediaPickHintLinux:
         "Виберіть папку, розпаковану з файлу (наприклад, LouvorJA-PIANO), або папку Media всередині неї. Застосунок сам знайде обкладинки, зображення й пісні.",

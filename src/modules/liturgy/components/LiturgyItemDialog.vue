@@ -1463,7 +1463,7 @@ function isLightDot(hex: string): boolean {
               </p>
             </div>
 
-            <!-- Player: gerido pela linha (LiturgyTimelineItem) / Configurações → Mídia & Player. Select do modal removido (redundante). -->
+            <!-- Player: gerido pela linha (LiturgyTimelineItem) / Configurações → Player & Apresentação. Select do modal removido (redundante). -->
           </div>
 
           <div class="moment-dialog__section">

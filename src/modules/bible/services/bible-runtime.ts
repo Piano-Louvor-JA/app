@@ -29,7 +29,7 @@ export const DEFAULT_BIBLE_RUNTIME: BibleProjectionRuntime = {
   active: false,
   text: '',
   reference: '',
-  projecting: false,
+  projecting: false
 }
 
 function asString(value: unknown, fallback: string): string {
@@ -43,7 +43,7 @@ export function selectionToRuntime(selection: BibleSelection): BibleProjectionRu
     active: text.length > 0 && selection.verses.length > 0,
     text,
     reference,
-    projecting: true,
+    projecting: true
   }
 }
 
@@ -62,7 +62,7 @@ export function normalizeBibleRuntime(raw: unknown): BibleProjectionRuntime {
     reference,
     // storage LEGADO (sem a chave) = NAO projetando: quem projeta publica
     // runtime novo. Default true ressuscitava biblia de sessao morta (27/08).
-    projecting: source.projecting === true,
+    projecting: source.projecting === true
   }
 }
 

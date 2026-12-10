@@ -9,7 +9,13 @@ import {
   WORKSPACE_DIRS,
 } from './constants.mjs'
 import { ensureEscolaSabatinaAudio } from './escola-sabatina-audio.mjs'
+import { migrateAllCachesIntoCacheMedia } from './cache-media-paths.mjs'
+import {
+  ensureScheduledMediaDirs,
+  migrateScheduledMediaIntoModulos,
+} from './scheduled-media-paths.mjs'
 import { ensureSorteioDefaultAudio } from './sorteio-audio.mjs'
+import { resolvePreferredSharedUserDataPath } from './user-data-path.mjs'
 import { resolveMediaRoot } from './windows-media-root.mjs'
 
 /**
@@ -84,6 +90,20 @@ export function ensureWorkspaceDirectories() {
 
   ensureSorteioDefaultAudio(paths.media)
   ensureEscolaSabatinaAudio(paths.media)
+  ensureScheduledMediaDirs(paths.media)
+  // Caches regeneráveis → {userData}/cache_media/… (nunca em Media/).
+  // Também migra o root compartilhado se o processo de dev usar pasta per-user.
+  try {
+    migrateAllCachesIntoCacheMedia(paths.root)
+    migrateScheduledMediaIntoModulos(paths.root)
+    const shared = resolvePreferredSharedUserDataPath()
+    if (shared && path.resolve(shared) !== path.resolve(paths.root) && existsSync(shared)) {
+      migrateAllCachesIntoCacheMedia(shared)
+      migrateScheduledMediaIntoModulos(shared)
+    }
+  } catch (error) {
+    console.warn('[workspace] migração cache_media/agendados falhou', error)
+  }
 
   return paths
 }
