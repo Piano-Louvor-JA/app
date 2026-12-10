@@ -563,15 +563,31 @@ describe('LiturgyTimelineItem — cobertura extra', () => {
       expect(wrapper.emitted('remove')).toBeTruthy()
     })
 
-    it('deletionLocked oculta editar e remover', () => {
+    it('click em duplicar emite duplicate', async () => {
+      const wrapper = createWrapper()
+      const dup = wrapper.find('[data-testid="liturgy-item-duplicate"]')
+      expect(dup.exists()).toBe(true)
+      expect(dup.attributes('title')).toBe('Duplicar item')
+      await dup.trigger('click')
+      expect(wrapper.emitted('duplicate')).toBeTruthy()
+    })
+
+    it('categoria não tem botão de duplicar', () => {
+      const wrapper = createWrapper({ item: createCategory() })
+      expect(wrapper.find('[data-testid="liturgy-item-duplicate"]').exists()).toBe(false)
+    })
+
+    it('deletionLocked oculta editar, duplicar e remover', () => {
       const wrapper = createWrapper({ deletionLocked: true })
       expect(wrapper.find('[title="Editar"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="liturgy-item-duplicate"]').exists()).toBe(false)
       expect(wrapper.find('[title="Remover"]').exists()).toBe(false)
     })
 
-    it('done desabilita editar e remover', () => {
+    it('done desabilita editar, duplicar e remover', () => {
       const wrapper = createWrapper({ item: createItem({ done: true }) })
       expect(wrapper.find('[title="Editar"]').attributes('disabled')).toBeDefined()
+      expect(wrapper.find('[data-testid="liturgy-item-duplicate"]').attributes('disabled')).toBeDefined()
       expect(wrapper.find('[title="Remover"]').attributes('disabled')).toBeDefined()
     })
 
