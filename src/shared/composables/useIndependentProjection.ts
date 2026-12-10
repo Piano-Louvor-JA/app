@@ -7,6 +7,7 @@ import {
 } from '@modules/settings/services/display-service'
 import type { SystemDisplay } from '@modules/settings/types/projection'
 import { openProjectionPopupWindow } from '@shared/composables/useProjectionWindow'
+import { restorePresentationControllerFocus } from '@shared/services/presentation-controller-focus'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 /**
@@ -68,7 +69,11 @@ function releaseMonitor(moduleId: string, monitorId: number) {
       modes.value = nextModes
     }
   }
-  if (windows.size === 0) stopWatching()
+  if (windows.size === 0) {
+    stopWatching()
+    // Passador volta ao Player após sair da Bíblia/outro recurso independente.
+    restorePresentationControllerFocus()
+  }
 }
 
 /** Fecha o módulo em todos os monitores e nas saídas OBS. */

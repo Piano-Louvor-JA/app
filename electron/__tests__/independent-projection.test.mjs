@@ -14,6 +14,7 @@ function fakeWindow() {
       return this.destroyed
     },
     setAlwaysOnTop: vi.fn(),
+    setVisibleOnAllWorkspaces: vi.fn(),
     moveTop: vi.fn(),
     on: vi.fn((event, listener) => {
       ;(handlers[event] ??= []).push(listener)
@@ -46,6 +47,9 @@ describe('createIndependentProjectionRegistry', () => {
     registry.add(win)
     registry.raise()
     expect(win.setAlwaysOnTop).toHaveBeenCalledWith(true, 'screen-saver', 1)
+    expect(win.setVisibleOnAllWorkspaces).toHaveBeenCalledWith(true, {
+      visibleOnFullScreen: true,
+    })
     expect(win.moveTop).toHaveBeenCalled()
     expect(registry.has(win)).toBe(true)
   })
@@ -87,6 +91,7 @@ describe('createIndependentProjectionRegistry', () => {
 
     principal.emit('show')
     expect(independent.moveTop).toHaveBeenCalledTimes(1)
+    expect(scheduled).toHaveLength(3)
     scheduled.shift()()
     expect(independent.moveTop).toHaveBeenCalledTimes(2)
 
@@ -106,14 +111,19 @@ describe('createIndependentProjectionRegistry', () => {
     expect(schedule).not.toHaveBeenCalled()
   })
 
-  it('agendamento padrão usa setTimeout', () => {
+  it('agendamento padrão usa setTimeout com retentativas', () => {
     vi.useFakeTimers()
     const registry = createIndependentProjectionRegistry()
     const win = fakeWindow()
     registry.add(win)
     registry.raiseSoon()
-    vi.advanceTimersByTime(250)
+    expect(win.moveTop).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(50)
     expect(win.moveTop).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(200)
+    expect(win.moveTop).toHaveBeenCalledTimes(3)
+    vi.advanceTimersByTime(350)
+    expect(win.moveTop).toHaveBeenCalledTimes(4)
     vi.useRealTimers()
   })
 
@@ -122,5 +132,8 @@ describe('createIndependentProjectionRegistry', () => {
     const win = fakeWindow()
     registry.raiseOne(win)
     expect(win.setAlwaysOnTop).toHaveBeenCalledWith(true, 'screen-saver', 1)
+    expect(win.setVisibleOnAllWorkspaces).toHaveBeenCalledWith(true, {
+      visibleOnFullScreen: true,
+    })
   })
 })

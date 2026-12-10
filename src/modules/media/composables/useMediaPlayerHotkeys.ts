@@ -35,7 +35,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
  */
 export function useMediaPlayerHotkeys(isProjectionWindow: () => boolean) {
   const store = useMediaStore()
-  const { hasSession, minimized } = storeToRefs(store)
+  const { hasSession, minimized, isProjecting } = storeToRefs(store)
 
   function playerKeysActive(): boolean {
     return hasSession.value && !minimized.value && !isProjectionWindow()
@@ -65,13 +65,17 @@ export function useMediaPlayerHotkeys(isProjectionWindow: () => boolean) {
     // Alt+setas é do histórico de navegação; sem stopPropagation aqui.
     if (event.altKey || event.ctrlKey || event.metaKey) return
 
-    if (event.key === 'ArrowLeft') {
+    if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
       event.preventDefault()
       event.stopPropagation()
       void store.previousSlide()
       return
     }
-    if (event.key === 'ArrowRight') {
+    if (
+      event.key === 'ArrowRight' ||
+      event.key === 'PageDown' ||
+      event.key === ' '
+    ) {
       event.preventDefault()
       event.stopPropagation()
       void store.nextSlide()
@@ -89,13 +93,22 @@ export function useMediaPlayerHotkeys(isProjectionWindow: () => boolean) {
     }
   }
 
+  /** Passador desviado do Player enquanto a mídia está por cima da apresentação. */
+  function onModuleNavigate(direction: unknown) {
+    if (!isProjecting.value) return
+    onProjectionNavigate(direction)
+  }
+
   let unsubscribeIpc: (() => void) | null = null
+  let unsubscribeModuleIpc: (() => void) | null = null
 
   onMounted(() => {
     // capture: antes de input[type=range] consumir ←/→
     window.addEventListener('keydown', onKeyDown, true)
     unsubscribeIpc =
       getDesktopBridge()?.projection?.onMediaNavigate?.(onProjectionNavigate) ?? null
+    unsubscribeModuleIpc =
+      getDesktopBridge()?.projection?.onModuleNavigate?.(onModuleNavigate) ?? null
   })
 
   // Timers de reclaim pendentes — cancelados no unmount pra não dispararem
@@ -113,6 +126,8 @@ export function useMediaPlayerHotkeys(isProjectionWindow: () => boolean) {
     window.removeEventListener('keydown', onKeyDown, true)
     unsubscribeIpc?.()
     unsubscribeIpc = null
+    unsubscribeModuleIpc?.()
+    unsubscribeModuleIpc = null
     for (const t of reclaimTimers) window.clearTimeout(t)
     reclaimTimers = []
   })

@@ -23,6 +23,7 @@ export const HISTORY_DETAIL_KEYS: Readonly<Record<string, string>> = {
   'settings-appearance': 'settings.tabs.appearance',
   'settings-general': 'settings.tabs.general',
   'settings-media': 'settings.tabs.media',
+  'settings-media-data': 'settings.tabs.mediaData',
   'settings-projection': 'settings.tabs.projection',
   'settings-remote': 'settings.tabs.remote',
   'utilities-clock': 'utilities.clock',

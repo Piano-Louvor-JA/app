@@ -73,7 +73,8 @@ export default {
       transmission: "Transmissão",
       appearance: "Configurações de Aparência",
       general: "Configurações Gerais",
-      media: "Mídia & Player",
+      media: "Player & Apresentação",
+      mediaData: "Dados & Mídia",
       projection: "Projeção & Telas",
       remote: "Controle Remoto",
       remoteP2p: "Controle P2P",
@@ -155,7 +156,8 @@ export default {
       transmission: "Transmissão",
       appearance: "Aparência",
       general: "Geral",
-      media: "Mídia & Player",
+      media: "Player & Apresentação",
+      mediaData: "Dados & Mídia",
       projection: "Projeção & Telas",
       remote: "Controle Remoto",
     },
@@ -428,6 +430,50 @@ export default {
       languagePolish: "Polonês",
       languageFrench: "Francês",
       languageRussian: "Russo",
+      storageTitle: "Armazenamento",
+      storageHint:
+        "Veja quanto espaço cada tipo de mídia e cache ocupa. Você pode apagar por tipo. Caches são regenerados quando precisar; apagar mídia remove arquivos baixados.",
+      storageRefresh: "Atualizar",
+      storageGrandTotal: "Total",
+      storageMediaSection: "Mídias",
+      storageAgendadosSection: "Itens agendados",
+      storageYoutubeSection: "YouTube",
+      storageCacheSection: "Caches",
+      storageClearAction: "Excluir",
+      storageClearMediaTitle: "Excluir {name}?",
+      storageClearMediaMessage:
+        "Isso remove {size} de {name}. Os arquivos precisarão ser baixados de novo. Não dá para desfazer.",
+      storageClearUserMediaMessage:
+        "Isso remove {size} de arquivos adicionados por você em {name}. Os áudios padrão do sistema são mantidos.",
+      storageDefaultsOnlyNote:
+        "As mídias padrão do sistema não podem ser apagadas. Só é possível excluir as inseridas por você.",
+      storageClearCacheTitle: "Limpar {name}?",
+      storageClearCacheMessage:
+        "Isso libera {size} de cache ({name}). O app recria o que precisar depois.",
+      storageClearAllCachesTitle: "Limpar todos os caches?",
+      storageClearAllCachesMessage:
+        "Isso libera cerca de {size} de caches (apresentações, vídeos, conversões e cache do app). As mídias baixadas não são apagadas.",
+      storageClearAllCachesAction: "Limpar todos os caches",
+      storageError: "Não foi possível ler o uso de disco. Tente atualizar.",
+      storageClearError: "Não foi possível excluir. Tente novamente.",
+      storageItem: {
+        covers: "Capas",
+        music: "Músicas",
+        images: "Imagens e slides",
+        anuncios: "Anúncios e apresentações",
+        "escola-sabatina": "Escola Sabatina",
+        sorteios: "Sorteios",
+        fontes: "Fontes",
+        "youtube-system": "Pasta do sistema",
+        "youtube-custom": "Pasta personalizada",
+        agendadosCollection: {
+          "provai-e-vede": "Provai e Vede",
+        },
+        "pptx-cache": "Cache de apresentações (PDF)",
+        "pptx-png-cache": "Cache de apresentações (PNG)",
+        "video-compat": "Conversão de vídeo",
+        "chromium-cache": "Cache do aplicativo",
+      },
       dataTitle: "Dados locais",
       dataHint:
         "Remove o catálogo, mídias baixadas e preferências salvas na pasta de dados do app (Windows: C:\\ProgramData\\LouvorJA-PIANO; Linux: /var/lib/LouvorJA-PIANO; macOS: /Users/Shared/LouvorJA-PIANO — compartilhada entre usuários). O app reinicia o setup na próxima abertura.",
@@ -538,7 +584,7 @@ export default {
       legacyMediaNotFound:
         "Pasta do Louvor JA legado não encontrada. Verifique se existe em Program Files (x86)\\Louvor JA\\config.",
       legacyMediaHintLinux:
-        "Escolha o arquivo baixado do site (.tar.gz): o app copia as mídias direto dele, sem precisar extrair. Se preferir, extraia e escolha a pasta. Só são copiados os arquivos (capas, imagens e músicas) que ainda não existem.",
+        "Escolha o arquivo baixado do site (.tar.gz, .zip, .rar, .tar…): o app copia as mídias direto dele, sem precisar extrair. Se preferir, extraia e escolha a pasta. Só são copiados os arquivos (capas, imagens e músicas) que ainda não existem.",
       legacyMediaPickFolderLinux: "Escolher pasta das mídias",
       legacyMediaPickHintLinux:
         "Escolha a pasta extraída do arquivo (ex.: LouvorJA-PIANO) ou a pasta Media dentro dela. O app encontra as capas, imagens e músicas sozinho.",
@@ -550,7 +596,21 @@ export default {
       legacyMediaPaused: "Pausado em {current} de {total}",
       legacyMediaCancelled:
         "Importação parada: {imported} arquivo(s) copiado(s). Escolha o arquivo ou a pasta de novo para continuar de onde parou.",
-      legacyMediaPickArchive: "Escolher arquivo baixado (.tar.gz)",
+      legacyMediaPickArchive: "Escolher arquivo baixado (.tar.gz, .zip, .rar…)",
+      legacyMediaDownloadSite: "Baixar do site e importar",
+      legacyMediaFetchingUrl: "Consultando site…",
+      legacyMediaChoosingFolder: "Escolha a pasta para salvar…",
+      legacyMediaDownloading: "Baixando pacote…",
+      legacyMediaSiteUnavailable:
+        "Não foi possível obter o link das mídias no site. Tente de novo mais tarde ou baixe o arquivo manualmente.",
+      legacyMediaDownloadError:
+        "Não foi possível baixar o pacote de mídias. Verifique a conexão e tente de novo.",
+      legacyMediaDownloadCancelled: "Download cancelado. Nada foi importado.",
+      legacyMediaDownloadDriveBlocked:
+        "O Google Drive pediu confirmação extra para este arquivo. Baixe pelo navegador e use “Escolher arquivo baixado”.",
+      legacyMediaOpenMidiasPage: "Abrir página de mídias no site",
+      legacyMediaOpenDriveLink: "Abrir no Google Drive",
+      legacyMediaDownloadProgress: "Baixando {current} de {total}",
       legacyMediaArchiveSummary:
         "Arquivo compactado de {size}: as mídias que ainda não existem são copiadas direto dele, sem extrair.",
       legacyMediaProgressBytes: "Lendo {current} de {total}",

@@ -27,10 +27,14 @@ export function isIndependentProjectionUrl(url) {
  * @typedef {{
  *   isDestroyed: () => boolean,
  *   setAlwaysOnTop: (flag: boolean, level?: string, relativeLevel?: number) => void,
+ *   setVisibleOnAllWorkspaces?: (visible: boolean, opts?: { visibleOnFullScreen?: boolean }) => void,
  *   moveTop: () => void,
  *   on: (event: string, listener: () => void) => unknown,
  * }} RaisableWindow
  */
+
+/** Atrasos extras: o WM/restack do Player fullscreen às vezes sobe de novo após o show. */
+const RAISE_RETRY_MS = Object.freeze([50, 250, 600])
 
 /**
  * @param {{ schedule?: (fn: () => void, ms: number) => unknown }} [options]
@@ -48,8 +52,14 @@ export function createIndependentProjectionRegistry(options = {}) {
     }
     try {
       // relativeLevel 1: acima das demais 'screen-saver' (macOS/Windows);
+      // visibleOnFullScreen: acima de espelhos/PPTX em fullscreen nativo;
       // moveTop cobre WMs do Linux que ignoram o nível relativo.
       win.setAlwaysOnTop(true, 'screen-saver', 1)
+      try {
+        win.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true })
+      } catch {
+        /* plataforma sem a API */
+      }
       win.moveTop()
     } catch {
       /* janela fechando */
@@ -64,7 +74,7 @@ export function createIndependentProjectionRegistry(options = {}) {
   function raiseSoon() {
     if (windows.size === 0) return
     raise()
-    schedule(raise, 250)
+    for (const ms of RAISE_RETRY_MS) schedule(raise, ms)
   }
 
   /** @param {RaisableWindow} win */

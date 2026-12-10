@@ -152,13 +152,13 @@ describe('OnlineVideoService com duas pastas', () => {
     expect(status.settings).toMatchObject({ folder: 'custom', customDir: chosen })
     expect(writeRecord).toHaveBeenLastCalledWith('online-video', expect.objectContaining({ folder: 'custom', customDir: chosen }))
     expect(status.cacheDir).toBe(customVideosDir(chosen))
-    expect(status.folders).toMatchObject({ active: 'custom', system: { dir: path.join(dir, 'video-cache') }, custom: { dir: customVideosDir(chosen), count: 0 } })
+    expect(status.folders).toMatchObject({ active: 'custom', system: { dir: path.join(dir, 'cache_media', 'video-cache') }, custom: { dir: customVideosDir(chosen), count: 0 } })
     expect(existsSync(customVideosDir(chosen))).toBe(true)
 
     // Voltar para a do sistema mantém a personalizada (os vídeos dela continuam tocando).
     const back = await service.setSettings({ folder: 'system' })
     expect(back.folders).toMatchObject({ active: 'system', custom: { dir: customVideosDir(chosen) } })
-    expect(service.cacheFile(`${A}.mp4`)).toBe(path.join(dir, 'video-cache', `${A}.mp4`))
+    expect(service.cacheFile(`${A}.mp4`)).toBe(path.join(dir, 'cache_media', 'video-cache', `${A}.mp4`))
 
     const openPath = vi.fn(async () => '')
     service.openPath = openPath

@@ -73,7 +73,8 @@ export default {
       transmission: "Broadcast",
       appearance: "Appearance Settings",
       general: "General Settings",
-      media: "Media & Player",
+      media: "Player & Presentation",
+      mediaData: "Data & Media",
       projection: "Projection & Screens",
       remote: "Remote Control",
       remoteP2p: "P2P Control",
@@ -155,7 +156,8 @@ export default {
       transmission: "Broadcast",
       appearance: "Appearance",
       general: "General",
-      media: "Media & Player",
+      media: "Player & Presentation",
+      mediaData: "Data & Media",
       projection: "Projection & Screens",
       remote: "Remote Control",
     },
@@ -425,6 +427,50 @@ export default {
       languagePolish: "Polish",
       languageFrench: "French",
       languageRussian: "Russian",
+      storageTitle: "Storage",
+      storageHint:
+        "See how much space each media type and cache uses. You can delete by type. Caches are rebuilt when needed; deleting media removes downloaded files.",
+      storageRefresh: "Refresh",
+      storageGrandTotal: "Total",
+      storageMediaSection: "Media",
+      storageAgendadosSection: "Scheduled items",
+      storageYoutubeSection: "YouTube",
+      storageCacheSection: "Caches",
+      storageClearAction: "Delete",
+      storageClearMediaTitle: "Delete {name}?",
+      storageClearMediaMessage:
+        "This removes {size} of {name}. Files will need to be downloaded again. This cannot be undone.",
+      storageClearUserMediaMessage:
+        "This removes {size} of files you added in {name}. Built-in system audio is kept.",
+      storageDefaultsOnlyNote:
+        "Built-in system media cannot be deleted. Only files you added can be removed.",
+      storageClearCacheTitle: "Clear {name}?",
+      storageClearCacheMessage:
+        "This frees {size} of cache ({name}). The app will recreate what it needs later.",
+      storageClearAllCachesTitle: "Clear all caches?",
+      storageClearAllCachesMessage:
+        "This frees about {size} of caches (presentations, videos, conversions and app cache). Downloaded media is not deleted.",
+      storageClearAllCachesAction: "Clear all caches",
+      storageError: "Could not read disk usage. Try refreshing.",
+      storageClearError: "Could not delete. Try again.",
+      storageItem: {
+        covers: "Covers",
+        music: "Songs",
+        images: "Images and slides",
+        anuncios: "Announcements and presentations",
+        "escola-sabatina": "Sabbath School",
+        sorteios: "Draws",
+        fontes: "Fonts",
+        "youtube-system": "System folder",
+        "youtube-custom": "Custom folder",
+        agendadosCollection: {
+          "provai-e-vede": "Provai e Vede",
+        },
+        "pptx-cache": "Presentation cache (PDF)",
+        "pptx-png-cache": "Presentation cache (PNG)",
+        "video-compat": "Video conversion",
+        "chromium-cache": "App cache",
+      },
       dataTitle: "Local Data",
       dataHint:
         "Removes the catalog, downloaded media and saved preferences in the app data folder (Windows: C:\\ProgramData\\LouvorJA-PIANO; Linux: /var/lib/LouvorJA-PIANO; macOS: /Users/Shared/LouvorJA-PIANO — shared across users). The app will restart setup on next launch.",
@@ -548,7 +594,7 @@ export default {
       mediaFolderPersistError:
         "Media was copied, but the shared path could not be saved.",
       legacyMediaHintLinux:
-        "Choose the file downloaded from the website (.tar.gz): the app copies the media straight from it, no need to extract. If you prefer, extract it and choose the folder. Only files (covers, images and songs) not here yet are copied.",
+        "Choose the file downloaded from the website (.tar.gz, .zip, .rar, .tar…): the app copies the media straight from it, no need to extract. If you prefer, extract it and choose the folder. Only files (covers, images and songs) not here yet are copied.",
       legacyMediaPickFolderLinux: "Choose media folder",
       legacyMediaPickHintLinux:
         "Choose the folder extracted from the file (e.g. LouvorJA-PIANO) or the Media folder inside it. The app finds the covers, images and songs by itself.",
@@ -560,7 +606,21 @@ export default {
       legacyMediaPaused: "Paused at {current} of {total}",
       legacyMediaCancelled:
         "Import stopped: {imported} file(s) copied. Choose the file or folder again to continue where it stopped.",
-      legacyMediaPickArchive: "Choose downloaded file (.tar.gz)",
+      legacyMediaPickArchive: "Choose downloaded file (.tar.gz, .zip, .rar…)",
+      legacyMediaDownloadSite: "Download from site and import",
+      legacyMediaFetchingUrl: "Checking site…",
+      legacyMediaChoosingFolder: "Choose a folder to save…",
+      legacyMediaDownloading: "Downloading pack…",
+      legacyMediaSiteUnavailable:
+        "Could not get the media link from the site. Try again later or download the file manually.",
+      legacyMediaDownloadError:
+        "Could not download the media pack. Check your connection and try again.",
+      legacyMediaDownloadCancelled: "Download cancelled. Nothing was imported.",
+      legacyMediaDownloadDriveBlocked:
+        "Google Drive asked for an extra confirmation for this file. Download it in the browser and use “Choose downloaded file”.",
+      legacyMediaOpenMidiasPage: "Open media page on the site",
+      legacyMediaOpenDriveLink: "Open in Google Drive",
+      legacyMediaDownloadProgress: "Downloading {current} of {total}",
       legacyMediaArchiveSummary:
         "Compressed file of {size}: media not here yet is copied straight from it, without extracting.",
       legacyMediaProgressBytes: "Reading {current} of {total}",

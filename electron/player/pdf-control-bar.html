@@ -557,12 +557,25 @@
         window.addEventListener('keydown', function (event) {
           if (event.defaultPrevented) return
           if (event.altKey || event.ctrlKey || event.metaKey) return
-          if (event.key === 'ArrowRight' || event.key === 'ArrowDown' || event.key === 'Right' || event.key === 'Down') {
+          if (
+            event.key === 'ArrowRight' ||
+            event.key === 'ArrowDown' ||
+            event.key === 'Right' ||
+            event.key === 'Down' ||
+            event.key === 'PageDown' ||
+            event.key === ' '
+          ) {
             event.preventDefault()
             void stepPage('next')
             return
           }
-          if (event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'Left' || event.key === 'Up') {
+          if (
+            event.key === 'ArrowLeft' ||
+            event.key === 'ArrowUp' ||
+            event.key === 'Left' ||
+            event.key === 'Up' ||
+            event.key === 'PageUp'
+          ) {
             event.preventDefault()
             void stepPage('prev')
           }

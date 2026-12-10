@@ -16,7 +16,7 @@ export function isDownloading(status: OnlineVideoItemStatus | undefined): boolea
 
 /**
  * Downloads do módulo YouTube: estado de cada vídeo (com progresso ao vivo), pedir para baixar
- * e cancelar. Usa a mesma cópia local das Configurações → Mídia & Player.
+ * e cancelar. Usa a mesma cópia local das Configurações → Player & Apresentação.
  */
 export function useYoutubeDownloads() {
   const api = onlineVideoApi()
