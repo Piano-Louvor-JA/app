@@ -822,6 +822,7 @@ function isLightDot(hex: string): boolean {
           novalidate
           @submit="onSubmit"
         >
+          <div class="moment-dialog__body">
           <div
             v-if="!hideTypePicker"
             class="moment-dialog__section"
@@ -1492,6 +1493,7 @@ function isLightDot(hex: string): boolean {
             />
           </div>
           </template>
+          </div>
 
           <footer class="moment-dialog__footer">
             <p
@@ -1549,7 +1551,8 @@ function isLightDot(hex: string): boolean {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  /* Reserva o dock inferior para o rodapé do modal não ficar coberto. */
+  padding: 1rem 1rem max(1rem, 4.75rem);
   background: rgb(0 0 0 / 55%);
   backdrop-filter: blur(2px);
 }
@@ -1559,7 +1562,7 @@ function isLightDot(hex: string): boolean {
   display: flex;
   flex-direction: column;
   width: min(58rem, 100%);
-  max-height: min(90vh, 52rem);
+  max-height: min(92dvh, 56rem);
   overflow: hidden;
   border-radius: 1rem 0 1rem 0;
   border: 1px solid color-mix(in srgb, var(--ds-color-on-surface) 10%, transparent);
@@ -1636,9 +1639,18 @@ function isLightDot(hex: string): boolean {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.moment-dialog__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 1.1rem;
   min-height: 0;
-  padding: 0.95rem 1.15rem 1.15rem;
+  padding: 0.95rem 1.15rem 0.85rem;
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -2184,10 +2196,13 @@ function isLightDot(hex: string): boolean {
 
 .moment-dialog__footer {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: flex-end;
   gap: 0.85rem;
-  padding-top: 0.35rem;
+  padding: 0.75rem 1.15rem 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--ds-color-on-surface) 8%, transparent);
+  background: var(--ds-color-surface-card, #242424);
 }
 
 .moment-dialog__form-error {
@@ -2249,7 +2264,8 @@ function isLightDot(hex: string): boolean {
 
 @media (max-width: 720px) {
   .moment-dialog__header,
-  .moment-dialog__form {
+  .moment-dialog__body,
+  .moment-dialog__footer {
     padding-inline: 0.9rem;
   }
 
