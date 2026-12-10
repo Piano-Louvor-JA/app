@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -20,8 +20,7 @@ afterEach(() => {
 })
 
 function scratch() {
-  const dir = join(tmpdir(), `sched-media-${Date.now()}-${Math.random().toString(16).slice(2)}`)
-  mkdirSync(dir, { recursive: true })
+  const dir = mkdtempSync(join(tmpdir(), 'sched-media-'))
   dirs.push(dir)
   return dir
 }

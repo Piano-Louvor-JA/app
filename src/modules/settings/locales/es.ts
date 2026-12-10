@@ -433,6 +433,50 @@ export default {
       languagePolish: "Polaco",
       languageFrench: "Francés",
       languageRussian: "Ruso",
+      storageTitle: "Storage",
+      storageHint:
+        "See how much space each media type and cache uses. You can delete by type. Caches are rebuilt when needed; deleting media removes downloaded files.",
+      storageRefresh: "Refresh",
+      storageGrandTotal: "Total",
+      storageMediaSection: "Media",
+      storageAgendadosSection: "Scheduled items",
+      storageYoutubeSection: "YouTube",
+      storageCacheSection: "Caches",
+      storageClearAction: "Delete",
+      storageClearMediaTitle: "Delete {name}?",
+      storageClearMediaMessage:
+        "This removes {size} of {name}. Files will need to be downloaded again. This cannot be undone.",
+      storageClearUserMediaMessage:
+        "This removes {size} of files you added in {name}. Built-in system audio is kept.",
+      storageDefaultsOnlyNote:
+        "Built-in system media cannot be deleted. Only files you added can be removed.",
+      storageClearCacheTitle: "Clear {name}?",
+      storageClearCacheMessage:
+        "This frees {size} of cache ({name}). The app will recreate what it needs later.",
+      storageClearAllCachesTitle: "Clear all caches?",
+      storageClearAllCachesMessage:
+        "This frees about {size} of caches (presentations, videos, conversions and app cache). Downloaded media is not deleted.",
+      storageClearAllCachesAction: "Clear all caches",
+      storageError: "Could not read disk usage. Try refreshing.",
+      storageClearError: "Could not delete. Try again.",
+      storageItem: {
+        covers: "Covers",
+        music: "Songs",
+        images: "Images and slides",
+        anuncios: "Announcements and presentations",
+        "escola-sabatina": "Sabbath School",
+        sorteios: "Draws",
+        fontes: "Fonts",
+        "youtube-system": "System folder",
+        "youtube-custom": "Custom folder",
+        agendadosCollection: {
+          "provai-e-vede": "Provai e Vede",
+        },
+        "pptx-cache": "Presentation cache (PDF)",
+        "pptx-png-cache": "Presentation cache (PNG)",
+        "video-compat": "Video conversion",
+        "chromium-cache": "App cache",
+      },
       dataTitle: "Datos locales",
       dataHint:
         "Elimina el catálogo, los medios descargados y las preferencias guardadas en la carpeta de datos de la app (Windows: C:\\ProgramData\\LouvorJA-PIANO; Linux: /var/lib/LouvorJA-PIANO; macOS: /Users/Shared/LouvorJA-PIANO — compartida entre usuarios). La app reiniciará la configuración inicial en el próximo inicio.",
@@ -586,6 +630,8 @@ export default {
       legacyMediaDownloadCancelled: "Descarga cancelada. No se importó nada.",
       legacyMediaDownloadDriveBlocked:
         "Google Drive pidió una confirmación extra para este archivo. Descárguelo en el sitio y use “Elegir archivo descargado”.",
+      legacyMediaOpenMidiasPage: "Open media page on the site",
+      legacyMediaOpenDriveLink: "Open in Google Drive",
       legacyMediaDownloadProgress: "Descargando {current} de {total}",
       legacyMediaArchiveSummary:
         "Archivo comprimido de {size}: los medios que aún no existen se copian directo de él, sin extraer.",
