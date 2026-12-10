@@ -2,6 +2,13 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import {
+  ANNOTATION_PROJECTION_MODULE,
+  prepareAnnotationIndependent,
+  useAnnotationProjection,
+} from '@modules/liturgy/services/annotation-projection'
+import IndependentProjectionButton from '@shared/components/IndependentProjectionButton.vue'
+
 import { isCarouselKind, isInCarousel, type Announcement, type AnnouncementKind } from '../types/announcements'
 
 const props = defineProps<{
@@ -22,6 +29,22 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { independentItemId } = useAnnotationProjection()
+const showIndependent = computed(() => props.item.kind === 'text')
+const independentClaimed = computed(
+  () => props.item.kind === 'text' && independentItemId.value === props.item.id,
+)
+
+function prepareIndependent() {
+  if (props.item.kind !== 'text') return false
+  return prepareAnnotationIndependent({
+    id: props.item.id,
+    name: props.item.title,
+    subtitle: props.item.plainText,
+    notesHtml: props.item.html,
+    titleColor: props.item.titleColor,
+  })
+}
 
 const KIND_ICONS: Record<AnnouncementKind, string> = {
   text: 'ti-align-left',
@@ -164,6 +187,16 @@ function onKeydown(event: KeyboardEvent) {
           aria-hidden="true"
         />
       </button>
+      <IndependentProjectionButton
+        v-if="showIndependent"
+        class="announcement-row__independent"
+        :module-id="ANNOTATION_PROJECTION_MODULE"
+        compact
+        :obs="false"
+        :claimed="independentClaimed"
+        :before-project="prepareIndependent"
+        data-test="row-independent"
+      />
       <button
         type="button"
         class="announcement-row__btn announcement-row__btn--project"
@@ -321,6 +354,11 @@ function onKeydown(event: KeyboardEvent) {
   display: flex;
   flex-shrink: 0;
   gap: 0.2rem;
+  align-items: center;
+}
+
+.announcement-row__independent {
+  flex-shrink: 0;
 }
 
 .announcement-row__btn {

@@ -44,7 +44,12 @@ import {
   isBaseProjectionWindow,
   raiseContentAboveBase,
 } from "./projection-base.mjs";
-import { createSharedProjectionLayout, isSharedProjectionUrl } from "./shared-projection.mjs";
+import {
+  createSharedProjectionLayout,
+  isSharedProjectionUrl,
+  shareLayoutClearsStageBackground,
+  shareLayoutFromUrl,
+} from "./shared-projection.mjs";
 import { X11_RELAUNCH_MARKER, buildX11Relaunch, consumeX11RelaunchMarker, shouldRelaunchWithX11 } from "./linux-display-backend.mjs";
 import { acquireGlobalLock, requestFocusFromSecondInstance, SINGLE_INSTANCE_EXIT_CODE, shouldBypassGlobalLock } from "./single-instance.mjs";
 import { detectCoexistingInstallations, formatInstallWarning, uninstallPanelTarget } from "./install-detect.mjs";
@@ -443,9 +448,20 @@ function isTransparentProjectionUrl(url) {
     const queryText = parsed.hash.includes('?')
       ? parsed.hash.slice(parsed.hash.indexOf('?') + 1)
       : parsed.search.slice(1)
-    return new URLSearchParams(queryText).get('transparent') === '1'
+    const params = new URLSearchParams(queryText)
+    if (params.get('transparent') === '1') return true
+    // Temporizador em faixa/canto: alpha real sem usar transparent=1
+    // (close-transparent dos avisos não deve encerrar esses shares).
+    if (params.get('share') === '1' && shareLayoutClearsStageBackground(shareLayoutFromUrl(url))) {
+      return true
+    }
+    return false
   } catch {
-    return /[?&]transparent=1(?:&|$)/.test(url)
+    if (/[?&]transparent=1(?:&|$)/.test(url)) return true
+    if (/[?&]share=1(?:&|$)/.test(url) && shareLayoutClearsStageBackground(shareLayoutFromUrl(url))) {
+      return true
+    }
+    return false
   }
 }
 
@@ -750,9 +766,13 @@ function attachProjectionWindowHandlers(parentWindow) {
     const transparentLayer = isProjection && isTransparentProjectionUrl(childUrl)
     if (independent) independentPopups.add(childWindow)
     if (baseLayer) addBaseProjectionWindow(childWindow)
-    if (independent && isSharedProjectionUrl(childUrl)) {
+    const sharedProjection = independent && isSharedProjectionUrl(childUrl)
+    const sharedProjectionLayout = sharedProjection ? shareLayoutFromUrl(childUrl) : 'split'
+    if (sharedProjection) {
       const { monitorId } = parseProjectionLaunchHints(childUrl, details?.features ?? '')
-      if (monitorId != null) sharedLayout.addShared(childWindow, monitorId)
+      if (monitorId != null) {
+        sharedLayout.addShared(childWindow, monitorId, sharedProjectionLayout)
+      }
     }
 
     // Marca a popup na criação (fonte de verdade do provider da hotkey —
@@ -831,7 +851,21 @@ function attachProjectionWindowHandlers(parentWindow) {
         return
       }
       const shouldFullscreen = fullscreenByWindow.get(childWindow) ?? fullscreen
-      applyProjectionDisplayMode(childWindow, shouldFullscreen, { transparent: transparentLayer })
+      // Share em faixa/canto: não forçar tela cheia — o sharedLayout posiciona o slot.
+      // Split ainda usa fullscreen fake só até o relayout partir o monitor.
+      if (sharedProjection && sharedProjectionLayout !== 'split') {
+        try {
+          childWindow.setFullScreen(false)
+          childWindow.setBackgroundColor('#00000000')
+          try {
+            childWindow.setAlwaysOnTop(true, 'screen-saver', 1)
+          } catch {
+            childWindow.setAlwaysOnTop(true, 'screen-saver')
+          }
+        } catch { /* ignore */ }
+      } else {
+        applyProjectionDisplayMode(childWindow, shouldFullscreen, { transparent: transparentLayer })
+      }
       if (transparentLayer) {
         try {
           childWindow.setBackgroundColor('#00000000')
@@ -843,6 +877,7 @@ function attachProjectionWindowHandlers(parentWindow) {
       if (independent) independentPopups.raiseOne(childWindow)
       else if (isProjection && !baseLayer && !warm) raiseContentAboveBase(childWindow)
       childWindow.show()
+      if (sharedProjection) sharedLayout.relayoutSoon()
       if (transparentLayer) {
         try { childWindow.setBackgroundColor('#00000000') } catch { /* ignore */ }
       }

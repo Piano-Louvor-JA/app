@@ -29,9 +29,16 @@ function readPopupParams(): URLSearchParams {
 }
 
 const popupParams = readPopupParams()
+const shareLayoutParam = popupParams.get('shareLayout')
+const shareOverlayClearBg =
+  popupParams.get('share') === '1' &&
+  shareLayoutParam != null &&
+  shareLayoutParam !== '' &&
+  shareLayoutParam !== 'split'
 const transparentPopup =
   popupParams.get('transparent') === '1' ||
-  popupParams.get('module') === 'announcements-overlay'
+  popupParams.get('module') === 'announcements-overlay' ||
+  shareOverlayClearBg
 
 document.documentElement.classList.add('is-popup')
 if (transparentPopup) {

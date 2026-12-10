@@ -102,7 +102,21 @@ export default {
       "overlay": "Overlay",
       "share": "Share"
     },
-    "hintShare": "Pick one monitor. Its screen is split in half with whatever is already projected; if one side leaves, the other takes the whole screen again."
+    "hintShare": "Pick one monitor. Its screen is split in half with whatever is already projected; if one side leaves, the other takes the whole screen again.",
+    "hintShareLayouts": "Pick a stage layout and a monitor. Split screen remains available; bands and corners sit on top without shrinking what is already projected.",
+    "shareLayout": {
+      "label": "Stage layout",
+      "hint": "Preview where the content appears on the shared screen.",
+      "split": "Split screen",
+      "footer": "Footer",
+      "header": "Header",
+      "bottom-center": "Bottom center",
+      "top-center": "Top center",
+      "corner-tl": "Top-left corner",
+      "corner-tr": "Top-right corner",
+      "corner-bl": "Bottom-left corner",
+      "corner-br": "Bottom-right corner"
+    }
   },
   "monitors": {
     "wiredTitle": "Wired connections",

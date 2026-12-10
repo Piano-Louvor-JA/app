@@ -12,6 +12,11 @@ import {
 } from '../../settings/services/stage-settings-runtime'
 import { resolveBackgroundImage, stageFlexAlign } from '../../settings/types/stage-settings'
 
+import {
+  readPopupShareLayout,
+  shareLayoutClearsStageBackground,
+} from '@shared/services/share-layout'
+
 import CountdownPreview from '../components/CountdownPreview.vue'
 import {
   COUNTDOWN_CONFIG_CHANNEL,
@@ -153,16 +158,36 @@ onUnmounted(() => {
   stageScopeChannel = null
 })
 
-const stageStyle = computed(() => ({
-  backgroundColor: stage.value.backgroundColor,
-  backgroundImage: resolveBackgroundImage(stage.value.backgroundImage)
-    ? `url(${resolveBackgroundImage(stage.value.backgroundImage)})`
-    : undefined,
-  backgroundSize: 'cover',
-  backgroundPosition: 'center',
-}))
+const clearStageBackground = computed(() => {
+  const layout = readPopupShareLayout()
+  return layout != null && shareLayoutClearsStageBackground(layout)
+})
+
+const stageStyle = computed(() => {
+  if (clearStageBackground.value) {
+    return {
+      backgroundColor: 'transparent',
+      backgroundImage: 'none',
+    }
+  }
+  return {
+    backgroundColor: stage.value.backgroundColor,
+    backgroundImage: resolveBackgroundImage(stage.value.backgroundImage)
+      ? `url(${resolveBackgroundImage(stage.value.backgroundImage)})`
+      : undefined,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+  }
+})
 
 const stageAlign = computed(() => stageFlexAlign(stage.value))
+
+/** Faixa/canto: sem caixa/borda do texto — só o dígito. */
+const previewStage = computed(() =>
+  clearStageBackground.value
+    ? { ...stage.value, textBox: false, boxBorder: false }
+    : stage.value,
+)
 
 // Nested `countdown` no StageSettings vale só para o Timer.
 const effectiveConfig = computed(() => {
@@ -177,6 +202,7 @@ const projectionFontStyle = useProjectionFont(stageScope)
   <ProjectionBackground
     class="countdown-projection"
     :class="{ 'countdown-projection--embedded': embedded }"
+    :clear="clearStageBackground"
     :style="[stageStyle, projectionFontStyle]"
   >
     <div
@@ -187,7 +213,7 @@ const projectionFontStyle = useProjectionFont(stageScope)
       <CountdownPreview
         :config="effectiveConfig"
         :runtime="runtime"
-        :stage="stage"
+        :stage="previewStage"
         muted
       />
     </div>

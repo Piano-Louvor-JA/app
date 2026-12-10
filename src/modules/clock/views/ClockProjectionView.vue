@@ -12,6 +12,11 @@ import {
 } from '../../settings/services/stage-settings-runtime'
 import { resolveBackgroundImage, stageFlexAlign } from '../../settings/types/stage-settings'
 
+import {
+  readPopupShareLayout,
+  shareLayoutClearsStageBackground,
+} from '@shared/services/share-layout'
+
 import ClockPreview from '../components/ClockPreview.vue'
 import {
   CLOCK_CONFIG_CHANNEL,
@@ -73,16 +78,36 @@ unsubStage = null
   channel = null
 })
 
-const stageStyle = computed(() => ({
-  backgroundColor: stage.value.backgroundColor,
-  backgroundImage: resolveBackgroundImage(stage.value.backgroundImage)
-    ? `url(${resolveBackgroundImage(stage.value.backgroundImage)})`
-    : undefined,
-  backgroundSize: 'cover',
-  backgroundPosition: 'center',
-}))
+const clearStageBackground = computed(() => {
+  const layout = readPopupShareLayout()
+  return layout != null && shareLayoutClearsStageBackground(layout)
+})
+
+const stageStyle = computed(() => {
+  if (clearStageBackground.value) {
+    return {
+      backgroundColor: 'transparent',
+      backgroundImage: 'none',
+    }
+  }
+  return {
+    backgroundColor: stage.value.backgroundColor,
+    backgroundImage: resolveBackgroundImage(stage.value.backgroundImage)
+      ? `url(${resolveBackgroundImage(stage.value.backgroundImage)})`
+      : undefined,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+  }
+})
 
 const stageAlign = computed(() => stageFlexAlign(stage.value))
+
+/** Faixa/canto: sem caixa/borda do texto — só o dígito. */
+const previewStage = computed(() =>
+  clearStageBackground.value
+    ? { ...stage.value, textBox: false, boxBorder: false }
+    : stage.value,
+)
 
 // Características do módulo vindas do StageSettings (fonte única).
 const effectiveConfig = computed(() => {
@@ -97,6 +122,7 @@ const projectionFontStyle = useProjectionFont('clock')
   <ProjectionBackground
     class="clock-projection"
     :class="{ 'clock-projection--embedded': embedded }"
+    :clear="clearStageBackground"
     :style="[stageStyle, projectionFontStyle]"
   >
     <div
@@ -105,7 +131,7 @@ const projectionFontStyle = useProjectionFont('clock')
     >
       <ClockPreview
         :config="effectiveConfig"
-        :stage="stage"
+        :stage="previewStage"
       />
     </div>
   </ProjectionBackground>

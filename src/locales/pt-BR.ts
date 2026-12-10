@@ -91,6 +91,21 @@ export default {
       share: 'Compartilhar',
     },
     hintShare: 'Escolha um monitor. A tela dele é dividida ao meio com o que já está projetado; se um dos lados sair, o outro volta a ocupar a tela toda.',
+    hintShareLayouts:
+      'Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.',
+    shareLayout: {
+      label: 'Formato no palco',
+      hint: 'Veja no palco onde o conteúdo aparece na tela compartilhada.',
+      split: 'Dividir tela',
+      footer: 'Rodapé',
+      header: 'Topo',
+      'bottom-center': 'Centro inferior',
+      'top-center': 'Centro superior',
+      'corner-tl': 'Canto superior esquerdo',
+      'corner-tr': 'Canto superior direito',
+      'corner-bl': 'Canto inferior esquerdo',
+      'corner-br': 'Canto inferior direito',
+    },
   },
   monitors: {
     wiredTitle: 'Conexões Cabeadas',

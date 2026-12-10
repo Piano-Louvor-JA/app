@@ -77,6 +77,8 @@ function buildPopupUrl(
     base?: boolean
     /** Janela Electron transparente (overlay de avisos). */
     transparent?: boolean
+    /** Modalidade de compartilhar (split/footer/cantos…). */
+    shareLayout?: string
   },
 ): string {
   const params = new URLSearchParams()
@@ -100,6 +102,9 @@ function buildPopupUrl(
   if (options?.share) {
     // Main: divide o monitor com o que já está projetado nele.
     params.set('share', '1')
+  }
+  if (options?.share && options.shareLayout) {
+    params.set('shareLayout', options.shareLayout)
   }
   if (options?.base || moduleId === WALLPAPER_MODULE) {
     params.set('base', '1')
@@ -292,6 +297,7 @@ function openOnMonitor(
   independent = false,
   share = false,
   transparent = false,
+  shareLayout?: string,
 ): ProjectionWindow | null {
   projectionWindowSeq += 1
   const asBase = moduleId === WALLPAPER_MODULE
@@ -301,6 +307,7 @@ function openOnMonitor(
     layout,
     independent,
     share,
+    shareLayout,
     base: asBase,
     transparent,
   })
@@ -352,7 +359,12 @@ function openOnMonitor(
 export function openProjectionPopupWindow(
   moduleId: string,
   monitorId: number,
-  options: { independent?: boolean; share?: boolean; transparent?: boolean } = {},
+  options: {
+    independent?: boolean
+    share?: boolean
+    transparent?: boolean
+    shareLayout?: string
+  } = {},
 ): Window | null {
   return openOnMonitor(
     moduleId,
@@ -362,6 +374,7 @@ export function openProjectionPopupWindow(
     options.independent === true,
     options.share === true,
     options.transparent === true,
+    options.shareLayout,
   )
 }
 
