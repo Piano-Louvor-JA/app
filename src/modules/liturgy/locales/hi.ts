@@ -235,6 +235,7 @@ export default {
       "changePresentationButton": "प्रस्तुति बदलें",
       "changeFilesButton": "चित्र बदलें",
       "filesSelected": "चुने गए चित्र: {count}",
+      "timelineFilesCount": "{count} फ़ाइलें",
       "fileDesktopOnly": "फ़ाइल चयन केवल डेस्कटॉप पर।",
       "book": "पुस्तक",
       "chapter": "अध्याय",

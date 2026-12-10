@@ -37,6 +37,7 @@ const i18n = createI18n({
           interactionDynamic: "Dinâmico",
           interactionSoft: "Suave",
           interactionMist: "Névoa",
+          interactionNone: "Sem transição",
         },
       },
     },
@@ -55,17 +56,18 @@ describe("InteractionModeCard", () => {
     mocks.interactionKey.value = "dynamic";
   });
 
-  it("renderiza header, hint e os 3 chips", () => {
+  it("renderiza header, hint e os 4 chips", () => {
     const wrapper = mountCard();
     expect(wrapper.find(".interaction-card__title").text()).toBe("Interações");
     expect(wrapper.find(".interaction-card__hint").text()).toBe(
       "Escolha o estilo das transições",
     );
     const chips = wrapper.findAll(".interaction-card__chip");
-    expect(chips).toHaveLength(3);
+    expect(chips).toHaveLength(4);
     expect(chips[0]!.text()).toBe("Dinâmico");
     expect(chips[1]!.text()).toBe("Suave");
     expect(chips[2]!.text()).toBe("Névoa");
+    expect(chips[3]!.text()).toBe("Sem transição");
   });
 
   it("chip ativo reflete interactionKey com aria-pressed", () => {
@@ -81,6 +83,8 @@ describe("InteractionModeCard", () => {
     const chips = wrapper.findAll(".interaction-card__chip");
     await chips[2]!.trigger("click");
     expect(mocks.setInteractionMode).toHaveBeenCalledWith("mist");
+    await chips[3]!.trigger("click");
+    expect(mocks.setInteractionMode).toHaveBeenCalledWith("none");
   });
 
   it("mudança reativa de interactionKey move o chip ativo", async () => {

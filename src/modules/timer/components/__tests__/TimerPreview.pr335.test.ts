@@ -208,7 +208,8 @@ describe("TimerPreview.vue", () => {
     });
     await wrapper.vm.$nextTick();
     const style = wrapper.find(".timer-preview__digital").attributes("style") ?? "";
-    expect(style).toContain("400px"); // 960/1920*800
+    // 960/1920*800 = 400px pedido, mas "05:00" só cabe até 800*0,94/(5*0,6) ≈ 250,667px.
+    expect(style).toContain("250.667px");
     wrapper.unmount(); // measureTimer === null aqui → L117 FALSE side
     delete proto.offsetWidth;
     delete proto.offsetHeight;

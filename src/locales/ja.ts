@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "メインナビゲーション"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "サービスに接続できません — インターネット接続を確認してください",
     "retrying": "再接続を試みています..."

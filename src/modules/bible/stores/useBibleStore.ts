@@ -38,7 +38,7 @@ import type {
   BibleBook,
   BibleChapterVerses,
   BibleSelection,
-  BibleTestament,
+  BibleTestamentFilter,
   BibleVersion,
 } from '../types/bible'
 
@@ -53,7 +53,7 @@ export const useBibleStore = defineStore('bible', () => {
   const selectedVerses = ref<number[]>([])
   const lastVerseAnchor = ref(1)
 
-  const testamentFilter = ref<BibleTestament>('ot')
+  const testamentFilter = ref<BibleTestamentFilter>('all')
   const showNavPanel = ref(true)
   const bookSearchQuery = ref('')
   const chapterSearchQuery = ref('')
@@ -132,7 +132,10 @@ export const useBibleStore = defineStore('bible', () => {
     return versionBooks.value.filter((book) => {
       // Com busca ativa o testamento NÃO filtra (SPEC R1): "apocalipse"
       // precisa achar mesmo com AT selecionado.
-      if (!query) return resolveTestament(book.bookNumber) === testamentFilter.value
+      if (!query) {
+        if (testamentFilter.value === 'all') return true
+        return resolveTestament(book.bookNumber) === testamentFilter.value
+      }
       const name = book.name
         .toLowerCase()
         .normalize('NFD')
@@ -387,7 +390,9 @@ export const useBibleStore = defineStore('bible', () => {
             ? undefined
             : booksForVersion(loadedBooks, versionId)[0]) ?? loadedBooks[0]
         selectedBookId.value = firstBook.id
-        testamentFilter.value = resolveTestament(firstBook.bookNumber)
+        if (testamentFilter.value !== 'all') {
+          testamentFilter.value = resolveTestament(firstBook.bookNumber)
+        }
         selectedChapter.value = 1
         selectedVerses.value = []
         lastVerseAnchor.value = 1
@@ -431,7 +436,9 @@ export const useBibleStore = defineStore('bible', () => {
       candidates[0]
     if (target) {
       selectedBookId.value = target.id
-      testamentFilter.value = resolveTestament(target.bookNumber)
+      if (testamentFilter.value !== 'all') {
+        testamentFilter.value = resolveTestament(target.bookNumber)
+      }
       selectedChapter.value = Math.min(
         Math.max(1, selectedChapter.value),
         target.chapters,
@@ -449,7 +456,10 @@ export const useBibleStore = defineStore('bible', () => {
     if (!book) return
 
     selectedBookId.value = bookId
-    testamentFilter.value = resolveTestament(book.bookNumber)
+    // Em "Todos" a grade fica unificada — não volta pra AT/NT ao clicar.
+    if (testamentFilter.value !== 'all') {
+      testamentFilter.value = resolveTestament(book.bookNumber)
+    }
     selectedVerses.value = []
     lastVerseAnchor.value = 1
     filteredVerseSet.value = null
@@ -560,7 +570,7 @@ export const useBibleStore = defineStore('bible', () => {
     syncProjection()
   }
 
-  function setTestamentFilter(testament: BibleTestament) {
+  function setTestamentFilter(testament: BibleTestamentFilter) {
     testamentFilter.value = testament
   }
 

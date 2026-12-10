@@ -37,6 +37,7 @@ import { app, ipcMain } from 'electron'
 import { WebSocketServer } from 'ws'
 
 import { loadOrCreatePalcoToken, requestHasPalcoAccess } from './palco-token.mjs'
+import { sharedVideoCompat } from './video-compat.mjs'
 import {
   DEFAULT_HTTP_PORT,
   DEFAULT_TRANSMISSION,
@@ -846,6 +847,8 @@ class PalcoSlot {
         const kind = localMatch[1] === 'images' ? 'slides' : localMatch[1]
         clean = path.join(resolveMediaDirectory(kind), decodeURIComponent(localMatch[2]))
       }
+      // Vídeo que o Chromium não decodifica: as TVs recebem a cópia MP4 convertida.
+      clean = sharedVideoCompat()?.cachedPlayable(clean) ?? clean
       const { stat, readFile: rf } = await import('node:fs/promises')
       const info = await stat(clean)
       if (!info.isFile() || info.size > 200 * 1024 * 1024) return null

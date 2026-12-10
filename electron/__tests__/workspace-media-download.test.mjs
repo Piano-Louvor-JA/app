@@ -64,6 +64,23 @@ describe('downloadMediaFile', () => {
     expect(mocks.renameSync).toHaveBeenCalledWith('/media/album/song.mp3.part', '/media/album/song.mp3')
   })
 
+  it('em host Piano injeta X-Partner-Key no download', async () => {
+    const KEY = 'plj_stgkeyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+    vi.stubEnv('VITE_PARTNER_KEY_STG', KEY)
+    vi.stubEnv('PIANO_BUILD_PROFILE', 'homologation')
+    const url = 'https://api-stg.pianolouvorja.com.br/file/music/song.mp3'
+    mocks.resolveMediaFetchUrl.mockReturnValueOnce(url)
+    await expect(downloadMediaFile(url, 'music', 'song.mp3')).resolves.toBe(true)
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      url,
+      expect.objectContaining({
+        signal: expect.any(AbortSignal),
+        headers: expect.objectContaining({ 'X-Partner-Key': KEY }),
+      }),
+    )
+    vi.unstubAllEnvs()
+  })
+
   it('returns HTTP failure bytes without creating a part file', async () => {
     mocks.fetch.mockResolvedValueOnce({
       ok: false,

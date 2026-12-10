@@ -24,6 +24,9 @@ import {
   officialBgUrl,
   resolveReturnScreen,
   RETURN_FONT_SIZE_MAX,
+  STAGE_FONT_SIZE_MAX,
+  STAGE_FONT_SIZE_MAX_TEXT,
+  STAGE_TIMER_SCOPES,
   RETURN_FONT_SIZE_MIN,
   RETURN_NEXT_FONT_SIZE_MIN,
   returnNextFontSize,
@@ -58,6 +61,11 @@ const {
   setBackgroundImage,
   resetScope,
 } = useStageSettings()
+
+/** Temporizadores aceitam fonte bem maior (o número ocupa a tela). */
+const fontSizeMax = computed(() =>
+  STAGE_TIMER_SCOPES.includes(activeScope.value) ? STAGE_FONT_SIZE_MAX : STAGE_FONT_SIZE_MAX_TEXT,
+)
 
 // Atalho contextual: ao montar com escopo definido, seleciona a tab daquele módulo.
 if (props.initialScope) {
@@ -627,7 +635,7 @@ const confirmReset = ref(false)
         <input
           type="range"
           min="60"
-          max="160"
+          :max="fontSizeMax"
           step="2"
           :value="settings.fontSize"
           :aria-label="t('settings.stage.fontSize')"

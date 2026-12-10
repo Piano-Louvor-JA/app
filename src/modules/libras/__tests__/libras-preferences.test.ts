@@ -11,6 +11,15 @@ import {
   isLibrasAvailable,
   setLibrasEnabled,
   LIBRAS_PREFERENCE_KEYS,
+  getLibrasSize,
+  setLibrasSize,
+  getLibrasCorner,
+  setLibrasCorner,
+  getLibrasAppearance,
+  setLibrasAppearance,
+  librasSizeCss,
+  librasCornerCss,
+  DEFAULT_LIBRAS_APPEARANCE,
 } from '../services/libras-preferences'
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
 
@@ -72,5 +81,43 @@ describe('libras-preferences', () => {
   it('persiste false via setUserPreference (rollback restaura comportamento)', () => {
     setLibrasEnabled(false)
     expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.enabled, false)
+  })
+
+  describe('aparência do intérprete (tamanho / canto)', () => {
+    it('defaults estáveis quando chaves ausentes', () => {
+      mockedGet.mockImplementation(((_key: string, def: unknown) => def) as typeof mockedGet)
+      expect(getLibrasAppearance()).toEqual(DEFAULT_LIBRAS_APPEARANCE)
+      expect(getLibrasSize()).toBe('md')
+      expect(getLibrasCorner()).toBe('bottom-right')
+    })
+
+    it('rejeita valores inválidos e volta ao padrão', () => {
+      mockedGet.mockImplementation(((key: string, def: unknown) => {
+        if (key === LIBRAS_PREFERENCE_KEYS.size) return 'gigante'
+        if (key === LIBRAS_PREFERENCE_KEYS.corner) return 'center'
+        return def
+      }) as typeof mockedGet)
+      expect(getLibrasSize()).toBe('md')
+      expect(getLibrasCorner()).toBe('bottom-right')
+    })
+
+    it('persiste aparência válida', () => {
+      setLibrasSize('xl')
+      setLibrasCorner('top-left')
+      expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.size, 'xl')
+      expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.corner, 'top-left')
+
+      setLibrasAppearance({ size: 'sm', corner: 'bottom-left' })
+      expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.size, 'sm')
+      expect(mockedSet).toHaveBeenCalledWith(LIBRAS_PREFERENCE_KEYS.corner, 'bottom-left')
+    })
+
+    it('css helpers cobrem cantos e tamanhos', () => {
+      expect(librasSizeCss('sm').width).toBe('18vmin')
+      expect(librasSizeCss('lg').width).toBe('30vmin')
+      expect(librasSizeCss('xl').minHeight).toBe('520px')
+      expect(librasCornerCss('top-left')).toMatchObject({ left: '1.2vmin', top: '1.2vmin' })
+      expect(librasCornerCss('bottom-right')).toMatchObject({ right: '1.2vmin', bottom: '1.2vmin' })
+    })
   })
 })

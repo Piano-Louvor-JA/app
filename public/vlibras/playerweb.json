@@ -7,7 +7,8 @@
     "TOTAL_MEMORY": 268435456,
     "graphicsAPI": ["WebGL 1.0"],
     "webglContextAttributes": { "preserveDrawingBuffer": false, "alpha": true, "antialias": true },
-    "splashScreenStyle": "Light",
+    "splashScreenStyle": "Dark",
     "backgroundColor": "transparent",
+
     "cacheControl": { "default": "must-revalidate" }
 }

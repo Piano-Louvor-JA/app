@@ -11,6 +11,7 @@ export default {
     "browseBooksAndChapters": "Переглянути книги та розділи",
     "books": "Книги",
     "chapters": "Розд.",
+    "testamentAll": "Усі",
     "testamentOld": "СЗ",
     "testamentNew": "НЗ",
     "searchBible": "Шукати в Біблії",

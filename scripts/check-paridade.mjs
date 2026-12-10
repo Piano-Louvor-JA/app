@@ -37,15 +37,21 @@ const OTHER = PEER[THIS] ?? 'app'
  */
 function peerBranch() {
   if (process.env.PARIDADE_BRANCH) return process.env.PARIDADE_BRANCH
-  let current = 'staging'
-  try {
-    current = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
-      encoding: 'utf8',
-    }).trim()
-  } catch {
-    /* HEAD destacado — usa staging */
+  // Em pull_request o checkout fica detached (HEAD); GITHUB_HEAD_REF traz a
+  // branch de origem. Sem isso o gate caía sempre em staging e quebrava a
+  // janela de PRs espelho app↔web.
+  let current =
+    (process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || '').trim()
+  if (!current || current === 'HEAD') {
+    try {
+      current = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
+        encoding: 'utf8',
+      }).trim()
+    } catch {
+      current = 'staging'
+    }
   }
-  if (current !== 'staging' && current !== 'main') {
+  if (current && current !== 'HEAD' && current !== 'staging' && current !== 'main') {
     try {
       execFileSync('gh', [
         'api',

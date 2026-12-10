@@ -30,6 +30,7 @@ import { ensureWorkspaceDirectories } from "./paths.mjs";
 import { registerLocalFileProtocol, registerLocalScheme, setOnlineVideoSource } from "./protocol.mjs";
 import { registerCloseProjectionPopups, setIndependentLayerHooks, setOnlineVideoPlayer } from "./ipc/web-projection.mjs";
 import { OnlineVideoService, registerOnlineVideoIpc } from "./online-video/ipc.mjs";
+import { VideoCompat, createFfmpegResolver, setSharedVideoCompat } from "./video-compat.mjs";
 import { readWorkspaceRecord, writeWorkspaceRecord } from "./workspace.mjs";
 import { buildProjectionWindowBounds } from "./projection-display.mjs";
 import { createIndependentProjectionRegistry, isIndependentProjectionUrl } from "./independent-projection.mjs";
@@ -841,6 +842,32 @@ function startOnlineVideo(getLocale) {
 		reload: () => service.cache.load(),
 	});
 	void service.init().catch((error) => mainLog.error(`online-video init ${error?.message ?? error}`));
+	startVideoCompat(service);
+}
+
+/**
+ * Vídeo local que o Chromium não decodifica (mp4v, MPEG-2, WMV, Theora…) vira
+ * uma cópia MP4 em cache. SPEC: .planning/video-compat/SPEC.md
+ * @param {OnlineVideoService} service dono do FFmpeg gerenciado.
+ */
+function startVideoCompat(service) {
+	const compat = new VideoCompat({
+		cacheDir: path.join(app.getPath("userData"), "video-compat"),
+		getFfmpeg: createFfmpegResolver({
+			tools: service.tools,
+			// Build da loja não baixa executáveis (mesma regra do YouTube offline).
+			canInstall: !service.hidden,
+			log: (message) => mainLog.warn(`video-compat ${message}`),
+		}),
+		onProgress: (progress) => {
+			for (const win of BrowserWindow.getAllWindows()) {
+				if (!win.isDestroyed()) win.webContents.send("video-compat:progress", progress);
+			}
+		},
+		log: (message) => mainLog.info(`video-compat ${message}`),
+	});
+	setSharedVideoCompat(compat);
+	void compat.prune().catch(() => {});
 }
 
 function createWindow(locale = 'pt-BR') {

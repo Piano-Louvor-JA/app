@@ -35,6 +35,8 @@ export const USER_PREFERENCE_KEYS = {
   autoBrightness: 'autoBrightness',
   bibleSelectedVersion: 'bible.selectedVersionId',
   projectionSettings: 'projection.settings',
+  /** Abrir o player do Piano já projetando (sem clicar em Projetar). Padrão: desligado. */
+  autoProjectOnOpen: 'projection.autoProjectOnOpen',
   homeLocation: 'home.location',
   /** Último distrito/igreja não vazios já digitados (por campo). Local: não sincroniza; usado no envio de telemetria quando o campo for apagado. */
   homeLocationLastKnown: 'home.locationLastKnown',

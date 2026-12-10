@@ -1,9 +1,10 @@
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
-import { app, net, protocol } from 'electron'
+import { app, protocol } from 'electron'
 
 import { API_BASE_URL } from './constants.mjs'
+import { pianoNetFetch } from './piano-fetch.mjs'
 import { resolveMediaRoot } from './windows-media-root.mjs'
 
 const IMAGE_EXT = /\.(bmp|jpe?g|png|gif|webp|ico)$/i
@@ -224,7 +225,7 @@ export function registerLocalFileProtocol() {
       if (resolved.mediaRelative.startsWith('fontes/')) return new Response(null, { status: 404 })
       const apiUrl = `${API_BASE_URL}/file/${resolved.mediaRelative}`
       try {
-        const response = await net.fetch(apiUrl)
+        const response = await pianoNetFetch(apiUrl)
         if (!response.ok) return new Response(null, { status: 404 })
         const buffer = Buffer.from(await response.arrayBuffer())
         mkdirSync(path.dirname(resolved.filePath), { recursive: true })

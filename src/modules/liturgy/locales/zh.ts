@@ -235,6 +235,7 @@ export default {
       "changePresentationButton": "更改演示",
       "changeFilesButton": "更改图片",
       "filesSelected": "已选图片：{count} 张",
+      "timelineFilesCount": "{count} 个文件",
       "fileDesktopOnly": "文件选择仅限桌面版。",
       "book": "书卷",
       "chapter": "章",

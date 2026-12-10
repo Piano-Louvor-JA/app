@@ -110,17 +110,13 @@ describe('CountdownView', () => {
     wrapper.unmount()
   })
 
-  it('toolbar abre dialog de customização; callback de stage atualiza; unmount desinscreve', async () => {
+  it('toolbar abre dialog de customização do palco', async () => {
     const wrapper = await mountView()
-    expect(stageSubscribers).toHaveLength(1)
+    expect(stageSubscribers).toHaveLength(0)
     await wrapper.find('.countdown-view__tool-btn').trigger('click')
     await flushPromises()
-    // dispara callback de stage (linha 60) e depois desinscreve no unmount
-    stageSubscribers.forEach((cb) => cb())
+    expect(wrapper.find('.stage-custom-dbg').exists()).toBe(true)
     wrapper.unmount()
-    const before = stageSubscribers.length
-    stageSubscribers.forEach((cb) => cb())
-    expect(stageSubscribers.length).toBe(before)
   })
 
   it('fluxo: set duration, save e reset no card; iniciar/pausar ficam só no painel flutuante', async () => {
@@ -139,10 +135,12 @@ describe('CountdownView', () => {
     wrapper.unmount()
   })
 
-  it('background image do palco vira url no style', async () => {
+  it('área de configuração não aplica fundo do palco (só prévia/projeção)', async () => {
     stagePayload.backgroundImage = 'https://example.com/palco.png'
     const wrapper = await mountView()
-    expect(wrapper.find('.countdown-view__preview').attributes('style')).toContain('palco.png')
+    const style = wrapper.find('.countdown-view__preview').attributes('style') ?? ''
+    expect(style).not.toContain('palco.png')
+    expect(style).not.toContain('url(')
     wrapper.unmount()
   })
 
