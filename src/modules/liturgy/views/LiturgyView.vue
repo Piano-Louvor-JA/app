@@ -132,6 +132,7 @@ const {
   saveItemDraft,
   setItemPlayer,
   confirmRemoveItem,
+  duplicateItem,
   confirmClearLiturgy,
   exportLiturgy,
   importLiturgy,
@@ -455,6 +456,7 @@ async function onSljaImported(): Promise<void> {
           @play-screens="playItemOnScreens"
           @edit="openEditDialog"
           @add-sub-item="openAddSubItemDialog"
+          @duplicate="duplicateItem"
           @remove="confirmRemoveItem"
           @toggle-done="toggleItemDone"
           @reorder="reorderItems"

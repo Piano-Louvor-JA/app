@@ -10,6 +10,7 @@ import type {
 type CatalogLyricRow = {
   order?: number | string
   lyric?: string
+  aux_lyric?: string | null
   show_slide?: number | string | boolean
   time?: string
   instrumental_time?: string
@@ -70,6 +71,8 @@ function mapLyricEntries(raw: CatalogMusicRow['lyric']): MediaLyricSlide[] {
       instrumentalTime: asString(row.instrumental_time, '00:00:00'),
       imageUrl: asNullableString(row.url_image),
       imagePosition: asNullableString(row.image_position),
+      // RF-3 (SPEC rep-pausas-vozes v1.0.0): vozes HOMENS:/MULHERES:/TODOS:
+      auxLyric: asNullableString(row.aux_lyric),
       isCover: false,
     }))
     .sort((a, b) => a.order - b.order)

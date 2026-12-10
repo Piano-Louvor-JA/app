@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flattenLyricStanzas, splitLyricText } from '../lyric-split'
+import { flattenLyricStanzas, splitLyricText, splitVoicePrefix } from '../lyric-split'
 
 const SAMPLE = `Pra celebrar Jesus que veio ao mundo.
 Pra se fazer a luz do amor brilhar.
@@ -75,5 +75,41 @@ describe('splitLyricText', () => {
   it('texto vazio ou só espaços → []', () => {
     expect(splitLyricText('')).toEqual([])
     expect(splitLyricText('   \n\n  ')).toEqual([])
+  })
+})
+
+describe('splitVoicePrefix', () => {
+  it('extrai marcador de voz no começo da linha', () => {
+    expect(splitVoicePrefix('Homens: Se a vida apresenta')).toEqual({
+      voice: 'Homens:',
+      text: 'Se a vida apresenta',
+    })
+  })
+
+  it('é case-insensitive', () => {
+    expect(splitVoicePrefix('mulheres: texto')).toEqual({
+      voice: 'mulheres:',
+      text: 'texto',
+    })
+    expect(splitVoicePrefix('CORO: texto')).toEqual({
+      voice: 'CORO:',
+      text: 'texto',
+    })
+  })
+
+  it('aceita todos e recorta espaços extras', () => {
+    expect(splitVoicePrefix('Todos:   x')).toEqual({ voice: 'Todos:', text: 'x' })
+  })
+
+  it('linha sem marcador → voice null', () => {
+    expect(splitVoicePrefix('texto comum')).toEqual({ voice: null, text: 'texto comum' })
+  })
+
+  it('sem dois-pontos não casa', () => {
+    expect(splitVoicePrefix('Homens cantam')).toEqual({ voice: null, text: 'Homens cantam' })
+  })
+
+  it('linha vazia → voice null e text vazio', () => {
+    expect(splitVoicePrefix('')).toEqual({ voice: null, text: '' })
   })
 })

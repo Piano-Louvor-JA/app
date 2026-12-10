@@ -94,23 +94,25 @@ describe('buildMediaSlides', () => {
     expect(noTitle[0]?.lyric).toBe('')
   })
 
-  it('filtra showSlide false e lyric vazio; herda imagem anterior', () => {
+  it('filtra showSlide false; vazio com time real vira PAUSA (SPEC rep-pausas-vozes); herda imagem anterior', () => {
     const slides = buildMediaSlides(
       track({
         lyrics: [
           lyric(1, 'um', { imageUrl: 's1.png', imagePosition: 'top' }),
           lyric(2, 'dois'), // sem imagem: herda s1.png
           lyric(3, 'escondido', { showSlide: false }),
-          lyric(4, '   '), // vazio
+          lyric(4, '   '), // vazio com time '00:10' -> pausa (RF-2)
           lyric(5, 'cinco'),
         ],
       }),
     )
-    expect(slides).toHaveLength(4) // capa + 3 letras
+    expect(slides).toHaveLength(5) // capa + 2 letras + pausa + 1 letra
     const s2 = slides[2]!
     expect(s2.imageUrl).toBe('s1.png') // herança
     expect(s2.imagePosition).toBe('top')
     expect(s2.isCover).toBe(false)
+    expect(slides[3]!.isPause).toBe(true) // RF-2
+    expect(slides[3]!.lyric).toBe('')
   })
 })
 
@@ -169,8 +171,17 @@ describe('ramais defensivos (?? em parts e lyric null)', () => {
     expect(parseSlideTimeToSeconds('00:00')).toBe(0)
   })
 
-  it('buildMediaSlides: lyric null -> filtrado (ramo ?? )', () => {
+  it('buildMediaSlides: lyric null com time 00:01 -> PAUSA (RF-2); com time 0 -> filtrado', () => {
     const slides = buildMediaSlides(
+      track({
+        lyrics: [
+          { order: 1, lyric: undefined as never, showSlide: true, time: '00:00:00', instrumentalTime: '', imageUrl: null, imagePosition: null, isCover: false },
+          lyric2(2, 'ok'),
+        ],
+      }),
+    )
+    expect(slides).toHaveLength(2) // capa + só a válida (ghost time 0 descartado)
+    const withPause = buildMediaSlides(
       track({
         lyrics: [
           { order: 1, lyric: undefined as never, showSlide: true, time: '00:01', instrumentalTime: '', imageUrl: null, imagePosition: null, isCover: false },
@@ -178,7 +189,8 @@ describe('ramais defensivos (?? em parts e lyric null)', () => {
         ],
       }),
     )
-    expect(slides).toHaveLength(2) // capa + só a válida
+    expect(withPause).toHaveLength(3) // capa + pausa + válida
+    expect(withPause[1]!.isPause).toBe(true)
   })
 
   it('resolveSlideIndex: timesSec com undefined não ocorre por construção (typed) — ramo ?? 0 equivalente', () => {
