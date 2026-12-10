@@ -91,7 +91,7 @@ vi.mock('vue-i18n', () => ({
 import MediaEditorView from '../MediaEditorView.vue'
 import { authSession } from '../../../auth/services/auth-session-ref'
 
-vi.mock('../../components/MediaSlideStage.vue', () => ({
+vi.mock('../../components/MediaStageRenderer.vue', () => ({
 	default: { template: '<div />' },
 }))
 vi.mock('@shared/components/AppConfirm.vue', () => ({

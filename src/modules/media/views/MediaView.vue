@@ -7,7 +7,7 @@ import { usePrimaryProjectionControls } from '@shared/composables/usePrimaryProj
 import MediaCloseDialog from '../components/MediaCloseDialog.vue'
 import StagePaletteButton from '../../settings/components/StagePaletteButton.vue'
 import MediaPlayerPill from '../components/MediaPlayerPill.vue'
-import MediaSlideStage from '../components/MediaSlideStage.vue'
+import MediaStageRenderer from '../components/MediaStageRenderer.vue'
 import { useMediaPlayer } from '../composables/useMediaPlayer'
 import { revealItemInAside } from '../services/media-aside-scroll'
 import { isLibrasEnabled } from '@modules/libras/services/libras-preferences'
@@ -399,7 +399,8 @@ async function onToggleFullscreen() {
             <i class="ti ti-player-play" aria-hidden="true" />
           </button>
         </div>
-        <MediaSlideStage
+        <MediaStageRenderer
+          variant="operator"
           :lyric="stageLyric"
           :title="stageTitle"
           :subtitle="session?.subtitle || ''"
@@ -407,6 +408,9 @@ async function onToggleFullscreen() {
           :is-cover="isCover"
           :hymn-number="session?.hymnNumber ?? null"
           :aux-lyric="currentSlide?.auxLyric ?? ''"
+          :is-pause="currentSlide?.isPause ?? false"
+          :is-repeated="currentSlide?.isRepeated ?? false"
+          :frame-data-url="currentSlide?.frameDataUrl ?? null"
         />
 
         <div v-show="controlsVisible" class="media-window__pill-wrap">
