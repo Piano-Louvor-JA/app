@@ -11,6 +11,7 @@ export default {
     "browseBooksAndChapters": "Boeken en hoofdstukken bladeren",
     "books": "Boeken",
     "chapters": "Hst.",
+    "testamentAll": "Alles",
     "testamentOld": "OT",
     "testamentNew": "NT",
     "searchBible": "Zoeken in de Bijbel",

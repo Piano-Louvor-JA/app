@@ -617,19 +617,22 @@ async function selectLocalFile() {
       const probed = await probeMediaDurationMs(paths[0])
       if (probed > 0) next.durationMs = probed
     }
-    // Trocar o arquivo força o título com o nome do novo e limpa as anotações
-    // do anterior (mesma regra da música). Campo vazio recebe o nome; o mesmo
-    // arquivo de novo não mexe em nada.
+    // Criar: trocar arquivo força título do novo e limpa anotações do anterior.
+    // Editar: mantém título e anotações já digitados (só path/duração mudam).
+    // Campo vazio recebe o nome; o mesmo arquivo de novo não mexe em nada.
     const previous = (props.draft.filePath ?? '').trim()
     const changed = Boolean(previous) && previous !== paths[0]
-    if (changed || !props.draft.name.trim()) {
+    const preserveMeta = props.isEditing && changed
+    if (!preserveMeta && (changed || !props.draft.name.trim())) {
       if (multiple && paths.length > 1) {
         next.name = t('liturgy.fields.filesSelected', { count: paths.length })
       } else {
         next.name = titleFromFilePath(paths[0]!)
       }
     }
-    if (changed) Object.assign(next, { subtitle: '', notesHtml: '', notes: '' })
+    if (changed && !props.isEditing) {
+      Object.assign(next, { subtitle: '', notesHtml: '', notes: '' })
+    }
     patch(next)
   } finally {
     filePickerBusy.value = false

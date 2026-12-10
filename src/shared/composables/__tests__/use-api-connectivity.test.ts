@@ -14,7 +14,7 @@ describe('useApiConnectivity (issue 321)', () => {
   })
   afterEach(async () => {
     const mod = await import('../useApiConnectivity')
-    mod.useApiConnectivity().stop()
+    mod.resetApiConnectivityForTests()
     vi.useRealTimers()
   })
 
@@ -148,5 +148,19 @@ describe('useApiConnectivity (issue 321)', () => {
     await vi.advanceTimersByTimeAsync(10)
     expect(state.value).toBe('ok')
     expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('dismissOfflineBanner marca dismissed até reiniciar (só memória)', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    const { state, dismissed, dismissOfflineBanner, start } = await load()
+    start()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(state.value).toBe('offline')
+    expect(dismissed.value).toBe(false)
+    dismissOfflineBanner()
+    expect(dismissed.value).toBe(true)
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(state.value).toBe('offline')
+    expect(dismissed.value).toBe(true)
   })
 })

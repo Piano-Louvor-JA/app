@@ -237,7 +237,7 @@ function onRemoveTone(tone: CustomTone): void {
           </header>
 
           <div class="countdown-config__body">
-            <FontSelector scope="countdown" compact />
+            <FontSelector scope="sabbathSchool" compact />
 
             <section class="countdown-config__section">
               <div class="countdown-config__section-head">

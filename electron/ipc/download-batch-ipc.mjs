@@ -6,9 +6,10 @@
 //   download-batch:pending  — lista pendentes (para o header/popover no boot)
 // Eventos pro renderer (webContents.send): download-progress, download-item-done,
 //   download-item-failed, download-item-cancelled, download-batch-done.
-import { ipcMain, net, app } from 'electron'
+import { ipcMain, app } from 'electron'
 import path from 'node:path'
 import { getWorkspacePaths } from '../paths.mjs'
+import { pianoNetFetch } from '../piano-fetch.mjs'
 import { createDownloadBatch } from './download-batch.mjs'
 import { notifyDownloadComplete } from './download-notify.mjs'
 import { resolveAppLocale } from '../locale.mjs'
@@ -34,7 +35,7 @@ export function registerDownloadBatchIpc(getMainWindow) {
     mediaDir: getWorkspacePaths().media,
     queuePath: path.join(app.getPath('userData'), 'download-queue.json'),
     sender: proxySender,
-    fetch: (url, init) => net.fetch(url, init),
+    fetch: (url, init) => pianoNetFetch(url, init),
     retries: 3,
   })
 

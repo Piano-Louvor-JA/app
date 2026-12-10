@@ -262,6 +262,24 @@ describe('Tools', () => {
     expect(tools.fetchImpl).toHaveBeenCalledTimes(3)
   })
 
+  it('ensureFfmpeg instala só o FFmpeg (sem yt-dlp) e reaproveita depois', async () => {
+    const tools = make()
+    const ffmpeg = await tools.ensureFfmpeg()
+    expect(ffmpeg).toBe(path.join(binDir, 'ffmpeg', sha(ffmpegGz).slice(0, 16), 'ffmpeg'))
+    expect(readFileSync(ffmpeg)).toEqual(ffmpegBin)
+    expect(tools.paths().ytdlp).toBeNull()
+    expect(tools.fetchImpl).toHaveBeenCalledTimes(1)
+    expect(await tools.ensureFfmpeg()).toBe(ffmpeg)
+    expect(tools.fetchImpl).toHaveBeenCalledTimes(1)
+    // ensure completo depois só baixa o que falta (yt-dlp)
+    await tools.ensure()
+    expect(tools.fetchImpl).toHaveBeenCalledTimes(3)
+  })
+
+  it('ensureFfmpeg em plataforma sem binário rejeita', async () => {
+    await expect(make({ assets: null }).ensureFfmpeg()).rejects.toMatchObject({ code: 'tools' })
+  })
+
   it('plataforma sem binário: indisponível', async () => {
     const tools = make({ assets: null })
     expect(tools.available).toBe(false)

@@ -44,6 +44,7 @@ import AppBackupCard from "../components/AppBackupCard.vue";
 import DiagnosticsCard from "../components/DiagnosticsCard.vue";
 import ReportProblemCard from "../components/ReportProblemCard.vue";
 import { ensureCatalogForLocale } from "@modules/starting/services/catalog-locale-service";
+import LibrasAppearanceDialog from "@modules/libras/components/LibrasAppearanceDialog.vue";
 import {
   isLibrasEnabled,
   isLibrasAvailable,
@@ -58,6 +59,9 @@ import {
   setLibrasSubtitleEnabled,
   getLibrasSpeed,
   setLibrasSpeed,
+  getLibrasAppearance,
+  setLibrasAppearance,
+  type LibrasAppearance,
 } from "@modules/libras/services/libras-preferences";
 
 const librasAvailable = isLibrasAvailable();
@@ -66,6 +70,12 @@ const librasAvatar = ref<LibrasAvatar>(getLibrasAvatar());
 const librasSubtitle = ref(isLibrasSubtitleEnabled());
 const librasRegionalism = ref<LibrasRegionalism>(getLibrasRegionalism());
 const librasSpeed = ref(getLibrasSpeed());
+const librasAppearanceOpen = ref(false);
+const librasAppearance = ref<LibrasAppearance>(getLibrasAppearance());
+
+function onLibrasAppearanceUpdate(next: LibrasAppearance) {
+  librasAppearance.value = setLibrasAppearance(next);
+}
 
 const { t, locale } = useI18n();
 const catalogSyncState = ref<"idle" | "syncing" | "done" | "error">("idle");
@@ -595,8 +605,35 @@ async function clearAllLocalData() {
           <option :value="1.25">1.25×</option>
           <option :value="1.5">Rápida (1.5×)</option>
           <option :value="2">Muito rápida (2×)</option>
+          <option :value="2.5">2.5×</option>
+          <option :value="3">Máxima (3×)</option>
         </select>
       </label>
+
+      <div
+        v-if="librasOn"
+        class="general-settings__libras-row general-settings__libras-row--action"
+      >
+        <button
+          type="button"
+          class="general-settings__btn"
+          data-testid="libras-customize-btn"
+          @click="librasAppearanceOpen = true"
+        >
+          <i
+            class="ti ti-adjustments-horizontal"
+            aria-hidden="true"
+          />
+          {{ t("settings.general.librasCustomizeButton") }}
+        </button>
+      </div>
+
+      <LibrasAppearanceDialog
+        :open="librasAppearanceOpen"
+        :appearance="librasAppearance"
+        @close="librasAppearanceOpen = false"
+        @update:appearance="onLibrasAppearanceUpdate"
+      />
     </GlassCard>
 
     <!-- Sincronização (.louvorja) -->
@@ -933,6 +970,17 @@ async function clearAllLocalData() {
   font-size: 0.9375rem;
   color: var(--ds-color-on-surface);
   cursor: pointer;
+}
+
+.general-settings__libras-row--action {
+  margin-top: 0.35rem;
+  cursor: default;
+}
+
+.general-settings__libras-row--action .general-settings__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .general-settings__libras-row input {

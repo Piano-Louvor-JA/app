@@ -22,7 +22,33 @@ export const LIBRAS_PREFERENCE_KEYS = {
   regionalism: 'libras.regionalism',
   subtitle: 'libras.subtitle',
   speed: 'libras.speed',
+  /** Personalização do boneco na projeção. */
+  size: 'libras.size',
+  corner: 'libras.corner',
 } as const
+
+/** Escala do intérprete na projeção (md = tamanho atual). */
+export type LibrasSize = 'sm' | 'md' | 'lg' | 'xl'
+const SIZES: readonly LibrasSize[] = ['sm', 'md', 'lg', 'xl']
+
+/** Posição só nos cantos da projeção. */
+export type LibrasCorner = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
+const CORNERS: readonly LibrasCorner[] = [
+  'bottom-right',
+  'bottom-left',
+  'top-right',
+  'top-left',
+]
+
+export type LibrasAppearance = {
+  size: LibrasSize
+  corner: LibrasCorner
+}
+
+export const DEFAULT_LIBRAS_APPEARANCE: LibrasAppearance = {
+  size: 'md',
+  corner: 'bottom-right',
+}
 
 export type LibrasAvatar = 'icaro' | 'hozana' | 'guga'
 const AVATARS: readonly LibrasAvatar[] = ['icaro', 'hozana', 'guga']
@@ -88,9 +114,9 @@ export function setLibrasAvatar(avatar: LibrasAvatar): void {
   setUserPreference(LIBRAS_PREFERENCE_KEYS.avatar, avatar)
 }
 
-/** Legenda (gloss textual) no player Unity — default ligada (comportamento widget oficial). */
+/** Legenda (gloss textual) no player Unity — default desligada; só liga se o usuário marcar. */
 export function isLibrasSubtitleEnabled(): boolean {
-  return getUserPreference<boolean>(LIBRAS_PREFERENCE_KEYS.subtitle, true) !== false
+  return getUserPreference<boolean>(LIBRAS_PREFERENCE_KEYS.subtitle, false) === true
 }
 
 export function setLibrasSubtitleEnabled(enabled: boolean): void {
@@ -99,16 +125,85 @@ export function setLibrasSubtitleEnabled(enabled: boolean): void {
 
 /**
  * Velocidade do intérprete (PlayerManager.setSlider — Player.setSpeed oficial).
- * 0.5 = lenta … 2 = rápida; default 1. Valores do widget: slider 0–1 (?)
- * mapeado linearmente — mantemos o multiplicador humano [0.5, 2].
+ * 0.5 = lenta … 3 = máxima; default 3 (máxima). Multiplicador humano [0.5, 3].
  */
-const SPEEDS: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2]
+const SPEEDS: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3]
+export const DEFAULT_LIBRAS_SPEED = 3
 
 export function getLibrasSpeed(): number {
-  const v = getUserPreference<number | null>(LIBRAS_PREFERENCE_KEYS.speed, 1) ?? 1
-  return SPEEDS.includes(v) ? v : 1
+  const v = getUserPreference<number | null>(LIBRAS_PREFERENCE_KEYS.speed, DEFAULT_LIBRAS_SPEED) ?? DEFAULT_LIBRAS_SPEED
+  return SPEEDS.includes(v) ? v : DEFAULT_LIBRAS_SPEED
 }
 
 export function setLibrasSpeed(speed: number): void {
-  setUserPreference(LIBRAS_PREFERENCE_KEYS.speed, SPEEDS.includes(speed) ? speed : 1)
+  setUserPreference(LIBRAS_PREFERENCE_KEYS.speed, SPEEDS.includes(speed) ? speed : DEFAULT_LIBRAS_SPEED)
+}
+
+export function getLibrasSize(): LibrasSize {
+  const v = getUserPreference<string>(LIBRAS_PREFERENCE_KEYS.size, DEFAULT_LIBRAS_APPEARANCE.size)
+  return SIZES.includes(v as LibrasSize) ? (v as LibrasSize) : DEFAULT_LIBRAS_APPEARANCE.size
+}
+
+export function setLibrasSize(size: LibrasSize): void {
+  setUserPreference(LIBRAS_PREFERENCE_KEYS.size, SIZES.includes(size) ? size : DEFAULT_LIBRAS_APPEARANCE.size)
+}
+
+export function getLibrasCorner(): LibrasCorner {
+  const v = getUserPreference<string>(LIBRAS_PREFERENCE_KEYS.corner, DEFAULT_LIBRAS_APPEARANCE.corner)
+  return CORNERS.includes(v as LibrasCorner) ? (v as LibrasCorner) : DEFAULT_LIBRAS_APPEARANCE.corner
+}
+
+export function setLibrasCorner(corner: LibrasCorner): void {
+  setUserPreference(
+    LIBRAS_PREFERENCE_KEYS.corner,
+    CORNERS.includes(corner) ? corner : DEFAULT_LIBRAS_APPEARANCE.corner,
+  )
+}
+
+export function getLibrasAppearance(): LibrasAppearance {
+  return {
+    size: getLibrasSize(),
+    corner: getLibrasCorner(),
+  }
+}
+
+export function setLibrasAppearance(next: Partial<LibrasAppearance>): LibrasAppearance {
+  if (next.size) setLibrasSize(next.size)
+  if (next.corner) setLibrasCorner(next.corner)
+  return getLibrasAppearance()
+}
+
+/**
+ * Dimensões CSS do modo compacto.
+ * Escala pedida: Pequeno = antigo Grande; demais sobem a partir daí.
+ */
+export function librasSizeCss(size: LibrasSize): { width: string; height: string; minWidth: string; minHeight: string } {
+  switch (size) {
+    case 'sm':
+      return { width: '18vmin', height: '24vmin', minWidth: '200px', minHeight: '260px' }
+    case 'md':
+      return { width: '24vmin', height: '32vmin', minWidth: '260px', minHeight: '340px' }
+    case 'lg':
+      return { width: '30vmin', height: '40vmin', minWidth: '320px', minHeight: '420px' }
+    case 'xl':
+      return { width: '38vmin', height: '50vmin', minWidth: '400px', minHeight: '520px' }
+    default:
+      return { width: '24vmin', height: '32vmin', minWidth: '260px', minHeight: '340px' }
+  }
+}
+
+/** Âncora absoluta nos cantos (inset). */
+export function librasCornerCss(corner: LibrasCorner): Record<string, string> {
+  const gap = '1.2vmin'
+  switch (corner) {
+    case 'bottom-left':
+      return { left: gap, bottom: gap, right: 'auto', top: 'auto' }
+    case 'top-right':
+      return { right: gap, top: gap, left: 'auto', bottom: 'auto' }
+    case 'top-left':
+      return { left: gap, top: gap, right: 'auto', bottom: 'auto' }
+    case 'bottom-right':
+    default:
+      return { right: gap, bottom: gap, left: 'auto', top: 'auto' }
+  }
 }

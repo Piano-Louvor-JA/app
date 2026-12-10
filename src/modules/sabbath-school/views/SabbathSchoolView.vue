@@ -183,7 +183,7 @@ onUnmounted(() => {
   unsubPopupsClosed = null
 })
 
-const { stage, effectiveConfig } = useCountdownStage(() => appearance.config)
+const { stage, effectiveConfig } = useCountdownStage(() => appearance.config, 'sabbathSchool')
 
 const stageBg = computed(() => ({
   backgroundColor: stageBgCss(stage.value.backgroundColor),
@@ -658,7 +658,7 @@ const stageBg = computed(() => ({
 
     <StageCustomizationDialog
       :open="personalizeOpen"
-      scope="countdown"
+      scope="sabbathSchool"
       @close="personalizeOpen = false"
     />
   </section>

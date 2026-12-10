@@ -296,7 +296,7 @@ describe('tela da Escola Sabatina', () => {
     expect(config.props('open')).toBe(false)
     await wrapper.get('[aria-label="sabbathSchool.personalize"]').trigger('click')
     const stage = wrapper.getComponent({ name: 'StageCustomizationDialog' })
-    expect(stage.props()).toMatchObject({ open: true, scope: 'countdown' })
+    expect(stage.props()).toMatchObject({ open: true, scope: 'sabbathSchool' })
     stage.vm.$emit('close')
     await wrapper.vm.$nextTick()
     expect(stage.props('open')).toBe(false)

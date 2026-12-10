@@ -40,6 +40,11 @@ export default {
   a11y: {
     mainNav: 'Navegação principal',
   },
+  videoCompat: {
+    loading: "Carregando mídia…",
+    converting: "Convertendo e compatibilizando a mídia para o player do Piano. Aguarde, isso acontece só na primeira vez.",
+    failed: "Não foi possível converter “{name}”; o player usará o arquivo original.",
+  },
   apiOffline: {
     message: 'Sem conex\u00e3o com o servi\u00e7o \u2014 verifique sua internet',
     retrying: 'Tentando reconectar...',

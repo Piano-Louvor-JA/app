@@ -60,13 +60,12 @@ describe('tela do Timer — ações', () => {
     wrapper.unmount()
     expect(mocks.unsub).toHaveBeenCalledOnce()
   })
-  it('mostra projeção ativa e remove fundo ausente', async () => {
-    mocks.background = null
+  it('mostra projeção ativa e não aplica fundo do palco na área de configuração', async () => {
     open()
     mocks.feature.isProjecting.value = true
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.countdown-view__projecting').exists()).toBe(true)
-    expect(wrapper.get('.countdown-view__preview').attributes('style')).not.toContain('url(')
+    expect(wrapper.get('.countdown-view__preview').attributes('style') ?? '').not.toContain('url(')
   })
 })
 

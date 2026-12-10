@@ -11,6 +11,7 @@ export default {
     "browseBooksAndChapters": "Przeglądaj księgi i rozdziały",
     "books": "Księgi",
     "chapters": "Rozdz.",
+    "testamentAll": "Wszystkie",
     "testamentOld": "ST",
     "testamentNew": "NT",
     "searchBible": "Szukaj w Biblii",

@@ -378,11 +378,11 @@ async function playPlaylist(playlist: Playlist, mode: MediaPlaybackMode = 'audio
   await router.push({ name: 'media' })
 }
 
-async function playPlaylistTrack(playlist: Playlist, index: number) {
+async function playPlaylistTrack(playlist: Playlist, index: number, mode?: MediaPlaybackMode) {
   const item = playlist.items[index]
   if (!item) return
   // Play da linha é avulso: ao terminar, o player fecha sem avançar na playlist.
-  await mediaStore.playQueue([item], 0, undefined, playlist.name, { minimized: true })
+  await mediaStore.playQueue([item], 0, mode, playlist.name, { minimized: true })
 }
 
 async function shufflePlaylist(playlist: Playlist) {
@@ -927,16 +927,39 @@ async function runAction(
                       <i class="ti ti-grip-vertical" aria-hidden="true" />
                     </button>
                     <span class="albums-view__playlist-track-index">{{ index + 1 }}</span>
-                    <button type="button" class="albums-view__playlist-track-play"
-                      :aria-label="t('albums.playlists.playTrack', { title: item.title })"
-                      @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
-                    @mouseleave="playlistHint = null"
-                    @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
-                    @blur="playlistHint = null"
-                      @click="playPlaylistTrack(playlist, index)">
-                      <i class="ti ti-player-play" aria-hidden="true" />
-                    </button>
                     <span class="albums-view__playlist-track-title">{{ item.title }}</span>
+                    <div class="albums-view__playlist-actions albums-view__playlist-track-actions">
+                      <button type="button" class="albums-view__playlist-play"
+                        data-test="playlist-track-play"
+                        :aria-label="t('albums.playlists.playTrack', { title: item.title })"
+                        @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
+                        @mouseleave="playlistHint = null"
+                        @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
+                        @blur="playlistHint = null"
+                        @click="playPlaylistTrack(playlist, index)">
+                        <i class="ti ti-player-play" aria-hidden="true" />
+                      </button>
+                      <button type="button" class="albums-view__playlist-play"
+                        data-test="playlist-track-play-instrumental"
+                        :aria-label="t('albums.playlists.playTrackInstrumental', { title: item.title })"
+                        @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleInstrumentalHint' }"
+                        @mouseleave="playlistHint = null"
+                        @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleInstrumentalHint' }"
+                        @blur="playlistHint = null"
+                        @click="playPlaylistTrack(playlist, index, 'instrumental')">
+                        <i class="ti ti-piano" aria-hidden="true" />
+                      </button>
+                      <button type="button" class="albums-view__playlist-play"
+                        data-test="playlist-track-play-no-audio"
+                        :aria-label="t('albums.playlists.playTrackNoAudio', { title: item.title })"
+                        @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleNoAudioHint' }"
+                        @mouseleave="playlistHint = null"
+                        @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleNoAudioHint' }"
+                        @blur="playlistHint = null"
+                        @click="playPlaylistTrack(playlist, index, 'no_audio')">
+                        <i class="ti ti-volume-off" aria-hidden="true" />
+                      </button>
+                    </div>
                     <button
                       type="button"
                       class="albums-view__playlist-track-remove"
@@ -2183,6 +2206,12 @@ async function runAction(
   border-top: 1px solid var(--ds-color-outline);
 }
 .albums-view__playlist-tracks li:first-child { border-top: 0; }
+.albums-view__playlist-track-actions { gap: 0.3rem; }
+.albums-view__playlist-track-actions .albums-view__playlist-play {
+  width: 1.85rem;
+  height: 1.85rem;
+  font-size: 0.85rem;
+}
 
 .albums-view__playlist-track-index {
   width: 1.4rem;
@@ -2373,8 +2402,7 @@ async function runAction(
 
 
 <style scoped>
-.albums-view__playlist-track-drag,
-.albums-view__playlist-track-play {
+.albums-view__playlist-track-drag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2389,5 +2417,4 @@ async function runAction(
 }
 .albums-view__playlist-track-drag { cursor: grab; color: var(--ds-color-on-surface-variant); }
 .albums-view__playlist-track-drag:active { cursor: grabbing; }
-.albums-view__playlist-track-play:hover { background: color-mix(in srgb, var(--ds-color-primary) 20%, transparent); }
 </style>

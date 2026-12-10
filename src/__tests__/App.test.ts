@@ -74,6 +74,9 @@ vi.mock('@shared/composables/useUpdateChecker', () => ({
 vi.mock('@shared/components/ApiStatusBanner.vue', () => ({
   default: { name: 'ApiStatusBanner', template: '<div class="api-status-banner-mock" />' },
 }))
+vi.mock('@shared/components/VideoCompatBanner.vue', () => ({
+  default: { name: 'VideoCompatBanner', template: '<div class="video-compat-banner-mock" />' },
+}))
 
 vi.mock('@shared/components/UpdateBanner.vue', () => ({
   default: {

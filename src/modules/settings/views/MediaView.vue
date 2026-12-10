@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PptEngineCard from '../components/PptEngineCard.vue'
 import ExternalPlayerCard from '../components/ExternalPlayerCard.vue'
+import AutoProjectCard from '../components/AutoProjectCard.vue'
 import YoutubeAccountCard from '../components/YoutubeAccountCard.vue'
 import YoutubeOfflineCard from '../components/YoutubeOfflineCard.vue'
 import DisabledAlbumsCard from '@modules/albums/components/DisabledAlbumsCard.vue'
@@ -20,6 +21,9 @@ import DisabledAlbumsCard from '@modules/albums/components/DisabledAlbumsCard.vu
     </div>
     <div class="media-view__block media-view__block--player">
       <ExternalPlayerCard />
+    </div>
+    <div class="media-view__block media-view__block--auto-project">
+      <AutoProjectCard />
     </div>
     <div class="media-view__block media-view__block--albums">
       <DisabledAlbumsCard />

@@ -5,12 +5,12 @@ import { GlassCard } from '@design-system/index'
 
 import BibleBookGrid from './BibleBookGrid.vue'
 import BibleChapterGrid from './BibleChapterGrid.vue'
-import type { BibleBook, BibleTestament } from '../types/bible'
+import type { BibleBook, BibleTestamentFilter } from '../types/bible'
 
 defineProps<{
   books: BibleBook[]
   selectedBookId: number | null
-  testament: BibleTestament
+  testament: BibleTestamentFilter
   bookSearchQuery: string
   chapters: number[]
   selectedChapter: number
@@ -21,7 +21,7 @@ const emit = defineEmits<{
   'update:bookSearchQuery': [value: string]
   bookSearchSubmit: []
   'update:chapterSearchQuery': [value: string]
-  'update:testament': [value: BibleTestament]
+  'update:testament': [value: BibleTestamentFilter]
   selectBook: [bookId: number]
   selectChapter: [chapter: number]
 }>()

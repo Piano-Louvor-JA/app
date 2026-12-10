@@ -235,6 +235,7 @@ export default {
       "changePresentationButton": "프레젠테이션 변경",
       "changeFilesButton": "이미지 변경",
       "filesSelected": "선택한 이미지: {count}장",
+      "timelineFilesCount": "파일 {count}개",
       "fileDesktopOnly": "파일 선택은 데스크톱 버전에서만 지원됩니다.",
       "book": "책",
       "chapter": "장",
