@@ -45,8 +45,8 @@ export const STAGE_MODULE_SCOPES: readonly string[] = [
     ...Object.keys(projectionViewModules)
       .map((p) => viewNameToScope(p.split('/').pop() ?? ''))
       .filter((s): s is string => Boolean(s)),
-    ...EXTRA_STAGE_MODULE_SCOPES,
-  ]),
+    ...EXTRA_STAGE_MODULE_SCOPES
+  ])
 ].sort()
 
 export type StageModuleScope = (typeof STAGE_MODULE_SCOPES)[number]
@@ -63,7 +63,12 @@ export const STAGE_FONT_SIZE_MAX_TEXT = 160
 /** Temporizadores (relógio, timer, contagem, Escola Sabatina): número ocupa a tela. */
 export const STAGE_FONT_SIZE_MAX = 600
 /** Escopos de temporizador que aceitam fonte acima de 160px. */
-export const STAGE_TIMER_SCOPES: readonly string[] = ['clock', 'timer', 'countdown', 'sabbathSchool']
+export const STAGE_TIMER_SCOPES: readonly string[] = [
+  'clock',
+  'timer',
+  'countdown',
+  'sabbathSchool'
+]
 
 export type StageSettings = {
   /**
@@ -213,7 +218,7 @@ export const DEFAULT_RETURN_SCREEN_SETTINGS: ReturnScreenSettings = {
   bgMode: 'slides',
   bgColor: '#000000',
   bgImage: null,
-  barColor: null,
+  barColor: null
 }
 
 export const RETURN_FONT_SIZE_MIN = 60
@@ -223,7 +228,10 @@ export const RETURN_NEXT_FONT_SIZE_MIN = 30
 export const RETURN_NEXT_SCALE = 0.58
 
 /** Tamanho efetivo (px @1920) da próxima estrofe do retorno. */
-export function returnNextFontSize(ret: ReturnScreenSettings, stage: Pick<StageSettings, 'fontSize'>): number {
+export function returnNextFontSize(
+  ret: ReturnScreenSettings,
+  stage: Pick<StageSettings, 'fontSize'>
+): number {
   return ret.nextFontSize ?? Math.round(stage.fontSize * RETURN_NEXT_SCALE * 100) / 100
 }
 
@@ -257,54 +265,49 @@ function parseReturnScreen(raw: unknown): ReturnScreenSettings | undefined {
       (r['bgImage'].startsWith('data:image/') || r['bgImage'].startsWith(OFFICIAL_BG_PREFIX))
         ? r['bgImage']
         : null,
-    barColor: color(r['barColor']),
+    barColor: color(r['barColor'])
   }
 }
 
 export const DEFAULT_CLOCK_MODULE_SETTINGS: NonNullable<StageSettings['clock']> = {
   style: 'digital',
   showSeconds: true,
-  format24h: true,
+  format24h: true
 }
 
 export const DEFAULT_TIMER_MODULE_SETTINGS: NonNullable<StageSettings['timer']> = {
-  timeFormat: 'hh:mm:ss.ms',
+  timeFormat: 'hh:mm:ss.ms'
 }
 
 export const DEFAULT_COUNTDOWN_MODULE_SETTINGS: NonNullable<StageSettings['countdown']> = {
   timeFormat: 'hh:mm:ss',
-  allowNegative: false,
+  allowNegative: false
 }
 
 export const DEFAULT_RANDOM_MODULE_SETTINGS: NonNullable<StageSettings['random']> = {
   fontSizePc: 8,
   textTransform: 'none',
-  animationSpeed: 'normal',
+  animationSpeed: 'normal'
 }
 
-export const RANDOM_TEXT_TRANSFORM_OPTIONS: NonNullable<StageSettings['random']>['textTransform'][] = [
-  'none',
-  'uppercase',
-  'lowercase',
-]
+export const RANDOM_TEXT_TRANSFORM_OPTIONS: NonNullable<
+  StageSettings['random']
+>['textTransform'][] = ['none', 'uppercase', 'lowercase']
 
-export const RANDOM_ANIMATION_SPEED_OPTIONS: NonNullable<StageSettings['random']>['animationSpeed'][] = [
-  'slow',
-  'normal',
-  'fast',
-]
+export const RANDOM_ANIMATION_SPEED_OPTIONS: NonNullable<
+  StageSettings['random']
+>['animationSpeed'][] = ['slow', 'normal', 'fast']
 
 export const TIMER_TIME_FORMAT_OPTIONS: NonNullable<StageSettings['timer']>['timeFormat'][] = [
   'hh:mm:ss.ms',
   'hh:mm:ss',
   'mm:ss.ms',
-  'mm:ss',
+  'mm:ss'
 ]
 
-export const COUNTDOWN_TIME_FORMAT_OPTIONS: NonNullable<StageSettings['countdown']>['timeFormat'][] = [
-  'hh:mm:ss',
-  'mm:ss',
-]
+export const COUNTDOWN_TIME_FORMAT_OPTIONS: NonNullable<
+  StageSettings['countdown']
+>['timeFormat'][] = ['hh:mm:ss', 'mm:ss']
 
 export const DEFAULT_STAGE_SETTINGS: StageSettings = {
   backgroundColor: null,
@@ -359,7 +362,7 @@ export const DEFAULT_STAGE_SETTINGS: StageSettings = {
   textTransitionEnabled: false,
   textTransition: 'fade',
   textTransitionSpeed: 'normal',
-  backgroundImage: null,
+  backgroundImage: null
 }
 
 /**
@@ -369,7 +372,7 @@ export const DEFAULT_STAGE_SETTINGS: StageSettings = {
  */
 export function stageFlexAlign(
   settings: Pick<StageSettings, 'textAlign' | 'textVerticalAlign'>,
-  direction: 'row' | 'column' = 'column',
+  direction: 'row' | 'column' = 'column'
 ): { alignItems: string; justifyContent: string } {
   const horizontal =
     settings.textAlign === 'left'
@@ -389,15 +392,15 @@ export function stageFlexAlign(
   return { alignItems: horizontal, justifyContent: vertical }
 }
 
-  /**
-   * Presets de fundo — mesmos do APK. Clicar SETA a cor explicitamente
-   * (entra no storage); nenhum é default (05/10 Rafael).
-   */
+/**
+ * Presets de fundo — mesmos do APK. Clicar SETA a cor explicitamente
+ * (entra no storage); nenhum é default (05/10 Rafael).
+ */
 export const STAGE_BG_PRESETS = [
   { color: '#0A0E1A', label: 'Azul-noite' },
   { color: '#000000', label: 'Preto' },
   { color: '#1B2A1F', label: 'Verde-pastoral' },
-  { color: '#2A1B1B', label: 'Vinho' },
+  { color: '#2A1B1B', label: 'Vinho' }
 ] as const
 
 /**
@@ -410,7 +413,7 @@ export const STAGE_BG_PRESETS = [
 const officialBgModules = import.meta.glob('../../../assets/backgrounds/bg-*.webp', {
   eager: true,
   query: '?url',
-  import: 'default',
+  import: 'default'
 }) as Record<string, string>
 
 /** IDs dos bgs oficiais (ex.: 'bg-01'), ordenados. Piano (bg-11) vai primeiro na galeria. */
@@ -447,9 +450,7 @@ export function resolveBackgroundImage(backgroundImage: string | null): string |
  * 'transparent': a camada de IMAGEM (capa/bg da música) aparece por cima
  * do preto do palco; onde não há imagem, preto puro (05/10 Rafael).
  */
-export function stageBgCss(
-  backgroundColor: string | null,
-): string {
+export function stageBgCss(backgroundColor: string | null): string {
   return backgroundColor ?? 'transparent'
 }
 
@@ -457,7 +458,7 @@ export function stageBgCss(
 export const STAGE_FG_PRESETS = [
   { color: '#FFFFFF', label: 'Branco' },
   { color: '#FFE9A8', label: 'Amarelo suave' },
-  { color: '#B8E0FF', label: 'Azul claro' },
+  { color: '#B8E0FF', label: 'Azul claro' }
 ] as const
 
 /** Cores da referência da Bíblia (rodapé) — mesmas do APK. */
@@ -465,7 +466,7 @@ export const STAGE_REF_PRESETS = [
   { color: '#FCCE02', label: 'Dourado' },
   { color: '#FFFFFF', label: 'Branco' },
   { color: '#00C1E6', label: 'Ciano' },
-  { color: '#FFE9A8', label: 'Amarelo suave' },
+  { color: '#FFE9A8', label: 'Amarelo suave' }
 ] as const
 
 const WEIGHTS: StageFontWeight[] = [400, 600, 800]
@@ -479,14 +480,14 @@ export const VOICE_WEIGHT_OPTIONS: StageSettings['voiceWeight'][] = [400, 600, 7
 export const BIBLE_TEXT_TRANSFORM_OPTIONS: StageSettings['bibleTextTransform'][] = [
   'none',
   'uppercase',
-  'capitalize',
+  'capitalize'
 ]
 
 export const BIBLE_REF_POSITION_OPTIONS: StageSettings['bibleRefPosition'][] = [
   'below-left',
   'below-center',
   'below-right',
-  'corner',
+  'corner'
 ]
 
 /** Catálogo de transições de tela (`none` = troca seca). */
@@ -516,51 +517,57 @@ export const STAGE_TRANSITION_OPTIONS = [
   'diagonal',
   'glow',
   'float',
-  'zoom-blur',
+  'zoom-blur'
 ] as const
 
 export type StageTransition = (typeof STAGE_TRANSITION_OPTIONS)[number]
 
-export const BIBLE_TRANSITION_OPTIONS: StageSettings['bibleTransition'][] = [...STAGE_TRANSITION_OPTIONS]
+export const BIBLE_TRANSITION_OPTIONS: StageSettings['bibleTransition'][] = [
+  ...STAGE_TRANSITION_OPTIONS
+]
 
 /** Transição dos slides de música que de fato roda: desligada → `none`. */
 export function effectiveLyricTransition(
-  s: Pick<StageSettings, 'lyricTransitionEnabled' | 'lyricTransition'>,
+  s: Pick<StageSettings, 'lyricTransitionEnabled' | 'lyricTransition'>
 ): StageTransition {
   return s.lyricTransitionEnabled ? (s.lyricTransition ?? 'fade') : 'none'
 }
 
 /** Transição da anotação da Liturgia que de fato roda: desligada → `none`. */
 export function effectiveTextTransition(
-  s: Pick<StageSettings, 'textTransitionEnabled' | 'textTransition'>,
+  s: Pick<StageSettings, 'textTransitionEnabled' | 'textTransition'>
 ): StageTransition {
   return s.textTransitionEnabled ? (s.textTransition ?? 'fade') : 'none'
 }
 
 /** Transição que de fato roda: desligada → `none`. */
 export function effectiveBibleTransition(
-  s: Pick<StageSettings, 'bibleTransitionEnabled' | 'bibleTransition'>,
+  s: Pick<StageSettings, 'bibleTransitionEnabled' | 'bibleTransition'>
 ): StageTransition {
   return s.bibleTransitionEnabled ? (s.bibleTransition ?? 'fade') : 'none'
 }
 
-export const BIBLE_TRANSITION_SPEED_OPTIONS: StageSettings['bibleTransitionSpeed'][] = ['fast', 'normal', 'slow']
+export const BIBLE_TRANSITION_SPEED_OPTIONS: StageSettings['bibleTransitionSpeed'][] = [
+  'fast',
+  'normal',
+  'slow'
+]
 
 const BIBLE_TRANSITION_MS: Record<StageSettings['bibleTransitionSpeed'], number> = {
   fast: 150,
   normal: 250,
-  slow: 450,
+  slow: 450
 }
 
 /** Duração de cada fase (saída e entrada) da transição do versículo. */
-export function bibleTransitionMs(speed: StageSettings['bibleTransitionSpeed'] | undefined): number {
+export function bibleTransitionMs(
+  speed: StageSettings['bibleTransitionSpeed'] | undefined
+): number {
   return BIBLE_TRANSITION_MS[speed ?? 'normal'] ?? BIBLE_TRANSITION_MS.normal
 }
 
 function asColor(value: unknown, fallback: string): string {
-  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
-    ? value
-    : fallback
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback
 }
 
 /** Cor opcional: só aceita hex válido; ausente/inválida → null (13/10). */
@@ -589,9 +596,7 @@ export function parseStageSettings(raw: unknown): StageSettings {
   const bibleWeight = asNumber(s['bWeight'], 500) as StageSettings['bibleFontWeight']
   return {
     backgroundColor:
-      typeof s['bg'] === 'string' && /^#[0-9a-fA-F]{6}$/.test(s['bg'])
-        ? s['bg']
-        : null,
+      typeof s['bg'] === 'string' && /^#[0-9a-fA-F]{6}$/.test(s['bg']) ? s['bg'] : null,
     textColor: asColorOrNull(s['fg']),
     fontSize: clamp(asNumber(s['size'], 96), 60, STAGE_FONT_SIZE_MAX),
     fontWeight: WEIGHTS.includes(weight) ? weight : 600,
@@ -616,59 +621,89 @@ export function parseStageSettings(raw: unknown): StageSettings {
     bibleFontWeight: BIBLE_WEIGHTS.includes(bibleWeight) ? bibleWeight : 500,
     bibleTextColor: asColorOrNull(s['bFg']),
     bibleTextTransform: BIBLE_TEXT_TRANSFORM_OPTIONS.includes(
-      s['bTransform'] as StageSettings['bibleTextTransform'],
+      s['bTransform'] as StageSettings['bibleTextTransform']
     )
       ? (s['bTransform'] as StageSettings['bibleTextTransform'])
       : 'none',
-    bibleRefPosition: BIBLE_REF_POSITION_OPTIONS.includes(s['refPos'] as StageSettings['bibleRefPosition'])
+    bibleRefPosition: BIBLE_REF_POSITION_OPTIONS.includes(
+      s['refPos'] as StageSettings['bibleRefPosition']
+    )
       ? (s['refPos'] as StageSettings['bibleRefPosition'])
       : DEFAULT_STAGE_SETTINGS.bibleRefPosition,
     bibleTransitionEnabled:
-      typeof s['bTransOn'] === 'boolean' ? s['bTransOn'] : DEFAULT_STAGE_SETTINGS.bibleTransitionEnabled,
-    bibleTransition: BIBLE_TRANSITION_OPTIONS.includes(s['bTrans'] as StageSettings['bibleTransition'])
+      typeof s['bTransOn'] === 'boolean'
+        ? s['bTransOn']
+        : DEFAULT_STAGE_SETTINGS.bibleTransitionEnabled,
+    bibleTransition: BIBLE_TRANSITION_OPTIONS.includes(
+      s['bTrans'] as StageSettings['bibleTransition']
+    )
       ? (s['bTrans'] as StageSettings['bibleTransition'])
       : DEFAULT_STAGE_SETTINGS.bibleTransition,
-    bibleTransitionSpeed: BIBLE_TRANSITION_SPEED_OPTIONS.includes(s['bTransSpd'] as StageSettings['bibleTransitionSpeed'])
+    bibleTransitionSpeed: BIBLE_TRANSITION_SPEED_OPTIONS.includes(
+      s['bTransSpd'] as StageSettings['bibleTransitionSpeed']
+    )
       ? (s['bTransSpd'] as StageSettings['bibleTransitionSpeed'])
       : DEFAULT_STAGE_SETTINGS.bibleTransitionSpeed,
-    titleFontSize:
-      s['tSize'] == null ? null : clamp(asNumber(s['tSize'], 96), 60, 160),
-    titleFontWeight: s['tWeight'] == null ? null : (WEIGHTS.includes(asNumber(s['tWeight'], 600) as StageFontWeight) ? (asNumber(s['tWeight'], 600) as StageFontWeight) : null),
+    titleFontSize: s['tSize'] == null ? null : clamp(asNumber(s['tSize'], 96), 60, 160),
+    titleFontWeight:
+      s['tWeight'] == null
+        ? null
+        : WEIGHTS.includes(asNumber(s['tWeight'], 600) as StageFontWeight)
+          ? (asNumber(s['tWeight'], 600) as StageFontWeight)
+          : null,
     titleTextColor: s['tFg'] == null ? null : asColorOrNull(s['tFg']),
     titleUpperCase: typeof s['tUpper'] === 'boolean' ? s['tUpper'] : false,
     titleTextShadow: typeof s['tsOnT'] === 'boolean' ? s['tsOnT'] : null,
     titleTextBox: typeof s['tBox'] === 'boolean' ? s['tBox'] : false,
-    hymnNumberShow: typeof s['hnOn'] === 'boolean' ? s['hnOn'] : DEFAULT_STAGE_SETTINGS.hymnNumberShow,
+    hymnNumberShow:
+      typeof s['hnOn'] === 'boolean' ? s['hnOn'] : DEFAULT_STAGE_SETTINGS.hymnNumberShow,
     hymnNumberSize: clamp(asNumber(s['hnSize'], DEFAULT_STAGE_SETTINGS.hymnNumberSize), 80, 400),
-    hymnalNameShow: typeof s['hkOn'] === 'boolean' ? s['hkOn'] : DEFAULT_STAGE_SETTINGS.hymnalNameShow,
+    hymnalNameShow:
+      typeof s['hkOn'] === 'boolean' ? s['hkOn'] : DEFAULT_STAGE_SETTINGS.hymnalNameShow,
     hymnalNameSize: clamp(asNumber(s['hkSize'], DEFAULT_STAGE_SETTINGS.hymnalNameSize), 16, 80),
     hymnalNameColor: s['hkFg'] == null ? null : asColorOrNull(s['hkFg']),
-    lyricFontSize:
-      s['lSize'] == null ? null : clamp(asNumber(s['lSize'], 84), 60, 160),
-    lyricFontWeight: s['lWeight'] == null ? null : (WEIGHTS.includes(asNumber(s['lWeight'], 600) as StageFontWeight) ? (asNumber(s['lWeight'], 600) as StageFontWeight) : null),
+    lyricFontSize: s['lSize'] == null ? null : clamp(asNumber(s['lSize'], 84), 60, 160),
+    lyricFontWeight:
+      s['lWeight'] == null
+        ? null
+        : WEIGHTS.includes(asNumber(s['lWeight'], 600) as StageFontWeight)
+          ? (asNumber(s['lWeight'], 600) as StageFontWeight)
+          : null,
     lyricTextColor: s['lFg'] == null ? null : asColorOrNull(s['lFg']),
     lyricUpperCase: typeof s['lUpper'] === 'boolean' ? s['lUpper'] : false,
     lyricTextShadow: typeof s['tsOnL'] === 'boolean' ? s['tsOnL'] : null,
     lyricTransitionEnabled:
-      typeof s['lTransOn'] === 'boolean' ? s['lTransOn'] : DEFAULT_STAGE_SETTINGS.lyricTransitionEnabled,
+      typeof s['lTransOn'] === 'boolean'
+        ? s['lTransOn']
+        : DEFAULT_STAGE_SETTINGS.lyricTransitionEnabled,
     lyricTransition: BIBLE_TRANSITION_OPTIONS.includes(s['lTrans'] as StageTransition)
       ? (s['lTrans'] as StageTransition)
       : DEFAULT_STAGE_SETTINGS.lyricTransition,
-    lyricTransitionSpeed: BIBLE_TRANSITION_SPEED_OPTIONS.includes(s['lTransSpd'] as StageSettings['lyricTransitionSpeed'])
+    lyricTransitionSpeed: BIBLE_TRANSITION_SPEED_OPTIONS.includes(
+      s['lTransSpd'] as StageSettings['lyricTransitionSpeed']
+    )
       ? (s['lTransSpd'] as StageSettings['lyricTransitionSpeed'])
       : DEFAULT_STAGE_SETTINGS.lyricTransitionSpeed,
     voiceAbove: s['vAbove'] === true,
-    voiceScalePercent: clamp(asNumber(s['vSize'], DEFAULT_STAGE_SETTINGS.voiceScalePercent), 30, 100),
+    voiceScalePercent: clamp(
+      asNumber(s['vSize'], DEFAULT_STAGE_SETTINGS.voiceScalePercent),
+      30,
+      100
+    ),
     voiceTextColor: asColorOrNull(s['vFg']),
     voiceWeight: VOICE_WEIGHTS.includes(asNumber(s['vWeight'], 700) as StageSettings['voiceWeight'])
       ? (asNumber(s['vWeight'], 700) as StageSettings['voiceWeight'])
       : 700,
     textTransitionEnabled:
-      typeof s['xTransOn'] === 'boolean' ? s['xTransOn'] : DEFAULT_STAGE_SETTINGS.textTransitionEnabled,
+      typeof s['xTransOn'] === 'boolean'
+        ? s['xTransOn']
+        : DEFAULT_STAGE_SETTINGS.textTransitionEnabled,
     textTransition: BIBLE_TRANSITION_OPTIONS.includes(s['xTrans'] as StageTransition)
       ? (s['xTrans'] as StageTransition)
       : DEFAULT_STAGE_SETTINGS.textTransition,
-    textTransitionSpeed: BIBLE_TRANSITION_SPEED_OPTIONS.includes(s['xTransSpd'] as StageSettings['textTransitionSpeed'])
+    textTransitionSpeed: BIBLE_TRANSITION_SPEED_OPTIONS.includes(
+      s['xTransSpd'] as StageSettings['textTransitionSpeed']
+    )
       ? (s['xTransSpd'] as StageSettings['textTransitionSpeed'])
       : DEFAULT_STAGE_SETTINGS.textTransitionSpeed,
     backgroundImage:
@@ -679,34 +714,43 @@ export function parseStageSettings(raw: unknown): StageSettings {
     ...(s['clock'] && typeof s['clock'] === 'object'
       ? {
           clock: {
-            style: (s['clock'] as Record<string, unknown>)['style'] === 'analog' ? ('analog' as const) : ('digital' as const),
-            showSeconds:
-              (s['clock'] as Record<string, unknown>)['showSeconds'] === true,
-            format24h:
-              (s['clock'] as Record<string, unknown>)['format24h'] !== false,
-          } satisfies StageSettings['clock'],
+            style:
+              (s['clock'] as Record<string, unknown>)['style'] === 'analog'
+                ? ('analog' as const)
+                : ('digital' as const),
+            showSeconds: (s['clock'] as Record<string, unknown>)['showSeconds'] === true,
+            format24h: (s['clock'] as Record<string, unknown>)['format24h'] !== false
+          } satisfies StageSettings['clock']
         }
       : {}),
     ...(s['timer'] && typeof s['timer'] === 'object'
       ? {
           timer: {
             timeFormat: TIMER_TIME_FORMAT_OPTIONS.includes(
-              (s['timer'] as Record<string, unknown>)['timeFormat'] as NonNullable<StageSettings['timer']>['timeFormat'],
+              (s['timer'] as Record<string, unknown>)['timeFormat'] as NonNullable<
+                StageSettings['timer']
+              >['timeFormat']
             )
-              ? ((s['timer'] as Record<string, unknown>)['timeFormat'] as NonNullable<StageSettings['timer']>['timeFormat'])
-              : DEFAULT_TIMER_MODULE_SETTINGS.timeFormat,
-          } satisfies StageSettings['timer'],
+              ? ((s['timer'] as Record<string, unknown>)['timeFormat'] as NonNullable<
+                  StageSettings['timer']
+                >['timeFormat'])
+              : DEFAULT_TIMER_MODULE_SETTINGS.timeFormat
+          } satisfies StageSettings['timer']
         }
       : {}),
     ...(s['countdown'] && typeof s['countdown'] === 'object'
       ? {
           countdown: {
             timeFormat: COUNTDOWN_TIME_FORMAT_OPTIONS.includes(
-              (s['countdown'] as Record<string, unknown>)['timeFormat'] as NonNullable<StageSettings['countdown']>['timeFormat'],
+              (s['countdown'] as Record<string, unknown>)['timeFormat'] as NonNullable<
+                StageSettings['countdown']
+              >['timeFormat']
             )
-              ? ((s['countdown'] as Record<string, unknown>)['timeFormat'] as NonNullable<StageSettings['countdown']>['timeFormat'])
-              : DEFAULT_COUNTDOWN_MODULE_SETTINGS.timeFormat,
-          } satisfies StageSettings['countdown'],
+              ? ((s['countdown'] as Record<string, unknown>)['timeFormat'] as NonNullable<
+                  StageSettings['countdown']
+                >['timeFormat'])
+              : DEFAULT_COUNTDOWN_MODULE_SETTINGS.timeFormat
+          } satisfies StageSettings['countdown']
         }
       : {}),
     ...(parseReturnScreen(s['ret']) ? { returnScreen: parseReturnScreen(s['ret']) } : {}),
@@ -716,28 +760,36 @@ export function parseStageSettings(raw: unknown): StageSettings {
             fontSizePc: clamp(
               asNumber((s['random'] as Record<string, unknown>)['fontSizePc'], 8),
               4,
-              50,
+              50
             ),
             textTransform: RANDOM_TEXT_TRANSFORM_OPTIONS.includes(
-              (s['random'] as Record<string, unknown>)['textTransform'] as NonNullable<StageSettings['random']>['textTransform'],
+              (s['random'] as Record<string, unknown>)['textTransform'] as NonNullable<
+                StageSettings['random']
+              >['textTransform']
             )
-              ? ((s['random'] as Record<string, unknown>)['textTransform'] as NonNullable<StageSettings['random']>['textTransform'])
+              ? ((s['random'] as Record<string, unknown>)['textTransform'] as NonNullable<
+                  StageSettings['random']
+                >['textTransform'])
               : 'none',
             animationSpeed: RANDOM_ANIMATION_SPEED_OPTIONS.includes(
-              (s['random'] as Record<string, unknown>)['animationSpeed'] as NonNullable<StageSettings['random']>['animationSpeed'],
+              (s['random'] as Record<string, unknown>)['animationSpeed'] as NonNullable<
+                StageSettings['random']
+              >['animationSpeed']
             )
-              ? ((s['random'] as Record<string, unknown>)['animationSpeed'] as NonNullable<StageSettings['random']>['animationSpeed'])
-              : 'normal',
-          } satisfies StageSettings['random'],
+              ? ((s['random'] as Record<string, unknown>)['animationSpeed'] as NonNullable<
+                  StageSettings['random']
+                >['animationSpeed'])
+              : 'normal'
+          } satisfies StageSettings['random']
         }
       : {}),
     ...(s['hymns'] && typeof s['hymns'] === 'object'
       ? {
           hymns: {
-            overrideBg: (s['hymns'] as Record<string, unknown>)['overrideBg'] === true,
-          } satisfies StageSettings['hymns'],
+            overrideBg: (s['hymns'] as Record<string, unknown>)['overrideBg'] === true
+          } satisfies StageSettings['hymns']
         }
-      : {}),
+      : {})
   }
 }
 
@@ -806,6 +858,6 @@ export function serializeStageSettings(s: StageSettings): Record<string, unknown
     ...(s.countdown ? { countdown: s.countdown } : {}),
     ...(s.random ? { random: s.random } : {}),
     ...(s.returnScreen ? { ret: s.returnScreen } : {}),
-    ...(s.hymns ? { hymns: s.hymns } : {}),
+    ...(s.hymns ? { hymns: s.hymns } : {})
   }
 }
