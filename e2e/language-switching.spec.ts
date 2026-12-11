@@ -59,7 +59,8 @@ async function openMediaHubAndAwaitPrefix(
     .getByRole('navigation', {
       name: /^(Navegação principal|Navegación principal|Main navigation)$/,
     })
-    .getByRole('button')
+    // Só os itens do dock: as bolinhas de atalho (Ctrl+…) também são botões.
+    .locator('.ds-dock__item')
     .nth(1)
   await hubButton.waitFor({ timeout: 20000 })
   await hubButton.click()

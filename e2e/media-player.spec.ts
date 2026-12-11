@@ -53,14 +53,17 @@ test.describe('Media player — persistência e retomada', () => {
     await page.goto('/popup?module=media&layout=return', { waitUntil: 'commit' })
     await expect(page.locator('body')).toContainText('Inicial', { timeout: 20000 })
 
-    // operador publica atualização
+    // Operador publica atualização como publishMediaRuntime: grava o storage
+    // (fonte da verdade no reload) e avisa a projeção pelo BroadcastChannel.
     await page.evaluate(
-      ([channel, payload]) => {
+      ([channel, key, payload]) => {
+        const stamped = { ...payload, seq: Date.now() }
+        localStorage.setItem(key, JSON.stringify(stamped))
         const ch = new BroadcastChannel(channel)
-        ch.postMessage(payload)
+        ch.postMessage(stamped)
         ch.close()
       },
-      [MEDIA_CHANNEL, runtimePayload({ lyric: 'Frase Atualizada' })],
+      [MEDIA_CHANNEL, MEDIA_STORAGE_KEY, runtimePayload({ lyric: 'Frase Atualizada' })],
     )
     await expect(page.locator('body')).toContainText('Frase Atualizada', { timeout: 20000 })
 
