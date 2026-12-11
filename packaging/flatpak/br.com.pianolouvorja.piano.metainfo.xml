@@ -127,6 +127,11 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="2.0.0" date="2026-12-11">
+      <description>
+        <p>Background music module with download queue, phone remote control for timers, announcements and background music, Bible in 15 languages with multiple versions, lyrics editor backgrounds, option to turn keyboard shortcuts on or off, faster startup and general fixes.</p>
+      </description>
+    </release>
     <release version="1.38.1" date="2026-11-28">
       <description>
         <p>Libras avatar no longer stays on projection when Libras is off, Sabbath School narration audio updated for more languages, and partner authentication on Windows, macOS and Snap builds.</p>
