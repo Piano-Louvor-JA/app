@@ -1,6 +1,6 @@
 import path from 'node:path'
-import { constants as fsConstants, copyFileSync, existsSync, mkdirSync } from 'node:fs'
-import { open, readdir, stat, unlink, writeFile } from 'node:fs/promises'
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { readdir, stat, unlink, writeFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { closeBaseProjectionWindows } from '../projection-base.mjs'
@@ -41,6 +41,11 @@ import { ensureWorkspaceDirectories, getWorkspacePaths } from '../paths.mjs'
 import { getBibleStore } from '../bible-store.mjs'
 import { getBibleUpdater } from '../bible-updater.mjs'
 import { pianoNetFetch } from '../piano-fetch.mjs'
+import {
+  cancelFundoMusicalDownload,
+  downloadFundoMusical,
+  pausedFundoMusicalBytes,
+} from '../fundos-musicais-download.mjs'
 import { API_BASE_URL, WORKSPACE_DIRS } from '../constants.mjs'
 import {
   ensureSorteioDefaultAudio,
@@ -1041,7 +1046,7 @@ export function registerWorkspaceIpc() {
     }
   })
 
-  ipcMain.handle('fundos-musicais:download-system', async (_event, relativePath, fileName) => {
+  ipcMain.handle('fundos-musicais:download-system', async (event, relativePath, fileName) => {
     try {
       const { sistema } = resolveFundosMusicaisDirs()
       if (!existsSync(sistema)) mkdirSync(sistema, { recursive: true, mode: 0o700 })
@@ -1052,36 +1057,43 @@ export function registerWorkspaceIpc() {
       if (!safeRelative.startsWith(remotePrefix)) return { ok: false, reason: 'invalid_path' }
       if (safeRelative.slice(remotePrefix.length) !== safeFile) return { ok: false, reason: 'invalid_path' }
       if (!safeFile.toLowerCase().endsWith('.mp3')) return { ok: false, reason: 'invalid_file' }
-      const dest = path.join(sistema, safeFile)
-      // Criação exclusiva antes do download: sem checar-e-usar (EEXIST = já em cache).
-      let file
-      try {
-        file = await open(
-          dest,
-          fsConstants.O_CREAT | fsConstants.O_EXCL | fsConstants.O_WRONLY,
-          0o600,
-        )
-      } catch (error) {
-        if (error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST') {
-          return { ok: true, fileName: safeFile, skipped: true }
-        }
-        throw error
-      }
-      let written = false
-      try {
-        const url = `${API_BASE_URL.replace(/\/+$/, '')}/file/${safeRelative}`
-        const response = await pianoNetFetch(url)
-        if (!response.ok) return { ok: false, reason: `http_${response.status}` }
-        await file.writeFile(Buffer.from(await response.arrayBuffer()))
-        written = true
-      } finally {
-        await file.close()
-        if (!written) await unlink(dest).catch(() => {})
-      }
-      return { ok: true, fileName: safeFile }
+      const url = `${API_BASE_URL.replace(/\/+$/, '')}/file/${safeRelative}`
+      return await downloadFundoMusical({
+        dir: sistema,
+        fileName: safeFile,
+        url,
+        fetchImpl: pianoNetFetch,
+        onProgress: (progress) => {
+          const sender = event?.sender
+          if (sender && !sender.isDestroyed?.()) sender.send('fundos-musicais:download-progress', progress)
+        },
+      })
     } catch (error) {
       console.error('[ipc] fundos-musicais:download-system', error)
       return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('fundos-musicais:cancel-download', async (_event, fileName, mode) => {
+    try {
+      const safeFile = path.basename(String(fileName || ''))
+      if (!safeFile.toLowerCase().endsWith('.mp3')) return { ok: false, reason: 'invalid_file' }
+      const { sistema } = resolveFundosMusicaisDirs()
+      return await cancelFundoMusicalDownload(sistema, safeFile, mode === 'pause' ? 'pause' : 'stop')
+    } catch (error) {
+      console.error('[ipc] fundos-musicais:cancel-download', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('fundos-musicais:paused-bytes', async (_event, fileName) => {
+    try {
+      const safeFile = path.basename(String(fileName || ''))
+      if (!safeFile.toLowerCase().endsWith('.mp3')) return 0
+      const { sistema } = resolveFundosMusicaisDirs()
+      return await pausedFundoMusicalBytes(sistema, safeFile)
+    } catch {
+      return 0
     }
   })
 

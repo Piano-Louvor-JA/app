@@ -163,6 +163,19 @@ export function setHideShortcutBadges(hidden: boolean): boolean {
   return next
 }
 
+/** Preferência: atalhos ligados. Padrão ligado; quem não gosta desliga no mapa. */
+export function getShortcutsEnabled(): boolean {
+  return (
+    getUserPreference<boolean>(USER_PREFERENCE_KEYS.moduleShortcutsEnabled, true) !== false
+  )
+}
+
+export function setShortcutsEnabled(enabled: boolean): boolean {
+  const next = enabled !== false
+  setUserPreference(USER_PREFERENCE_KEYS.moduleShortcutsEnabled, next)
+  return next
+}
+
 function isBinding(value: unknown): value is ModuleShortcutBinding {
   if (!value || typeof value !== 'object') return false
   const key = (value as ModuleShortcutBinding).key

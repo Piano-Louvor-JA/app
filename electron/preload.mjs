@@ -224,6 +224,9 @@ contextBridge.exposeInMainWorld('louvorja', {
     list: () => ipcRenderer.invoke('fundos-musicais:list'),
     downloadSystem: (relativePath, fileName) =>
       ipcRenderer.invoke('fundos-musicais:download-system', relativePath, fileName),
+    cancelDownload: (fileName, mode) => ipcRenderer.invoke('fundos-musicais:cancel-download', fileName, mode),
+    pausedBytes: (fileName) => ipcRenderer.invoke('fundos-musicais:paused-bytes', fileName),
+    onDownloadProgress: (callback) => subscribe('fundos-musicais:download-progress', callback),
     importUserFile: () => ipcRenderer.invoke('fundos-musicais:import-user-file'),
     importUserYoutube: (youtubeUrl) => ipcRenderer.invoke('fundos-musicais:import-user-youtube', youtubeUrl),
     deleteUser: (fileName) => ipcRenderer.invoke('fundos-musicais:delete-user', fileName),

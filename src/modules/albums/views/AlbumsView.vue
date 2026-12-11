@@ -644,17 +644,25 @@ async function runAction(
             @change="(key) => onShortcutChange('albums.youtube', key)"
           />
         </div>
-        <button
-          type="button"
-          class="albums-view__toolbar-btn"
-          data-testid="albums-open-fundos-musicais"
-          aria-label="Fundos musicais"
-          title="Fundos musicais"
-          @click="router.push({ name: 'albums-fundos-musicais' })"
-        >
-          <i class="ti ti-wave-square" aria-hidden="true" />
-          Fundos musicais
-        </button>
+        <div class="albums-view__toolbar-shortcut">
+          <button
+            type="button"
+            class="albums-view__toolbar-btn"
+            data-testid="albums-open-fundos-musicais"
+            aria-label="Fundos musicais"
+            :title="`Fundos musicais (${formatCtrlShortcut(moduleShortcuts['albums.fundosMusicais'].key)})`"
+            @click="router.push({ name: 'albums-fundos-musicais' })"
+          >
+            <i class="ti ti-wave-square" aria-hidden="true" />
+            Fundos musicais
+          </button>
+          <ShortcutBadge
+            shortcut-id="albums.fundosMusicais"
+            :shortcut-key="moduleShortcuts['albums.fundosMusicais'].key"
+            :label="shortcutLabel('albums.fundosMusicais')"
+            @change="(key) => onShortcutChange('albums.fundosMusicais', key)"
+          />
+        </div>
         <div class="albums-view__toolbar-shortcut">
           <button
             type="button"
