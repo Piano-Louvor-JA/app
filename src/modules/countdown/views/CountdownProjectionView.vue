@@ -12,6 +12,11 @@ import {
 } from '../../settings/services/stage-settings-runtime'
 import { resolveBackgroundImage, stageFlexAlign } from '../../settings/types/stage-settings'
 
+import {
+  readPopupShareLayout,
+  shareLayoutClearsStageBackground,
+} from '@shared/services/share-layout'
+
 import CountdownPreview from '../components/CountdownPreview.vue'
 import {
   COUNTDOWN_CONFIG_CHANNEL,
@@ -21,8 +26,12 @@ import {
 import {
   COUNTDOWN_RUNTIME_CHANNEL,
   COUNTDOWN_RUNTIME_STORAGE_KEY,
+  COUNTDOWN_STAGE_SCOPE_CHANNEL,
+  COUNTDOWN_STAGE_SCOPE_STORAGE_KEY,
   normalizeCountdownRuntime,
   readCountdownRuntimeFromStorage,
+  readCountdownStageScope,
+  type CountdownProjectionStageScope,
 } from '../services/countdown-runtime'
 import type {
   CountdownDisplayConfig,
@@ -52,12 +61,14 @@ const runtime = ref<CountdownRuntimeState>({
   durationMs: DEFAULT_COUNTDOWN_DURATION_MS,
 })
 
-const stage = ref<StageSettings>(readEffectiveStageSettings('countdown'))
+const stageScope = ref<CountdownProjectionStageScope>(readCountdownStageScope())
+const stage = ref<StageSettings>(readEffectiveStageSettings(stageScope.value))
 
 let unsubStage: (() => void) | null = null
 
 let configChannel: BroadcastChannel | null = null
 let runtimeChannel: BroadcastChannel | null = null
+let stageScopeChannel: BroadcastChannel | null = null
 
 function refreshConfig() {
   config.value = loadCountdownDisplayConfig()
@@ -67,6 +78,11 @@ function refreshRuntime() {
   runtime.value = readCountdownRuntimeFromStorage()
 }
 
+function refreshStageScope(next = readCountdownStageScope()) {
+  stageScope.value = next
+  stage.value = readEffectiveStageSettings(next)
+}
+
 function onStorage(event: StorageEvent) {
   if (event.key === BROWSER_STORAGE_KEYS.userPreferences) {
     refreshConfig()
@@ -74,6 +90,10 @@ function onStorage(event: StorageEvent) {
   }
   if (event.key === COUNTDOWN_RUNTIME_STORAGE_KEY) {
     refreshRuntime()
+    return
+  }
+  if (event.key === COUNTDOWN_STAGE_SCOPE_STORAGE_KEY) {
+    refreshStageScope()
   }
 }
 
@@ -85,14 +105,21 @@ function onRuntimeMessage(event: MessageEvent<unknown>) {
   runtime.value = normalizeCountdownRuntime(event.data)
 }
 
+function onStageScopeMessage(event: MessageEvent<unknown>) {
+  if (event.data === 'sabbathSchool' || event.data === 'countdown') {
+    refreshStageScope(event.data)
+  }
+}
+
 onMounted(() => {
   refreshConfig()
   refreshRuntime()
+  refreshStageScope()
   window.addEventListener('storage', onStorage)
 
-unsubStage = subscribeStageSettings(() => {
-  stage.value = readEffectiveStageSettings('countdown')
-})
+  unsubStage = subscribeStageSettings(() => {
+    stage.value = readEffectiveStageSettings(stageScope.value)
+  })
 
   try {
     configChannel = new BroadcastChannel(COUNTDOWN_CONFIG_CHANNEL)
@@ -107,44 +134,75 @@ unsubStage = subscribeStageSettings(() => {
   } catch {
     runtimeChannel = null
   }
+
+  try {
+    stageScopeChannel = new BroadcastChannel(COUNTDOWN_STAGE_SCOPE_CHANNEL)
+    stageScopeChannel.addEventListener('message', onStageScopeMessage)
+  } catch {
+    stageScopeChannel = null
+  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('storage', onStorage)
-unsubStage?.()
-unsubStage = null
+  unsubStage?.()
+  unsubStage = null
   configChannel?.removeEventListener('message', onConfigMessage)
   configChannel?.close()
   configChannel = null
   runtimeChannel?.removeEventListener('message', onRuntimeMessage)
   runtimeChannel?.close()
   runtimeChannel = null
+  stageScopeChannel?.removeEventListener('message', onStageScopeMessage)
+  stageScopeChannel?.close()
+  stageScopeChannel = null
 })
 
-const stageStyle = computed(() => ({
-  backgroundColor: stage.value.backgroundColor,
-  backgroundImage: resolveBackgroundImage(stage.value.backgroundImage)
-    ? `url(${resolveBackgroundImage(stage.value.backgroundImage)})`
-    : undefined,
-  backgroundSize: 'cover',
-  backgroundPosition: 'center',
-}))
+const clearStageBackground = computed(() => {
+  const layout = readPopupShareLayout()
+  return layout != null && shareLayoutClearsStageBackground(layout)
+})
+
+const stageStyle = computed(() => {
+  if (clearStageBackground.value) {
+    return {
+      backgroundColor: 'transparent',
+      backgroundImage: 'none',
+    }
+  }
+  return {
+    backgroundColor: stage.value.backgroundColor,
+    backgroundImage: resolveBackgroundImage(stage.value.backgroundImage)
+      ? `url(${resolveBackgroundImage(stage.value.backgroundImage)})`
+      : undefined,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+  }
+})
 
 const stageAlign = computed(() => stageFlexAlign(stage.value))
 
-// Características do módulo vindas do StageSettings (fonte única).
+/** Faixa/canto: sem caixa/borda do texto — só o dígito. */
+const previewStage = computed(() =>
+  clearStageBackground.value
+    ? { ...stage.value, textBox: false, boxBorder: false }
+    : stage.value,
+)
+
+// Nested `countdown` no StageSettings vale só para o Timer.
 const effectiveConfig = computed(() => {
-  const mod = stage.value.countdown
+  const mod = stageScope.value === 'countdown' ? stage.value.countdown : undefined
   return mod ? { ...config.value, ...mod } : { ...config.value }
 })
 
-const projectionFontStyle = useProjectionFont('countdown')
+const projectionFontStyle = useProjectionFont(stageScope)
 </script>
 
 <template>
   <ProjectionBackground
     class="countdown-projection"
     :class="{ 'countdown-projection--embedded': embedded }"
+    :clear="clearStageBackground"
     :style="[stageStyle, projectionFontStyle]"
   >
     <div
@@ -155,7 +213,7 @@ const projectionFontStyle = useProjectionFont('countdown')
       <CountdownPreview
         :config="effectiveConfig"
         :runtime="runtime"
-        :stage="stage"
+        :stage="previewStage"
         muted
       />
     </div>

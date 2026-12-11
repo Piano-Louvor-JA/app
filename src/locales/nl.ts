@@ -1,67 +1,72 @@
 export default {
-  closeProjection: {
-    title: "Close projection?",
-    message: "A projection is active (bible/hymns/video/site). Close now? Enter closes.",
-    confirm: "Close",
+  "closeProjection": {
+    "title": "Projectie sluiten?",
+    "message": "Er is een projectie actief (bijbel/gezangen/video/website). Nu sluiten? Enter sluit.",
+    "confirm": "Sluiten"
   },
-  auth: {
-    wrongPassword: 'Incorrect password',
-    reauthFailed: 'Could not confirm your identity',
-    accountDeleted: 'Account deleted',
-    passwordRequired: 'Type your password to confirm',
-    sessionExpired: 'Session expired — sign in again to delete the account',
-    deleteFailed: 'Could not delete the account',
+  "auth": {
+    "wrongPassword": "Onjuist wachtwoord",
+    "reauthFailed": "Kan uw identiteit niet bevestigen",
+    "accountDeleted": "Account verwijderd",
+    "passwordRequired": "Voer uw wachtwoord in om te bevestigen",
+    "sessionExpired": "Sessie verlopen — log opnieuw in om het account te verwijderen",
+    "deleteFailed": "Kan het account niet verwijderen"
   },
   "palcoOutputs": {
-    "title": "Stage TVs",
-    "empty": "No TV with Stage connected. Open Stage",
-    "onHold": "{slot} · on hold"
+    "title": "Tv's met Palco",
+    "empty": "Geen tv met Palco verbonden. Bekijk in Palco",
+    "onHold": "{slot} · in de wacht"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
-    "active": "Remote connections",
-    "activateHint": "Start a connection in Settings → Broadcast to use it here.",
-    "title": "OBS connections",
-    "activeConnections": "Active connections: {count}"
+    "detecting": "OBS-verbindingen detecteren en vernieuwen…",
+    "active": "Externe verbindingen",
+    "activateHint": "Start een verbinding in Instellingen → Uitzending om deze hier te gebruiken.",
+    "title": "OBS-verbindingen",
+    "activeConnections": "Actieve verbindingen: {count}"
   },
   "floating": {
-    "closeTitle": "Close {title}?",
-    "closeMessage": "Stop this feature and close its projection?"
+    "closeTitle": "{title} sluiten?",
+    "closeMessage": "Wilt u deze functie stoppen en de projectie sluiten?"
   },
   "updates": {
-    checkFailed: "Failed to check for updates",
-    downloadFailedRetry: "Could not download the update. Try again later.",
-    downloadFailedConnection: "Could not download the update. Check your internet connection.",
-    verifyFailed: "The update could not be verified. Try again later.",
-    updateFailed: "Update failed. Try again later.",
-    "downloadMacInstaller": "Download macOS installer",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
-    "version": "Version {version}",
-    "noReleaseNotes": "No release notes.",
-    "download": "Download update",
-    "installRestart": "Install and restart",
+    "checkFailed": "Controleren op updates mislukt",
+    "downloadFailedRetry": "Kan de update niet downloaden. Probeer het later opnieuw.",
+    "downloadFailedConnection": "Kan de update niet downloaden. Controleer uw internetverbinding.",
+    "verifyFailed": "De update kon niet worden geverifieerd. Probeer het later opnieuw.",
+    "updateFailed": "Update mislukt. Probeer het later opnieuw.",
+    "downloadMacInstaller": "macOS-installatieprogramma downloaden",
+    "manualMacInstructions": "Installeer deze update op macOS handmatig. Download het installatieprogramma hieronder, sluit LouvorJA af, open het DMG-bestand en sleep de app naar Programma's om de vorige versie te vervangen. Uw gegevens en voorkeuren blijven behouden.",
+    "version": "Versie {version}",
+    "noReleaseNotes": "Geen release-opmerkingen.",
+    "download": "Update downloaden",
+    "installRestart": "Installeren en herstarten",
     "later": "Later",
-    "available": "Version {version} available",
-    "update": "Update",
-    "dismiss": "Dismiss"
+    "available": "Versie {version} beschikbaar",
+    "update": "Bijwerken",
+    "dismiss": "Sluiten"
   },
   "windowControls": {
-    "close": "Close",
-    "minimize": "Minimize",
-    "maximize": "Maximize"
+    "close": "Sluiten",
+    "minimize": "Minimaliseren",
+    "maximize": "Maximaliseren"
   },
   "a11y": {
-    "mainNav": "Main navigation"
+    "mainNav": "Hoofdnavigatie"
+  },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
   },
   "apiOffline": {
-    "message": "No connection to the service — check your internet",
-    "retrying": "Trying to reconnect..."
+    "message": "Geen verbinding met de service — controleer uw internet",
+    "retrying": "Opnieuw verbinden..."
   },
   "projection": {
-    liturgy: "Projection",
-    "minimizeProjection": "Minimize projection",
-    "restoreProjection": "Restore projection",
-    "confirmClose": "Projection is in progress. Closing this window stops the music. Really leave?"
+    "liturgy": "Projectie",
+    "minimizeProjection": "Projectie minimaliseren",
+    "restoreProjection": "Projectie herstellen",
+    "confirmClose": "Projectie is bezig. Het sluiten van dit venster stopt de muziek. Echt afsluiten?"
   },
   "app": {
     "name": "Louvor JA",
@@ -69,198 +74,289 @@ export default {
     "nameJa": "JA"
   },
   "common": {
-    "close": "Close",
-    "comingSoon": "Coming soon",
-    "openFolder": "Open folder",
-    "addToPlaylist": "Add to playlist",
-    "suggestFix": "Suggest lyric/timing fix",
-    "cancel": "Cancel",
-    "copied": "Copied!"
+    "close": "Sluiten",
+    "ok": "Got it",
+    "comingSoon": "Binnenkort",
+    "openFolder": "Map openen",
+    "addToPlaylist": "Toevoegen aan afspeellijst",
+    "suggestFix": "Correctie van tekst/timing voorstellen",
+    "cancel": "Annuleren",
+    "copied": "Gekopieerd!"
   },
+  "shortcuts": {
+    "mapTitle": "Shortcut map",
+    "mapHint":
+      "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "Sneltoetsen inschakelen",
+    "enabledHint": "Ctrl + letter of cijfer opent functies vanaf elk scherm.",
+    "disabledHint": "Sneltoetsen uit: de toetsen openen niets en de badges verdwijnen van de knoppen.",
+    "hideBadgesMessage":
+      "Hide shortcut badges on buttons and menus, and keep them only here for reference",
+    "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",
+    "captureLegendTitle": "Set shortcut",
+    "captureLegendBody": "Press Ctrl + a letter (A–Z) or number (0–9). Esc cancels.",
+    "badgeTitle": "{action}: {combo}. Click to change.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictMessage":
+      "{combo} is already assigned to “{owner}”. Choose another letter or number.",
+    "invalidTitle": "Invalid key",
+    "invalidMessage": "Use a letter (A–Z) or a number (0–9) with Ctrl.",
+    "groups": {
+      "nav": "Footer",
+      "albums": "Media Hub",
+      "timers": "Timers",
+      "utilities": "Utilities",
+      "connections": "Remote connections"
+    },
+    "labels": {
+      "nav": {
+        "home": "Home",
+        "albums": "Media Hub",
+        "albumsLetter": "Media Hub (M)",
+        "community": "Community",
+        "liturgy": "Liturgy",
+        "bible": "Bible",
+        "bibleLetter": "Bible (search)",
+        "utilities": "Utilities",
+        "settings": "Settings"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Music beds",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Clock",
+        "timer": "Stopwatch",
+        "countdown": "Timer",
+        "random": "Draw",
+        "sabbathSchool": "Sabbath School",
+        "announcements": "Announcements"
+      },
+      "settings": {
+        "transmission": "Broadcast",
+        "remote": "Remote Control",
+        "palco": "Stage"
+      }
+    }
+  },
+
   "independentProjection": {
-    "title": "Independent projection",
-    "enableHint": "Turn on in Screens to use",
-    "unavailable": "Only available with extended monitors connected",
-    "hint": "Pick one monitor. This feature appears on top of whatever is projected there; the other monitors stay the same.",
+    "title": "Onafhankelijke projectie",
+    "enableHint": "Schakel in bij Schermen om te gebruiken",
+    "unavailable": "Alleen beschikbaar met uitgebreide monitoren aangesloten",
+    "hint": "Kies één monitor. Deze functie verschijnt bovenop wat daar al wordt geprojecteerd; de andere monitoren blijven ongewijzigd.",
     "monitor": "Monitor {index}",
-    "activeOn": "Independent projection on monitor {index}",
-    "stop": "Stop independent projection",
-    "sharedOn": "Shared projection on monitor {index}",
-    "modeLabel": "Projection mode",
+    "activeOn": "Onafhankelijke projectie op monitor {index}",
+    "stop": "Onafhankelijke projectie stoppen",
+    "sharedOn": "Gedeelde projectie op monitor {index}",
+    "modeLabel": "Projectiemodus",
     "status": {
-      "stop": "Stop",
-      "overlay": "Overlaying on:",
-      "share": "Sharing on:",
+      "stop": "Stoppen",
+      "overlay": "Overlappend op:",
+      "share": "Delen op:",
       "monitor": "Monitor {index}"
     },
     "mode": {
-      "overlay": "Overlay",
-      "share": "Share"
+      "overlay": "Overlappen",
+      "share": "Delen"
     },
-    "hintShare": "Pick one monitor. Its screen is split in half with whatever is already projected; if one side leaves, the other takes the whole screen again."
-  },
+    "hintShare": "Kies één monitor. Het scherm wordt doormidden gedeeld met wat al wordt geprojecteerd; als één kant weggaat, neemt de andere weer het hele scherm in.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
-    "wiredTitle": "Wired connections",
-    "selectScreens": "Select screens",
-    "identify": "Detect screens",
-    "hint": "Check the monitors where the resource should be projected.",
-    "loading": "Detecting monitors…",
-    "empty": "No extended monitors found.",
-    "primary": "Primary",
-    "returnScreen": "Return screen",
-    "selectedCount": "{count} selected",
-    "projectNeedsScreens": "Select at least one extended screen to project"
+    "wiredTitle": "Bekabelde verbindingen",
+    "selectScreens": "Schermen selecteren",
+    "identify": "Schermen detecteren",
+    "hint": "Vink de monitoren aan waarop de bron moet worden geprojecteerd.",
+    "loading": "Monitoren detecteren…",
+    "empty": "Geen uitgebreide monitoren gevonden.",
+    "primary": "Primair",
+    "returnScreen": "Retourscherm",
+    "selectedCount": "{count} geselecteerd",
+    "projectNeedsScreens": "Selecteer ten minste één uitgebreid scherm om te projecteren",
+    "projectWallpaper": "Wallpaper projecteren",
+    "clearWallpaper": "Wallpaper verwijderen"
   },
   "popupCount": {
-    "label": "Screens",
-    "tooltip": "Select projection screens"
+    "label": "Schermen",
+    "tooltip": "Projectieschermen selecteren"
   },
   "popupControls": {
-    "closeAll": "Close all screens"
+    "closeAll": "Alle schermen sluiten"
   },
   "uiZoom": {
-    "label": "Page zoom",
-    "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out"
+    "label": "Paginazoom",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen"
   },
   "nav": {
-    "home": "Home",
-    "albums": "Media Center",
-    "community": "Community",
-    "liturgy": "Liturgy",
-    "bible": "Bible",
-    "utilities": "Utilities",
-    "settings": "Settings",
+    "home": "Start",
+    "albums": "Mediacentrum",
+    "community": "Gemeenschap",
+    "liturgy": "Liturgie",
+    "bible": "Bijbel",
+    "utilities": "Hulpmiddelen",
+    "settings": "Instellingen",
     "history": {
-      "label": "Navigation history",
-      "back": "Back",
-      "forward": "Forward",
-      "goTo": "Go to {label}"
+      "label": "Navigatiegeschiedenis",
+      "back": "Terug",
+      "forward": "Vooruit",
+      "goTo": "Ga naar {label}"
     },
     "historyDetail": {
-      "player": "Player",
+      "player": "Speler",
       "editor": "Editor"
     }
   },
   "connectedDevices": {
-    "title": "Connected devices",
-    "remote": "Remote control",
-    "speaker": "Preacher's clicker",
-    "monitors": "Monitor sharing",
-    "none": "None connected",
-    "monitorsInUse": "{device} ({host}) · {n} monitor(s)",
-    "palco": "Stage (TVs)",
+    "title": "Verbonden apparaten",
+    "remote": "Afstandsbediening",
+    "speaker": "Clicker van spreker",
+    "monitors": "Scherm delen",
+    "none": "Geen verbonden",
+    "monitorsInUse": "{device} ({host}) · {n} monitor(en)",
+    "palco": "Palco (tv's)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "Uitzendingen (OBS/browsers)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
-    "tabs": "1 tab | {n} tabs",
+    "tabs": "1 tabblad | {n} tabbladen",
     "inObs": "{n} in OBS",
-    "inBrowser": "{n} in the browser",
-    "and": " and ",
+    "inBrowser": "{n} in de browser",
+    "and": " en ",
     "pages": {
-      "espelho": "Mirror",
-      "retorno": "Stage return",
-      "legenda": "Caption",
-      "other": "Other page"
+      "espelho": "Spiegel",
+      "retorno": "Retour",
+      "legenda": "Ondertiteling",
+      "other": "Andere pagina"
     }
   },
   "minimize": {
-    "playlistCount": "{n} playlist(s)",
-    "pageNumber": "Page {n}",
-    "bar": "Minimized pages",
-    "close": "Close {title}",
-    "page": "Minimize page",
-    "search": "Search: {q}"
+    "playlistCount": "{n} afspeellijst(en)",
+    "pageNumber": "Pagina {n}",
+    "bar": "Geminimaliseerde pagina's",
+    "close": "{title} sluiten",
+    "page": "Pagina minimaliseren",
+    "search": "Zoeken: {q}"
   },
   "sync": {
     "downloadQueue": {
       "title": "Downloads",
-      "clearFinished": "Clear finished",
-      "retry": "Retry",
-      "cancel": "Cancel"
+      "clearFinished": "Voltooide wissen",
+      "retry": "Opnieuw proberen",
+      "cancel": "Annuleren"
     }
   },
   "sljaMigration": {
-    "title": "Upload {count} imported hymn(s) to your account?",
-    "message": "You imported .slja files while logged out. They can go to your account (a single copy, never duplicated) and be available on any device.",
-    "confirm": "Upload to account",
-    "cancel": "Keep on this device only"
+    "title": "{count} geïmporteerde gezang(en) naar uw account uploaden?",
+    "message": "U heeft .slja-bestanden geïmporteerd terwijl u was uitgelogd. Ze kunnen naar uw account worden geüpload (één enkele kopie, zonder duplicaten) en op elk apparaat beschikbaar zijn.",
+    "confirm": "Uploaden naar account",
+    "cancel": "Alleen op dit apparaat bewaren"
   },
   "download": {
-    "indicatorTitle": "Background downloads: {done}/{total} ({percent}%)",
-    "indicatorCounts": "{done} of {total} completed",
-    "indicatorIdle": "Preparing download…"
+    "indicatorTitle": "Achtergronddownloads: {done}/{total} ({percent}%)",
+    "indicatorCounts": "{done} van {total} voltooid",
+    "indicatorIdle": "Download voorbereiden…"
   },
   "settings": {
     "appearance": {
-      "changeTheme": "Change theme"
+      "changeTheme": "Thema wijzigen"
     },
     "general": {
-      "checkUpdate": "Check for updates",
-      "checking": "Checking…",
-      "updateAvailable": "Update available",
-      "updateDesktopOnly": "Desktop only",
-      "updateError": "Update error",
-      "updateHint": "Restart to apply",
-      "updateNotAvailable": "No updates",
-      "updateTitle": "App update"
+      "checkUpdate": "Controleren op updates",
+      "checking": "Controleren…",
+      "updateAvailable": "Update beschikbaar",
+      "updateDesktopOnly": "Alleen desktop",
+      "updateError": "Updatefout",
+      "updateHint": "Herstart om toe te passen",
+      "updateNotAvailable": "Geen updates",
+      "updateTitle": "App-update"
     },
+
     "stage": {
-      "title": "Customize Stage",
-      "scopeGlobal": "Default (global)",
+      "title": "Palco aanpassen",
+      "scopeGlobal": "Standaard (globaal)",
       "scope": {
-        "hymns": "Hymns",
-        "bible": "Bible",
-        "liturgy": "Liturgy",
-        "timer": "Timer",
-        "random": "Random draw",
-        "clock": "Clock",
-        "countdown": "Countdown"
+        "hymns": "Gezangen",
+        "bible": "Bijbel",
+        "liturgy": "Liturgie",
+        "timer": "Stopwatch",
+        "random": "Loting",
+        "clock": "Klok",
+        "countdown": "Aftellen"
       },
-      "inheritingHint": "This module is inheriting the global default. Any change here creates its own customization.",
-      "backgroundColor": "Background color",
-      "backgroundImage": "Background image",
-      "officialBackground": "Official background",
-      "officialGalleryHint": "Tap to apply; tap again to remove.",
-      "selectImage": "Click to select an image",
-      "removeImage": "Remove image",
-      "changeImage": "Change image",
-      "textColor": "Text color",
-      "fontSize": "Font size",
-      "fontWeight": "Font weight",
-      "weightNormal": "Normal",
-      "weightMedium": "Medium",
-      "weightLightPlus": "Leve+",
-      "weightStrong": "Forte",
-      "bibleAppearance": "Bible — own appearance",
-      "bibleTextColor": "Text color (Bible)",
-      "bibleFontSize": "Font size (Bible)",
-      "bibleFontWeight": "Font weight (Bible)",
-      "showBibleVersion": "Show Bible version in the footer",
-      "footerRefColor": "Reference color (footer)",
-      "shadowAndBox": "Shadow and box",
-      "textShadow": "Text shadow",
-      "shadowIntensity": "Shadow intensity",
-      "shadowBlur": "Shadow blur",
-      "textBox": "Box behind lyrics",
-      "boxOpacity": "Box opacity",
-      "boxBorder": "Box border",
-      "alignment": "Text alignment",
-      "horizontal": "Horizontal",
-      "vertical": "Vertical",
-      "alignLeft": "Left",
-      "alignCenter": "Center",
-      "alignRight": "Right",
-      "alignTop": "Top",
-      "alignMiddle": "Middle",
-      "alignBottom": "Bottom",
-      "reset": "Reset",
-      "resetConfirm": "Reset this module to default?"
+      "inheritingHint": "Deze module erft de globale standaard. Elke wijziging hier maakt een eigen aanpassing.",
+      "backgroundColor": "Achtergrondkleur",
+      "backgroundImage": "Achtergrondafbeelding",
+      "officialBackground": "Officiële achtergrond",
+      "officialGalleryHint": "Tik om toe te passen; tik opnieuw om te verwijderen.",
+      "selectImage": "Klik om een afbeelding te selecteren",
+      "removeImage": "Afbeelding verwijderen",
+      "changeImage": "Afbeelding wijzigen",
+      "textColor": "Tekstkleur",
+      "fontSize": "Lettergrootte",
+      "fontWeight": "Letterdikte",
+      "weightNormal": "Normaal",
+      "weightMedium": "Gemiddeld",
+      "weightLightPlus": "Licht+",
+      "weightStrong": "Dik",
+      "bibleAppearance": "Bijbel — eigen weergave",
+      "bibleTextColor": "Tekstkleur (Bijbel)",
+      "bibleFontSize": "Lettergrootte (Bijbel)",
+      "bibleFontWeight": "Letterdikte (Bijbel)",
+      "showBibleVersion": "Bijbelversie in de voettekst tonen",
+      "footerRefColor": "Referentiekleur (voettekst)",
+      "shadowAndBox": "Schaduw en kader",
+      "textShadow": "Tekstschaduw",
+      "shadowIntensity": "Schaduwintensiteit",
+      "shadowBlur": "Schaduwvervaging",
+      "textBox": "Kader achter tekst",
+      "boxOpacity": "Kaderdekking",
+      "boxBorder": "Kaderrand",
+      "alignment": "Tekstuitlijning",
+      "horizontal": "Horizontaal",
+      "vertical": "Verticaal",
+      "alignLeft": "Links",
+      "alignCenter": "Midden",
+      "alignRight": "Rechts",
+      "alignTop": "Boven",
+      "alignMiddle": "Midden",
+      "alignBottom": "Onder",
+      "reset": "Herstellen",
+      "resetConfirm": "Deze module terugzetten naar standaard?"
     },
     "placeholder": {
-      "general": "General app preferences coming soon.",
-      "media": "Audio, video and player settings coming soon.",
-      "projection": "Projection and screens settings coming soon."
+      "general": "Algemene app-voorkeuren binnenkort.",
+      "media": "Audio-, video- en spelerinstellingen binnenkort.",
+      "projection": "Projectie- en scherminstellingen binnenkort."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Probleem melden",
+      "hint": "Beschrijf het probleem — technische diagnose wordt automatisch bijgevoegd zodat het team kan onderzoeken.",
+      "placeholder": "Wat gebeurde er? Op welk scherm?",
+      "send": "Rapport verzenden",
+      "sending": "Verzenden…",
+      "collecting": "Diagnose verzamelen…",
+      "ok": "Ontvangen! Protocol: {protocol}",
+      "errorShort": "Beschrijf het probleem (minimaal 3 tekens).",
+      "errorSend": "Verzenden mislukt:",
+      "noDiagnostics": "Technische diagnose niet beschikbaar buiten de desktop-app.",
+      "requesterName": "Gebruiker van de PIANO-app (desktop)"
+    }
+  },
 }

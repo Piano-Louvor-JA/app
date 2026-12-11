@@ -5,6 +5,21 @@
   <project_license>MIT</project_license>
   <name>LouvorJA - PIANO</name>
   <summary>Desktop worship-service manager</summary>
+  <summary xml:lang="pt-BR">Gerenciador de louvor para desktop</summary>
+  <summary xml:lang="en-US">Desktop worship-service manager</summary>
+  <summary xml:lang="es">Gestor de culto para escritorio</summary>
+  <summary xml:lang="fr">Gestionnaire de culte pour ordinateur</summary>
+  <summary xml:lang="it">Gestore del culto per desktop</summary>
+  <summary xml:lang="nl">Cultuurbeheerder voor desktop</summary>
+  <summary xml:lang="pl">Menedżer kultu na pulpicie</summary>
+  <summary xml:lang="ar">مدير العبادة لسطح المكتب</summary>
+  <summary xml:lang="hi">डेस्कटॉप आराधना प्रबंधक</summary>
+  <summary xml:lang="ja">デスクトップ礼拝管理ツール</summary>
+  <summary xml:lang="ko">데스크탑 예배 관리자</summary>
+  <summary xml:lang="ru">Менеджер богослужения для рабочего стола</summary>
+  <summary xml:lang="tr">Masaüstü ibadet yöneticisi</summary>
+  <summary xml:lang="uk">Менеджер богослужіння для ПК</summary>
+  <summary xml:lang="zh">桌面敬拜管理器</summary>
   <developer id="pianolouvorja.com.br">
     <name>Piano Louvor JA</name>
   </developer>
@@ -12,7 +27,84 @@
     <p>LouvorJA PIANO helps worship teams organize songs, chords, slides, audio playback, and service plans.</p>
     <p>It is designed for local desktop use, including multi-screen presentation workflows.</p>
   </description>
+  <description xml:lang="pt-BR">
+    <p>O LouvorJA PIANO ajuda equipes de louvor a organizar músicas, cifras, slides, reprodução de áudio e planos de culto.</p>
+    <p>Projetado para uso local em desktop, incluindo fluxos de apresentação multi-tela.</p>
+  </description>
+  <description xml:lang="en-US">
+    <p>LouvorJA PIANO helps worship teams organize songs, chords, slides, audio playback, and service plans.</p>
+    <p>It is designed for local desktop use, including multi-screen presentation workflows.</p>
+  </description>
+  <description xml:lang="es">
+    <p>LouvorJA PIANO ayuda a equipos de adoración a organizar canciones, acordes, diapositivas, reproducción de audio y planes de culto.</p>
+    <p>Diseñado para uso local en escritorio, incluyendo flujos de presentación multimonitor.</p>
+  </description>
+  <description xml:lang="fr">
+    <p>LouvorJA PIANO aide les équipes de louange à organiser chants, accords, diapositives, lecture audio et plans de culte.</p>
+    <p>Conçu pour un usage local sur ordinateur, y compris les présentations multi-écrans.</p>
+  </description>
+  <description xml:lang="it">
+    <p>LouvorJA PIANO aiuta i team di lode a organizzare canti, accordi, slide, riproduzione audio e piani di culto.</p>
+    <p>Progettato per uso locale su desktop, inclusi flussi di presentazione multi-schermo.</p>
+  </description>
+  <description xml:lang="nl">
+    <p>LouvorJA PIANO helpt lofteams bij het organiseren van liederen, akkoorden, dia's, audio en kerkplannen.</p>
+    <p>Ontworpen voor lokaal desktopgebruik, inclusief multi-scherm presentaties.</p>
+  </description>
+  <description xml:lang="pl">
+    <p>LouvorJA PIANO pomaga zespołom uwielbienia organizować pieśni, akordy, slajdy, odtwarzanie audio i plany nabożeństw.</p>
+    <p>Zaprojektowany do lokalnego użytku na komputerze, w tym prezentacji wielomonitorowych.</p>
+  </description>
+  <description xml:lang="ar">
+    <p>يساعد LouvorJA PIANO فرق العبادة على تنظيم الترانيم والكوردات والشرائح وتشغيل الصوت وخطط العبادة.</p>
+    <p>مصمم للاستخدام المحلي على سطح المكتب، بما في ذلك سير العرض متعدد الشاشات.</p>
+  </description>
+  <description xml:lang="hi">
+    <p>LouvorJA PIANO आराधना टीमों को गीत, कॉर्ड, स्लाइड, ऑडियो प्लेबैक और सेवा योजनाओं को व्यवस्थित करने में मदद करता है।</p>
+    <p>लोकल डेस्कटॉप उपयोग के लिए डिज़ाइन किया गया, जिसमें मल्टी-स्क्रीन प्रस्तुति प्रवाह शामिल हैं।</p>
+  </description>
+  <description xml:lang="ja">
+    <p>LouvorJA PIANO は礼拝チームが聖歌、コード、スライド、オーディオ再生、礼拝計画を整理するのを支援します。</p>
+    <p>マルチスクリーンプレゼンテーションを含むローカルデスクトップ向けに設計されています。</p>
+  </description>
+  <description xml:lang="ko">
+    <p>LouvorJA PIANO는 예배 팀이 찬양, 코드, 슬라이드, 오디오 재생 및 예배 계획을 정리하는 데 도움을 줍니다.</p>
+    <p>다중 화면 프레젠테이션을 포함한 로컬 데스크탑용으로 설계되었습니다.</p>
+  </description>
+  <description xml:lang="ru">
+    <p>LouvorJA PIANO помогает командам прославления организовывать песни, аккорды, слайды, аудиоплеер и планы богослужения.</p>
+    <p>Предназначен для локального использования на ПК, включая многомониторные презентации.</p>
+  </description>
+  <description xml:lang="tr">
+    <p>LouvorJA PIANO, tapınma ekiplerinin şarkıları, akorları, slaytları, ses oynatmayı ve ibadet planlarını düzenlemesine yardımcı olur.</p>
+    <p>Çoklu ekran sunumları dahil yerel masaüstü kullanımı için tasarlanmıştır.</p>
+  </description>
+  <description xml:lang="uk">
+    <p>LouvorJA PIANO допомагає командам прославляння організовувати пісні, акорди, слайди, аудіоплеєр та плани богослужіння.</p>
+    <p>Призначений для локального використання на ПК, включаючи багатомоніторні презентації.</p>
+  </description>
+  <description xml:lang="zh">
+    <p>LouvorJA PIANO 帮助敬拜团队整理歌曲、和弦、幻灯片、音频播放和敬拜计划。</p>
+    <p>专为本地桌面使用而设计，包括多屏幕演示流程。</p>
+  </description>
   <launchable type="desktop-id">br.com.pianolouvorja.piano.desktop</launchable>
+  <languages>
+    <lang percentage="100">pt-BR</lang>
+    <lang percentage="100">en</lang>
+    <lang percentage="100">es</lang>
+    <lang percentage="90">fr</lang>
+    <lang percentage="90">it</lang>
+    <lang percentage="90">nl</lang>
+    <lang percentage="90">pl</lang>
+    <lang percentage="80">ar</lang>
+    <lang percentage="80">hi</lang>
+    <lang percentage="80">ja</lang>
+    <lang percentage="80">ko</lang>
+    <lang percentage="80">ru</lang>
+    <lang percentage="80">tr</lang>
+    <lang percentage="80">uk</lang>
+    <lang percentage="80">zh</lang>
+  </languages>
   <url type="homepage">https://pianolouvorja.com.br/</url>
   <url type="bugtracker">https://github.com/Piano-Louvor-JA/app/issues</url>
   <screenshots>
@@ -35,6 +127,11 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="2.0.0" date="2026-12-11">
+      <description>
+        <p>Background music module with download queue, phone remote control for timers, announcements and background music, Bible in 15 languages with multiple versions, lyrics editor backgrounds, option to turn keyboard shortcuts on or off, faster startup and general fixes.</p>
+      </description>
+    </release>
     <release version="1.38.1" date="2026-11-28">
       <description>
         <p>Libras avatar no longer stays on projection when Libras is off, Sabbath School narration audio updated for more languages, and partner authentication on Windows, macOS and Snap builds.</p>

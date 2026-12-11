@@ -21,6 +21,12 @@ export function announcementFiles(item: Announcement): AnnouncementFile[] {
     case 'video':
     case 'presentation':
       return item.file ? [item.file] : []
+    case 'overlay': {
+      const files: AnnouncementFile[] = []
+      if (item.imageFile) files.push(item.imageFile)
+      if (item.videoFile) files.push(item.videoFile)
+      return files
+    }
     default:
       return []
   }
@@ -64,6 +70,13 @@ export async function duplicateAnnouncementWithFiles(item: Announcement, newId: 
     case 'video':
     case 'presentation':
       return { ...item, id: newId, file: item.file ? remap(item.file) : null }
+    case 'overlay':
+      return {
+        ...item,
+        id: newId,
+        imageFile: item.imageFile ? remap(item.imageFile) : null,
+        videoFile: item.videoFile ? remap(item.videoFile) : null,
+      }
     default:
       return { ...item, id: newId }
   }
@@ -72,6 +85,7 @@ export async function duplicateAnnouncementWithFiles(item: Announcement, newId: 
 /** Aviso excluído: apaga a pasta dele. Erro aqui não impede a exclusão. */
 export async function removeAnnouncementFolder(item: Announcement): Promise<void> {
   if (item.kind === 'text' || item.kind === 'url') return
+  if (item.kind === 'overlay' && !item.imageFile && !item.videoFile) return
   try {
     await api()?.removeFolder(item.id)
   } catch {

@@ -33,17 +33,78 @@ export default {
     "returnScreen": "Écran de retour",
     "selectedCount": "{count} sélectionné(s)",
     "projectNeedsScreens": "Sélectionnez au moins un écran étendu pour projeter",
+    "projectWallpaper": "Projeter le fond d’écran",
+    "clearWallpaper": "Retirer le fond d’écran",
     "wiredTitle": "Connexions filaires"
   },
   "common": {
     "comingSoon": "Bientôt",
     "cancel": "Annuler",
     "close": "Fermer",
+    "ok": "Got it",
     "openFolder": "Ouvrir le dossier",
     "addToPlaylist": "Ajouter à la playlist",
     "suggestFix": "Suggérer une correction des paroles/timing",
     "copied": "Copié !"
   },
+  "shortcuts": {
+    "mapTitle": "Shortcut map",
+    "mapHint":
+      "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "Activer les raccourcis",
+    "enabledHint": "Ctrl + lettre ou chiffre ouvre les fonctions depuis n'importe quel écran.",
+    "disabledHint": "Raccourcis désactivés : les touches n'ouvrent rien et les pastilles disparaissent des boutons.",
+    "hideBadgesMessage":
+      "Hide shortcut badges on buttons and menus, and keep them only here for reference",
+    "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",
+    "captureLegendTitle": "Set shortcut",
+    "captureLegendBody": "Press Ctrl + a letter (A–Z) or number (0–9). Esc cancels.",
+    "badgeTitle": "{action}: {combo}. Click to change.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictMessage":
+      "{combo} is already assigned to “{owner}”. Choose another letter or number.",
+    "invalidTitle": "Invalid key",
+    "invalidMessage": "Use a letter (A–Z) or a number (0–9) with Ctrl.",
+    "groups": {
+      "nav": "Footer",
+      "albums": "Media Hub",
+      "timers": "Timers",
+      "utilities": "Utilities",
+      "connections": "Remote connections"
+    },
+    "labels": {
+      "nav": {
+        "home": "Home",
+        "albums": "Media Hub",
+        "albumsLetter": "Media Hub (M)",
+        "community": "Community",
+        "liturgy": "Liturgy",
+        "bible": "Bible",
+        "bibleLetter": "Bible (search)",
+        "utilities": "Utilities",
+        "settings": "Settings"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Music beds",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Clock",
+        "timer": "Stopwatch",
+        "countdown": "Timer",
+        "random": "Draw",
+        "sabbathSchool": "Sabbath School",
+        "announcements": "Announcements"
+      },
+      "settings": {
+        "transmission": "Broadcast",
+        "remote": "Remote Control",
+        "palco": "Stage"
+      }
+    }
+  },
+
   "popupCount": {
     "label": "Écrans",
     "tooltip": "Sélectionner les écrans de projection"
@@ -89,6 +150,7 @@ export default {
       "updateNotAvailable": "Aucune mise à jour",
       "updateTitle": "Mise à jour de l'appli"
     },
+
     "stage": {
       "title": "Personnaliser la Scène",
       "scopeGlobal": "Par défaut (global)",
@@ -153,10 +215,10 @@ export default {
     "onHold": "{slot} · en attente"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "Détection et actualisation des connexions OBS…",
     "active": "Connexions à distance",
     "activateHint": "Démarrez une connexion dans Paramètres → Diffusion pour l'utiliser ici.",
-    "title": "OBS connections",
+    "title": "Connexions OBS",
     "activeConnections": "Connexions actives : {count}"
   },
   "floating": {
@@ -170,7 +232,7 @@ export default {
     verifyFailed: "La mise à jour n'a pas pu être vérifiée. Réessayez plus tard.",
     updateFailed: "Échec de la mise à jour. Réessayez plus tard.",
     "downloadMacInstaller": "Télécharger l'installateur macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "Sur macOS, installez cette mise à jour manuellement. Téléchargez le programme d'installation ci-dessous, quittez LouvorJA, ouvrez le DMG et faites glisser l'application vers Applications en remplaçant la version précédente. Vos données et préférences seront conservées.",
     "version": "Version {version}",
     "noReleaseNotes": "Aucunes notes de version.",
     "download": "Télécharger la mise à jour",
@@ -187,6 +249,11 @@ export default {
   },
   "a11y": {
     "mainNav": "Navigation principale"
+  },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
   },
   "apiOffline": {
     "message": "Pas de connexion au service — vérifiez votre Internet",
@@ -212,8 +279,22 @@ export default {
       "overlay": "Superposer",
       "share": "Partager"
     },
-    "hintShare": "Choisissez un écran. Son affichage est divisé en deux avec ce qui est déjà projeté ; si l'un des côtés quitte, l'autre réoccupe tout l'écran."
-  },
+    "hintShare": "Choisissez un écran. Son affichage est divisé en deux avec ce qui est déjà projeté ; si l'un des côtés quitte, l'autre réoccupe tout l'écran.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "connectedDevices": {
     "title": "Appareils connectés",
     "remote": "Contrôle à distance",
@@ -262,5 +343,20 @@ export default {
     "indicatorTitle": "Téléchargements en arrière-plan : {done}/{total} ({percent}%)",
     "indicatorCounts": "{done} sur {total} terminés",
     "indicatorIdle": "Préparation du téléchargement…"
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Signaler un problème",
+      "hint": "Décrivez le problème — le diagnostic technique est joint automatiquement pour que l'équipe enquête.",
+      "placeholder": "Que s'est-il passé ? Sur quel écran ?",
+      "send": "Envoyer le rapport",
+      "sending": "Envoi…",
+      "collecting": "Collecte du diagnostic…",
+      "ok": "Reçu ! Protocole : {protocol}",
+      "errorShort": "Décrivez le problème (3 caractères minimum).",
+      "errorSend": "Échec de l'envoi :",
+      "noDiagnostics": "Diagnostic technique indisponible hors de l'application de bureau.",
+      "requesterName": "Utilisateur de l'app PIANO (bureau)"
+    }
+  },
 }

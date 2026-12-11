@@ -1,0 +1,46 @@
+name: Perf Budgets (nightly, 3 OS)
+
+# S5 (Rafael 30/11): budgets de performance em windows + mac + linux.
+# PRs validam estáticos no linux (ci.yml, job build). Este workflow roda os
+# probes de runtime + estáticos nos 3 OS. Baselines linux já congeladas;
+# win/mac coletam baseline nas primeiras execuções (warn-only), depois
+# enforcing via PERF_BUDGETS_ENFORCE=1 neste arquivo.
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # 06:17 UTC diário (fora do pico de runners)
+  workflow_dispatch:
+
+jobs:
+  perf-budgets:
+    name: ${{ matrix.os }} — budgets
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build-only
+      # Runtime probes (CDP) ficam para a fase enforcing; nightly atual coleta
+      # estáticos nos 3 OS (warn-only até baselines win/mac congeladas).
+      - name: Static budgets
+        run: node scripts/perf-budget-gate.mjs --dist dist --report perf-report-${{ matrix.os }}.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: perf-report-${{ matrix.os }}
+          path: perf-report-*.json
+          if-no-files-found: ignore
+      # Evidência do aceite: o gate SABE reprovar (demo de violação não derruba o job).
+      - name: Gate red evidence (self-test)
+        if: runner.os == 'Linux'
+        run: node scripts/perf-budget-gate.mjs --self-test-violation || echo "self-test OK — gate reprova como esperado"

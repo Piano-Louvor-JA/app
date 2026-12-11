@@ -180,6 +180,11 @@ contextBridge.exposeInMainWorld('louvorja', {
     clear: (options) => ipcRenderer.invoke('workspace:clear', options),
   },
 
+  storage: {
+    usage: () => ipcRenderer.invoke('storage:usage'),
+    clear: (id) => ipcRenderer.invoke('storage:clear', { id }),
+  },
+
   // Download em background (Provai e Vede): fila no MAIN, eventos de progresso.
   downloadBatch: {
     enqueue: (items) => ipcRenderer.invoke('download-batch:enqueue', items),
@@ -213,6 +218,30 @@ contextBridge.exposeInMainWorld('louvorja', {
       ipcRenderer.invoke('bible:get-chapter', versionId, bookId, chapter),
     listVersions: () => ipcRenderer.invoke('bible:list-versions'),
     checkUpdates: () => ipcRenderer.invoke('bible:check-updates'),
+  },
+
+  fundosMusicais: {
+    list: () => ipcRenderer.invoke('fundos-musicais:list'),
+    downloadSystem: (relativePath, fileName) =>
+      ipcRenderer.invoke('fundos-musicais:download-system', relativePath, fileName),
+    cancelDownload: (fileName, mode) => ipcRenderer.invoke('fundos-musicais:cancel-download', fileName, mode),
+    pausedBytes: (fileName) => ipcRenderer.invoke('fundos-musicais:paused-bytes', fileName),
+    onDownloadProgress: (callback) => subscribe('fundos-musicais:download-progress', callback),
+    importUserFile: () => ipcRenderer.invoke('fundos-musicais:import-user-file'),
+    importUserYoutube: (youtubeUrl) => ipcRenderer.invoke('fundos-musicais:import-user-youtube', youtubeUrl),
+    deleteUser: (fileName) => ipcRenderer.invoke('fundos-musicais:delete-user', fileName),
+    deleteSystem: (fileName) => ipcRenderer.invoke('fundos-musicais:delete-system', fileName),
+  },
+
+  papelDeParede: {
+    list: () => ipcRenderer.invoke('papel-de-parede:list'),
+    importUser: () => ipcRenderer.invoke('papel-de-parede:import-user'),
+    importLogo: () => ipcRenderer.invoke('papel-de-parede:import-logo'),
+    deleteUser: (fileName) => ipcRenderer.invoke('papel-de-parede:delete-user', fileName),
+    deleteComposed: (fileName) => ipcRenderer.invoke('papel-de-parede:delete-composed', fileName),
+    saveComposed: (payload) => ipcRenderer.invoke('papel-de-parede:save-composed', payload),
+    readComposedDesign: (fileName) =>
+      ipcRenderer.invoke('papel-de-parede:read-composed-design', fileName),
   },
 
   random: {
@@ -300,10 +329,15 @@ contextBridge.exposeInMainWorld('louvorja', {
       ipcRenderer.invoke('legacy-media:import', selectedPath ?? ''),
     pickFolder: () => ipcRenderer.invoke('legacy-media:pick-folder'),
     pickArchive: () => ipcRenderer.invoke('legacy-media:pick-archive'),
+    pickSaveFolder: () => ipcRenderer.invoke('legacy-media:pick-save-folder'),
+    resolvePack: () => ipcRenderer.invoke('legacy-media:resolve-pack'),
+    downloadPack: (payload) => ipcRenderer.invoke('legacy-media:download-pack', payload),
+    cancelDownload: () => ipcRenderer.invoke('legacy-media:cancel-download'),
     pause: () => ipcRenderer.invoke('legacy-media:pause'),
     resume: () => ipcRenderer.invoke('legacy-media:resume'),
     cancel: () => ipcRenderer.invoke('legacy-media:cancel'),
     onImportProgress: (callback) => subscribe('legacy-media:import-progress', callback),
+    onDownloadProgress: (callback) => subscribe('legacy-media:download-progress', callback),
   },
 
   mediaFolder: {
@@ -327,6 +361,8 @@ contextBridge.exposeInMainWorld('louvorja', {
       ipcRenderer.invoke('media:check-many', mediaType, filenames ?? []),
     delete: (mediaType, filename) => ipcRenderer.invoke('media:delete', mediaType, filename),
     probeDuration: (path) => ipcRenderer.invoke('media:probe-duration', path ?? ''),
+    prepareVideo: (path) => ipcRenderer.invoke('media:prepare-video', path ?? ''),
+    onVideoCompatProgress: (callback) => subscribe('video-compat:progress', callback),
   },
 
   externalPlayer: {
@@ -347,6 +383,7 @@ contextBridge.exposeInMainWorld('louvorja', {
 
   dialog: {
     openFile: (options) => ipcRenderer.invoke('dialog:open-file', options ?? {}),
+    saveBinary: (payload) => ipcRenderer.invoke('dialog:save-binary', payload ?? {}),
     /** Path absoluto de File solto no renderer (drag-and-drop na liturgia). */
     getPathForFile: (file) => {
       try {
@@ -377,9 +414,12 @@ contextBridge.exposeInMainWorld('louvorja', {
       return () => ipcRenderer.removeListener('projection:popups-closed', listener)
     },
     closeUrl: () => ipcRenderer.invoke('projection:close-url'),
+    closeBase: () => ipcRenderer.invoke('projection:close-base'),
+    closeTransparent: () => ipcRenderer.invoke('projection:close-transparent'),
     revealWarm: (payload) => ipcRenderer.invoke('projection:reveal-warm', payload),
     externalAlive: () => ipcRenderer.invoke('projection:external-alive'),
     externalMediaAlive: () => ipcRenderer.invoke('projection:external-media-alive'),
+    listPopupModules: () => ipcRenderer.invoke('projection:list-popup-modules'),
     getSourceMediaId: () => ipcRenderer.invoke('projection:get-source-media-id'),
     publishPlaybackSync: (payload) => {
       ipcRenderer.send('projection:playback-sync', payload)
@@ -391,6 +431,8 @@ contextBridge.exposeInMainWorld('louvorja', {
     onConfirmCloseRequested: (callback) => subscribe('projection:confirm-close-requested', callback),
     // ←/→ na projeção de mídia → operador avança/volta slide
     onMediaNavigate: (callback) => subscribe('projection:media-navigate', callback),
+    // Passador com Bíblia/outros módulos por cima da apresentação
+    onModuleNavigate: (callback) => subscribe('projection:module-navigate', callback),
     remotePlay: () => ipcRenderer.invoke('projection:remote-play'),
     remotePause: () => ipcRenderer.invoke('projection:remote-pause'),
     remoteSeek: (seconds) => ipcRenderer.invoke('projection:remote-seek', seconds),
@@ -428,6 +470,9 @@ contextBridge.exposeInMainWorld('louvorja', {
     // Projeção independente do player (Sobrepor/Compartilhar num monitor).
     openIndependent: (displayIds, mode) => ipcRenderer.invoke('projection:independent-open', displayIds, mode),
     closeIndependent: () => ipcRenderer.invoke('projection:independent-close'),
+    focusSource: () => ipcRenderer.invoke('projection:focus-source'),
+    setClickerFocusHold: (hold) =>
+      ipcRenderer.invoke('projection:set-clicker-focus-hold', hold === true),
     getIndependentState: () => ipcRenderer.invoke('projection:independent-state'),
     getIndependentEnabledDisplays: () => ipcRenderer.invoke('projection:independent-enabled-displays'),
     setTextScale: (scale) => ipcRenderer.invoke('projection:set-text-scale', scale),

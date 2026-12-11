@@ -7,6 +7,7 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import tailwindcss from '@tailwindcss/vite'
 
+import { resolvePartnerKey } from './electron/partner-key.mjs'
 import { BAKED_PROFILE_FILE, rendererApiEnvFor } from './electron/profile.mjs'
 
 const pkg = JSON.parse(
@@ -23,16 +24,23 @@ const rendererDefine = Object.fromEntries(
   Object.entries(rendererEnv).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)]),
 )
 
-/** Grava o perfil em dist/ para o main empacotado (o PC do usuário não tem env). */
+/** Grava perfil + partner key em dist/ para o main empacotado (sem env no PC). */
 function bakeBuildProfile(): Plugin {
   return {
     name: 'piano-bake-build-profile',
     apply: 'build',
     generateBundle() {
+      const partnerKey = resolvePartnerKey(
+        process.env,
+        rendererEnv.VITE_PIANO_PROFILE,
+      )
       this.emitFile({
         type: 'asset',
         fileName: BAKED_PROFILE_FILE,
-        source: `${JSON.stringify({ profile: rendererEnv.VITE_PIANO_PROFILE })}\n`,
+        source: `${JSON.stringify({
+          profile: rendererEnv.VITE_PIANO_PROFILE,
+          ...(partnerKey ? { partnerKey } : {}),
+        })}\n`,
       })
     },
   }
@@ -80,6 +88,29 @@ export default defineConfig(({ command }) => ({
     },
     strictPort: true,
     port: 5173,
+  },
+  build: {
+    // S4 code splitting: vendor estável em chunks separados melhora cache e
+    // reduz o custo de parse/eval do chunk inicial no boot (evidência 29/11:
+    // index-*.js único de 3,2MB). Rotas lazy estão nos routes.ts dos módulos.
+    chunkSizeWarningLimit: 1600,
+    rollupOptions: {
+      // S2: popup de projeção é entrada própria (popup.html) — runtime leve,
+      // sem router/Vuetify/AppShell. index.html segue como SPA principal.
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        popup: fileURLToPath(new URL('./popup.html', import.meta.url)),
+      },
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('vue-i18n')) return 'vendor-i18n'
+          if (id.includes('/vuetify/') || id.includes('vuetify')) return 'vendor-vuetify'
+          if (id.includes('/@vue/') || /node_modules\/vue\//.test(id) || id.includes('vue-router') || id.includes('pinia')) return 'vendor-vue'
+          return 'vendor-misc'
+        },
+      },
+    },
   },
   plugins: [
     vue(),

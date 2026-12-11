@@ -44,6 +44,12 @@ describe('parseSlideTimeToSeconds', () => {
     expect(parseSlideTimeToSeconds('02:30')).toBe(150)
   })
 
+  it('MM:SS.mmm (timing gravado ao vivo no editor) preserva milissegundos', () => {
+    expect(parseSlideTimeToSeconds('01:05.250')).toBe(65.25)
+    expect(parseSlideTimeToSeconds('00:00.500')).toBe(0.5)
+    expect(parseSlideTimeToSeconds('00:03.000')).toBe(3)
+  })
+
   it('partes não numéricas -> 0', () => {
     expect(parseSlideTimeToSeconds('a:b')).toBe(0)
   })
@@ -88,23 +94,25 @@ describe('buildMediaSlides', () => {
     expect(noTitle[0]?.lyric).toBe('')
   })
 
-  it('filtra showSlide false e lyric vazio; herda imagem anterior', () => {
+  it('filtra showSlide false; vazio com time real vira PAUSA (SPEC rep-pausas-vozes); herda imagem anterior', () => {
     const slides = buildMediaSlides(
       track({
         lyrics: [
           lyric(1, 'um', { imageUrl: 's1.png', imagePosition: 'top' }),
           lyric(2, 'dois'), // sem imagem: herda s1.png
           lyric(3, 'escondido', { showSlide: false }),
-          lyric(4, '   '), // vazio
+          lyric(4, '   '), // vazio com time '00:10' -> pausa (RF-2)
           lyric(5, 'cinco'),
         ],
       }),
     )
-    expect(slides).toHaveLength(4) // capa + 3 letras
+    expect(slides).toHaveLength(5) // capa + 2 letras + pausa + 1 letra
     const s2 = slides[2]!
     expect(s2.imageUrl).toBe('s1.png') // herança
     expect(s2.imagePosition).toBe('top')
     expect(s2.isCover).toBe(false)
+    expect(slides[3]!.isPause).toBe(true) // RF-2
+    expect(slides[3]!.lyric).toBe('')
   })
 })
 
@@ -144,6 +152,12 @@ describe('stripHtmlBreaks / lyricPreviewSnippet', () => {
     expect(stripHtmlBreaks('  limpo  ')).toBe('limpo')
   })
 
+  it('tags aninhadas não deixam marcação para trás; texto com < solto fica', () => {
+    expect(stripHtmlBreaks('<<b>script>alert(1)</script>')).not.toMatch(/<\w/)
+    expect(stripHtmlBreaks('<scr<b>ipt>x</scr</b>ipt>')).not.toMatch(/<\w/)
+    expect(stripHtmlBreaks('1 < 2')).toBe('1 < 2')
+  })
+
   it('snippet: curto passa; longo corta com elipses', () => {
     expect(lyricPreviewSnippet('curto')).toBe('curto')
     const long = 'a'.repeat(200)
@@ -163,8 +177,17 @@ describe('ramais defensivos (?? em parts e lyric null)', () => {
     expect(parseSlideTimeToSeconds('00:00')).toBe(0)
   })
 
-  it('buildMediaSlides: lyric null -> filtrado (ramo ?? )', () => {
+  it('buildMediaSlides: lyric null com time 00:01 -> PAUSA (RF-2); com time 0 -> filtrado', () => {
     const slides = buildMediaSlides(
+      track({
+        lyrics: [
+          { order: 1, lyric: undefined as never, showSlide: true, time: '00:00:00', instrumentalTime: '', imageUrl: null, imagePosition: null, isCover: false },
+          lyric2(2, 'ok'),
+        ],
+      }),
+    )
+    expect(slides).toHaveLength(2) // capa + só a válida (ghost time 0 descartado)
+    const withPause = buildMediaSlides(
       track({
         lyrics: [
           { order: 1, lyric: undefined as never, showSlide: true, time: '00:01', instrumentalTime: '', imageUrl: null, imagePosition: null, isCover: false },
@@ -172,7 +195,8 @@ describe('ramais defensivos (?? em parts e lyric null)', () => {
         ],
       }),
     )
-    expect(slides).toHaveLength(2) // capa + só a válida
+    expect(withPause).toHaveLength(3) // capa + pausa + válida
+    expect(withPause[1]!.isPause).toBe(true)
   })
 
   it('resolveSlideIndex: timesSec com undefined não ocorre por construção (typed) — ramo ?? 0 equivalente', () => {

@@ -23,12 +23,12 @@ function history(page: Page) {
 
 async function openApp(page: Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await expect(dock(page).getByRole('button', { name: 'Bíblia' })).toBeVisible({ timeout: 20000 })
+  await expect(dock(page).getByRole('button', { name: 'Bíblia', exact: true })).toBeVisible({ timeout: 20000 })
   await expect(history(page)).toBeVisible()
 }
 
 async function goByDock(page: Page, label: string, path: string) {
-  await dock(page).getByRole('button', { name: label }).click()
+  await dock(page).getByRole('button', { name: label, exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`${path}$`))
 }
 

@@ -5,7 +5,7 @@ import { createI18n } from "vue-i18n";
 
 /**
  * MediaEditorView — editor de coletâneas custom: criar coletânea/música,
- * listar, adicionar estrofe, salvar estrofe. Serviços de catálogo mockados.
+ * listar, adicionar frase, salvar frase. Serviços de catálogo mockados.
  */
 import mediaLocale from "../../locales/pt-BR";
 import MediaEditorView from "../MediaEditorView.vue";
@@ -84,8 +84,8 @@ vi.mock("../../../../shared/services/slja", () => ({
 	parseSljaFile: vi.fn(),
 }));
 
-vi.mock("../components/MediaSlideStage.vue", () => ({
-	default: { template: '<div class="media-slide-stage-stub" />' },
+vi.mock("../components/MediaStageRenderer.vue", () => ({
+	default: { template: '<div class="media-stage-renderer-stub" />' },
 }));
 
 import {
@@ -200,8 +200,8 @@ describe("MediaEditorView — criação", () => {
 	});
 });
 
-describe("MediaEditorView — estrofes", () => {
-	it("adicionar estrofe cria via API e insere na lista", async () => {
+describe("MediaEditorView — frases", () => {
+	it("adicionar frase cria via API e insere na lista", async () => {
 		vi.mocked(createCustomLyric).mockResolvedValue({ id: 99 });
 		const w = await mountEditor();
 		// prepara estado via UI: coletânea + música
@@ -219,13 +219,13 @@ describe("MediaEditorView — estrofes", () => {
 			.findAll("button")
 			.find(
 				(b) =>
-					(b.text() ?? "").includes("Estrofe") ||
-					(b.text() ?? "").includes("estrofe"),
+					(b.text() ?? "").includes("Frase") ||
+					(b.text() ?? "").includes("frase"),
 			);
 		await addBtn?.trigger("click");
 		await flushPromises();
 		expect(createCustomLyric).toHaveBeenCalledWith(10, {
-			lyric: "Nova estrofe",
+			lyric: "Nova frase",
 			time: "00:00",
 		});
 		w.unmount();
@@ -423,6 +423,33 @@ describe("MediaEditorView — export .slja", () => {
 		expect(buildSlja).not.toHaveBeenCalled();
 		w.unmount();
 	});
+	it("Electron: grava o .slja no caminho escolhido (dialog.saveBinary)", async () => {
+		const slja = await import("../../../../shared/services/slja");
+		const buildSlja = vi.mocked(slja.buildSlja);
+		buildSlja.mockClear();
+		buildSlja.mockResolvedValue(new Uint8Array([9, 9]) as never);
+		const saveBinary = vi.fn(async () => ({ ok: true, filePath: "/home/user/Documentos/hino.slja" }));
+		vi.stubGlobal("louvorja", { dialog: { saveBinary } });
+		const w = await mountEditor();
+		const s = raw(w);
+		s.selectedCollectionId.value = 1;
+		s.selectedMusicId.value = 10;
+		(s.musicName as { value: string }).value = "Hino Export";
+		(s.lyrics as { value: unknown[] }).value = [
+			{ id: 1, lyric: "Verso um", time: "00:10", imageUrl: "" },
+		];
+		await (
+			w.vm.$.devtoolsRawSetupState as unknown as {
+				onExportSlja: () => Promise<void>;
+			}
+		).onExportSlja();
+		expect(saveBinary).toHaveBeenCalledTimes(1);
+		const arg = saveBinary.mock.calls[0]?.[0] as { fileName: string; bytes: Uint8Array };
+		expect(arg.fileName).toBe("Hino Export.slja");
+		expect(Array.from(arg.bytes)).toEqual([9, 9]);
+		w.unmount();
+		vi.unstubAllGlobals();
+	});
 });
 
 describe("MediaEditorView — import .slja", () => {
@@ -509,7 +536,135 @@ describe("MediaEditorView — import .slja", () => {
 		w.unmount();
 	});
 
-	it("import com estrofes falhando: reporta contagem parcial com erro", async () => {
+	it("import .slja local com slide CAPA com imagem: grava backgroundMediaId (BG do 1º slide)", async () => {
+		const slja = await import("../../../../shared/services/slja");
+		const { createCustomMusic, createCustomLyric } = await import(
+			"../../services/custom-catalog"
+		);
+		const { isLocalId, updateLocalMusic } = await import(
+			"../../services/local-custom-store"
+		);
+		vi.mocked(isLocalId).mockReturnValue(true);
+		vi.mocked(slja.parseSljaFile).mockResolvedValue({
+			title: "Vim Para Adorar-Te",
+			audio: null,
+			images: [],
+			assets: [
+				{ path: "imagens/e2af52f5.png", bytes: new Uint8Array([1, 2, 3]) },
+				{ path: "imagens/4a7da57d.png", bytes: new Uint8Array([4, 5, 6]) },
+			],
+			slides: [
+				{
+					type: "CAPA",
+					order: 1,
+					lyric: "Vim Para Adorar-Te",
+					timeMs: 0,
+					image: { name: "e2af52f5.png", bytes: new Uint8Array([1, 2, 3]) },
+				},
+				{ type: "LETRA", order: 2, lyric: "Luz do mundo vieste", timeMs: 14000 },
+			],
+		} as never);
+		vi.mocked(createCustomMusic).mockResolvedValue({ id: -10 });
+		vi.mocked(createCustomLyric).mockResolvedValue({ id: 900 } as never);
+		const w = await mountEditor();
+		await raw(w).onImportFile(fakeFileEvent("vim.slja", new ArrayBuffer(8)));
+		expect(updateLocalMusic).toHaveBeenCalledWith(-10, {
+			backgroundMediaId: "local-music--10-image-0",
+		});
+		w.unmount();
+	});
+
+	it("import .slja local com 3 BGs: cada frase recebe o SEU imageMediaId e o título o BG da CAPA", async () => {
+		const slja = await import("../../../../shared/services/slja");
+		const { createCustomMusic, createCustomLyric } = await import(
+			"../../services/custom-catalog"
+		);
+		const { isLocalId, updateLocalMusic } = await import(
+			"../../services/local-custom-store"
+		);
+		vi.mocked(isLocalId).mockReturnValue(true);
+		vi.mocked(slja.parseSljaFile).mockResolvedValue({
+			title: "Vim Para Adorar-Te",
+			audio: null,
+			images: [],
+			assets: [
+				{ path: "e2af52f5.png", bytes: new Uint8Array([1]) },
+				{ path: "4a7da57d.png", bytes: new Uint8Array([2]) },
+				{ path: "6e65c108.png", bytes: new Uint8Array([3]) },
+			],
+			slides: [
+				{
+					type: "CAPA", order: 1, lyric: "Vim Para Adorar-Te", timeMs: 0,
+					image: { name: "e2af52f5.png", bytes: new Uint8Array(0) },
+				},
+				{
+					type: "LETRA", order: 2, lyric: "Luz do mundo", timeMs: 14000,
+					image: { name: "e2af52f5.png", bytes: new Uint8Array(0) },
+				},
+				{
+					type: "LETRA", order: 3, lyric: "Tua beleza", timeMs: 26000,
+					image: { name: "4a7da57d.png", bytes: new Uint8Array(0) },
+				},
+				{
+					type: "LETRA", order: 4, lyric: "Santo, santo", timeMs: 180000,
+					image: { name: "6e65c108.png", bytes: new Uint8Array(0) },
+				},
+			],
+		} as never);
+		vi.mocked(createCustomMusic).mockResolvedValue({ id: -11 });
+		vi.mocked(createCustomLyric).mockResolvedValue({ id: 901 } as never);
+		const w = await mountEditor();
+		await raw(w).onImportFile(fakeFileEvent("vim.slja", new ArrayBuffer(8)));
+		expect(updateLocalMusic).toHaveBeenCalledWith(-11, {
+			backgroundMediaId: "local-music--11-image-0",
+		});
+		const images = vi.mocked(createCustomLyric).mock.calls.map(
+			(c) => (c[1] as { imageMediaId?: string }).imageMediaId,
+		);
+		expect(images).toEqual([
+			"local-music--11-image-0",
+			"local-music--11-image-1",
+			"local-music--11-image-2",
+		]);
+		w.unmount();
+	});
+
+	it("import .slja local: asset vazio (diretório) NÃO casa com frases que têm BG", async () => {
+		// Cenário real: parser legado entregava '' como 1º asset (entrada
+		// "imagens/"), e o includes() mandava TODAS as frases pro blob vazio.
+		const slja = await import("../../../../shared/services/slja");
+		const { createCustomMusic, createCustomLyric } = await import(
+			"../../services/custom-catalog"
+		);
+		const { isLocalId } = await import("../../services/local-custom-store");
+		vi.mocked(isLocalId).mockReturnValue(true);
+		vi.mocked(slja.parseSljaFile).mockResolvedValue({
+			title: "Hino",
+			audio: null,
+			images: [],
+			assets: [
+				{ path: "", bytes: new Uint8Array(0) },
+				{ path: "aaa.png", bytes: new Uint8Array([1]) },
+			],
+			slides: [
+				{
+					type: "LETRA", order: 2, lyric: "Frase", timeMs: 0,
+					image: { name: "aaa.png", bytes: new Uint8Array(0) },
+				},
+			],
+		} as never);
+		vi.mocked(createCustomMusic).mockResolvedValue({ id: -12 });
+		vi.mocked(createCustomLyric).mockResolvedValue({ id: 902 } as never);
+		const w = await mountEditor();
+		await raw(w).onImportFile(fakeFileEvent("hino.slja", new ArrayBuffer(8)));
+		const images = vi.mocked(createCustomLyric).mock.calls.map(
+			(c) => (c[1] as { imageMediaId?: string }).imageMediaId,
+		);
+		expect(images).toEqual(["local-music--12-image-1"]);
+		w.unmount();
+	});
+
+	it("import com frases falhando: reporta contagem parcial com erro", async () => {
 		const { createCustomMusic, createCustomLyric } = await import(
 			"../../services/custom-catalog"
 		);
@@ -530,7 +685,7 @@ describe("MediaEditorView — import .slja", () => {
 		const s = w.vm.$.devtoolsRawSetupState as unknown as {
 			statusMessage: { value: string };
 		};
-		expect(s.statusMessage.value).toMatch(/falha|erro|estrofe/i);
+		expect(s.statusMessage.value).toMatch(/falha|erro|frase/i);
 		w.unmount();
 	});
 });
@@ -603,7 +758,7 @@ describe("MediaEditorView — busca oficial e reuso", () => {
 	});
 });
 
-describe("MediaEditorView — player de áudio e estrofes", () => {
+describe("MediaEditorView — player de áudio e frases", () => {
 	function raw(w: Awaited<ReturnType<typeof mountEditor>>) {
 		return w.vm.$.devtoolsRawSetupState as unknown as {
 			selectedCollectionId: { value: number | null };
@@ -613,6 +768,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 			};
 			currentTimeMs: { value: number };
 			onMarkStanzaTime: (index: number) => Promise<void>;
+			activeStanzaIndexOverride: { value: number | null };
 			onSeekToStanza: (index: number) => void;
 			onAudioPlay: () => void;
 			onAudioPause: () => void;
@@ -627,23 +783,104 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 		s.selectedCollectionId.value = 1;
 		s.selectedMusicId.value = 10;
 		s.lyrics.value = [
-			{ id: 1, lyric: "Estrofe A", time: "00:10", imageUrl: "" },
-			{ id: 2, lyric: "Estrofe B", time: "00:30", imageUrl: "" },
+			{ id: 1, lyric: "Frase A", time: "00:10", imageUrl: "" },
+			{ id: 2, lyric: "Frase B", time: "00:30", imageUrl: "" },
+			{ id: 3, lyric: "Frase C", time: "", imageUrl: "" },
 		];
 		return s;
 	}
 
-	it("onMarkStanzaTime grava o instante atual na estrofe e salva", async () => {
+	it("onMarkStanzaTime grava o INÍCIO na frase atual, fecha a anterior e NÃO salva no play", async () => {
 		const { updateCustomLyric } = await import("../../services/custom-catalog");
 		vi.mocked(updateCustomLyric).mockResolvedValue(true);
 		const w = await mountEditor();
 		const s = withStanza(w);
-		s.currentTimeMs.value = 65000; // 01:05 → timeLabelOf = "01:05"
+		s.currentTimeMs.value = 65000; // 01:05 → timeLabelOf = "01:05.000"
 		await s.onMarkStanzaTime(1);
+		// Marcar preenche o Início da frase atual (B) e fecha o Fim da anterior (A)
+		expect(s.lyrics.value[1]?.time).toBe("01:05.000");
+		expect(s.lyrics.value[0]?.timeEnd).toBe("01:05.000");
+		expect(s.activeStanzaIndexOverride.value).toBe(2);
+		// save em lote só no pause — nenhum save imediato no meio do play
+		expect(updateCustomLyric).not.toHaveBeenCalled();
+		w.unmount();
+	});
+
+	it("onAudioPause persiste o lote de timings marcados", async () => {
+		const { updateCustomLyric } = await import("../../services/custom-catalog");
+		vi.mocked(updateCustomLyric).mockResolvedValue(true);
+		const w = await mountEditor();
+		const s = withStanza(w);
+		s.currentTimeMs.value = 65000;
+		await s.onMarkStanzaTime(1);
+		await s.onAudioPause();
 		expect(updateCustomLyric).toHaveBeenCalledWith(2, {
-			lyric: "Estrofe B",
-			time: "01:05",
+			lyric: "Frase B",
+			time: "01:05.000",
+			time_end: null,
 		});
+		// a frase fechada como FIM também entra no lote
+		expect(updateCustomLyric).toHaveBeenCalledWith(1, {
+			lyric: "Frase A",
+			time: "00:10",
+			time_end: "01:05.000",
+		});
+		w.unmount();
+	});
+
+	it("onAudioPlay limpa o override de marcação (destaque segue o áudio)", async () => {
+		const w = await mountEditor();
+		const s = withStanza(w);
+		s.activeStanzaIndexOverride.value = 1;
+		s.onAudioPlay();
+		expect(s.activeStanzaIndexOverride.value).toBeNull();
+		w.unmount();
+	});
+
+	it("Marcar na frase 2 fecha o Fim da frase 1 automaticamente; duração = fim − início", async () => {
+		const w = await mountEditor();
+		const s = withStanza(w) as unknown as {
+			lyrics: { value: { id: number; lyric: string; time: string; timeEnd: string; imageUrl: string }[] };
+			currentTimeMs: { value: number };
+			onMarkStanzaTime: (i: number) => Promise<void>;
+			stanzaDurationMs: (i: number) => number | null;
+			stanzaEndMs: (i: number) => number | null;
+		};
+		// Frase A começa 00:10; Marcar na B aos 00:19.909
+		s.currentTimeMs.value = 19909;
+		await s.onMarkStanzaTime(1);
+		expect(s.lyrics.value[1]?.time).toBe("00:19.909");
+		expect(s.lyrics.value[0]?.timeEnd).toBe("00:19.909");
+		// duração da A = 19.909 − 10.000 = 9.909s
+		expect(s.stanzaDurationMs(0)).toBe(9909);
+		w.unmount();
+	});
+
+	it("sem timeEnd, fim da frase = início da próxima (modelo start-time)", async () => {
+		const w = await mountEditor();
+		const s = withStanza(w) as unknown as {
+			stanzaDurationMs: (i: number) => number | null;
+			stanzaEndMs: (i: number) => number | null;
+		};
+		// A(00:10) → B(00:30): duração 20s
+		expect(s.stanzaEndMs(0)).toBe(30000);
+		expect(s.stanzaDurationMs(0)).toBe(20000);
+		// C não tem fim nem próxima → null
+		expect(s.stanzaDurationMs(2)).toBeNull();
+		w.unmount();
+	});
+
+	it("Marcar Fim grava timeEnd na própria frase", async () => {
+		const w = await mountEditor();
+		const s = withStanza(w) as unknown as {
+			lyrics: { value: { id: number; lyric: string; time: string; timeEnd: string; imageUrl: string }[] };
+			currentTimeMs: { value: number };
+			onMarkStanzaEnd: (i: number) => Promise<void>;
+			stanzaDurationMs: (i: number) => number | null;
+		};
+		s.currentTimeMs.value = 61234;
+		await s.onMarkStanzaEnd(2); // última frase (sem início) → só o fim
+		expect(s.lyrics.value[2]?.timeEnd).toBe("01:01.234");
 		w.unmount();
 	});
 
@@ -667,7 +904,7 @@ describe("MediaEditorView — player de áudio e estrofes", () => {
 	it("onAudioPause com estrofe ativa: NÃO grava timing (feedback Rafael 14/11 — pause só controla áudio; Marcar grava)", async () => {
 		const w = await mountEditor();
 		const s = withStanza(w);
-		s.currentTimeMs.value = 35000; // cai na estrofe B (00:30)
+		s.currentTimeMs.value = 35000; // cai na frase B (00:30)
 		const before = s.lyrics.value.map((l: { time: string | null }) => l.time);
 		s.onAudioPlay();
 		s.onAudioPause();
@@ -759,6 +996,8 @@ describe("MediaEditorView — capa e reuso", () => {
 		expect(uploadCustomFile).toHaveBeenCalled();
 		expect(updateCustomCollection).toHaveBeenCalledWith(1, {
 			cover_url: "/capa.png",
+			// t_c68a47ac: capa sobe privada por default (opt-in p/ pública)
+			cover_private: true,
 		});
 		w.unmount();
 	});
@@ -1015,7 +1254,7 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		};
 	}
 
-	it("stanzaProgress com playback na estrofe ativa calcula progresso", async () => {
+	it("stanzaProgress com playback na frase ativa calcula progresso", async () => {
 		const w = await mountEditor();
 		const s = raw(w);
 		s.lyrics.value = [
@@ -1067,6 +1306,47 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		s.newMusicName.value = "Z";
 		await s.onCreateMusic();
 		expect(s.statusMessage.value).toBe("Falha ao criar música");
+		w.unmount();
+	});
+
+	it("criar música com letra colada: nasce com 1 slide por frase", async () => {
+		const { createCustomMusic, createCustomLyric } = await import("../../services/custom-catalog");
+		vi.mocked(createCustomMusic).mockResolvedValue({ id: 77 } as never);
+		vi.mocked(createCustomLyric).mockImplementation(async () => ({ id: Math.floor(Math.random() * 1e6) }) as never);
+		const w = await mountEditor();
+		const s = raw(w) as unknown as {
+			newMusicName: { value: string };
+			newMusicLyrics: { value: string };
+			selectedCollectionId: { value: number | null };
+			lyrics: { value: { id: number; lyric: string }[] };
+			onCreateMusic: () => Promise<void>;
+		};
+		s.selectedCollectionId.value = 1;
+		s.newMusicName.value = "Encontro Especial";
+		s.newMusicLyrics.value = "Linha um.\nLinha dois.\n\nLinha três.";
+		await s.onCreateMusic();
+		expect(createCustomMusic).toHaveBeenCalledWith(1, { name: "Encontro Especial" });
+		expect(createCustomLyric).toHaveBeenCalledTimes(3);
+		expect(s.lyrics.value.map((l) => l.lyric)).toEqual(["Linha um.", "Linha dois.", "Linha três."]);
+		expect(s.newMusicLyrics.value).toBe(""); // campo limpo p/ próxima música
+		w.unmount();
+	});
+
+	it("criar música SEM letra: comportamento clássico (0 slides)", async () => {
+		const { createCustomMusic, createCustomLyric } = await import("../../services/custom-catalog");
+		vi.mocked(createCustomMusic).mockResolvedValue({ id: 78 } as never);
+		const w = await mountEditor();
+		const s = raw(w) as unknown as {
+			newMusicName: { value: string };
+			selectedCollectionId: { value: number | null };
+			lyrics: { value: unknown[] };
+			onCreateMusic: () => Promise<void>;
+		};
+		s.selectedCollectionId.value = 1;
+		s.newMusicName.value = "Sem letra";
+		await s.onCreateMusic();
+		expect(createCustomLyric).not.toHaveBeenCalled();
+		expect(s.lyrics.value).toHaveLength(0);
 		w.unmount();
 	});
 
@@ -1153,14 +1433,14 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		s.selectedMusicId.value = 10;
 		vi.mocked(createCustomLyric).mockResolvedValue(null as never);
 		await s.onAddStanza();
-		expect(s.statusMessage.value).toBe("Falha ao adicionar estrofe");
+		expect(s.statusMessage.value).toBe("Falha ao adicionar frase");
 		s.lyrics.value = [{ id: null as never, lyric: "x", time: "00:00", imageUrl: "" }];
 		await s.onSaveStanza(0);
 		expect(updateCustomLyric).not.toHaveBeenCalled();
 		s.lyrics.value = [{ id: 1, lyric: "x", time: "00:00", imageUrl: "" }];
 		vi.mocked(updateCustomLyric).mockResolvedValue(false as never);
 		await s.onSaveStanza(0);
-		expect(s.statusMessage.value).toBe("Falha ao salvar estrofe");
+		expect(s.statusMessage.value).toBe("Falha ao salvar frase");
 		w.unmount();
 	});
 
@@ -1373,7 +1653,7 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		w.unmount();
 	});
 
-	it("deletar estrofe: API falha notifica; ok remove da lista", async () => {
+	it("deletar frase: API falha notifica; ok remove da lista", async () => {
 		const { deleteCustomLyric } = await import("../../services/custom-catalog");
 		const w = await mountEditor();
 		const s = raw(w);
@@ -1385,7 +1665,7 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		s.confirmKind.value = "stanza";
 		s.requestDelete("stanza", { stanzaIndex: 0 });
 		await s.onConfirmDelete();
-		expect(s.statusMessage.value).toBe("Falha ao excluir estrofe");
+		expect(s.statusMessage.value).toBe("Falha ao excluir frase");
 		vi.mocked(deleteCustomLyric).mockResolvedValue(true as never);
 		s.requestDelete("stanza", { stanzaIndex: 0 });
 		await s.onConfirmDelete();
@@ -1396,7 +1676,10 @@ describe("MediaEditorView — cobertura de gaps", () => {
 	it("áudio: play/pause/timeupdate/seek/mark com el real", async () => {
 		const w = await mountEditor();
 		const s = raw(w);
-		s.lyrics.value = [{ id: 1, lyric: "A", time: "00:01", imageUrl: "" }];
+		s.lyrics.value = [
+			{ id: 1, lyric: "A", time: "00:01", imageUrl: "" },
+			{ id: 2, lyric: "B", time: "", imageUrl: "" },
+		];
 		const fakeEl = { currentTime: 2 } as unknown as HTMLAudioElement;
 		s.audioEl.value = fakeEl;
 		s.onAudioPlay();
@@ -1411,7 +1694,8 @@ describe("MediaEditorView — cobertura de gaps", () => {
 		expect(s.lyrics.value[0].time).toBe("00:01");
 		s.currentTimeMs.value = 6000;
 		await s.onMarkStanzaTime(0);
-		expect(s.lyrics.value[0].time).toBe("00:06");
+		// Marcar preenche o Início da frase ATUAL
+		expect(s.lyrics.value[0].time).toBe("00:06.000");
 		w.unmount();
 	});
 
@@ -1634,14 +1918,14 @@ describe("MediaEditorView — onMounted query e branches finais", () => {
 		w.unmount();
 	});
 
-	it("áudio: timeupdate sem el não faz; pause sem estrofe não faz; seek sem el não faz", async () => {
+	it("áudio: timeupdate sem el não faz; pause sem frase não faz; seek sem el não faz", async () => {
 		const w = await mountEditor();
 		const s = raw(w);
 		s.audioEl.value = null;
 		s.onAudioTimeUpdate();
 		s.onAudioPause();
 		s.onSeekToStanza(0);
-		// mark sem estrofe
+		// mark sem frase
 		await s.onMarkStanzaTime(9);
 		w.unmount();
 	});
@@ -1656,7 +1940,7 @@ describe("MediaEditorView — onMounted query e branches finais", () => {
 		const file = { arrayBuffer: async () => new ArrayBuffer(4), name: "ok.mp3" };
 		await s.onAudioFile({ target: { files: [file], value: "" } } as unknown as Event);
 		await flushPromises();
-		expect(s.statusMessage.value).toBe('Áudio "ok.mp3" vinculado');
+		expect(s.statusMessage.value).toBe('Áudio “ok.mp3” vinculado');
 		w.unmount();
 	});
 });
@@ -1834,7 +2118,7 @@ describe("MediaEditorView — interações de estrofe via DOM (sel exatos)", () 
 		return { w, st };
 	}
 
-	it("mark time da estrofe via botão DOM", async () => {
+	it("mark time da frase via botão DOM", async () => {
 		const { w, st } = await prepStanza();
 		const fakeEl = { currentTime: 3 } as unknown as HTMLAudioElement;
 		st.audioEl.value = fakeEl;
@@ -1844,7 +2128,8 @@ describe("MediaEditorView — interações de estrofe via DOM (sel exatos)", () 
 		const mark = w.find(".editor__btn--mark");
 		await mark.trigger("click");
 		await flushPromises();
-		expect(st.lyrics.value[0].time).toBe("00:03");
+		// Marcar na 1ª frase grava o instante na 2ª (início dela)
+		expect(st.lyrics.value[0].time).toBe("00:03.000");
 		w.unmount();
 	});
 
@@ -1863,7 +2148,7 @@ describe("MediaEditorView — interações de estrofe via DOM (sel exatos)", () 
 		vi.mocked(deleteCustomLyric).mockResolvedValue(true as never);
 		const { w, st } = await prepStanza();
 		// Não usar o 1º .editor__btn--danger.editor__btn--icon: esse é o
-		// music-delete-btn do cabeçalho. A lixeira da estrofe vive no stanza-head.
+		// music-delete-btn do cabeçalho. A lixeira da frase vive no stanza-head.
 		const danger = w.find(".editor__stanza-head button.editor__btn--danger.editor__btn--icon");
 		expect(danger.exists()).toBe(true);
 		await danger.trigger("click");
@@ -1875,7 +2160,7 @@ describe("MediaEditorView — interações de estrofe via DOM (sel exatos)", () 
 		w.unmount();
 	});
 
-	it("v-model time/lyric/imageUrl da estrofe + dblclick seek", async () => {
+	it("v-model time/lyric/imageUrl da frase + dblclick seek", async () => {
 		const { w, st } = await prepStanza();
 		const timeInput = w.find("input.editor__input--time");
 		await timeInput.setValue("00:09");
@@ -2438,7 +2723,7 @@ describe("MediaEditorView — gaps finais onda1", () => {
 		const w = await mountEditor();
 		const s = raw(w);
 		s.selectedCollectionId.value = 1;
-		// stanzaProgress: última estrofe sem próxima → end = start + 1
+		// stanzaProgress: última frase sem próxima → end = start + 1
 		(s.lyrics as { value: unknown[] }).value = [{ id: 1, lyric: "A", time: "00:05", imageUrl: "" }];
 		(s.activeStanzaIndex as { value: number }).value = 0;
 		expect(s.stanzaProgress(0)).toBe(0);
@@ -2516,7 +2801,7 @@ describe("MediaEditorView — lote final onda1", () => {
 		const p = s.stanzaProgress(0);
 		expect(p).toBeGreaterThan(0);
 		expect(p).toBeLessThanOrEqual(1);
-		// última estrofe: sem próxima → end = start + 1 (110 arm1)
+		// última frase: sem próxima → end = start + 1 (110 arm1)
 		(s.activeStanzaIndex as { value: number }).value = 1;
 		(s.currentTimeMs as { value: number }).value = 5100;
 		const pLast = s.stanzaProgress(1);

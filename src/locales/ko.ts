@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "메인 내비게이션"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "서비스에 연결할 수 없습니다 — 인터넷 연결을 확인하세요",
     "retrying": "다시 연결을 시도하는 중..."
@@ -70,6 +75,7 @@ export default {
   },
   "common": {
     "close": "닫기",
+    "ok": "Got it",
     "comingSoon": "곧 제공됩니다",
     "openFolder": "폴더 열기",
     "addToPlaylist": "재생목록에 추가",
@@ -77,6 +83,64 @@ export default {
     "cancel": "취소",
     "copied": "복사되었습니다!"
   },
+  "shortcuts": {
+    "mapTitle": "Shortcut map",
+    "mapHint":
+      "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "단축키 사용",
+    "enabledHint": "Ctrl + 문자 또는 숫자로 어느 화면에서나 기능을 엽니다.",
+    "disabledHint": "단축키 꺼짐: 키를 눌러도 아무것도 열리지 않고 버튼의 배지가 사라집니다.",
+    "hideBadgesMessage":
+      "Hide shortcut badges on buttons and menus, and keep them only here for reference",
+    "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",
+    "captureLegendTitle": "Set shortcut",
+    "captureLegendBody": "Press Ctrl + a letter (A–Z) or number (0–9). Esc cancels.",
+    "badgeTitle": "{action}: {combo}. Click to change.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictMessage":
+      "{combo} is already assigned to “{owner}”. Choose another letter or number.",
+    "invalidTitle": "Invalid key",
+    "invalidMessage": "Use a letter (A–Z) or a number (0–9) with Ctrl.",
+    "groups": {
+      "nav": "Footer",
+      "albums": "Media Hub",
+      "timers": "Timers",
+      "utilities": "Utilities",
+      "connections": "Remote connections"
+    },
+    "labels": {
+      "nav": {
+        "home": "Home",
+        "albums": "Media Hub",
+        "albumsLetter": "Media Hub (M)",
+        "community": "Community",
+        "liturgy": "Liturgy",
+        "bible": "Bible",
+        "bibleLetter": "Bible (search)",
+        "utilities": "Utilities",
+        "settings": "Settings"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Music beds",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Clock",
+        "timer": "Stopwatch",
+        "countdown": "Timer",
+        "random": "Draw",
+        "sabbathSchool": "Sabbath School",
+        "announcements": "Announcements"
+      },
+      "settings": {
+        "transmission": "Broadcast",
+        "remote": "Remote Control",
+        "palco": "Stage"
+      }
+    }
+  },
+
   "independentProjection": {
     "title": "독립 투영",
     "enableHint": "사용하려면 화면에서 켜세요",
@@ -97,8 +161,22 @@ export default {
       "overlay": "오버레이",
       "share": "공유"
     },
-    "hintShare": "모니터 하나를 선택하세요. 해당 화면은 이미 투영 중인 내용과 절반씩 나뉘며, 한쪽이 종료되면 다른 쪽이 화면 전체를 다시 사용합니다."
-  },
+    "hintShare": "모니터 하나를 선택하세요. 해당 화면은 이미 투영 중인 내용과 절반씩 나뉘며, 한쪽이 종료되면 다른 쪽이 화면 전체를 다시 사용합니다.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "유선 연결",
     "selectScreens": "화면 선택",
@@ -109,7 +187,9 @@ export default {
     "primary": "기본",
     "returnScreen": "화면 되돌리기",
     "selectedCount": "{count}개 선택됨",
-    "projectNeedsScreens": "투영하려면 확장 화면을 하나 이상 선택하세요"
+    "projectNeedsScreens": "투영하려면 확장 화면을 하나 이상 선택하세요",
+    "projectWallpaper": "배경화면 투영",
+    "clearWallpaper": "배경화면 제거"
   },
   "popupCount": {
     "label": "화면",
@@ -151,7 +231,7 @@ export default {
     "monitorsInUse": "{device} ({host}) · 모니터 {n}개",
     "palco": "스테이지(TV)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "방송 (OBS/브라우저)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "탭 1개 | 탭 {n}개",
     "inObs": "OBS에서 {n}개",
@@ -205,6 +285,7 @@ export default {
       "updateNotAvailable": "업데이트 없음",
       "updateTitle": "앱 업데이트"
     },
+
     "stage": {
       "title": "무대 사용자 지정",
       "scopeGlobal": "기본값(전역)",
@@ -262,5 +343,20 @@ export default {
       "media": "오디오·비디오·플레이어 설정 — 곧 제공됩니다.",
       "projection": "투사 및 화면 설정 — 곧 제공됩니다."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "문제 보고",
+      "hint": "문제를 설명하세요. 기술 진단 정보가 자동으로 첨부되어 팀이 조사할 수 있습니다.",
+      "placeholder": "무슨 일이 있었나요? 어떤 화면에서?",
+      "send": "보고서 보내기",
+      "sending": "전송 중…",
+      "collecting": "진단 정보 수집 중…",
+      "ok": "접수되었습니다! 프로토콜: {protocol}",
+      "errorShort": "문제를 설명하세요(최소 3자).",
+      "errorSend": "전송 실패:",
+      "noDiagnostics": "데스크톱 앱 외부에서는 기술 진단을 사용할 수 없습니다.",
+      "requesterName": "PIANO 앱 사용자(데스크톱)"
+    }
+  },
 }

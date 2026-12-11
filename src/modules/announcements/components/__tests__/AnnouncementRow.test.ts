@@ -1,9 +1,24 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { ref } from 'vue'
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key: string, arg?: unknown) => (arg === undefined ? key : `${key}:${JSON.stringify(arg)}`) }),
+}))
+
+vi.mock('@modules/liturgy/services/annotation-projection', () => ({
+  ANNOTATION_PROJECTION_MODULE: 'annotation',
+  prepareAnnotationIndependent: vi.fn(() => true),
+  useAnnotationProjection: () => ({ independentItemId: ref<string | null>(null) }),
+}))
+
+vi.mock('@shared/components/IndependentProjectionButton.vue', () => ({
+  default: {
+    name: 'IndependentProjectionButton',
+    props: ['moduleId', 'obs', 'compact', 'claimed', 'beforeProject'],
+    template: '<button type="button" data-test="row-independent" />',
+  },
 }))
 
 import AnnouncementRow from '../AnnouncementRow.vue'
@@ -74,6 +89,15 @@ describe('AnnouncementRow', () => {
     const w = row(text, { projecting: true })
     expect(w.classes()).toContain('announcement-row--projecting')
     expect(w.find('[data-test="row-project"]').attributes('aria-label')).toBe('announcements.actions.stop')
+  })
+
+  it('texto ganha projeção independente; vídeo não', () => {
+    const textRow = row(text)
+    const independent = textRow.getComponent({ name: 'IndependentProjectionButton' })
+    expect(independent.exists()).toBe(true)
+    expect(independent.props('moduleId')).toBe('annotation')
+    expect(independent.props('obs')).toBe(false)
+    expect(row({ id: 'v', kind: 'video', title: '', file: null }).find('[data-test="row-independent"]').exists()).toBe(false)
   })
 
   it('arquivo ausente mostra o selo', () => {

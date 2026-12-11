@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({
   app: { getPath: vi.fn(() => '/tmp/userData') },
-  net: { fetch: vi.fn() },
+  net: { fetch: vi.fn(), isOnline: vi.fn(() => true) },
   protocol: {
     registerSchemesAsPrivileged: vi.fn(),
     handle: vi.fn(),
@@ -118,6 +118,65 @@ describe('local offline fonts', () => {
     const response = await handler(new Request('local://media/fontes/inter/missing.woff2'))
     expect(response.status).toBe(404)
     expect(net.fetch).not.toHaveBeenCalled()
+  })
+
+  it('não faz fill-through da API para áudio music/ ausente', async () => {
+    const { net, protocol } = await import('electron')
+    const { registerLocalFileProtocol } = await import('../protocol.mjs')
+    net.fetch.mockClear()
+    registerLocalFileProtocol()
+    const handler = protocol.handle.mock.calls.at(-1)[1]
+    const response = await handler(new Request('local://media/music/pt/missing.mp3'))
+    expect(response.status).toBe(404)
+    expect(net.fetch).not.toHaveBeenCalled()
+  })
+
+  it('offline: não faz fill-through nem para capas', async () => {
+    const { net, protocol } = await import('electron')
+    const { registerLocalFileProtocol } = await import('../protocol.mjs')
+    net.isOnline.mockReturnValueOnce(false)
+    net.fetch.mockClear()
+    registerLocalFileProtocol()
+    const handler = protocol.handle.mock.calls.at(-1)[1]
+    const response = await handler(new Request('local://media/covers/missing-offline.png'))
+    expect(response.status).toBe(404)
+    expect(net.fetch).not.toHaveBeenCalled()
+  })
+
+  it('fallback /file envia X-Partner-Key e X-Client-*', async () => {
+    const KEY = 'plj_stgkeyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+    vi.stubEnv('VITE_PARTNER_KEY_STG', KEY)
+    vi.stubEnv('PIANO_BUILD_PROFILE', 'homologation')
+    const { app, net, protocol } = await import('electron')
+    const { registerLocalFileProtocol } = await import('../protocol.mjs')
+    const dir = mkdtempSync(path.join(tmpdir(), 'piano-protocol-partner-'))
+    app.getPath.mockReturnValue(dir)
+    net.fetch.mockReset()
+    net.fetch.mockResolvedValue(
+      new Response(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), {
+        status: 200,
+        headers: { 'Content-Type': 'image/png' },
+      }),
+    )
+    try {
+      registerLocalFileProtocol()
+      const handler = protocol.handle.mock.calls.at(-1)[1]
+      const response = await handler(new Request('local://media/covers/missing-partner.png'))
+      expect(response.status).toBe(200)
+      expect(net.fetch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/file\/covers\/missing-partner\.png$/),
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            'X-Partner-Key': KEY,
+            'X-Client-Platform': expect.stringMatching(/^desktop-/),
+            'X-Client-Version': expect.stringMatching(/^\d+\.\d+\.\d+/),
+          }),
+        }),
+      )
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+      vi.unstubAllEnvs()
+    }
   })
   it('serves WOFF2 with the CORS header required by FontFace in the HTTP renderer', async () => {
     const { app, protocol } = await import('electron')

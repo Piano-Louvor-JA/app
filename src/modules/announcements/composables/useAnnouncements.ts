@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 
 import { appConfirm } from '@shared/composables/useAppConfirm'
 
+import { DEFAULT_FONT_FAMILY } from '@modules/settings/data/font-catalog'
+
 import {
   duplicateAnnouncementWithFiles,
   removeAnnouncementFolder,
@@ -28,6 +30,38 @@ export function newAnnouncementDraft(kind: AnnouncementKind): Announcement {
       return { id, kind, title: '', file: null }
     case 'url':
       return { id, kind, title: '', url: '' }
+    case 'overlay':
+      return {
+        id,
+        kind,
+        title: '',
+        text: '',
+        textColor: '#ffffff',
+        fontId: null,
+        fontFamily: DEFAULT_FONT_FAMILY,
+        fontSize: 72,
+        textX: 0.5,
+        textY: 0.18,
+        imageFile: null,
+        imageX: 0.85,
+        imageY: 0.85,
+        imageScale: 1,
+        videoFile: null,
+        videoX: 0.5,
+        videoY: 0.5,
+        videoScale: 1,
+        loopVideo: true,
+        clockEnabled: false,
+        clockShowSeconds: false,
+        clockFormat24h: true,
+        clockFontId: null,
+        clockFontFamily: DEFAULT_FONT_FAMILY,
+        clockFontSize: 64,
+        clockColor: '#ffffff',
+        clockBold: true,
+        clockX: 0.5,
+        clockY: 0.08,
+      }
   }
 }
 

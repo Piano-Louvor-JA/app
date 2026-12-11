@@ -18,10 +18,10 @@ export default {
     "onHold": "{slot} · قيد الانتظار"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "جارٍ اكتشاف اتصالات OBS وتحديثها…",
     "active": "اتصالات بعيدة",
     "activateHint": "ابدأ اتصالاً في الإعدادات ← البث لاستخدامه هنا.",
-    "title": "OBS connections",
+    "title": "اتصالات OBS",
     "activeConnections": "الاتصالات النشطة: {count}"
   },
   "floating": {
@@ -35,7 +35,7 @@ export default {
     verifyFailed: "تعذّر التحقق من التحديث. حاول مرة أخرى لاحقاً.",
     updateFailed: "فشل التحديث. حاول مرة أخرى لاحقاً.",
     "downloadMacInstaller": "تنزيل مثبّت macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "على macOS، ثبّت هذا التحديث يدويًا. نزّل المثبّت أدناه، وأغلق LouvorJA، وافتح ملف DMG واسحب التطبيق إلى مجلد التطبيقات لاستبدال الإصدار السابق. سيتم الاحتفاظ ببياناتك وتفضيلاتك.",
     "version": "الإصدار {version}",
     "noReleaseNotes": "لا توجد ملاحظات إصدار.",
     "download": "تنزيل التحديث",
@@ -52,6 +52,11 @@ export default {
   },
   "a11y": {
     "mainNav": "التنقل الرئيسي"
+  },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
   },
   "apiOffline": {
     "message": "لا يوجد اتصال بالخدمة — تحقق من اتصالك بالإنترنت",
@@ -70,6 +75,7 @@ export default {
   },
   "common": {
     "close": "إغلاق",
+    "ok": "Got it",
     "comingSoon": "قريباً",
     "openFolder": "فتح المجلد",
     "addToPlaylist": "إضافة إلى قائمة التشغيل",
@@ -77,6 +83,64 @@ export default {
     "cancel": "إلغاء",
     "copied": "تم النسخ!"
   },
+  "shortcuts": {
+    "mapTitle": "Shortcut map",
+    "mapHint":
+      "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "تفعيل الاختصارات",
+    "enabledHint": "Ctrl + حرف أو رقم يفتح الميزات من أي شاشة.",
+    "disabledHint": "الاختصارات معطلة: لا تفتح المفاتيح شيئًا وتختفي الشارات من الأزرار.",
+    "hideBadgesMessage":
+      "Hide shortcut badges on buttons and menus, and keep them only here for reference",
+    "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",
+    "captureLegendTitle": "Set shortcut",
+    "captureLegendBody": "Press Ctrl + a letter (A–Z) or number (0–9). Esc cancels.",
+    "badgeTitle": "{action}: {combo}. Click to change.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictMessage":
+      "{combo} is already assigned to “{owner}”. Choose another letter or number.",
+    "invalidTitle": "Invalid key",
+    "invalidMessage": "Use a letter (A–Z) or a number (0–9) with Ctrl.",
+    "groups": {
+      "nav": "Footer",
+      "albums": "Media Hub",
+      "timers": "Timers",
+      "utilities": "Utilities",
+      "connections": "Remote connections"
+    },
+    "labels": {
+      "nav": {
+        "home": "Home",
+        "albums": "Media Hub",
+        "albumsLetter": "Media Hub (M)",
+        "community": "Community",
+        "liturgy": "Liturgy",
+        "bible": "Bible",
+        "bibleLetter": "Bible (search)",
+        "utilities": "Utilities",
+        "settings": "Settings"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Music beds",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Clock",
+        "timer": "Stopwatch",
+        "countdown": "Timer",
+        "random": "Draw",
+        "sabbathSchool": "Sabbath School",
+        "announcements": "Announcements"
+      },
+      "settings": {
+        "transmission": "Broadcast",
+        "remote": "Remote Control",
+        "palco": "Stage"
+      }
+    }
+  },
+
   "independentProjection": {
     "title": "عرض مستقل",
     "enableHint": "قم بتفعيله في الشاشات للاستخدام",
@@ -97,8 +161,22 @@ export default {
       "overlay": "طبقة فوق",
       "share": "مشاركة"
     },
-    "hintShare": "اختر شاشة واحدة. تُقسم شاشتها إلى نصفين مع ما يُعرض عليها بالفعل؛ وإذا غادر أحد الجانبين، استعاد الجانب الآخر الشاشة كاملة."
-  },
+    "hintShare": "اختر شاشة واحدة. تُقسم شاشتها إلى نصفين مع ما يُعرض عليها بالفعل؛ وإذا غادر أحد الجانبين، استعاد الجانب الآخر الشاشة كاملة.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "اتصالات سلكية",
     "selectScreens": "تحديد الشاشات",
@@ -109,7 +187,9 @@ export default {
     "primary": "الرئيسية",
     "returnScreen": "شاشة العودة",
     "selectedCount": "تم تحديد {count}",
-    "projectNeedsScreens": "حدّد شاشة موسّعة واحدة على الأقل للعرض"
+    "projectNeedsScreens": "حدّد شاشة موسّعة واحدة على الأقل للعرض",
+    "projectWallpaper": "عرض الخلفية",
+    "clearWallpaper": "إزالة الخلفية"
   },
   "popupCount": {
     "label": "الشاشات",
@@ -151,10 +231,10 @@ export default {
     "monitorsInUse": "{device} ({host}) · {n} شاشة",
     "palco": "المنصة (تلفزيونات)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "البث (OBS/المتصفحات)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "علامة تبويب واحدة | {n} علامات تبويب",
-    "inObs": "{n} in OBS",
+    "inObs": "{n} في OBS",
     "inBrowser": "{n} في المتصفح",
     "and": " و ",
     "pages": {
@@ -205,6 +285,7 @@ export default {
       "updateNotAvailable": "لا تحديثات",
       "updateTitle": "تحديث التطبيق"
     },
+
     "stage": {
       "title": "تخصيص المسرح",
       "scopeGlobal": "الافتراضي (عام)",
@@ -262,5 +343,20 @@ export default {
       "media": "إعدادات الصوت والفيديو والمشغّل قريبًا.",
       "projection": "إعدادات العرض والشاشات قريبًا."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "الإبلاغ عن مشكلة",
+      "hint": "صف المشكلة — يتم إرفاق التشخيص الفني تلقائيًا ليتحقق الفريق.",
+      "placeholder": "ماذا حدث؟ في أي شاشة؟",
+      "send": "إرسال التقرير",
+      "sending": "جارٍ الإرسال…",
+      "collecting": "جارٍ جمع التشخيص…",
+      "ok": "تم الاستلام! البروتوكول: {protocol}",
+      "errorShort": "صف المشكلة (3 أحرف على الأقل).",
+      "errorSend": "فشل الإرسال:",
+      "noDiagnostics": "التشخيص الفني غير متاح خارج تطبيق سطح المكتب.",
+      "requesterName": "مستخدم تطبيق PIANO (سطح المكتب)"
+    }
+  },
 }

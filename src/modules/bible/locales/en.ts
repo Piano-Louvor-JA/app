@@ -11,6 +11,7 @@ export default {
     "browseBooksAndChapters": "Browse Books and Chapters",
     "books": "Books",
     "chapters": "Ch.",
+    "testamentAll": "All",
     "testamentOld": "OT",
     "testamentNew": "NT",
     "searchBible": "Search in the Bible",

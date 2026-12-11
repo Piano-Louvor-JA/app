@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "Ana gezinme"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "Hizmete bağlantı yok — internet bağlantınızı kontrol edin",
     "retrying": "Yeniden bağlanmaya çalışılıyor..."
@@ -70,6 +75,7 @@ export default {
   },
   "common": {
     "close": "Kapat",
+    "ok": "Got it",
     "comingSoon": "Yakında",
     "openFolder": "Klasörü aç",
     "addToPlaylist": "Çalma listesine ekle",
@@ -77,6 +83,64 @@ export default {
     "cancel": "İptal",
     "copied": "Kopyalandı!"
   },
+  "shortcuts": {
+    "mapTitle": "Shortcut map",
+    "mapHint":
+      "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "Kısayolları etkinleştir",
+    "enabledHint": "Ctrl + harf veya rakam, özellikleri her ekrandan açar.",
+    "disabledHint": "Kısayollar kapalı: tuşlar hiçbir şey açmaz ve rozetler düğmelerden kaybolur.",
+    "hideBadgesMessage":
+      "Hide shortcut badges on buttons and menus, and keep them only here for reference",
+    "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",
+    "captureLegendTitle": "Set shortcut",
+    "captureLegendBody": "Press Ctrl + a letter (A–Z) or number (0–9). Esc cancels.",
+    "badgeTitle": "{action}: {combo}. Click to change.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictMessage":
+      "{combo} is already assigned to “{owner}”. Choose another letter or number.",
+    "invalidTitle": "Invalid key",
+    "invalidMessage": "Use a letter (A–Z) or a number (0–9) with Ctrl.",
+    "groups": {
+      "nav": "Footer",
+      "albums": "Media Hub",
+      "timers": "Timers",
+      "utilities": "Utilities",
+      "connections": "Remote connections"
+    },
+    "labels": {
+      "nav": {
+        "home": "Home",
+        "albums": "Media Hub",
+        "albumsLetter": "Media Hub (M)",
+        "community": "Community",
+        "liturgy": "Liturgy",
+        "bible": "Bible",
+        "bibleLetter": "Bible (search)",
+        "utilities": "Utilities",
+        "settings": "Settings"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Music beds",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Clock",
+        "timer": "Stopwatch",
+        "countdown": "Timer",
+        "random": "Draw",
+        "sabbathSchool": "Sabbath School",
+        "announcements": "Announcements"
+      },
+      "settings": {
+        "transmission": "Broadcast",
+        "remote": "Remote Control",
+        "palco": "Stage"
+      }
+    }
+  },
+
   "independentProjection": {
     "title": "Bağımsız projeksiyon",
     "enableHint": "Kullanmak için Ekranlar bölümünden açın",
@@ -97,8 +161,22 @@ export default {
       "overlay": "Katman",
       "share": "Paylaş"
     },
-    "hintShare": "Bir monitör seçin. Ekranı, zaten yansıtılan içerikle ikiye bölünür; bir taraf ayrılırsa diğer taraf ekranın tamamını geri alır."
-  },
+    "hintShare": "Bir monitör seçin. Ekranı, zaten yansıtılan içerikle ikiye bölünür; bir taraf ayrılırsa diğer taraf ekranın tamamını geri alır.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "Kablolu bağlantılar",
     "selectScreens": "Ekranları seç",
@@ -109,7 +187,9 @@ export default {
     "primary": "Birincil",
     "returnScreen": "Ekranı geri al",
     "selectedCount": "{count} seçildi",
-    "projectNeedsScreens": "Projeksiyon için en az bir genişletilmiş ekran seçin"
+    "projectNeedsScreens": "Projeksiyon için en az bir genişletilmiş ekran seçin",
+    "projectWallpaper": "Duvar kağıdını yansıt",
+    "clearWallpaper": "Duvar kağıdını kaldır"
   },
   "popupCount": {
     "label": "Ekranlar",
@@ -151,7 +231,7 @@ export default {
     "monitorsInUse": "{device} ({host}) · {n} monitör",
     "palco": "Sahne (TV'ler)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "Yayınlar (OBS/tarayıcılar)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "1 sekme | {n} sekme",
     "inObs": "OBS'de {n}",
@@ -205,6 +285,7 @@ export default {
       "updateNotAvailable": "Güncelleme yok",
       "updateTitle": "Uygulama güncellemesi"
     },
+
     "stage": {
       "title": "Sahneyi Özelleştir",
       "scopeGlobal": "Varsayılan (genel)",
@@ -262,5 +343,20 @@ export default {
       "media": "Ses, video ve oynatıcı ayarları yakında.",
       "projection": "Yansıtma ve ekran ayarları yakında."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Sorun bildir",
+      "hint": "Sorunu açıklayın — ekibin incelemesi için teknik tanılama otomatik olarak eklenir.",
+      "placeholder": "Ne oldu? Hangi ekranda?",
+      "send": "Raporu gönder",
+      "sending": "Gönderiliyor…",
+      "collecting": "Tanılama toplanıyor…",
+      "ok": "Alındı! Protokol: {protocol}",
+      "errorShort": "Sorunu açıklayın (en az 3 karakter).",
+      "errorSend": "Gönderilemedi:",
+      "noDiagnostics": "Teknik tanılama masaüstü uygulaması dışında kullanılamaz.",
+      "requesterName": "PIANO uygulaması kullanıcısı (masaüstü)"
+    }
+  },
 }

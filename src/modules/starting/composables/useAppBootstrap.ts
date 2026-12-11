@@ -71,10 +71,10 @@ export function useAppBootstrap() {
           store.setProgress(100)
           resolve()
         }
-      }, 100)
+      }, 30)
     })
 
-    await delay(300)
+    await delay(100)
     store.hide()
     // Pré-aquece a Central de Mídia enquanto o usuário ainda não abriu a aba.
     void import('@modules/albums/stores/useAlbumsStore').then(({ useAlbumsStore }) => {

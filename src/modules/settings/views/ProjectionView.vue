@@ -7,6 +7,7 @@ import MonitorArrangementCard from '../components/MonitorArrangementCard.vue'
 import MonitorShareCard from '../components/MonitorShareCard.vue'
 import MultiScreenSelectCard from '../components/MultiScreenSelectCard.vue'
 import ReturnScreenOptionsCard from '../components/ReturnScreenOptionsCard.vue'
+import WallpaperProjectionCard from '../components/WallpaperProjectionCard.vue'
 import { useProjectionSettings } from '../composables/useProjectionSettings'
 
 const { t } = useI18n()
@@ -40,8 +41,7 @@ onMounted(() => {
       </div>
     </div>
 
-
-
+    <WallpaperProjectionCard />
   </div>
 </template>
 

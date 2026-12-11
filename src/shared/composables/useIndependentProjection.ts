@@ -7,6 +7,12 @@ import {
 } from '@modules/settings/services/display-service'
 import type { SystemDisplay } from '@modules/settings/types/projection'
 import { openProjectionPopupWindow } from '@shared/composables/useProjectionWindow'
+import {
+  DEFAULT_SHARE_LAYOUT,
+  normalizeShareLayout,
+  type ShareLayoutId,
+} from '@shared/services/share-layout'
+import { restorePresentationControllerFocus } from '@shared/services/presentation-controller-focus'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 /**
@@ -29,6 +35,8 @@ export type IndependentProjectionMode = 'overlay' | 'share'
 const assignments = ref<Record<string, number[]>>({})
 /** módulo → modo da independente (o da última abertura). */
 const modes = ref<Record<string, IndependentProjectionMode>>({})
+/** módulo → layout de compartilhar (quando mode=share). */
+const shareLayouts = ref<Record<string, ShareLayoutId>>({})
 /** `${módulo}:${monitor}` → janela. */
 const windows = new Map<string, Window>()
 /** `${módulo}:${monitor}` → modo daquela janela. */
@@ -66,9 +74,16 @@ function releaseMonitor(moduleId: string, monitorId: number) {
       const nextModes = { ...modes.value }
       delete nextModes[moduleId]
       modes.value = nextModes
+      const nextLayouts = { ...shareLayouts.value }
+      delete nextLayouts[moduleId]
+      shareLayouts.value = nextLayouts
     }
   }
-  if (windows.size === 0) stopWatching()
+  if (windows.size === 0) {
+    stopWatching()
+    // Passador volta ao Player após sair da Bíblia/outro recurso independente.
+    restorePresentationControllerFocus()
+  }
 }
 
 /** Fecha o módulo em todos os monitores e nas saídas OBS. */
@@ -121,6 +136,10 @@ export function getIndependentMode(moduleId: string): IndependentProjectionMode 
   return modes.value[moduleId] ?? null
 }
 
+export function getIndependentShareLayout(moduleId: string): ShareLayoutId | null {
+  return shareLayouts.value[moduleId] ?? null
+}
+
 export function isIndependentProjectionActive(moduleId: string): boolean {
   return getIndependentMonitor(moduleId) != null || Object.values(obsAssignments.value).some((value) => value === moduleId)
 }
@@ -133,13 +152,18 @@ export async function openIndependentProjection(
   moduleId: string,
   monitorId: number,
   mode: IndependentProjectionMode = 'overlay',
+  shareLayout: ShareLayoutId = DEFAULT_SHARE_LAYOUT,
 ): Promise<boolean> {
   const extended = listExtendedDisplays(await listSystemDisplays())
   if (!extended.some((display) => display.id === monitorId)) return false
 
+  const layout = mode === 'share' ? normalizeShareLayout(shareLayout) : DEFAULT_SHARE_LAYOUT
   const key = windowKey(moduleId, monitorId)
   const current = windows.get(key)
-  if (current && !current.closed && windowModes.get(key) === mode) return true
+  const sameShareLayout = mode !== 'share' || shareLayouts.value[moduleId] === layout
+  if (current && !current.closed && windowModes.get(key) === mode && sameShareLayout) {
+    return true
+  }
   releaseMonitor(moduleId, monitorId)
   // Um monitor só tem uma independente: o último módulo assume.
   for (const [otherId, otherMonitors] of Object.entries(assignments.value)) {
@@ -149,6 +173,7 @@ export async function openIndependentProjection(
   const win = openProjectionPopupWindow(moduleId, monitorId, {
     independent: true,
     share: mode === 'share',
+    shareLayout: mode === 'share' ? layout : undefined,
   })
   if (!win) return false
 
@@ -156,6 +181,13 @@ export async function openIndependentProjection(
   windowModes.set(key, mode)
   assignments.value = { ...assignments.value, [moduleId]: [...(assignments.value[moduleId] ?? []), monitorId] }
   modes.value = { ...modes.value, [moduleId]: mode }
+  if (mode === 'share') {
+    shareLayouts.value = { ...shareLayouts.value, [moduleId]: layout }
+  } else {
+    const nextLayouts = { ...shareLayouts.value }
+    delete nextLayouts[moduleId]
+    shareLayouts.value = nextLayouts
+  }
   startWatching()
   // Projeção (window.open) rouba o teclado — devolve ao operador.
   try {
@@ -235,8 +267,12 @@ export function useIndependentProjectionControl(moduleId: string) {
     activeMonitorIds,
     activeMonitorId,
     activeMode,
-    project: (monitorId: number, mode: IndependentProjectionMode = 'overlay') =>
-      openIndependentProjection(moduleId, monitorId, mode),
+    activeShareLayout: computed(() => getIndependentShareLayout(moduleId)),
+    project: (
+      monitorId: number,
+      mode: IndependentProjectionMode = 'overlay',
+      layout: ShareLayoutId = DEFAULT_SHARE_LAYOUT,
+    ) => openIndependentProjection(moduleId, monitorId, mode, layout),
     unproject: (monitorId: number) => closeIndependentMonitor(moduleId, monitorId),
     stop: () => closeIndependentProjection(moduleId),
   }

@@ -2,7 +2,11 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// FileHandles: sessões de erro mantêm tracks abertos por design (streaming
+// continua em erro). Fecha tudo no fim para não virar ERR_INVALID_STATE no GC
+globalThis.__managers = []
 import { CacheStore } from '../cache-store.mjs'
 import { CACHE_URL_BASE, OnlineVideoManager, STREAM_URL_BASE } from '../manager.mjs'
 import { Track } from '../progressive.mjs'
@@ -84,6 +88,7 @@ function make(over = {}) {
     now: over.now,
     onChange,
   })
+  globalThis.__managers.push(manager)
   return { manager, tools, mux, onChange, created }
 }
 
@@ -410,4 +415,10 @@ describe('OnlineVideoManager.serve e renovação de link', () => {
     resolve.mockImplementation(async ({ id }) => info(id, { video: { url: 'https://v.googlevideo.com/v2', size: 1, ext: 'mp4' } }))
     await expect(video.opts.refreshUrl()).rejects.toMatchObject({ code: 'format' })
   })
+})
+
+afterAll(async () => {
+  for (const m of globalThis.__managers) {
+    for (const id of [...m.sessions.keys()]) await m.release(id)
+  }
 })

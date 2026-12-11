@@ -767,6 +767,52 @@
             await refresh()
           }
         })
+
+        async function stepImage(direction) {
+          if (!window.louvorja || !window.louvorja.projection) return
+          if (direction === 'next' && window.louvorja.projection.remoteImageNext) {
+            await window.louvorja.projection.remoteImageNext()
+          } else if (direction === 'prev' && window.louvorja.projection.remoteImagePrev) {
+            await window.louvorja.projection.remoteImagePrev()
+          } else {
+            return
+          }
+          if (autoplayOn) restartAutoplayDeadline()
+          await refresh()
+        }
+
+        window.__imageBarAfterPageChange = async function () {
+          if (autoplayOn) restartAutoplayDeadline()
+          await refresh()
+        }
+
+        window.addEventListener('keydown', function (event) {
+          if (event.defaultPrevented) return
+          if (event.altKey || event.ctrlKey || event.metaKey) return
+          if (
+            event.key === 'ArrowRight' ||
+            event.key === 'ArrowDown' ||
+            event.key === 'Right' ||
+            event.key === 'Down' ||
+            event.key === 'PageDown' ||
+            event.key === ' '
+          ) {
+            event.preventDefault()
+            void stepImage('next')
+            return
+          }
+          if (
+            event.key === 'ArrowLeft' ||
+            event.key === 'ArrowUp' ||
+            event.key === 'Left' ||
+            event.key === 'Up' ||
+            event.key === 'PageUp'
+          ) {
+            event.preventDefault()
+            void stepImage('prev')
+          }
+        })
+
         function renderTextScale(scale) {
           textScale = Number(scale) || 1
           textScaleEl.textContent = Math.round(textScale * 100) + '%'
@@ -903,5 +949,6 @@
         monitorButton: document.getElementById('monitorSelect'),
       })
     </script>
+    <script src="auto-project.js"></script>
   </body>
 </html>

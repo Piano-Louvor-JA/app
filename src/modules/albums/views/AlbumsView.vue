@@ -8,6 +8,13 @@ import { useMediaStore } from '@modules/media/stores/useMediaStore'
 import type { MediaPlaybackMode } from '@modules/media/types/media'
 
 import { GlassCard } from '@design-system/index'
+import { appConfirm } from '@shared/composables/useAppConfirm'
+import ShortcutBadge from '@shared/components/ShortcutBadge.vue'
+import { useModuleShortcutsState } from '@shared/composables/useModuleShortcuts'
+import {
+  formatCtrlShortcut,
+  type ModuleShortcutId,
+} from '@shared/services/module-shortcuts'
 import { useMinimizablePage } from '@shared/composables/useMinimizablePage'
 import type { LibraryAlbum } from '@modules/sync/types/library'
 import AlbumCollectionCard from '../components/AlbumCollectionCard.vue'
@@ -45,6 +52,34 @@ const route = useRoute()
 const router = useRouter()
 const mediaStore = useMediaStore()
 const playlists = ref<Playlist[]>(listPlaylists())
+
+/** Badges locais; o listener Ctrl+… é global (App.vue). */
+const { shortcuts: moduleShortcuts, assignShortcut } = useModuleShortcutsState()
+function shortcutLabel(id: ModuleShortcutId): string {
+  return t(`shortcuts.labels.${id}`)
+}
+async function onShortcutChange(id: ModuleShortcutId, key: string) {
+  const result = assignShortcut(id, key)
+  if (result.ok) return
+  if (result.reason === 'conflict' && result.conflictId) {
+    await appConfirm({
+      title: t('shortcuts.conflictTitle'),
+      message: t('shortcuts.conflictMessage', {
+        combo: formatCtrlShortcut(key),
+        owner: shortcutLabel(result.conflictId),
+      }),
+      confirmLabel: t('common.ok'),
+      cancelLabel: t('common.close'),
+    })
+    return
+  }
+  await appConfirm({
+    title: t('shortcuts.invalidTitle'),
+    message: t('shortcuts.invalidMessage'),
+    confirmLabel: t('common.ok'),
+    cancelLabel: t('common.close'),
+  })
+}
 const searchPlaylistItem = ref<PlaylistItem | null>(null)
 const searchPlaylistFeedback = ref('')
 let searchPlaylistFeedbackTimer: ReturnType<typeof setTimeout> | undefined
@@ -77,6 +112,7 @@ const playlistHintParts = computed(() => {
 
 const {
   categories,
+  previewCategories,
   hubSearchQuery,
   musicIndex,
   hubSearchResults,
@@ -377,11 +413,11 @@ async function playPlaylist(playlist: Playlist, mode: MediaPlaybackMode = 'audio
   await router.push({ name: 'media' })
 }
 
-async function playPlaylistTrack(playlist: Playlist, index: number) {
+async function playPlaylistTrack(playlist: Playlist, index: number, mode?: MediaPlaybackMode) {
   const item = playlist.items[index]
   if (!item) return
   // Play da linha é avulso: ao terminar, o player fecha sem avançar na playlist.
-  await mediaStore.playQueue([item], 0, undefined, playlist.name, { minimized: true })
+  await mediaStore.playQueue([item], 0, mode, playlist.name, { minimized: true })
 }
 
 async function shufflePlaylist(playlist: Playlist) {
@@ -589,30 +625,67 @@ async function runAction(
       </div>
 
       <div class="albums-view__header-actions">
-        <button
-          type="button"
-          class="albums-view__toolbar-btn"
-          data-testid="albums-open-youtube"
-          :aria-label="t('youtube.open')"
-          :title="t('youtube.open')"
-          @click="router.push({ name: 'albums-youtube' })"
-        >
-          <i class="ti ti-brand-youtube" aria-hidden="true" />
-          {{ t('youtube.title') }}
-        </button>
-        <button
-          type="button"
-          class="albums-view__toolbar-btn"
-          :aria-label="t('albums.playlists.title')"
-          @click="playlistsModalOpen = true"
-        >
-          <i class="ti ti-playlist" aria-hidden="true" />
-          {{ t('albums.playlists.title') }}
-          <span
-            v-if="playlists.length > 0"
-            class="albums-view__toolbar-count"
-          >{{ playlists.length }}</span>
-        </button>
+        <div class="albums-view__toolbar-shortcut">
+          <button
+            type="button"
+            class="albums-view__toolbar-btn"
+            data-testid="albums-open-youtube"
+            :aria-label="t('youtube.open')"
+            :title="`${t('youtube.open')} (${formatCtrlShortcut(moduleShortcuts['albums.youtube'].key)})`"
+            @click="router.push({ name: 'albums-youtube' })"
+          >
+            <i class="ti ti-brand-youtube" aria-hidden="true" />
+            {{ t('youtube.title') }}
+          </button>
+          <ShortcutBadge
+            shortcut-id="albums.youtube"
+            :shortcut-key="moduleShortcuts['albums.youtube'].key"
+            :label="shortcutLabel('albums.youtube')"
+            @change="(key) => onShortcutChange('albums.youtube', key)"
+          />
+        </div>
+        <div class="albums-view__toolbar-shortcut">
+          <button
+            type="button"
+            class="albums-view__toolbar-btn"
+            data-testid="albums-open-fundos-musicais"
+            aria-label="Fundos musicais"
+            :title="`Fundos musicais (${formatCtrlShortcut(moduleShortcuts['albums.fundosMusicais'].key)})`"
+            @click="router.push({ name: 'albums-fundos-musicais' })"
+          >
+            <i class="ti ti-wave-square" aria-hidden="true" />
+            Fundos musicais
+          </button>
+          <ShortcutBadge
+            shortcut-id="albums.fundosMusicais"
+            :shortcut-key="moduleShortcuts['albums.fundosMusicais'].key"
+            :label="shortcutLabel('albums.fundosMusicais')"
+            @change="(key) => onShortcutChange('albums.fundosMusicais', key)"
+          />
+        </div>
+        <div class="albums-view__toolbar-shortcut">
+          <button
+            type="button"
+            class="albums-view__toolbar-btn"
+            data-testid="albums-open-playlists"
+            :aria-label="t('albums.playlists.title')"
+            :title="`${t('albums.playlists.title')} (${formatCtrlShortcut(moduleShortcuts['albums.playlists'].key)})`"
+            @click="playlistsModalOpen = true"
+          >
+            <i class="ti ti-playlist" aria-hidden="true" />
+            {{ t('albums.playlists.title') }}
+            <span
+              v-if="playlists.length > 0"
+              class="albums-view__toolbar-count"
+            >{{ playlists.length }}</span>
+          </button>
+          <ShortcutBadge
+            shortcut-id="albums.playlists"
+            :shortcut-key="moduleShortcuts['albums.playlists'].key"
+            :label="shortcutLabel('albums.playlists')"
+            @change="(key) => onShortcutChange('albums.playlists', key)"
+          />
+        </div>
         <!-- Adendo v1.1.0: categoria custom removida da Central — o botão de
              mostrar/ocultar "Minhas Coletâneas" saiu junto (vive na Comunidade). -->
         <button
@@ -926,16 +999,39 @@ async function runAction(
                       <i class="ti ti-grip-vertical" aria-hidden="true" />
                     </button>
                     <span class="albums-view__playlist-track-index">{{ index + 1 }}</span>
-                    <button type="button" class="albums-view__playlist-track-play"
-                      :aria-label="t('albums.playlists.playTrack', { title: item.title })"
-                      @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
-                    @mouseleave="playlistHint = null"
-                    @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
-                    @blur="playlistHint = null"
-                      @click="playPlaylistTrack(playlist, index)">
-                      <i class="ti ti-player-play" aria-hidden="true" />
-                    </button>
                     <span class="albums-view__playlist-track-title">{{ item.title }}</span>
+                    <div class="albums-view__playlist-actions albums-view__playlist-track-actions">
+                      <button type="button" class="albums-view__playlist-play"
+                        data-test="playlist-track-play"
+                        :aria-label="t('albums.playlists.playTrack', { title: item.title })"
+                        @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
+                        @mouseleave="playlistHint = null"
+                        @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singlePlayHint' }"
+                        @blur="playlistHint = null"
+                        @click="playPlaylistTrack(playlist, index)">
+                        <i class="ti ti-player-play" aria-hidden="true" />
+                      </button>
+                      <button type="button" class="albums-view__playlist-play"
+                        data-test="playlist-track-play-instrumental"
+                        :aria-label="t('albums.playlists.playTrackInstrumental', { title: item.title })"
+                        @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleInstrumentalHint' }"
+                        @mouseleave="playlistHint = null"
+                        @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleInstrumentalHint' }"
+                        @blur="playlistHint = null"
+                        @click="playPlaylistTrack(playlist, index, 'instrumental')">
+                        <i class="ti ti-piano" aria-hidden="true" />
+                      </button>
+                      <button type="button" class="albums-view__playlist-play"
+                        data-test="playlist-track-play-no-audio"
+                        :aria-label="t('albums.playlists.playTrackNoAudio', { title: item.title })"
+                        @mouseenter="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleNoAudioHint' }"
+                        @mouseleave="playlistHint = null"
+                        @focus="playlistHint = { playlistId: playlist.id, key: 'albums.playlists.singleNoAudioHint' }"
+                        @blur="playlistHint = null"
+                        @click="playPlaylistTrack(playlist, index, 'no_audio')">
+                        <i class="ti ti-volume-off" aria-hidden="true" />
+                      </button>
+                    </div>
                     <button
                       type="button"
                       class="albums-view__playlist-track-remove"
@@ -1023,11 +1119,44 @@ async function runAction(
       v-else-if="!isLoadingCatalog && categories.length === 0 && !isHubSearching"
       class="albums-view__convite"
     >
+      <!-- Preview pt-BR (não interativo) desfocado atrás do convite. -->
+      <div
+        v-if="(previewCategories?.length ?? 0) > 0"
+        aria-hidden="true"
+        class="albums-view__convite-backdrop"
+      >
+        <section
+          v-for="category in previewCategories"
+          :key="`preview-${String(category.id)}`"
+          class="albums-view__category"
+        >
+          <header class="albums-view__category-header">
+            <div>
+              <h2 class="albums-view__category-title">{{ categoryTitle(category) }}</h2>
+              <p class="albums-view__category-subtitle">{{ categorySubtitle(category) }}</p>
+            </div>
+          </header>
+          <GlassCard class="albums-view__grid-wrap" :padding="false" elevated>
+            <div class="albums-view__grid">
+              <AlbumCollectionCard
+                v-for="collection in category.collections"
+                :key="`preview-${String(collection.id)}`"
+                :collection="collection"
+                :library-album="undefined"
+                :show-download-controls="false"
+                tabindex="-1"
+              />
+            </div>
+          </GlassCard>
+        </section>
+      </div>
+
       <!-- Convite premium em cima do preview. -->
       <div class="albums-view__convite-card">
         <i class="ti ti-seedling" aria-hidden="true" />
         <h2>{{ t('albums.messages.convite_titulo') }}</h2>
         <p>{{ t('albums.messages.convite_catalogo') }}</p>
+        <span class="albums-view__convite-hint">{{ t('albums.messages.convite_hint') }}</span>
       </div>
     </div>
 
@@ -1508,6 +1637,12 @@ async function runAction(
 
 .albums-view__rules-ok:hover {
   background: rgba(255, 255, 255, 0.18);
+}
+
+.albums-view__toolbar-shortcut {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
 .albums-view__toolbar-btn {
@@ -2149,6 +2284,12 @@ async function runAction(
   border-top: 1px solid var(--ds-color-outline);
 }
 .albums-view__playlist-tracks li:first-child { border-top: 0; }
+.albums-view__playlist-track-actions { gap: 0.3rem; }
+.albums-view__playlist-track-actions .albums-view__playlist-play {
+  width: 1.85rem;
+  height: 1.85rem;
+  font-size: 0.85rem;
+}
 
 .albums-view__playlist-track-index {
   width: 1.4rem;
@@ -2339,8 +2480,7 @@ async function runAction(
 
 
 <style scoped>
-.albums-view__playlist-track-drag,
-.albums-view__playlist-track-play {
+.albums-view__playlist-track-drag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2355,5 +2495,4 @@ async function runAction(
 }
 .albums-view__playlist-track-drag { cursor: grab; color: var(--ds-color-on-surface-variant); }
 .albums-view__playlist-track-drag:active { cursor: grabbing; }
-.albums-view__playlist-track-play:hover { background: color-mix(in srgb, var(--ds-color-primary) 20%, transparent); }
 </style>

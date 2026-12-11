@@ -32,6 +32,11 @@ vi.mock('@shared/composables/useProjectionWindow', () => ({
   openProjectionPopupWindow: (...args: unknown[]) => openProjectionPopupWindow(...args),
 }))
 
+const restorePresentationControllerFocus = vi.fn()
+vi.mock('@shared/services/presentation-controller-focus', () => ({
+  restorePresentationControllerFocus: () => restorePresentationControllerFocus(),
+}))
+
 const DISPLAYS = [
   { id: 1, isPrimary: true },
   { id: 2, isPrimary: false },
@@ -58,6 +63,7 @@ describe('useIndependentProjection', () => {
     vi.useRealTimers()
     listSystemDisplays.mockReset().mockResolvedValue(DISPLAYS)
     openProjectionPopupWindow.mockReset().mockImplementation(() => fakeWindow())
+    restorePresentationControllerFocus.mockReset()
     unsubscribe.mockReset()
     listeners.clear()
   })
@@ -71,6 +77,13 @@ describe('useIndependentProjection', () => {
     expect(mod.getIndependentMode('clock')).toBe('overlay')
     expect(mod.getIndependentMonitor('clock')).toBe(3)
     expect(mod.isIndependentProjectionActive('clock')).toBe(true)
+  })
+
+  it('ao fechar a última independente restaura o foco do Player', async () => {
+    const mod = await loadFresh()
+    expect(await mod.openIndependentProjection('bible', 3)).toBe(true)
+    mod.closeIndependentProjection('bible')
+    expect(restorePresentationControllerFocus).toHaveBeenCalled()
   })
 
   it('recusa monitor principal ou inexistente', async () => {
@@ -98,8 +111,13 @@ describe('useIndependentProjection', () => {
   it('modo compartilhado abre com share e fica registrado', async () => {
     const mod = await loadFresh()
     expect(await mod.openIndependentProjection('clock', 2, 'share')).toBe(true)
-    expect(openProjectionPopupWindow).toHaveBeenCalledWith('clock', 2, { independent: true, share: true })
+    expect(openProjectionPopupWindow).toHaveBeenCalledWith('clock', 2, {
+      independent: true,
+      share: true,
+      shareLayout: 'split',
+    })
     expect(mod.getIndependentMode('clock')).toBe('share')
+    expect(mod.getIndependentShareLayout('clock')).toBe('split')
   })
 
   it('trocar de sobrepor para compartilhar no mesmo monitor reabre a janela', async () => {

@@ -35,6 +35,8 @@ export const USER_PREFERENCE_KEYS = {
   autoBrightness: 'autoBrightness',
   bibleSelectedVersion: 'bible.selectedVersionId',
   projectionSettings: 'projection.settings',
+  /** Abrir o player do Piano já projetando (sem clicar em Projetar). Padrão: desligado. */
+  autoProjectOnOpen: 'projection.autoProjectOnOpen',
   homeLocation: 'home.location',
   /** Último distrito/igreja não vazios já digitados (por campo). Local: não sincroniza; usado no envio de telemetria quando o campo for apagado. */
   homeLocationLastKnown: 'home.locationLastKnown',
@@ -73,8 +75,16 @@ export const USER_PREFERENCE_KEYS = {
   clockChromePosition: 'clock.chromePosition',
   /** Posição (left/top em px) da prévia flutuante do Sorteio; ausente = canto padrão. */
   randomChromePosition: 'random.chromePosition',
+  /** Posição (left/top em px) do miniplayer flutuante de Fundos Musicais. */
+  fundosMusicaisChromePosition: 'fundosMusicais.chromePosition',
   /** Prefixo das personalizações do Palco por escopo (stage.settings.global|hymns|bible|...). */
   stageSettingsPrefix: 'stage.settings.',
+  /** Atalhos de módulos/recursos (Ctrl+letra/número), mapa id → { key }. */
+  moduleShortcuts: 'module.shortcuts.v1',
+  /** Ocultar bolinhas de atalho nos botões/menus (consulta só no mapa). */
+  moduleShortcutsHideBadges: 'module.shortcuts.hideBadges.v1',
+  /** Atalhos Ctrl+letra/número ligados (padrão: sim). */
+  moduleShortcutsEnabled: 'module.shortcuts.enabled.v1',
 } as const
 
 /** Registros do workspace em disco (`.sysdata/*.bin`). */

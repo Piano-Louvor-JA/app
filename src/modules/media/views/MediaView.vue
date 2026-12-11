@@ -7,7 +7,7 @@ import { usePrimaryProjectionControls } from '@shared/composables/usePrimaryProj
 import MediaCloseDialog from '../components/MediaCloseDialog.vue'
 import StagePaletteButton from '../../settings/components/StagePaletteButton.vue'
 import MediaPlayerPill from '../components/MediaPlayerPill.vue'
-import MediaSlideStage from '../components/MediaSlideStage.vue'
+import MediaStageRenderer from '../components/MediaStageRenderer.vue'
 import { useMediaPlayer } from '../composables/useMediaPlayer'
 import { revealItemInAside } from '../services/media-aside-scroll'
 import { isLibrasEnabled } from '@modules/libras/services/libras-preferences'
@@ -192,9 +192,14 @@ watch(activeListIndex, async (index) => {
 
 const stageLyric = computed(() => currentSlide.value?.lyric ?? '')
 const stageTitle = computed(() => session.value?.title ?? '')
-const stageImage = computed(
-  () => resolvedSlideImageUrl.value ?? currentSlide.value?.imageUrl ?? null,
-)
+const stageImage = computed(() => {
+  if (resolvedSlideImageUrl.value) return resolvedSlideImageUrl.value
+  // data:/blob: (slja local) podem ir crus; HTTPS/path de catálogo só após
+  // resolve local — senão o preview puxa CDN com a mídia já no disco.
+  const raw = currentSlide.value?.imageUrl
+  if (raw && /^(data|blob):/i.test(raw)) return raw
+  return null
+})
 const isCover = computed(() => Boolean(currentSlide.value?.isCover))
 const showOndemandNotice = computed(() => ondemandNoticeVisible.value)
 const ondemandProgressRatio = computed(() =>
@@ -399,13 +404,18 @@ async function onToggleFullscreen() {
             <i class="ti ti-player-play" aria-hidden="true" />
           </button>
         </div>
-        <MediaSlideStage
+        <MediaStageRenderer
+          variant="operator"
           :lyric="stageLyric"
           :title="stageTitle"
           :subtitle="session?.subtitle || ''"
           :image-url="stageImage"
           :is-cover="isCover"
           :hymn-number="session?.hymnNumber ?? null"
+          :aux-lyric="currentSlide?.auxLyric ?? ''"
+          :is-pause="currentSlide?.isPause ?? false"
+          :is-repeated="currentSlide?.isRepeated ?? false"
+          :frame-data-url="currentSlide?.frameDataUrl ?? null"
         />
 
         <div v-show="controlsVisible" class="media-window__pill-wrap">

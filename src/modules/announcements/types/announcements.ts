@@ -3,7 +3,14 @@ import type { StageTransition } from '@modules/settings/types/stage-settings'
 /** Pasta dos arquivos copiados, relativa à pasta Media (posix). Cada aviso tem a sua subpasta. */
 export const ANNOUNCEMENTS_MEDIA_DIR = 'modulos/avisos'
 
-export const ANNOUNCEMENT_KINDS = ['text', 'images', 'video', 'presentation', 'url'] as const
+export const ANNOUNCEMENT_KINDS = [
+  'text',
+  'images',
+  'video',
+  'presentation',
+  'url',
+  'overlay',
+] as const
 export type AnnouncementKind = (typeof ANNOUNCEMENT_KINDS)[number]
 
 /** Arquivo copiado para `Media/modulos/avisos/<id-do-aviso>/`. */
@@ -55,12 +62,58 @@ export interface UrlAnnouncement extends AnnouncementBase {
   url: string
 }
 
+/**
+ * Overlay transparente sempre por cima: texto, PNG e/ou vídeo na mesma projeção.
+ * Cada camada tem posição própria. Não entra no carrossel.
+ */
+export interface OverlayAnnouncement extends AnnouncementBase {
+  kind: 'overlay'
+  text: string
+  textColor: string
+  /** Id do catálogo de fontes (Aparência); null = família padrão. */
+  fontId: string | null
+  /** CSS font-family resolvida (para prévia/projeção). */
+  fontFamily: string
+  /** Tamanho em px na base 1920. */
+  fontSize: number
+  /** Centro do texto, 0–1. */
+  textX: number
+  textY: number
+  imageFile: AnnouncementFile | null
+  imageX: number
+  imageY: number
+  imageScale: number
+  videoFile: AnnouncementFile | null
+  videoX: number
+  videoY: number
+  videoScale: number
+  /** Vídeo em loop (padrão true). */
+  loopVideo: boolean
+  /** Relógio ao vivo (igual ao papel de parede). */
+  clockEnabled: boolean
+  clockShowSeconds: boolean
+  clockFormat24h: boolean
+  clockFontId: string | null
+  clockFontFamily: string
+  clockFontSize: number
+  clockColor: string
+  clockBold: boolean
+  clockX: number
+  clockY: number
+}
+
+/** Overlay tem ao menos uma camada com conteúdo. */
+export function overlayHasContent(item: OverlayAnnouncement): boolean {
+  return Boolean(item.text.trim() || item.imageFile || item.videoFile || item.clockEnabled)
+}
+
 export type Announcement =
   | TextAnnouncement
   | ImagesAnnouncement
   | VideoAnnouncement
   | PresentationAnnouncement
   | UrlAnnouncement
+  | OverlayAnnouncement
 
 export interface AnnouncementList {
   id: string
@@ -90,7 +143,7 @@ export interface AnnouncementsState {
   carousel: CarouselConfig
 }
 
-/** Tipos que o carrossel passa sozinho; vídeo, apresentação e URL ficam de fora. */
+/** Tipos que o carrossel passa sozinho; vídeo, apresentação, URL e overlay ficam de fora. */
 export function isCarouselKind(kind: AnnouncementKind): boolean {
   return kind === 'text' || kind === 'images'
 }

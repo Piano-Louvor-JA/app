@@ -10,7 +10,7 @@ export default {
     "clockDescription": "Saati projeksiyon ekranında göster",
     "random": "Çekiliş",
     "randomDescription": "İsim ve sayıların animasyonlu çekilişi",
-    "obs": "OBS, Stage and Browser",
+    "obs": "OBS, Sahne ve Tarayıcı",
     "draw": "Çizim",
     "drawDescription": "Projeksiyon üzerine not ve vurgulama",
     "timer": "Kronometre",

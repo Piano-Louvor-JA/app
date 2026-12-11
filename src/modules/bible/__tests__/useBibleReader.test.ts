@@ -4,8 +4,11 @@ import { defineComponent, h } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
-vi.mock('../services/bible-catalog', () => ({
-  requestBibleBundleUpdate: vi.fn(async () => undefined),
+vi.mock('../services/bible-catalog', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/bible-catalog')>()
+  return {
+    ...actual,
+    requestBibleBundleUpdate: vi.fn(async () => undefined),
   loadBibleBooks: vi.fn().mockResolvedValue([
     { id: 1, name: 'Gênesis', abbreviation: 'Gn', chapters: 2, bookNumber: 1, languageId: 'pt' },
   ]),
@@ -15,7 +18,8 @@ vi.mock('../services/bible-catalog', () => ({
   loadChapterVerses: vi.fn().mockResolvedValue({ '1': 'v1', '2': 'v2' }),
   pickDefaultVersionId: vi.fn((v: { id: number }[]) => v[0].id),
   resolveTestament: vi.fn(() => 'ot'),
-}))
+  }
+})
 
 vi.mock('../services/bible-runtime', () => ({
   publishBibleSelection: vi.fn(),
@@ -114,9 +118,14 @@ describe('useBibleReader', () => {
 
     fire('ArrowLeft')
     fire('ArrowRight')
+    fire('PageUp')
+    fire('PageDown')
+    fire(' ')
     await Promise.resolve()
     expect(spyNav).toHaveBeenCalledWith(-1)
     expect(spyNav).toHaveBeenCalledWith(1)
+    expect(spyNav.mock.calls.filter((c) => c[0] === -1)).toHaveLength(2)
+    expect(spyNav.mock.calls.filter((c) => c[0] === 1)).toHaveLength(3)
 
     fire('Escape')
     expect(spyClear).toHaveBeenCalled()
@@ -130,7 +139,7 @@ describe('useBibleReader', () => {
 
     // tecla irrelevante: sai pelo else implícito da cadeia (nenhuma ação)
     fire('KeyA')
-    expect(spyNav).toHaveBeenCalledTimes(2)
+    expect(spyNav).toHaveBeenCalledTimes(5)
 
     // input focado / textarea / contentEditable: sem navegação extra
     const calls = spyNav.mock.calls.length

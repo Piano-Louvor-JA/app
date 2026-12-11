@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "मुख्य नेविगेशन"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "सेवा से कनेक्शन नहीं — अपना इंटरनेट जाँचें",
     "retrying": "पुनः कनेक्ट करने का प्रयास जारी..."
@@ -70,6 +75,7 @@ export default {
   },
   "common": {
     "close": "बंद करें",
+    "ok": "Got it",
     "comingSoon": "जल्द आ रहा है",
     "openFolder": "फ़ोल्डर खोलें",
     "addToPlaylist": "प्लेलिस्ट में जोड़ें",
@@ -77,6 +83,64 @@ export default {
     "cancel": "रद्द करें",
     "copied": "कॉपी हो गया!"
   },
+  "shortcuts": {
+    "mapTitle": "Shortcut map",
+    "mapHint":
+      "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "शॉर्टकट चालू करें",
+    "enabledHint": "Ctrl + अक्षर या अंक किसी भी स्क्रीन से सुविधाएँ खोलता है।",
+    "disabledHint": "शॉर्टकट बंद: कुंजियाँ कुछ नहीं खोलतीं और बटनों से बैज हट जाते हैं।",
+    "hideBadgesMessage":
+      "Hide shortcut badges on buttons and menus, and keep them only here for reference",
+    "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",
+    "captureLegendTitle": "Set shortcut",
+    "captureLegendBody": "Press Ctrl + a letter (A–Z) or number (0–9). Esc cancels.",
+    "badgeTitle": "{action}: {combo}. Click to change.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictMessage":
+      "{combo} is already assigned to “{owner}”. Choose another letter or number.",
+    "invalidTitle": "Invalid key",
+    "invalidMessage": "Use a letter (A–Z) or a number (0–9) with Ctrl.",
+    "groups": {
+      "nav": "Footer",
+      "albums": "Media Hub",
+      "timers": "Timers",
+      "utilities": "Utilities",
+      "connections": "Remote connections"
+    },
+    "labels": {
+      "nav": {
+        "home": "Home",
+        "albums": "Media Hub",
+        "albumsLetter": "Media Hub (M)",
+        "community": "Community",
+        "liturgy": "Liturgy",
+        "bible": "Bible",
+        "bibleLetter": "Bible (search)",
+        "utilities": "Utilities",
+        "settings": "Settings"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Music beds",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Clock",
+        "timer": "Stopwatch",
+        "countdown": "Timer",
+        "random": "Draw",
+        "sabbathSchool": "Sabbath School",
+        "announcements": "Announcements"
+      },
+      "settings": {
+        "transmission": "Broadcast",
+        "remote": "Remote Control",
+        "palco": "Stage"
+      }
+    }
+  },
+
   "independentProjection": {
     "title": "स्वतंत्र प्रोजेक्शन",
     "enableHint": "उपयोग हेतु स्क्रीन में चालू करें",
@@ -97,8 +161,22 @@ export default {
       "overlay": "ओवरले",
       "share": "साझा"
     },
-    "hintShare": "एक मॉनिटर चुनें। उसकी स्क्रीन पहले से प्रोजेक्ट हो रही सामग्री के साथ आधी-आधी बँट जाती है; यदि एक पक्ष चला जाए, तो दूसरा पूरी स्क्रीन वापस ले लेता है।"
-  },
+    "hintShare": "एक मॉनिटर चुनें। उसकी स्क्रीन पहले से प्रोजेक्ट हो रही सामग्री के साथ आधी-आधी बँट जाती है; यदि एक पक्ष चला जाए, तो दूसरा पूरी स्क्रीन वापस ले लेता है।",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "वायर्ड कनेक्शन",
     "selectScreens": "स्क्रीन चुनें",
@@ -109,7 +187,9 @@ export default {
     "primary": "प्राथमिक",
     "returnScreen": "स्क्रीन वापस लाएँ",
     "selectedCount": "{count} चुने गए",
-    "projectNeedsScreens": "प्रोजेक्शन हेतु कम से कम एक विस्तारित स्क्रीन चुनें"
+    "projectNeedsScreens": "प्रोजेक्शन हेतु कम से कम एक विस्तारित स्क्रीन चुनें",
+    "projectWallpaper": "वॉलपेपर प्रोजेक्ट करें",
+    "clearWallpaper": "वॉलपेपर हटाएँ"
   },
   "popupCount": {
     "label": "स्क्रीन",
@@ -151,7 +231,7 @@ export default {
     "monitorsInUse": "{device} ({host}) · {n} मॉनिटर",
     "palco": "स्टेज (टीवी)",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "प्रसारण (OBS/ब्राउज़र)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "1 टैब | {n} टैब",
     "inObs": "OBS में {n}",
@@ -205,6 +285,7 @@ export default {
       "updateNotAvailable": "कोई अद्यतन नहीं",
       "updateTitle": "ऐप अद्यतन"
     },
+
     "stage": {
       "title": "मंच अनुकूलित करें",
       "scopeGlobal": "डिफ़ॉल्ट (वैश्विक)",
@@ -262,5 +343,20 @@ export default {
       "media": "ऑडियो, वीडियो और प्लेयर सेटिंग जल्द आ रही हैं।",
       "projection": "प्रोजेक्शन और स्क्रीन सेटिंग जल्द आ रही हैं।"
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "समस्या की रिपोर्ट करें",
+      "hint": "समस्या का वर्णन करें — तकनीकी निदान स्वतः जुड़ जाता है ताकि टीम जांच कर सके।",
+      "placeholder": "क्या हुआ? किस स्क्रीन पर?",
+      "send": "रिपोर्ट भेजें",
+      "sending": "भेज रहे हैं…",
+      "collecting": "निदान एकत्र कर रहे हैं…",
+      "ok": "प्राप्त हुआ! प्रोटोकॉल: {protocol}",
+      "errorShort": "समस्या का वर्णन करें (कम से कम 3 वर्ण)।",
+      "errorSend": "भेजने में विफल:",
+      "noDiagnostics": "डेस्कटॉप ऐप के बाहर तकनीकी निदान उपलब्ध नहीं है।",
+      "requesterName": "PIANO ऐप उपयोगकर्ता (डेस्कटॉप)"
+    }
+  },
 }

@@ -12,6 +12,7 @@ export default {
     "browseBooksAndChapters": "استعراض الأسفار والفصول",
     "books": "الأسفار",
     "chapters": "فصل",
+    "testamentAll": "الكل",
     "testamentOld": "العهد القديم",
     "testamentNew": "العهد الجديد",
     "searchBible": "ابحث في الكتاب المقدس",

@@ -18,14 +18,42 @@ export const APP_USER_DATA_DIR = 'LouvorJA-PIANO'
 export const WORKSPACE_DIRS = {
   sysdata: '.sysdata',
   media: 'Media',
+  /**
+   * Caches / temporários regeneráveis (`cache-media-paths.mjs`).
+   * Novos caches do app devem ficar sob esta pasta, nunca em Media/.
+   */
+  cacheMedia: 'cache_media',
   covers: 'covers',
   music: 'music',
   images: 'images',
   /** Mídias de módulos utilitários (ex.: áudio do sorteio). */
   modulos: 'modulos',
   sorteios: 'sorteios',
+  /**
+   * Itens agendados (Provai e Vede etc.) sob Media/modulos/itens-agendados/.
+   * @see scheduled-media-paths.mjs
+   */
+  itensAgendados: 'itens-agendados',
   /** Bíblia offline atualizada pela API (bundles <versionId>.json.gz). */
   bible: 'bible',
+  /**
+   * Módulo Fundos Musicais.
+   * Defaults (iguais à VPS): Media/modulos/fundos-musicais/*.mp3
+   * Usuário: Media/modulos/fundos-musicais/usuario/
+   */
+  fundosMusicais: 'fundos-musicais',
+  fundosMusicaisUsuario: 'usuario',
+  /**
+   * Papel de parede de projeção (camada base / idle).
+   * Defaults: Media/modulos/papel-de-parede-projecao/*.png
+   * Usuário: Media/modulos/papel-de-parede-projecao/usuario/
+   * Compostos do editor: .../composed/
+   */
+  papelDeParede: 'papel-de-parede-projecao',
+  papelDeParedeUsuario: 'usuario',
+  papelDeParedeComposed: 'composed',
+  /** Fundos extras selecionáveis no editor. */
+  papelDeParedeGaleria: 'galeria',
 }
 
 /** Arquivo SQLite temporário (legado FTP — não usado no first-boot HTTP). */

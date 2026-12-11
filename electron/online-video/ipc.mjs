@@ -4,6 +4,10 @@
  */
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
+import {
+  CACHE_MEDIA_SUBDIRS,
+  resolveCacheMediaDir,
+} from '../cache-media-paths.mjs'
 import { CacheStore } from './cache-store.mjs'
 import { MultiCache, customVideosDir } from './multi-cache.mjs'
 import { OnlineVideoManager } from './manager.mjs'
@@ -17,6 +21,19 @@ export const DEFAULT_SETTINGS = Object.freeze({ enabled: false, maxHeight: DEFAU
 export const DEFERRED_INSTALL_MS = 3 * 60 * 1000
 export const PLAY_TIMEOUT_MS = 15_000
 export const FALLBACK_TIMEOUT_MS = 60_000
+
+/** @type {OnlineVideoService | null} */
+let sharedOnlineVideoService = null
+
+/** Expõe o serviço para outros módulos do main (ex.: fundos musicais). */
+export function setSharedOnlineVideoService(service) {
+  sharedOnlineVideoService = service
+}
+
+/** @returns {OnlineVideoService | null} */
+export function getSharedOnlineVideoService() {
+  return sharedOnlineVideoService
+}
 /**
  * Sem limite automático: o operador escolhe a pasta e apaga os vídeos quando quiser.
  * (`limitGb` continua no registro só por compatibilidade com versões antigas.)
@@ -71,7 +88,10 @@ export class OnlineVideoService {
     /** Abre o seletor de pasta do sistema; `null` = cancelado. */
     this.chooseDirectory = opts.chooseDirectory ?? null
     this.cache = opts.cache ?? new MultiCache({
-      system: new CacheStore({ dir: path.join(opts.userDataDir, 'video-cache'), limitBytes: NO_LIMIT_BYTES }),
+      system: new CacheStore({
+        dir: resolveCacheMediaDir(opts.userDataDir, CACHE_MEDIA_SUBDIRS.video),
+        limitBytes: NO_LIMIT_BYTES,
+      }),
       custom: this.settings.customDir ? this.#customStore(this.settings.customDir) : null,
       active: this.settings.folder,
     })

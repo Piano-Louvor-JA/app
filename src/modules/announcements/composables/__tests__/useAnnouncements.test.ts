@@ -34,7 +34,7 @@ beforeEach(() => {
 })
 
 describe('newAnnouncementDraft', () => {
-  it.each(['text', 'images', 'video', 'presentation', 'url'] as const)('cria rascunho vazio de %s com id', (kind) => {
+  it.each(['text', 'images', 'video', 'presentation', 'url', 'overlay'] as const)('cria rascunho vazio de %s com id', (kind) => {
     const draft = newAnnouncementDraft(kind)
     expect(draft.kind).toBe(kind)
     expect(draft.id).toBeTruthy()

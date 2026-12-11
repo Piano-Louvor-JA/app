@@ -231,7 +231,7 @@ test('exceção humana v1.35.0: produção 70%, staging 50% e próximas versões
     {eventName:'release',ref:'refs/tags/v1.35.0'},
   ]) {
     assert.equal(coverageMinimumPercent({...context,version:'1.35.0'}),70)
-    for (const version of ['1.35.2','1.36.1','2.0.0',undefined]) {
+    for (const version of ['1.35.2','1.36.1','2.0.1',undefined]) {
       assert.equal(coverageMinimumPercent({...context,version}),100)
     }
   }
@@ -252,7 +252,7 @@ test('exceção humana v1.35.1: produção 70%, staging 50% e próximas versões
     {eventName:'release',ref:'refs/tags/v1.35.1'},
   ]) {
     assert.equal(coverageMinimumPercent({...context,version:'1.35.1'}),70)
-    for (const version of ['1.35.2','1.36.1','2.0.0',undefined]) {
+    for (const version of ['1.35.2','1.36.1','2.0.1',undefined]) {
       assert.equal(coverageMinimumPercent({...context,version}),100)
     }
   }
@@ -271,7 +271,7 @@ test('exceção humana v1.36.0: produção 95%, staging 50% e próximas versões
     {eventName:'release',ref:'refs/tags/v1.36.0'},
   ]) {
     assert.equal(coverageMinimumPercent({...context,version:'1.36.0'}),95)
-    for (const version of ['1.36.1','1.37.3','2.0.0',undefined]) {
+    for (const version of ['1.36.1','1.37.3','2.0.1',undefined]) {
       assert.equal(coverageMinimumPercent({...context,version}),100)
     }
   }
@@ -292,7 +292,7 @@ test('exceção humana v1.37.0: produção 94%, staging 50% e próximas versões
     {eventName:'release',ref:'refs/tags/v1.37.0'},
   ]) {
     assert.equal(coverageMinimumPercent({...context,version:'1.37.0'}),94)
-    for (const version of ['1.37.3','1.38.2','2.0.0',undefined]) {
+    for (const version of ['1.37.3','1.38.2','2.0.1',undefined]) {
       assert.equal(coverageMinimumPercent({...context,version}),100)
     }
   }
@@ -313,7 +313,7 @@ test('exceção humana v1.37.1: produção 94%, staging 50% e próximas versões
     {eventName:'release',ref:'refs/tags/v1.37.1'},
   ]) {
     assert.equal(coverageMinimumPercent({...context,version:'1.37.1'}),94)
-    for (const version of ['1.37.3','1.38.2','2.0.0',undefined]) {
+    for (const version of ['1.37.3','1.38.2','2.0.1',undefined]) {
       assert.equal(coverageMinimumPercent({...context,version}),100)
     }
   }
@@ -334,7 +334,7 @@ test('exceção humana v1.37.2: produção 90%, staging 50% e próximas versões
     {eventName:'release',ref:'refs/tags/v1.37.2'},
   ]) {
     assert.equal(coverageMinimumPercent({...context,version:'1.37.2'}),90)
-    for (const version of ['1.37.3','1.38.2','2.0.0',undefined]) {
+    for (const version of ['1.37.3','1.38.2','2.0.1',undefined]) {
       assert.equal(coverageMinimumPercent({...context,version}),100)
     }
   }
@@ -355,7 +355,7 @@ test('exceção humana v1.38.0: produção 90%, staging 50% e próximas versões
     {eventName:'release',ref:'refs/tags/v1.38.0'},
   ]) {
     assert.equal(coverageMinimumPercent({...context,version:'1.38.0'}),90)
-    for (const version of ['1.38.2','1.39.0','2.0.0',undefined]) {
+    for (const version of ['1.38.2','1.39.0','2.0.1',undefined]) {
       assert.equal(coverageMinimumPercent({...context,version}),100)
     }
   }
@@ -376,7 +376,7 @@ test('exceção humana v1.38.1: produção 90%, staging 50% e próximas versões
     {eventName:'release',ref:'refs/tags/v1.38.1'},
   ]) {
     assert.equal(coverageMinimumPercent({...context,version:'1.38.1'}),90)
-    for (const version of ['1.38.2','1.39.0','2.0.0',undefined]) {
+    for (const version of ['1.38.2','1.39.0','2.0.1',undefined]) {
       assert.equal(coverageMinimumPercent({...context,version}),100)
     }
   }
@@ -386,4 +386,25 @@ test('exceção humana v1.38.1: produção 90%, staging 50% e próximas versões
   assert.equal(coverageMinimumPercent({eventName:'push',ref:'refs/heads/feature',version:'1.38.1'}),100)
   assert.deepEqual(evaluateCoverage(summary(90),90).failures,[])
   assert.equal(evaluateCoverage(summary(89.99),90).failures.length,4)
+})
+
+test('exceção humana v2.0.0: produção 83%, staging 50% e próximas versões 100%', () => {
+  for (const context of [
+    {eventName:'pull_request',baseRef:'main'},
+    {eventName:'push',ref:'refs/heads/main'},
+    {eventName:'workflow_dispatch',ref:'refs/heads/main'},
+    {eventName:'push',ref:'refs/tags/v2.0.0'},
+    {eventName:'release',ref:'refs/tags/v2.0.0'},
+  ]) {
+    assert.equal(coverageMinimumPercent({...context,version:'2.0.0'}),83)
+    for (const version of ['2.0.1','2.1.0','3.0.0',undefined]) {
+      assert.equal(coverageMinimumPercent({...context,version}),100)
+    }
+  }
+  assert.equal(coverageMinimumPercent({eventName:'pull_request',baseRef:'staging',version:'2.0.0'}),50)
+  assert.equal(coverageMinimumPercent({eventName:'push',ref:'refs/heads/staging',version:'2.0.0'}),50)
+  assert.equal(coverageMinimumPercent({eventName:'push',ref:'refs/tags/v2.0.1',version:'2.0.0'}),100)
+  assert.equal(coverageMinimumPercent({eventName:'push',ref:'refs/heads/feature',version:'2.0.0'}),100)
+  assert.deepEqual(evaluateCoverage(summary(83),83).failures,[])
+  assert.equal(evaluateCoverage(summary(82.99),83).failures.length,4)
 })

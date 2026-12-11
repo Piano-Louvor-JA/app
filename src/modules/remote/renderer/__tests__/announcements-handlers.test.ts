@@ -20,6 +20,14 @@ describe('anúncios controlados pelo APK', () => {
     expect(state.activeListId).toBe(store.activeListId)
     expect(state.lists[0].items).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'text-1', title: 'Aviso', text: 'Reunião', inCarousel: true })]))
   })
+  it('informa qual aviso está no ar (play vira parar no celular)', () => {
+    const { store, carousel, project } = setup()
+    const handler = createAnnouncementsHandlers({ store, carousel, project, isProjecting: (item) => item.id === 'text-1' })
+    const items = handler.snapshot().lists[0].items
+    expect(items.find((item) => item.id === 'text-1')?.projecting).toBe(true)
+    expect(items.find((item) => item.id === 'url-1')?.projecting).toBe(false)
+    expect(setup().handler.snapshot().lists[0].items.every((item) => item.projecting === false)).toBe(true)
+  })
   it('seleciona lista, abre aviso real e rejeita identificador inválido', async () => {
     const { handler, store, project } = setup()
     expect(await handler.execute('announcements.open', { targetId: 'text-1' })).toBe(true)

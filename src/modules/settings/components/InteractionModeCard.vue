@@ -13,6 +13,7 @@ const modes: Array<{ id: InteractionKey; labelKey: string }> = [
   { id: 'dynamic', labelKey: 'settings.appearance.interactionDynamic' },
   { id: 'soft', labelKey: 'settings.appearance.interactionSoft' },
   { id: 'mist', labelKey: 'settings.appearance.interactionMist' },
+  { id: 'none', labelKey: 'settings.appearance.interactionNone' },
 ]
 
 function selectMode(mode: InteractionKey) {
@@ -99,13 +100,16 @@ function selectMode(mode: InteractionKey) {
   line-height: 14px;
 }
 
+/* Duas opções por linha, com a mesma largura. */
 .interaction-card__options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
 .interaction-card__chip {
+  text-align: center;
+  white-space: nowrap;
   padding: 0.25rem 0.75rem;
   border: 1px solid transparent;
   border-radius: var(--ds-radius-full);

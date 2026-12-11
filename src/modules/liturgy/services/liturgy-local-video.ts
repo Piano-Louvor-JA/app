@@ -35,10 +35,20 @@ export function revokeAllLiturgyVideos(): void {
   }
 }
 
+function isBlobUrl(url: string): boolean {
+  return /^blob:/i.test(url)
+}
+
 /** Duração (s) do arquivo — lida de um <video> temporário. */
 export function readVideoDuration(file: File): Promise<number> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file)
+    // Só o endereço blob: do próprio arquivo vai para o src.
+    if (!isBlobUrl(url)) {
+      URL.revokeObjectURL(url)
+      resolve(0)
+      return
+    }
     const video = document.createElement('video')
     video.preload = 'metadata'
     const done = (value: number) => {
@@ -57,6 +67,12 @@ export function readVideoDuration(file: File): Promise<number> {
 export function readAudioDuration(file: File): Promise<number> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file)
+    // Só o endereço blob: do próprio arquivo vai para o src.
+    if (!isBlobUrl(url)) {
+      URL.revokeObjectURL(url)
+      resolve(0)
+      return
+    }
     const audio = document.createElement('audio')
     audio.preload = 'metadata'
     const done = (value: number) => {

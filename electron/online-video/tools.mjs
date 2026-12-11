@@ -294,6 +294,21 @@ export class Tools {
   }
 
   /**
+   * Só o FFmpeg (conversão de vídeo local para o player do Piano), sem yt-dlp.
+   * @returns {Promise<string>} caminho do executável.
+   */
+  ensureFfmpeg({ signal } = {}) {
+    if (!this.available) return Promise.reject(new OnlineVideoError('tools', 'Sem ffmpeg para esta plataforma'))
+    const ready = this.paths().ffmpeg
+    if (ready) return Promise.resolve(ready)
+    if (this.installing) return this.installing.then(() => this.ensureFfmpeg({ signal }))
+    return this.#exclusive(async () => {
+      if (!this.record.ffmpeg) await this.#installFfmpeg(signal)
+      return /** @type {string} */ (this.paths().ffmpeg)
+    })
+  }
+
+  /**
    * Troca o yt-dlp quando a release nightly publicou outro build. Sem `force`, no máximo uma vez por dia.
    * @returns {Promise<boolean>} `true` quando instalou uma versão nova.
    */

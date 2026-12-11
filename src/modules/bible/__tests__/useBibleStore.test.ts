@@ -2,14 +2,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-vi.mock('../services/bible-catalog', () => ({
-  loadBibleBooks: vi.fn(),
+vi.mock('../services/bible-catalog', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/bible-catalog')>()
+  return {
+    ...actual,
+    booksForVersion: actual.booksForVersion,
+    loadBibleBooks: vi.fn(),
   loadBibleVersions: vi.fn(),
   loadChapterVerses: vi.fn(),
   pickDefaultVersionId: vi.fn(),
   requestBibleBundleUpdate: vi.fn(async () => undefined),
   resolveTestament: vi.fn((n: number) => (n <= 39 ? 'ot' : 'nt')),
-}))
+  }
+})
 
 vi.mock('../services/bible-runtime', () => ({
   publishBibleSelection: vi.fn(),
@@ -110,7 +115,7 @@ describe('bootstrap', () => {
     expect(store.selectedVersionId).toBe(1)
     expect(store.selectedBookId).toBe(1)
     expect(store.selectedChapter).toBe(1)
-    expect(store.testamentFilter).toBe('ot')
+    expect(store.testamentFilter).toBe('all')
     expect(store.isLoadingMeta).toBe(false)
     expect(store.verses).toEqual(GEN1)
   })
@@ -227,10 +232,16 @@ describe('computed de navegação', () => {
 
   it('filteredBooks filtra por testamento e busca', async () => {
     const store = await bootstrappedStore()
+    expect(store.filteredBooks.map((b) => b.id)).toEqual([1, 2, 40])
+
+    store.setTestamentFilter('ot')
     expect(store.filteredBooks.map((b) => b.id)).toEqual([1, 2])
 
     store.setTestamentFilter('nt')
     expect(store.filteredBooks.map((b) => b.id)).toEqual([40])
+
+    store.setTestamentFilter('all')
+    expect(store.filteredBooks.map((b) => b.id)).toEqual([1, 2, 40])
 
     store.setTestamentFilter('ot')
     store.bookSearchQuery = 'gên'
@@ -241,6 +252,14 @@ describe('computed de navegação', () => {
 
     store.bookSearchQuery = 'zzz'
     expect(store.filteredBooks).toEqual([])
+  })
+
+  it('selectBook em Todos não troca o filtro para AT/NT', async () => {
+    const store = await bootstrappedStore()
+    expect(store.testamentFilter).toBe('all')
+    await store.selectBook(40)
+    expect(store.testamentFilter).toBe('all')
+    expect(store.selectedBookId).toBe(40)
   })
 
   it('chapterNumbers lista e filtra por prefixo', async () => {
@@ -363,6 +382,7 @@ describe('navegação', () => {
 
   it('selectBook ajusta capítulo acima do máximo e atualiza testamento', async () => {
     const store = await bootstrappedStore()
+    store.setTestamentFilter('nt')
     store.selectVerse(1)
     await store.selectChapter(2)
     await store.selectBook(2)

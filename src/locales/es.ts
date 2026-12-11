@@ -18,10 +18,10 @@ export default {
     "onHold": "{slot} · en espera"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "Detectando y actualizando conexiones de OBS…",
     "active": "Conexiones remotas",
     "activateHint": "Inicie una conexión en Ajustes → Transmisión para usarla aquí.",
-    "title": "OBS connections",
+    "title": "Conexiones OBS",
     "activeConnections": "Conexiones activas: {count}"
   },
   "floating": {
@@ -35,7 +35,7 @@ export default {
     verifyFailed: "La actualización no pudo verificarse. Intente de nuevo más tarde.",
     updateFailed: "Error al actualizar. Intente de nuevo más tarde.",
     "downloadMacInstaller": "Descargar instalador de macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "En macOS, instala esta actualización manualmente. Descarga el instalador abajo, cierra LouvorJA, abre el DMG y arrastra la aplicación a Aplicaciones, reemplazando la versión anterior. Se conservarán tus datos y preferencias.",
     "version": "Versión {version}",
     "noReleaseNotes": "Sin notas de la versión.",
     "download": "Descargar actualización",
@@ -52,6 +52,11 @@ export default {
   },
   "a11y": {
     "mainNav": "Navegación principal"
+  },
+  "videoCompat": {
+    "loading": "Cargando medio…",
+    "converting": "Convirtiendo y adaptando el medio para el reproductor de Piano. Espera, esto ocurre solo la primera vez.",
+    "failed": "No se pudo convertir “{name}”; el reproductor usará el archivo original.",
   },
   "apiOffline": {
     "message": "Sin conexión al servicio — compruebe su Internet",
@@ -70,12 +75,70 @@ export default {
   },
   "common": {
     "close": "Cerrar",
+    "ok": "Entendido",
     "comingSoon": "Próximamente",
     "openFolder": "Abrir carpeta",
     "addToPlaylist": "Añadir a la lista",
     "suggestFix": "Sugerir corrección de letra/timing",
     "cancel": "Cancelar",
     "copied": "¡Copiado!"
+  },
+  "shortcuts": {
+    "mapTitle": "Mapa de atajos",
+    "mapHint":
+      "Atajos Ctrl + letra o número. Haz clic en la bolita para cambiar; la app avisa si la tecla ya está en uso.",
+    "enabledLabel": "Habilitar atajos",
+    "enabledHint": "Ctrl + letra o número abre los recursos desde cualquier pantalla.",
+    "disabledHint": "Atajos desactivados: las teclas no abren nada y las insignias desaparecen de los botones.",
+    "hideBadgesMessage":
+      "Ocultar las insignias de atajos en botones y menús, y dejarlas solo aquí para consulta",
+    "captureHint": "Pulse Ctrl + letra o número para definir el atajo. Esc cancela.",
+    "captureLegendTitle": "Definir atajo",
+    "captureLegendBody": "Pulse la combinación Ctrl + letra (A–Z) o número (0–9). Esc cancela.",
+    "badgeTitle": "{action}: {combo}. Clic para cambiar.",
+    "conflictTitle": "Atajo ya en uso",
+    "conflictMessage":
+      "{combo} ya está asignado a “{owner}”. Elija otra letra o número.",
+    "invalidTitle": "Tecla no válida",
+    "invalidMessage": "Use una letra (A–Z) o un número (0–9) con Ctrl.",
+    "groups": {
+      "nav": "Pie de página",
+      "albums": "Central de Medios",
+      "timers": "Temporizadores",
+      "utilities": "Utilidades",
+      "connections": "Conexiones remotas"
+    },
+    "labels": {
+      "nav": {
+        "home": "Inicio",
+        "albums": "Central de Medios",
+        "albumsLetter": "Central de Medios (M)",
+        "community": "Comunidad",
+        "liturgy": "Liturgia",
+        "bible": "Biblia",
+        "bibleLetter": "Biblia (búsqueda)",
+        "utilities": "Utilidades",
+        "settings": "Configuración"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Fondos musicales",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Reloj",
+        "timer": "Cronómetro",
+        "countdown": "Timer",
+        "random": "Sorteo",
+        "sabbathSchool": "Escuela Sabática",
+        "announcements": "Anuncios y presentaciones"
+      },
+      "settings": {
+        "transmission": "Transmisión",
+        "remote": "Control Remoto",
+        "palco": "Palco"
+      }
+    }
   },
   "independentProjection": {
     "title": "Proyección independiente",
@@ -97,8 +160,22 @@ export default {
       "overlay": "Superponer",
       "share": "Compartir"
     },
-    "hintShare": "Elige un monitor. Su pantalla se divide a la mitad con lo que ya se está proyectando; si un lado sale, el otro vuelve a ocupar toda la pantalla."
-  },
+    "hintShare": "Elige un monitor. Su pantalla se divide a la mitad con lo que ya se está proyectando; si un lado sale, el otro vuelve a ocupar toda la pantalla.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "Conexiones por cable",
     "selectScreens": "Seleccionar pantallas",
@@ -109,7 +186,9 @@ export default {
     "primary": "Principal",
     "returnScreen": "Pantalla de retorno",
     "selectedCount": "{count} seleccionadas",
-    "projectNeedsScreens": "Seleccione al menos una pantalla extendida para proyectar"
+    "projectNeedsScreens": "Seleccione al menos una pantalla extendida para proyectar",
+    "projectWallpaper": "Proyectar fondo de pantalla",
+    "clearWallpaper": "Quitar fondo de pantalla"
   },
   "popupCount": {
     "label": "Pantallas",
@@ -205,6 +284,7 @@ export default {
       "updateNotAvailable": "Sin actualizaciones",
       "updateTitle": "Actualización de la app"
     },
+
     "stage": {
       "title": "Personalizar Palco",
       "scopeGlobal": "Predeterminado (global)",
@@ -262,5 +342,20 @@ export default {
       "media": "Ajustes de audio, vídeo y reproductor próximamente.",
       "projection": "Ajustes de proyección y pantallas próximamente."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Reportar problema",
+      "hint": "Describe el problema: el diagnóstico técnico se adjunta automáticamente para que el equipo investigue.",
+      "placeholder": "¿Qué pasó? ¿En qué pantalla?",
+      "send": "Enviar reporte",
+      "sending": "Enviando…",
+      "collecting": "Recopilando diagnóstico…",
+      "ok": "¡Recibido! Protocolo: {protocol}",
+      "errorShort": "Describe el problema (mínimo 3 caracteres).",
+      "errorSend": "Error al enviar:",
+      "noDiagnostics": "Diagnóstico técnico no disponible fuera de la app de escritorio.",
+      "requesterName": "Usuario de la app PIANO (escritorio)"
+    }
+  },
 }

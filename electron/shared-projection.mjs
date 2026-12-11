@@ -1,9 +1,8 @@
 /**
- * Projeção compartilhada: uma popup independente com `share=1` divide o
- * monitor com o que já está projetado nele. Ela fica com a metade direita e
- * as demais janelas de projeção visíveis daquele monitor ficam com a metade
- * esquerda. Quando um dos lados some (fecha, esconde), o que ficou volta a
- * ocupar o monitor inteiro.
+ * Projeção compartilhada: popup independente com `share=1`.
+ * Layout padrão `split` (metade direita + principal encolhida à esquerda).
+ * Temporizadores também usam faixas/cantos (`shareLayout=footer|…`) sem
+ * encolher a projeção principal — a janela só ocupa o slot.
  */
 
 /**
@@ -26,7 +25,50 @@ export function isSharedProjectionUrl(url) {
 /**
  * @typedef {{ x: number, y: number, width: number, height: number }} Rect
  * @typedef {{ id: number, bounds: Rect }} DisplayLike
+ * @typedef {'split'|'footer'|'header'|'bottom-center'|'top-center'|'corner-tl'|'corner-tr'|'corner-bl'|'corner-br'} ShareLayoutId
  */
+
+const SHARE_LAYOUT_IDS = new Set([
+  'split',
+  'footer',
+  'header',
+  'bottom-center',
+  'top-center',
+  'corner-tl',
+  'corner-tr',
+  'corner-bl',
+  'corner-br',
+])
+
+/** @param {unknown} value @returns {ShareLayoutId} */
+export function normalizeShareLayout(value) {
+  return SHARE_LAYOUT_IDS.has(value) ? /** @type {ShareLayoutId} */ (value) : 'split'
+}
+
+/** @param {string} url @returns {ShareLayoutId} */
+export function shareLayoutFromUrl(url) {
+  if (typeof url !== 'string' || url === '') return 'split'
+  try {
+    const parsed = new URL(url)
+    const queryText = parsed.hash.includes('?')
+      ? parsed.hash.slice(parsed.hash.indexOf('?') + 1)
+      : parsed.search.slice(1)
+    return normalizeShareLayout(new URLSearchParams(queryText).get('shareLayout'))
+  } catch {
+    const match = /[?&]shareLayout=([^&]+)/.exec(url)
+    return normalizeShareLayout(match?.[1] ? decodeURIComponent(match[1]) : 'split')
+  }
+}
+
+/** @param {ShareLayoutId} layout */
+export function shareLayoutShrinksOthers(layout) {
+  return layout === 'split'
+}
+
+/** Faixa/canto: janela/palco sem fundo opaco. */
+export function shareLayoutClearsStageBackground(layout) {
+  return !shareLayoutShrinksOthers(layout)
+}
 
 /** @param {Rect} bounds */
 export function splitDisplayBounds(bounds) {
@@ -39,6 +81,59 @@ export function splitDisplayBounds(bounds) {
       width: bounds.width - leftWidth,
       height: bounds.height,
     },
+  }
+}
+
+/**
+ * Slot da janela compartilhada no monitor.
+ * @param {Rect} bounds
+ * @param {ShareLayoutId} layout
+ * @returns {Rect}
+ */
+export function resolveShareSlot(bounds, layout) {
+  const id = normalizeShareLayout(layout)
+  const { x, y, width, height } = bounds
+  const bandH = Math.max(80, Math.round(height * 0.24))
+  const cornerW = Math.max(160, Math.round(width * 0.3))
+  const cornerH = Math.max(100, Math.round(height * 0.24))
+  const centerW = Math.max(220, Math.round(width * 0.42))
+
+  switch (id) {
+    case 'split':
+      return splitDisplayBounds(bounds).right
+    case 'footer':
+      return { x, y: y + height - bandH, width, height: bandH }
+    case 'header':
+      return { x, y, width, height: bandH }
+    case 'bottom-center':
+      return {
+        x: x + Math.round((width - centerW) / 2),
+        y: y + height - bandH,
+        width: centerW,
+        height: bandH,
+      }
+    case 'top-center':
+      return {
+        x: x + Math.round((width - centerW) / 2),
+        y,
+        width: centerW,
+        height: bandH,
+      }
+    case 'corner-tl':
+      return { x, y, width: cornerW, height: cornerH }
+    case 'corner-tr':
+      return { x: x + width - cornerW, y, width: cornerW, height: cornerH }
+    case 'corner-bl':
+      return { x, y: y + height - cornerH, width: cornerW, height: cornerH }
+    case 'corner-br':
+      return {
+        x: x + width - cornerW,
+        y: y + height - cornerH,
+        width: cornerW,
+        height: cornerH,
+      }
+    default:
+      return splitDisplayBounds(bounds).right
   }
 }
 
@@ -84,7 +179,6 @@ function sameRect(a, b) {
 function applyBounds(win, rect) {
   try {
     if (win.isDestroyed()) return
-    // Fullscreen nativo (macOS) não aceita setBounds: sai dele antes.
     if (win.isSimpleFullScreen?.()) win.setSimpleFullScreen?.(false)
     if (win.isFullScreen?.()) win.setFullScreen?.(false)
     if (!sameRect(win.getBounds(), rect)) win.setBounds(rect)
@@ -102,10 +196,10 @@ function applyBounds(win, rect) {
  */
 export function createSharedProjectionLayout(deps) {
   const schedule = deps.schedule ?? ((fn, ms) => setTimeout(fn, ms))
-  /** janela compartilhada → id do monitor */
   /** @type {Map<LayoutWindow, number>} */
   const shared = new Map()
-  /** Janelas que esta camada encolheu para a metade esquerda. */
+  /** @type {Map<LayoutWindow, ShareLayoutId>} */
+  const layouts = new Map()
   /** @type {Set<LayoutWindow>} */
   const shrunk = new Set()
 
@@ -114,16 +208,19 @@ export function createSharedProjectionLayout(deps) {
     const byId = new Map(displays.map((display) => [display.id, display]))
 
     for (const win of [...shared.keys()]) {
-      if (win.isDestroyed()) shared.delete(win)
+      if (win.isDestroyed()) {
+        shared.delete(win)
+        layouts.delete(win)
+      }
     }
 
-    /** monitor → janela compartilhada visível */
+    /** @type {Map<number, LayoutWindow>} */
     const sharedByDisplay = new Map()
     for (const [win, displayId] of shared) {
       if (win.isVisible() && byId.has(displayId)) sharedByDisplay.set(displayId, win)
     }
 
-    /** monitor → outras janelas de projeção visíveis */
+    /** @type {Map<number, LayoutWindow[]>} */
     const othersByDisplay = new Map()
     for (const win of deps.getProjectionWindows()) {
       if (win.isDestroyed() || shared.has(win) || !win.isVisible()) continue
@@ -137,20 +234,28 @@ export function createSharedProjectionLayout(deps) {
     const keepShrunk = new Set()
     for (const [displayId, win] of sharedByDisplay) {
       const display = byId.get(displayId)
+      if (!display) continue
+      const layout = layouts.get(win) ?? 'split'
       const others = othersByDisplay.get(displayId) ?? []
-      if (others.length === 0) {
-        applyBounds(win, display.bounds)
+
+      if (shareLayoutShrinksOthers(layout)) {
+        if (others.length === 0) {
+          applyBounds(win, display.bounds)
+          continue
+        }
+        const halves = splitDisplayBounds(display.bounds)
+        applyBounds(win, halves.right)
+        for (const other of others) {
+          applyBounds(other, halves.left)
+          keepShrunk.add(other)
+        }
         continue
       }
-      const halves = splitDisplayBounds(display.bounds)
-      applyBounds(win, halves.right)
-      for (const other of others) {
-        applyBounds(other, halves.left)
-        keepShrunk.add(other)
-      }
+
+      // Faixa/canto: principal permanece em tela cheia; shared só no slot.
+      applyBounds(win, resolveShareSlot(display.bounds, layout))
     }
 
-    // Quem ficou sozinho volta a ocupar o monitor inteiro.
     for (const win of [...shrunk]) {
       if (keepShrunk.has(win)) continue
       shrunk.delete(win)
@@ -161,26 +266,27 @@ export function createSharedProjectionLayout(deps) {
     for (const win of keepShrunk) shrunk.add(win)
   }
 
-  /** Recalcula agora e de novo depois que o WM termina de mapear a janela. */
   function relayoutSoon() {
     relayout()
     schedule(relayout, 300)
   }
 
-  /** @param {LayoutWindow} win @param {number} displayId */
-  function addShared(win, displayId) {
+  /**
+   * @param {LayoutWindow} win
+   * @param {number} displayId
+   * @param {ShareLayoutId} [layout]
+   */
+  function addShared(win, displayId, layout = 'split') {
     shared.set(win, displayId)
+    layouts.set(win, normalizeShareLayout(layout))
     win.on('closed', () => {
       shared.delete(win)
+      layouts.delete(win)
       relayoutSoon()
     })
   }
 
-  /**
-   * Liga uma janela qualquer: aparecer, esconder ou fechar recalcula a divisão
-   * (enquanto houver alguma compartilhada ou janela encolhida a restaurar).
-   * @param {LayoutWindow} win
-   */
+  /** @param {LayoutWindow} win */
   function watch(win) {
     const onChange = () => {
       if (shared.size > 0 || shrunk.size > 0) relayoutSoon()

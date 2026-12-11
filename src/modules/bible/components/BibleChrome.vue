@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch, ref } from 'vue'
+import { computed, watch, ref, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -12,6 +12,7 @@ import IndependentProjectionStatus from '@shared/components/IndependentProjectio
 import { isIndependentProjectionActive } from '@shared/composables/useIndependentProjection'
 import { FLOATING_STACK_ORDER, useFloatingDrag } from '@shared/composables/useFloatingDrag'
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
+import { getDesktopBridge } from '@shared/services/desktop-bridge'
 
 import { readEffectiveStageSettings } from '../../settings/services/stage-settings-runtime'
 import { resolveBackgroundImage } from '../../settings/types/stage-settings'
@@ -78,6 +79,68 @@ function onClear() {
 function onAdjacentVerse(direction: -1 | 1) {
   void store.goToAdjacentVerse(direction)
 }
+
+function bibleClickerActive(): boolean {
+  return (
+    (store.isProjecting || isIndependentProjectionActive('bible')) &&
+    store.selectedVerses.length > 0
+  )
+}
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  const tag = target.tagName
+  if (tag === 'TEXTAREA' || tag === 'SELECT') return true
+  if (tag !== 'INPUT') return false
+  const type = ((target as HTMLInputElement).type || 'text').toLowerCase()
+  return !['button', 'checkbox', 'radio', 'range', 'file', 'reset', 'submit', 'color', 'hidden'].includes(
+    type,
+  )
+}
+
+function onModuleNavigate(direction: unknown) {
+  if (!bibleClickerActive()) return
+  if (direction === 'previous') {
+    void store.goToAdjacentVerse(-1)
+    return
+  }
+  if (direction === 'next') {
+    void store.goToAdjacentVerse(1)
+  }
+}
+
+/** Fora da rota da Bíblia o leitor não está montado — o chrome recebe o passador. */
+function onWindowKeydown(event: KeyboardEvent) {
+  if (onBibleRoute.value) return
+  if (!bibleClickerActive()) return
+  if (isTypingTarget(event.target)) return
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+
+  if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+    event.preventDefault()
+    void store.goToAdjacentVerse(-1)
+    return
+  }
+  if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+    event.preventDefault()
+    void store.goToAdjacentVerse(1)
+  }
+}
+
+let unsubscribeModuleNavigate: (() => void) | null = null
+
+onMounted(() => {
+  window.addEventListener('keydown', onWindowKeydown)
+  unsubscribeModuleNavigate =
+    getDesktopBridge()?.projection?.onModuleNavigate?.(onModuleNavigate) ?? null
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onWindowKeydown)
+  unsubscribeModuleNavigate?.()
+  unsubscribeModuleNavigate = null
+})
 
 async function onOpenReader() {
   if (projectionMinimized.value) {

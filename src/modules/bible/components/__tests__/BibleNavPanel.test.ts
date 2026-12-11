@@ -71,8 +71,9 @@ describe('BibleNavPanel', () => {
 
   it('tab testament repassa update:testament', async () => {
     const wrapper = createWrapper()
+    // Abas: Todos | AT | NT (filtro "Todos" vem primeiro).
     const tabs = wrapper.findAll('.bible-books__tab')
-    await tabs[1].trigger('click')
+    await tabs[2].trigger('click')
     expect(wrapper.emitted('update:testament')![0]).toEqual(['nt'])
   })
 

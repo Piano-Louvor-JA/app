@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import {
@@ -9,6 +9,7 @@ import {
   suggestBible,
   type BibleSuggestion,
 } from '../services/bible-smart-search'
+import { subscribeBibleSmartSearch } from '../services/bible-smart-search-bridge'
 import type { BibleBook } from '../types/bible'
 
 const props = defineProps<{ books: BibleBook[] }>()
@@ -52,6 +53,15 @@ function close() {
   open.value = false
   query.value = ''
 }
+
+let stopSmartSearchShortcut: (() => void) | null = null
+onMounted(() => {
+  stopSmartSearchShortcut = subscribeBibleSmartSearch(openModal)
+})
+onUnmounted(() => {
+  stopSmartSearchShortcut?.()
+  stopSmartSearchShortcut = null
+})
 
 function pick(s: BibleSuggestion) {
   if (s.kind === 'book') {

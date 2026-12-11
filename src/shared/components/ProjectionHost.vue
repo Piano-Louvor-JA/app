@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AnnouncementsCarouselStage from "@modules/announcements/components/AnnouncementsCarouselStage.vue";
+import AnnouncementsOverlayStage from "@modules/announcements/components/AnnouncementsOverlayStage.vue";
 import BibleProjectionView from "@modules/bible/views/BibleProjectionView.vue";
 import ClockProjectionView from "@modules/clock/views/ClockProjectionView.vue";
 import CountdownProjectionView from "@modules/countdown/views/CountdownProjectionView.vue";
@@ -8,21 +9,30 @@ import LiturgyWebProjectionView from "@modules/liturgy/views/LiturgyWebProjectio
 import MediaProjectionView from "@modules/media/views/MediaProjectionView.vue";
 import MediaReturnProjectionView from "@modules/media/views/MediaReturnProjectionView.vue";
 import RandomProjectionView from "@modules/random/views/RandomProjectionView.vue";
+import WallpaperProjectionView from "@modules/settings/views/WallpaperProjectionView.vue";
 import TimerProjectionView from "@modules/timer/views/TimerProjectionView.vue";
 import { computed } from "vue";
-import { useRoute } from "vue-router";
 
-const route = useRoute();
+/**
+ * Query params (module/layout) lidos direto da URL — mesma fonte do router
+ * (a rota `#/popup?module=...` espelha o location), então funciona com
+ * router (popup legada dentro da app) e sem router (popup.html leve).
+ * Electron file://: hash `popup.html#/popup?...` ou query `popup.html?...`.
+ */
+function readQueryParam(key: string): string {
+	if (typeof window === "undefined") return ""
+	const search = new URLSearchParams(
+		window.location.hash.includes("?")
+			? window.location.hash.slice(window.location.hash.indexOf("?"))
+			: window.location.search,
+	)
+	const value = search.get(key)
+	return typeof value === "string" ? value : ""
+}
 
-const moduleId = computed(() => {
-	const value = route.query.module;
-	return typeof value === "string" ? value : "";
-});
+const moduleId = computed(() => readQueryParam("module"));
 
-const layout = computed(() => {
-	const value = route.query.layout;
-	return typeof value === "string" ? value : "";
-});
+const layout = computed(() => readQueryParam("layout"));
 </script>
 
 <template>
@@ -36,6 +46,8 @@ const layout = computed(() => {
   <LiturgyWebProjectionView v-else-if="moduleId === 'liturgy-web'" />
   <LiturgyAnnotationStage v-else-if="moduleId === 'annotation'" />
   <AnnouncementsCarouselStage v-else-if="moduleId === 'announcements-carousel'" />
+  <AnnouncementsOverlayStage v-else-if="moduleId === 'announcements-overlay'" />
+  <WallpaperProjectionView v-else-if="moduleId === 'wallpaper'" />
   <div
     v-else
     class="projection-host-empty"

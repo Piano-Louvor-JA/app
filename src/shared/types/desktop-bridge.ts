@@ -10,7 +10,7 @@ export type ProgressPayload = {
 export type WorkspaceApi = {
   /** Lê bytes de arquivo escolhido via openFile (decode fica no caller). */
   readBinaryFile?: (path: string) => Promise<Uint8Array | null>
-  /** Baixa url → Media/provai-e-vede/<fileName>. Retorna o caminho local ou null. */
+  /** Baixa url → Media/modulos/itens-agendados/provai-e-vede/<fileName>. Retorna o caminho local ou null. */
   downloadToMedia?: (url: string, fileName: string) => Promise<string | null>
   /** Fetch de página remota pelo main process (sem CORS). Retorna texto ou null. */
   fetchText?: (url: string) => Promise<string | null>
@@ -297,18 +297,52 @@ export type LegacyMediaImportResult = {
   reason?: string
 }
 
+export type LegacyMediaDownloadProgress = {
+  current: number
+  total: number
+  unit: 'bytes'
+}
+
+export type LegacyMediaDownloadResult = {
+  ok: boolean
+  reason?: string
+  path: string | null
+  bytes?: number
+  message?: string
+}
+
 export type LegacyMediaApi = {
   analyze: (selectedPath?: string) => Promise<LegacyMediaAnalyzeResult>
   import: (selectedPath?: string) => Promise<LegacyMediaImportResult>
   pickFolder: () => Promise<string | null>
-  /** Escolhe o arquivo compactado de mídias (.tar.gz). Ausente em builds antigos. */
+  /** Escolhe o arquivo compactado de mídias (.tar.gz/.zip/.rar/.tar…). Ausente em builds antigos. */
   pickArchive?: () => Promise<string | null>
+  /** Pasta onde salvar o pacote baixado do site. Ausente em builds antigos. */
+  pickSaveFolder?: () => Promise<string | null>
+  /** Consulta /api/media-pack no main (sem CORS). Ausente em builds antigos. */
+  resolvePack?: () => Promise<{
+    available: boolean
+    url?: string
+    downloadUrl?: string
+    fileName?: string
+    reason?: string
+  }>
+  /** Baixa o pacote (Drive/CDN) para a pasta. Ausente em builds antigos. */
+  downloadPack?: (payload: {
+    downloadUrl: string
+    folder: string
+    fileName?: string
+  }) => Promise<LegacyMediaDownloadResult>
+  cancelDownload?: () => Promise<boolean>
   /** Importação em andamento (entre um arquivo e outro). Ausentes em builds antigos. */
   pause?: () => Promise<boolean>
   resume?: () => Promise<boolean>
   cancel?: () => Promise<boolean>
   onImportProgress: (
     callback: (progress: LegacyMediaImportProgress) => void,
+  ) => () => void
+  onDownloadProgress?: (
+    callback: (progress: LegacyMediaDownloadProgress) => void,
   ) => () => void
 }
 
@@ -352,6 +386,30 @@ export type BackupApi = {
   onProgress: (callback: (progress: BackupProgress) => void) => () => void
 }
 
+export type StorageUsageEntry = {
+  id: string
+  kind: 'media' | 'agendados' | 'fundos' | 'youtube' | 'cache'
+  bytes: number
+  /** Bytes que a exclusão remove (sem defaults do sistema). */
+  clearableBytes?: number
+  /** Exclusão preserva mídia empacotada do sistema. */
+  preservesDefaults?: boolean
+  path?: string
+}
+
+export type StorageClearResult = {
+  ok: boolean
+  reason?: string
+  id?: string
+  cleared?: string[]
+  message?: string
+}
+
+export type StorageApi = {
+  usage: () => Promise<StorageUsageEntry[]>
+  clear: (id: string) => Promise<StorageClearResult>
+}
+
 export type MediaDownloadFailure = {
   ok: false
   url: string
@@ -371,6 +429,20 @@ export type MediaApi = {
   delete: (mediaType: MediaFolderType, filename: string) => Promise<boolean>
   /** Duração de mídia local em ms via ffprobe (main process). */
   probeDuration?: (path: string) => Promise<number>
+  /**
+   * Converte em segundo plano vídeo que o player do Piano não decodifica
+   * (mp4v, MPEG-2, WMV, Theora…). Resolve quando a cópia está pronta.
+   */
+  prepareVideo?: (path: string) => Promise<{ converted: boolean }>
+  /** Progresso das conversões (main → todas as janelas). */
+  onVideoCompatProgress?: (callback: (progress: VideoCompatProgress) => void) => () => void
+}
+
+export type VideoCompatProgress = {
+  state: 'converting' | 'done' | 'error'
+  /** Arquivo original. */
+  file: string
+  percent?: number
 }
 
 /** Mensagem de comando vinda do controle remoto (APK via WS). */
@@ -488,6 +560,16 @@ export type DialogApi = {
     options?: OpenFileDialogOptions,
   ) => Promise<string | string[] | null>
   /**
+   * "Salvar como" com bytes prontos (export .slja, backup). Devolve o
+   * caminho final para o renderer mostrar ao usuário onde o arquivo ficou.
+   */
+  saveBinary?: (payload: {
+    fileName: string
+    bytes: Uint8Array
+    title?: string
+    filters?: { name: string; extensions: string[] }[]
+  }) => Promise<{ ok: true; filePath: string } | { ok: false; reason: string }>
+  /**
    * Path absoluto de um File solto no renderer (Electron webUtils).
    * Necessário para persistir o arquivo na liturgia após drag-and-drop.
    */
@@ -572,6 +654,11 @@ export type OpenUrlProjectionPayload = {
   /** Modo texto (avisos): conteúdo e cores do Palco. */
   text?: { title: string; html: string; titleColor?: string; textColor?: string; backgroundColor?: string }
   withScreens?: boolean
+  /**
+   * Com `withScreens: false`: a barra de controle clica em Projetar sozinha
+   * ao abrir (preferência "Projetar automaticamente").
+   */
+  autoProject?: boolean
   /** Engine de conversão para este item (sobrepõe o setting global). */
   presentationEngine?: PresentationEngine
 }
@@ -605,6 +692,10 @@ export type ProjectionNavigationState = {
 export type ProjectionApi = {
   openUrl: (payload: OpenUrlProjectionPayload) => Promise<boolean>
   closeUrl: () => Promise<boolean>
+  /** Fecha só popups da camada base (papel de parede). */
+  closeBase?: () => Promise<boolean>
+  /** Fecha overlays transparentes de avisos (inclui órfãos no main). */
+  closeTransparent?: () => Promise<boolean>
   /** Mostra juntas as janelas de mídia já carregadas em segundo plano. */
   revealWarm?: (payload: {
     shows: { monitorId: number; fullscreen?: boolean; layout?: 'audience' | 'return' }[]
@@ -613,6 +704,8 @@ export type ProjectionApi = {
   externalAlive: () => Promise<boolean>
   /** SÓ mídia externa de verdade (vídeo/pdf/ppt do web-projection) — sem popups. */
   externalMediaAlive: () => Promise<boolean>
+  /** Módulos das popups de projeção vivas no main (ex.: `wallpaper`). */
+  listPopupModules?: () => Promise<string[]>
   getSourceMediaId?: () => Promise<string | null>
   publishPlaybackSync?: (payload: PlaybackSyncPayload) => void
   onPlaybackSync?: (callback: (payload: PlaybackSyncPayload) => void) => () => void
@@ -622,6 +715,8 @@ export type ProjectionApi = {
   onConfirmCloseRequested?: (callback: () => void) => () => void
   /** ←/→ na projeção de mídia → operador navega slides. */
   onMediaNavigate?: (callback: (direction: 'previous' | 'next') => void) => () => void
+  /** Passador com módulo (Bíblia etc.) por cima da apresentação. */
+  onModuleNavigate?: (callback: (direction: 'previous' | 'next') => void) => () => void
   remotePlay?: () => Promise<boolean>
   remotePause?: () => Promise<boolean>
   remoteSeek?: (seconds: number) => Promise<boolean>
@@ -646,6 +741,10 @@ export type ProjectionApi = {
   /** Projeção independente do player do Piano (monitor + sobrepor/compartilhar). */
   openIndependent?: (displayIds: number | number[], mode: 'overlay' | 'share') => Promise<boolean>
   closeIndependent?: () => Promise<boolean>
+  /** Devolve o foco ao Player/controlador (passador físico em pptx/pdf/imagens). */
+  focusSource?: () => Promise<boolean>
+  /** Pausa o reclaim de foco enquanto um recurso (ex.: Bíblia) está no operador. */
+  setClickerFocusHold?: (hold: boolean) => Promise<boolean>
   getIndependentState?: () => Promise<{ displayIds: number[]; mode: 'overlay' | 'share' } | null>
   /** Monitores ativos no "Telas" quando o player abriu; os demais ficam desativados no painel. */
   getIndependentEnabledDisplays?: () => Promise<number[]>
@@ -746,6 +845,110 @@ export type SabbathSchoolVideoApi = {
   clearVideo: () => Promise<{ ok: boolean; reason?: string }>
 }
 
+export type FundosMusicaisFileInfo = {
+  fileName: string
+  bytes: number
+  modifiedAt: number
+}
+
+export type FundosMusicaisDownloadProgress = {
+  fileName: string
+  received: number
+  /** 0 quando o servidor não informa o tamanho. */
+  total: number
+}
+
+export type FundosMusicaisApi = {
+  list: () => Promise<{
+    ok: boolean
+    systemFiles: FundosMusicaisFileInfo[]
+    userFiles: FundosMusicaisFileInfo[]
+  }>
+  downloadSystem: (
+    relativePath: string,
+    fileName: string,
+  ) => Promise<{ ok: boolean; fileName?: string; skipped?: boolean; reason?: string }>
+  /** `pause` guarda o que já veio (continua com Range); `stop` descarta. */
+  cancelDownload?: (fileName: string, mode: 'pause' | 'stop') => Promise<{ ok: boolean; reason?: string }>
+  /** Bytes já baixados de um download pausado. */
+  pausedBytes?: (fileName: string) => Promise<number>
+  onDownloadProgress?: (
+    callback: (progress: FundosMusicaisDownloadProgress) => void,
+  ) => () => void
+  importUserFile: () => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string | null
+    reason?: 'cancelled' | 'unsupported' | 'ffmpeg_missing' | 'convert_failed' | 'error'
+    details?: string
+  }>
+  importUserYoutube: (youtubeUrl: string) => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string | null
+    reason?: 'invalid_url' | 'ytdlp_missing' | 'ffmpeg_missing' | 'download_failed' | 'convert_failed' | 'error'
+    details?: string
+  }>
+  deleteUser: (fileName: string) => Promise<{
+    ok: boolean
+    fileName?: string
+    missing?: boolean
+    reason?: 'invalid_file' | 'invalid_path' | 'error' | string
+  }>
+  /** Remove só o arquivo local do default baixado — nunca da API. */
+  deleteSystem: (fileName: string) => Promise<{
+    ok: boolean
+    fileName?: string
+    missing?: boolean
+    reason?: 'invalid_file' | 'invalid_path' | 'error' | string
+  }>
+}
+
+export type PapelDeParedeFileInfo = {
+  id: string
+  fileName: string
+  scope: 'system' | 'user' | 'composed' | 'logo' | 'gallery'
+  bytes: number
+  modifiedAt: number
+  relativePath: string
+}
+
+export type PapelDeParedeApi = {
+  list: () => Promise<{
+    ok: boolean
+    systemFiles: PapelDeParedeFileInfo[]
+    userFiles: PapelDeParedeFileInfo[]
+    composedFiles: PapelDeParedeFileInfo[]
+    logoFiles: PapelDeParedeFileInfo[]
+    galleryFiles: PapelDeParedeFileInfo[]
+  }>
+  importUser: () => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string
+    reason?: 'cancelled' | 'error' | string
+  }>
+  importLogo: () => Promise<{
+    ok: boolean
+    fileName?: string
+    relativePath?: string
+    title?: string
+    reason?: 'cancelled' | 'unsupported' | 'error' | string
+  }>
+  deleteUser: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
+  deleteComposed: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
+  saveComposed: (payload: {
+    title?: string
+    /** Miniatura opcional; se ausente, o main gera a partir do fundo do design. */
+    pngBase64?: string
+    design: unknown
+    fileName?: string
+  }) => Promise<{ ok: boolean; fileName?: string; relativePath?: string; reason?: string }>
+  readComposedDesign: (
+    fileName: string,
+  ) => Promise<{ ok: boolean; design?: unknown; title?: string; reason?: string }>
+}
+
 export type AnnouncementFileKind = 'images' | 'video' | 'presentation'
 
 export type AnnouncementImportedFile = { relativePath: string; name: string }
@@ -805,6 +1008,7 @@ export type LouvorJaBridge = {
   legacyMedia?: LegacyMediaApi
   mediaFolder?: MediaFolderApi
   backup?: BackupApi
+  storage?: StorageApi
   media: MediaApi
   displays: DisplaysApi
   dialog: DialogApi
@@ -812,6 +1016,8 @@ export type LouvorJaBridge = {
   projection: ProjectionApi
   remote?: RemoteApi
   monitorShare?: MonitorShareApi
+  fundosMusicais?: FundosMusicaisApi
+  papelDeParede?: PapelDeParedeApi
   random?: RandomAudioApi
   sabbathSchool?: SabbathSchoolVideoApi
   announcements?: AnnouncementsFilesApi

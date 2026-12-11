@@ -49,7 +49,28 @@ export function normalizeMediaRuntime(raw: unknown): MediaProjectionRuntime {
     nextIsCover: source.nextIsCover === true,
     progressRatio: asRatio(source.progressRatio, 0),
     slideProgressRatio: asRatio(source.slideProgressRatio, 0),
+    ...(typeof source.seq === 'number' && Number.isFinite(source.seq) ? { seq: source.seq } : {}),
+    // RF-1/2/3 (SPEC rep-pausas-vozes v1.0.0): repetição, pausa e vozes
+    isRepeated: source.isRepeated === true,
+    isPause: source.isPause === true,
+    auxLyric: asString(source.auxLyric, ''),
   }
+}
+
+let lastPublishedSeq = 0
+
+function nextMediaSeq(): number {
+  const now = Date.now()
+  lastPublishedSeq = now > lastPublishedSeq ? now : lastPublishedSeq + 1
+  return lastPublishedSeq
+}
+
+export function shouldApplyMediaRuntime(
+  current: MediaProjectionRuntime,
+  incoming: MediaProjectionRuntime,
+): boolean {
+  if (incoming.seq == null || current.seq == null) return true
+  return incoming.seq > current.seq
 }
 
 export function readMediaRuntimeFromStorage(): MediaProjectionRuntime {
@@ -71,11 +92,15 @@ export function writeMediaRuntimeToStorage(state: MediaProjectionRuntime): void 
 }
 
 export function publishMediaRuntime(state: MediaProjectionRuntime): void {
-  writeMediaRuntimeToStorage(state)
+  const stamped: MediaProjectionRuntime = {
+    ...state,
+    seq: state.seq ?? nextMediaSeq(),
+  }
+  writeMediaRuntimeToStorage(stamped)
 
   try {
     const channel = new BroadcastChannel(MEDIA_RUNTIME_CHANNEL)
-    channel.postMessage(state)
+    channel.postMessage(stamped)
     channel.close()
   } catch {
     // BroadcastChannel pode não existir em ambientes antigos

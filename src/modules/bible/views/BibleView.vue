@@ -9,7 +9,8 @@ import { useBibleReader } from '../composables/useBibleReader'
 const { t } = useI18n()
 
 const {
-  books,
+  books: _allBooks,
+  versionBooks,
   versions,
   selectedVersionId,
   selectedBookId,
@@ -68,7 +69,7 @@ function onSearchText(query: string) {
       :selected-version-id="selectedVersionId"
       :location-label="locationLabel"
       :show-nav-panel="showNavPanel"
-      :books="books"
+      :books="versionBooks"
       :versions-disabled="isLoadingMeta"
       @select-version="selectVersion"
       @toggle-nav="toggleNavPanel"

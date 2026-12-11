@@ -2,6 +2,13 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import {
+  ANNOTATION_PROJECTION_MODULE,
+  prepareAnnotationIndependent,
+  useAnnotationProjection,
+} from '@modules/liturgy/services/annotation-projection'
+import IndependentProjectionButton from '@shared/components/IndependentProjectionButton.vue'
+
 import { isCarouselKind, isInCarousel, type Announcement, type AnnouncementKind } from '../types/announcements'
 
 const props = defineProps<{
@@ -22,6 +29,22 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { independentItemId } = useAnnotationProjection()
+const showIndependent = computed(() => props.item.kind === 'text')
+const independentClaimed = computed(
+  () => props.item.kind === 'text' && independentItemId.value === props.item.id,
+)
+
+function prepareIndependent() {
+  if (props.item.kind !== 'text') return false
+  return prepareAnnotationIndependent({
+    id: props.item.id,
+    name: props.item.title,
+    subtitle: props.item.plainText,
+    notesHtml: props.item.html,
+    titleColor: props.item.titleColor,
+  })
+}
 
 const KIND_ICONS: Record<AnnouncementKind, string> = {
   text: 'ti-align-left',
@@ -29,6 +52,7 @@ const KIND_ICONS: Record<AnnouncementKind, string> = {
   video: 'ti-video',
   presentation: 'ti-presentation',
   url: 'ti-link',
+  overlay: 'ti-layers-intersect',
 }
 
 const icon = computed(() => KIND_ICONS[props.item.kind])
@@ -44,6 +68,8 @@ const subtitle = computed(() => {
       return t('announcements.imagesCount', item.files.length)
     case 'url':
       return item.url
+    case 'overlay':
+      return ''
     default:
       return item.file?.name || t('announcements.noFile')
   }
@@ -125,7 +151,11 @@ function onKeydown(event: KeyboardEvent) {
           {{ t('announcements.missingBadge') }}
         </span>
       </p>
-      <p class="announcement-row__subtitle">
+      <!-- Fundo transparente: só o título (tipo e arquivos poluíam a linha). -->
+      <p
+        v-if="item.kind !== 'overlay'"
+        class="announcement-row__subtitle"
+      >
         <span class="announcement-row__kind">{{ t(`announcements.kinds.${item.kind}`) }}</span>
         <span
           v-if="subtitle"
@@ -154,9 +184,20 @@ function onKeydown(event: KeyboardEvent) {
           aria-hidden="true"
         />
       </button>
+      <IndependentProjectionButton
+        v-if="showIndependent"
+        class="announcement-row__independent"
+        :module-id="ANNOTATION_PROJECTION_MODULE"
+        compact
+        :obs="false"
+        :claimed="independentClaimed"
+        :before-project="prepareIndependent"
+        data-test="row-independent"
+      />
       <button
         type="button"
         class="announcement-row__btn announcement-row__btn--project"
+        :class="{ 'is-on': projecting }"
         :title="projecting ? t('announcements.actions.stop') : t('announcements.actions.project')"
         :aria-label="projecting ? t('announcements.actions.stop') : t('announcements.actions.project')"
         :aria-pressed="projecting ? 'true' : 'false'"
@@ -310,6 +351,11 @@ function onKeydown(event: KeyboardEvent) {
   display: flex;
   flex-shrink: 0;
   gap: 0.2rem;
+  align-items: center;
+}
+
+.announcement-row__independent {
+  flex-shrink: 0;
 }
 
 .announcement-row__btn {
@@ -332,6 +378,11 @@ function onKeydown(event: KeyboardEvent) {
   &--project {
     background: color-mix(in srgb, var(--ds-color-primary) 16%, transparent);
     color: var(--ds-color-primary);
+
+    &.is-on {
+      background: color-mix(in srgb, var(--ds-color-primary) 32%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
+    }
   }
 
   &--danger:hover {

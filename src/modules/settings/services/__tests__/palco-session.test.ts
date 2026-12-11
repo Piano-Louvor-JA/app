@@ -73,7 +73,12 @@ function fullMock(): PalcoMock {
     stop: vi.fn().mockResolvedValue(undefined),
     send: vi.fn().mockResolvedValue(true),
     serveMedia: vi.fn().mockResolvedValue('http://192.168.0.5:7080/media/f.mp3'),
-    servePath: vi.fn().mockResolvedValue('http://192.168.0.5:7080/media/local.mp3'),
+    servePath: vi.fn().mockImplementation(async (filePath: string) => {
+      // Probes HTTPS→disco (local://media/images|covers/...) devolvem null se o
+      // arquivo não existe — mock antigo sempre “achava” e quebrava URLs remotas.
+      if (/^local:\/\/media\/(images|covers)\//i.test(String(filePath))) return null
+      return 'http://192.168.0.5:7080/media/local.mp3'
+    }),
     slots: vi.fn().mockResolvedValue([
       { id: '0', label: 'TV 1', running: true, clients: 1, httpPort: 7080, wsPort: 7081 },
       { id: '1', label: 'TV 2', running: false, clients: 0, httpPort: 7082, wsPort: 7083 },

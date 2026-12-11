@@ -50,12 +50,22 @@ vi.mock('../../services/media-catalog', () => ({
 
 const bridge = vi.hoisted(() => ({
   onMediaNavigate: null as ((d: string) => void) | null,
+  onModuleNavigate: null as ((d: string) => void) | null,
 }))
 vi.mock('@shared/services/desktop-bridge', () => ({
   getDesktopBridge: () => ({
     projection: {
       onMediaNavigate: (cb: (d: string) => void) => {
         bridge.onMediaNavigate = cb
+        return () => {
+          bridge.onMediaNavigate = null
+        }
+      },
+      onModuleNavigate: (cb: (d: string) => void) => {
+        bridge.onModuleNavigate = cb
+        return () => {
+          bridge.onModuleNavigate = null
+        }
       },
     },
     workspace: {
@@ -186,6 +196,20 @@ describe('useMediaPlayerHotkeys', () => {
     expect(bridge.onMediaNavigate).toBeTruthy()
     bridge.onMediaNavigate!('previous')
     bridge.onMediaNavigate!('next')
+    wrapper.unmount()
+  })
+
+  it('IPC onModuleNavigate só age com mídia projetando', async () => {
+    const wrapper = mount(Host)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(bridge.onModuleNavigate).toBeTruthy()
+    const store = useMediaStore()
+    const before = store.slideIndex
+    bridge.onModuleNavigate!('next')
+    expect(store.slideIndex).toBe(before)
+    store.isProjecting = true
+    bridge.onModuleNavigate!('next')
+    expect(store.slideIndex).toBe(before + 1)
     wrapper.unmount()
   })
   describe('reclaimOperatorFocus — blur de button/range (gaps)', () => {

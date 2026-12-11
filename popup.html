@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <title>LouvorJA - PIANO</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+      html, body {
+        height: 100%;
+        margin: 0;
+        background: #12121c;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+      /* Popup de projeção: fundo preto desde o primeiro paint (sem splash). */
+      html.is-popup, html.is-popup body {
+        background: #000;
+      }
+      /* Overlay transparente: sem tinta opaca (precisa do Electron transparent=1). */
+      html.is-popup-transparent,
+      html.is-popup-transparent body,
+      html.is-popup-transparent #app {
+        background: transparent !important;
+        background-color: transparent !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/popup-main.ts"></script>
+  </body>
+</html>

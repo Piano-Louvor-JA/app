@@ -27,11 +27,70 @@ export default {
     "comingSoon": "Скоро",
     "cancel": "Отмена",
     "close": "Закрыть",
+    "ok": "Got it",
     "openFolder": "Открыть папку",
     "addToPlaylist": "Добавить в плейлист",
     "suggestFix": "Предложить исправление текста/тайминга",
     "copied": "Скопировано!"
   },
+  "shortcuts": {
+    "mapTitle": "Shortcut map",
+    "mapHint":
+      "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "Включить сочетания клавиш",
+    "enabledHint": "Ctrl + буква или цифра открывает функции с любого экрана.",
+    "disabledHint": "Сочетания выключены: клавиши ничего не открывают, значки исчезают с кнопок.",
+    "hideBadgesMessage":
+      "Hide shortcut badges on buttons and menus, and keep them only here for reference",
+    "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",
+    "captureLegendTitle": "Set shortcut",
+    "captureLegendBody": "Press Ctrl + a letter (A–Z) or number (0–9). Esc cancels.",
+    "badgeTitle": "{action}: {combo}. Click to change.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictMessage":
+      "{combo} is already assigned to “{owner}”. Choose another letter or number.",
+    "invalidTitle": "Invalid key",
+    "invalidMessage": "Use a letter (A–Z) or a number (0–9) with Ctrl.",
+    "groups": {
+      "nav": "Footer",
+      "albums": "Media Hub",
+      "timers": "Timers",
+      "utilities": "Utilities",
+      "connections": "Remote connections"
+    },
+    "labels": {
+      "nav": {
+        "home": "Home",
+        "albums": "Media Hub",
+        "albumsLetter": "Media Hub (M)",
+        "community": "Community",
+        "liturgy": "Liturgy",
+        "bible": "Bible",
+        "bibleLetter": "Bible (search)",
+        "utilities": "Utilities",
+        "settings": "Settings"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Music beds",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Clock",
+        "timer": "Stopwatch",
+        "countdown": "Timer",
+        "random": "Draw",
+        "sabbathSchool": "Sabbath School",
+        "announcements": "Announcements"
+      },
+      "settings": {
+        "transmission": "Broadcast",
+        "remote": "Remote Control",
+        "palco": "Stage"
+      }
+    }
+  },
+
   "popupCount": {
     "label": "Экраны",
     "tooltip": "Выбрать экраны для проекции"
@@ -49,6 +108,8 @@ export default {
     "returnScreen": "Экран возврата",
     "selectedCount": "Выбрано: {count}",
     "projectNeedsScreens": "Выберите хотя бы один расширенный экран для проекции",
+    "projectWallpaper": "Проецировать обои",
+    "clearWallpaper": "Убрать обои",
     "wiredTitle": "Проводные подключения"
   },
   "nav": {
@@ -89,6 +150,7 @@ export default {
       "updateNotAvailable": "Обновлений нет",
       "updateTitle": "Обновление приложения"
     },
+
     "stage": {
       "title": "Настройка Сцены",
       "scopeGlobal": "По умолчанию (глобально)",
@@ -153,10 +215,10 @@ export default {
     "onHold": "{slot} · на паузе"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "Обнаружение и обновление подключений OBS…",
     "active": "Удалённые подключения",
     "activateHint": "Запустите подключение в Настройки → Трансляция, чтобы использовать его здесь.",
-    "title": "OBS connections",
+    "title": "Подключения OBS",
     "activeConnections": "Активные подключения: {count}"
   },
   "floating": {
@@ -170,7 +232,7 @@ export default {
     verifyFailed: "Обновление не удалось проверить. Повторите позже.",
     updateFailed: "Ошибка обновления. Повторите позже.",
     "downloadMacInstaller": "Скачать установщик для macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "В macOS установите это обновление вручную. Скачайте установщик ниже, закройте LouvorJA, откройте DMG и перетащите приложение в «Программы», заменив предыдущую версию. Ваши данные и настройки сохранятся.",
     "version": "Версия {version}",
     "noReleaseNotes": "Примечаний к выпуску нет.",
     "download": "Скачать обновление",
@@ -187,6 +249,11 @@ export default {
   },
   "a11y": {
     "mainNav": "Основная навигация"
+  },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
   },
   "apiOffline": {
     "message": "Нет соединения с сервисом — проверьте интернет",
@@ -212,8 +279,22 @@ export default {
       "overlay": "Поверх",
       "share": "Транслировать"
     },
-    "hintShare": "Выберите монитор. Его экран делится пополам с тем, что уже проецируется; если одна из половин закроется, другая снова займёт весь экран."
-  },
+    "hintShare": "Выберите монитор. Его экран делится пополам с тем, что уже проецируется; если одна из половин закроется, другая снова займёт весь экран.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "connectedDevices": {
     "title": "Подключенные устройства",
     "remote": "Дистанционное управление",
@@ -262,5 +343,20 @@ export default {
     "indicatorTitle": "Фоновые загрузки: {done}/{total} ({percent}%)",
     "indicatorCounts": "{done} из {total} завершено",
     "indicatorIdle": "Подготовка загрузки…"
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Сообщить о проблеме",
+      "hint": "Опишите проблему — техническая диагностика прикладывается автоматически, чтобы команда могла разобраться.",
+      "placeholder": "Что случилось? На каком экране?",
+      "send": "Отправить отчёт",
+      "sending": "Отправка…",
+      "collecting": "Сбор диагностических данных…",
+      "ok": "Получено! Протокол: {protocol}",
+      "errorShort": "Опишите проблему (минимум 3 символа).",
+      "errorSend": "Не удалось отправить:",
+      "noDiagnostics": "Техническая диагностика недоступна вне десктоп-приложения.",
+      "requesterName": "Пользователь приложения PIANO (десктоп)"
+    }
+  },
 }

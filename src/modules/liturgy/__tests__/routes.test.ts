@@ -9,6 +9,7 @@ describe("liturgy routes", () => {
 		expect(route.path).toBe("liturgy");
 		expect(route.name).toBe("liturgy");
 		expect(route.meta).toEqual({ navKey: "liturgy" });
-		expect(typeof route.component).toBe("object");
+		// S4: view virou import dinâmico — component é loader function
+		expect(typeof route.component).toBe("function");
 	});
 });

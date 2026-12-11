@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { GlassCard } from '@design-system/index'
+import { MEDIA_PACK_SITE_DOWNLOAD_ENABLED } from '@shared/constants/site'
 import { getDesktopBridge } from '@shared/services/desktop-bridge'
 
 import { useLegacyMediaImportStore } from '../stores/useLegacyMediaImportStore'
@@ -29,18 +30,86 @@ const canImport = computed(() => {
 })
 const canControl = computed(() => Boolean(getDesktopBridge()?.legacyMedia?.pause))
 const canPickArchive = computed(() => Boolean(getDesktopBridge()?.legacyMedia?.pickArchive))
+const canDownloadSite = computed(() =>
+  Boolean(
+    MEDIA_PACK_SITE_DOWNLOAD_ENABLED &&
+      getDesktopBridge()?.legacyMedia?.downloadPack &&
+      getDesktopBridge()?.legacyMedia?.pickSaveFolder &&
+      getDesktopBridge()?.legacyMedia?.resolvePack,
+  ),
+)
 
 const importStore = useLegacyMediaImportStore()
-const { phase, analysis, importResult, progress, reconcileMarked, paused, errorKey, busy, progressPercent } =
-  storeToRefs(importStore)
+const {
+  phase,
+  activeAction,
+  analysis,
+  importResult,
+  progress,
+  reconcileMarked,
+  paused,
+  errorKey,
+  packDriveUrl,
+  packPageUrl,
+  busy,
+  progressPercent,
+} = storeToRefs(importStore)
+
+const showPackHelpLinks = computed(
+  () =>
+    phase.value === 'error' &&
+    Boolean(errorKey.value) &&
+    /legacyMedia(Download|Site)/.test(String(errorKey.value)),
+)
+
+function openPackHelp(url: string) {
+  const href = String(url || '').trim()
+  if (!href) return
+  // Electron: setWindowOpenHandler → shell.openExternal
+  window.open(href, '_blank', 'noopener,noreferrer')
+}
 
 /** Texto do botão enquanto trabalha (Windows: busca; Linux: pasta escolhida). */
-const busyLabel = computed(() =>
-  phase.value === 'analyzing'
-    ? t('settings.general.legacyMediaAnalyzing')
-    : phase.value === 'importing'
-      ? t('settings.general.legacyMediaImporting')
-      : t('settings.general.legacyMediaReconciling'),
+const busyLabel = computed(() => {
+  switch (phase.value) {
+    case 'fetching-url':
+      return t('settings.general.legacyMediaFetchingUrl')
+    case 'choosing-folder':
+      return t('settings.general.legacyMediaChoosingFolder')
+    case 'downloading':
+      return t('settings.general.legacyMediaDownloading')
+    case 'analyzing':
+      return t('settings.general.legacyMediaAnalyzing')
+    case 'importing':
+      return t('settings.general.legacyMediaImporting')
+    default:
+      return t('settings.general.legacyMediaReconciling')
+  }
+})
+
+/** Só o botão do fluxo atual mostra spinner/texto de progresso. */
+const siteBusy = computed(
+  () =>
+    busy.value &&
+    (activeAction.value === 'site' ||
+      // Sessão já em download antes do activeAction existir.
+      (!activeAction.value &&
+        (phase.value === 'fetching-url' ||
+          phase.value === 'choosing-folder' ||
+          phase.value === 'downloading'))),
+)
+const archiveBusy = computed(() => busy.value && activeAction.value === 'archive')
+const folderBusy = computed(() => busy.value && activeAction.value === 'folder')
+const windowsBusy = computed(
+  () => busy.value && (activeAction.value === 'windows' || (!activeAction.value && isWindows.value && !siteBusy.value)),
+)
+
+const showProgressBar = computed(
+  () =>
+    (phase.value === 'downloading' ||
+      phase.value === 'importing' ||
+      phase.value === 'reconciling') &&
+    Boolean(progress.value),
 )
 
 /* v8 ignore start -- mb interpolado só dentro do bloco analysis.found */
@@ -62,6 +131,11 @@ function runManualImport() {
 function runArchiveImport() {
   if (!supported.value) return
   void importStore.runArchiveImport()
+}
+
+function runSiteDownloadImport() {
+  if (!supported.value) return
+  void importStore.runSiteDownloadImport()
 }
 
 /** Bytes lidos do arquivo compactado, em GB (ou MB abaixo de 1 GB). */
@@ -118,35 +192,44 @@ const stopImport = () => importStore.stop()
       >
         <i
           class="ti"
-          :class="busy ? 'ti-loader-2 general-settings__spin' : 'ti-download'"
+          :class="windowsBusy ? 'ti-loader-2 general-settings__spin' : 'ti-download'"
           aria-hidden="true"
         />
-        {{
-          phase === 'analyzing'
-            ? t('settings.general.legacyMediaAnalyzing')
-            : phase === 'importing'
-              ? t('settings.general.legacyMediaImporting')
-              : phase === 'reconciling'
-                ? t('settings.general.legacyMediaReconciling')
-                : t('settings.general.legacyMediaAction')
-        }}
+        {{ windowsBusy ? busyLabel : t('settings.general.legacyMediaAction') }}
+      </button>
+
+      <button
+        v-if="canDownloadSite"
+        type="button"
+        class="general-settings__btn"
+        :class="isLinux && canPickArchive ? 'general-settings__btn--primary' : 'general-settings__btn--secondary'"
+        data-test="legacy-media-download-site-button"
+        :disabled="busy || !canImport"
+        @click="runSiteDownloadImport"
+      >
+        <i
+          class="ti"
+          :class="siteBusy ? 'ti-loader-2 general-settings__spin' : 'ti-cloud-download'"
+          aria-hidden="true"
+        />
+        {{ siteBusy ? busyLabel : t('settings.general.legacyMediaDownloadSite') }}
       </button>
 
       <button
         v-if="canPickArchive"
         type="button"
         class="general-settings__btn"
-        :class="archiveIsPrimary ? 'general-settings__btn--primary' : 'general-settings__btn--secondary'"
+        :class="archiveIsPrimary && !canDownloadSite ? 'general-settings__btn--primary' : 'general-settings__btn--secondary'"
         data-test="legacy-media-pick-archive-button"
         :disabled="busy || !canImport"
         @click="runArchiveImport"
       >
         <i
           class="ti"
-          :class="archiveIsPrimary && busy ? 'ti-loader-2 general-settings__spin' : 'ti-file-zip'"
+          :class="archiveBusy ? 'ti-loader-2 general-settings__spin' : 'ti-file-zip'"
           aria-hidden="true"
         />
-        {{ archiveIsPrimary && busy ? busyLabel : t('settings.general.legacyMediaPickArchive') }}
+        {{ archiveBusy ? busyLabel : t('settings.general.legacyMediaPickArchive') }}
       </button>
 
       <button
@@ -159,20 +242,20 @@ const stopImport = () => importStore.stop()
       >
         <i
           class="ti"
-          :class="isLinux && !archiveIsPrimary && busy ? 'ti-loader-2 general-settings__spin' : 'ti-folder-open'"
+          :class="folderBusy ? 'ti-loader-2 general-settings__spin' : 'ti-folder-open'"
           aria-hidden="true"
         />
         {{
-          isLinux
-            ? busy && !archiveIsPrimary
-              ? busyLabel
-              : t('settings.general.legacyMediaPickFolderLinux')
-            : t('settings.general.legacyMediaPickFolder')
+          folderBusy
+            ? busyLabel
+            : isLinux
+              ? t('settings.general.legacyMediaPickFolderLinux')
+              : t('settings.general.legacyMediaPickFolder')
         }}
       </button>
-      <!-- Porcentagem ao lado do botão enquanto importa. -->
+      <!-- Porcentagem ao lado do botão enquanto baixa/importa. -->
       <span
-        v-if="(phase === 'importing' || phase === 'reconciling') && progress"
+        v-if="showProgressBar"
         class="legacy-media__percent"
         data-test="legacy-media-percent"
       >{{ progressPercent }}%</span>
@@ -216,6 +299,19 @@ const stopImport = () => importStore.stop()
           {{ t('settings.general.legacyMediaStop') }}
         </button>
       </template>
+      <button
+        v-else-if="phase === 'downloading'"
+        type="button"
+        class="general-settings__btn general-settings__btn--secondary"
+        data-test="legacy-media-stop"
+        @click="stopImport"
+      >
+        <i
+          class="ti ti-player-stop"
+          aria-hidden="true"
+        />
+        {{ t('settings.general.legacyMediaStop') }}
+      </button>
     </div>
 
     <p class="general-settings__hint general-settings__hint--sub">
@@ -223,7 +319,7 @@ const stopImport = () => importStore.stop()
     </p>
 
     <div
-      v-if="(phase === 'importing' || phase === 'reconciling') && progress"
+      v-if="showProgressBar && progress"
       class="legacy-media__progress"
       data-test="legacy-media-progress"
     >
@@ -246,11 +342,18 @@ const stopImport = () => importStore.stop()
                 current: progress.current,
                 total: progress.total,
               })
-            : progress.unit === 'bytes'
-              ? t(paused ? 'settings.general.legacyMediaPausedBytes' : 'settings.general.legacyMediaProgressBytes', {
-                  current: formatBytes(progress.current),
-                  total: formatBytes(progress.total),
-                })
+            : phase === 'downloading' || progress.unit === 'bytes'
+              ? t(
+                  phase === 'downloading'
+                    ? 'settings.general.legacyMediaDownloadProgress'
+                    : paused
+                      ? 'settings.general.legacyMediaPausedBytes'
+                      : 'settings.general.legacyMediaProgressBytes',
+                  {
+                    current: formatBytes(progress.current),
+                    total: formatBytes(progress.total || progress.current),
+                  },
+                )
               : t(paused ? 'settings.general.legacyMediaPaused' : 'settings.general.legacyMediaProgress', {
                   current: progress.current,
                   total: progress.total,
@@ -258,7 +361,7 @@ const stopImport = () => importStore.stop()
         }}
       </p>
       <p
-        v-if="phase === 'importing' && progress.imported != null"
+        v-if="phase === 'importing' && 'imported' in progress && progress.imported != null"
         class="legacy-media__live"
         data-test="legacy-media-live"
       >
@@ -269,10 +372,25 @@ const stopImport = () => importStore.stop()
           })
         }}
       </p>
-      <p class="legacy-media__file">
+      <p
+        v-if="'relativePath' in progress && progress.relativePath"
+        class="legacy-media__file"
+      >
         {{ progress.relativePath }}
       </p>
     </div>
+
+    <p
+      v-if="phase === 'fetching-url' || phase === 'choosing-folder'"
+      class="general-settings__status general-settings__status--info"
+      data-test="legacy-media-site-status"
+    >
+      <i
+        class="ti ti-loader-2 general-settings__spin"
+        aria-hidden="true"
+      />
+      {{ busyLabel }}
+    </p>
 
     <p
       v-if="phase === 'analyzing'"
@@ -342,17 +460,35 @@ const stopImport = () => importStore.stop()
       </span>
     </p>
 
-    <p
+    <div
       v-if="phase === 'error' && errorKey"
-      class="general-settings__status general-settings__status--error"
+      class="general-settings__status general-settings__status--error legacy-media__error"
       data-test="legacy-media-error"
     >
-      <i
-        class="ti ti-alert-circle"
-        aria-hidden="true"
-      />
-      {{ t(errorKey) }}
-    </p>
+      <p class="legacy-media__error-msg">
+        <i
+          class="ti ti-alert-circle"
+          aria-hidden="true"
+        />
+        {{ t(errorKey) }}
+      </p>
+      <p
+        v-if="showPackHelpLinks"
+        class="legacy-media__error-links"
+      >
+        <a
+          data-test="legacy-media-open-midias"
+          href="#"
+          @click.prevent="openPackHelp(packPageUrl)"
+        >{{ t('settings.general.legacyMediaOpenMidiasPage') }}</a>
+        <a
+          v-if="packDriveUrl"
+          data-test="legacy-media-open-drive"
+          href="#"
+          @click.prevent="openPackHelp(packDriveUrl)"
+        >{{ t('settings.general.legacyMediaOpenDriveLink') }}</a>
+      </p>
+    </div>
   </GlassCard>
 </template>
 
@@ -361,6 +497,35 @@ const stopImport = () => importStore.stop()
   margin: 0.15rem 0 0;
   font-size: 0.85rem;
   color: var(--ds-color-primary);
+}
+
+.legacy-media__error {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: flex-start;
+}
+
+.legacy-media__error-msg {
+  margin: 0;
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+
+.legacy-media__error-links {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.1rem;
+  padding-left: 1.35rem;
+
+  a {
+    color: var(--ds-color-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 600;
+  }
 }
 
 .legacy-media__percent {

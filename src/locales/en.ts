@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "Main navigation"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "No connection to the service — check your internet",
     "retrying": "Trying to reconnect..."
@@ -70,12 +75,70 @@ export default {
   },
   "common": {
     "close": "Close",
+    "ok": "Got it",
     "comingSoon": "Coming soon",
     "openFolder": "Open folder",
     "addToPlaylist": "Add to playlist",
     "suggestFix": "Suggest lyric/timing fix",
     "cancel": "Cancel",
     "copied": "Copied!"
+  },
+  "shortcuts": {
+    "mapTitle": "Shortcut map",
+    "mapHint":
+      "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "Enable shortcuts",
+    "enabledHint": "Ctrl + letter or number opens features from any screen.",
+    "disabledHint": "Shortcuts off: keys do nothing and the badges disappear from buttons.",
+    "hideBadgesMessage":
+      "Hide shortcut badges on buttons and menus, and keep them only here for reference",
+    "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",
+    "captureLegendTitle": "Set shortcut",
+    "captureLegendBody": "Press Ctrl + a letter (A–Z) or number (0–9). Esc cancels.",
+    "badgeTitle": "{action}: {combo}. Click to change.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictMessage":
+      "{combo} is already assigned to “{owner}”. Choose another letter or number.",
+    "invalidTitle": "Invalid key",
+    "invalidMessage": "Use a letter (A–Z) or a number (0–9) with Ctrl.",
+    "groups": {
+      "nav": "Footer",
+      "albums": "Media Hub",
+      "timers": "Timers",
+      "utilities": "Utilities",
+      "connections": "Remote connections"
+    },
+    "labels": {
+      "nav": {
+        "home": "Home",
+        "albums": "Media Hub",
+        "albumsLetter": "Media Hub (M)",
+        "community": "Community",
+        "liturgy": "Liturgy",
+        "bible": "Bible",
+        "bibleLetter": "Bible (search)",
+        "utilities": "Utilities",
+        "settings": "Settings"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Music beds",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Clock",
+        "timer": "Stopwatch",
+        "countdown": "Timer",
+        "random": "Draw",
+        "sabbathSchool": "Sabbath School",
+        "announcements": "Announcements"
+      },
+      "settings": {
+        "transmission": "Broadcast",
+        "remote": "Remote Control",
+        "palco": "Stage"
+      }
+    }
   },
   "independentProjection": {
     "title": "Independent projection",
@@ -97,7 +160,21 @@ export default {
       "overlay": "Overlay",
       "share": "Share"
     },
-    "hintShare": "Pick one monitor. Its screen is split in half with whatever is already projected; if one side leaves, the other takes the whole screen again."
+    "hintShare": "Pick one monitor. Its screen is split in half with whatever is already projected; if one side leaves, the other takes the whole screen again.",
+    "hintShareLayouts": "Pick a stage layout and a monitor. Split screen remains available; bands and corners sit on top without shrinking what is already projected.",
+    "shareLayout": {
+      "label": "Stage layout",
+      "hint": "Preview where the content appears on the shared screen.",
+      "split": "Split screen",
+      "footer": "Footer",
+      "header": "Header",
+      "bottom-center": "Bottom center",
+      "top-center": "Top center",
+      "corner-tl": "Top-left corner",
+      "corner-tr": "Top-right corner",
+      "corner-bl": "Bottom-left corner",
+      "corner-br": "Bottom-right corner"
+    }
   },
   "monitors": {
     "wiredTitle": "Wired connections",
@@ -109,7 +186,9 @@ export default {
     "primary": "Primary",
     "returnScreen": "Return screen",
     "selectedCount": "{count} selected",
-    "projectNeedsScreens": "Select at least one extended screen to project"
+    "projectNeedsScreens": "Select at least one extended screen to project",
+    "projectWallpaper": "Project wallpaper",
+    "clearWallpaper": "Remove wallpaper"
   },
   "popupCount": {
     "label": "Screens",
@@ -205,6 +284,7 @@ export default {
       "updateNotAvailable": "No updates",
       "updateTitle": "App update"
     },
+
     "stage": {
       "title": "Customize Stage",
       "scopeGlobal": "Default (global)",
@@ -262,5 +342,20 @@ export default {
       "media": "Audio, video and player settings coming soon.",
       "projection": "Projection and screens settings coming soon."
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Report a problem",
+      "hint": "Describe the issue — technical diagnostics are attached automatically so the team can investigate.",
+      "placeholder": "What happened? On which screen?",
+      "send": "Send report",
+      "sending": "Sending…",
+      "collecting": "Collecting diagnostics…",
+      "ok": "Received! Protocol: {protocol}",
+      "errorShort": "Please describe the problem (at least 3 characters).",
+      "errorSend": "Failed to send:",
+      "noDiagnostics": "Technical diagnostics unavailable outside the desktop app.",
+      "requesterName": "PIANO app user (desktop)"
+    }
+  },
 }

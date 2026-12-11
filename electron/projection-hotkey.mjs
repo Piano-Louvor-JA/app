@@ -182,7 +182,12 @@ export function injectProjectionShortcutHint(_win) {
 /** A URL é de popup de projeção do app (hinos/slides via window.open)? */
 export function isProjectionPopupWindow(url) {
   if (typeof url !== 'string') return false
-  return url.includes('#/popup') || /\/popup(\?|$)/.test(url)
+  // S2: popup leve popup.html?... além do legado #/popup
+  return (
+    url.includes('#/popup') ||
+    /\/popup(\?|$)/.test(url) ||
+    /\/popup\.html(\?|$)/.test(url)
+  )
 }
 
 /** Reset do singleton — SOMENTE para testes (módulo ESM é cacheado entre testes). */

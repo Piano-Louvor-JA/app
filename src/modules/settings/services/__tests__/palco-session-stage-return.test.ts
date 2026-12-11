@@ -21,7 +21,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   readEffectiveStageSettings.mockReturnValue({ ...DEFAULT_STAGE_SETTINGS, backgroundImage: 'C:/fundos/palco.jpg', footerRefColor: '#00ff00' })
   status.mockImplementation(async (id: string) => ({ running: true, clients: 1, url: `http://192.168.0.5:${id === '0' ? 47080 : 47082}`, wsUrl: null }))
-  servePath.mockImplementation(async (_path: string, id: string) => `http://192.168.0.5:${id === '0' ? 47080 : 47082}/media/palco.jpg`)
+  servePath.mockImplementation(async (path: string, id: string) => {
+    if (/^local:\/\/media\/(images|covers)\//i.test(String(path))) return null
+    return `http://192.168.0.5:${id === '0' ? 47080 : 47082}/media/palco.jpg`
+  })
   ;(window as never as { louvorja: unknown }).louvorja = {
     palco: {
       send, status, servePath,

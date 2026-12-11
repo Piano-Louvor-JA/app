@@ -20,6 +20,7 @@ import { registerWorkspaceIpc } from "./ipc/register.mjs";
 import { registerDownloadBatchIpc } from "./ipc/download-batch-ipc.mjs";
 import { registerDiagnosticsIpc, setClockSkewProvider, setDiagnosticsToken } from "./diagnostics.mjs";
 import { createMainLogger } from "./main-log.mjs";
+import { watchRendererRevive } from "./renderer-revive.mjs";
 import { attachHistoryAppCommand, attachWindowStateEvents, mainWindowChromeOptions, registerWindowIpc } from "./ipc/window.mjs";
 import { registerScreenContextIpc } from "./ipc/screen-context.mjs";
 import { registerSystemInfoIpc } from "./ipc/system-info.mjs";
@@ -27,14 +28,41 @@ import { attachRemoteServer } from "./remote-server.mjs";
 import { attachMonitorShare } from "./monitor-share.mjs";
 import { attachPalcoServer, getPalcoManager } from "./palco-server.mjs";
 import { ensureWorkspaceDirectories } from "./paths.mjs";
+import {
+	CACHE_MEDIA_SUBDIRS,
+	resolveCacheMediaDir,
+} from "./cache-media-paths.mjs";
 import { registerLocalFileProtocol, registerLocalScheme, setOnlineVideoSource } from "./protocol.mjs";
-import { registerCloseProjectionPopups, setIndependentLayerHooks, setOnlineVideoPlayer } from "./ipc/web-projection.mjs";
-import { OnlineVideoService, registerOnlineVideoIpc } from "./online-video/ipc.mjs";
+import {
+  demotePresentationAudienceLayers,
+  promotePresentationAudienceLayers,
+  registerCloseProjectionPopups,
+  setClickerFocusDefer,
+  setIndependentLayerHooks,
+  setModuleNavigateSink,
+  setModuleOverlayRaiseHooks,
+  setOnlineVideoPlayer,
+} from "./ipc/web-projection.mjs";
+import { OnlineVideoService, registerOnlineVideoIpc, setSharedOnlineVideoService } from "./online-video/ipc.mjs";
+import { VideoCompat, createFfmpegResolver, setSharedVideoCompat } from "./video-compat.mjs";
 import { readWorkspaceRecord, writeWorkspaceRecord } from "./workspace.mjs";
 import { buildProjectionWindowBounds } from "./projection-display.mjs";
 import { createIndependentProjectionRegistry, isIndependentProjectionUrl } from "./independent-projection.mjs";
-import { createSharedProjectionLayout, isSharedProjectionUrl } from "./shared-projection.mjs";
+import {
+  addBaseProjectionWindow,
+  isBaseProjectionUrl,
+  isBaseProjectionWindow,
+  raiseContentAboveBase,
+} from "./projection-base.mjs";
+import {
+  createSharedProjectionLayout,
+  isSharedProjectionUrl,
+  shareLayoutClearsStageBackground,
+  shareLayoutFromUrl,
+} from "./shared-projection.mjs";
 import { X11_RELAUNCH_MARKER, buildX11Relaunch, consumeX11RelaunchMarker, shouldRelaunchWithX11 } from "./linux-display-backend.mjs";
+import { acquireGlobalLock, requestFocusFromSecondInstance, SINGLE_INSTANCE_EXIT_CODE, shouldBypassGlobalLock } from "./single-instance.mjs";
+import { detectCoexistingInstallations, formatInstallWarning, uninstallPanelTarget } from "./install-detect.mjs";
 import { initUpdater } from "./updater.mjs";
 import { getBibleUpdater } from "./bible-updater.mjs";
 import { loadWindowState, trackWindowState } from "./window-state.mjs";
@@ -62,6 +90,13 @@ const isDev = Boolean(VITE_DEV_SERVER_URL);
 const PRELOAD_PATH = path.join(__dirname, "preload.mjs");
 const bootT0 = Date.now();
 const mainLog = createMainLogger(() => app.getPath('userData'));
+// Renderers mortos (crash/OOM) voltam sozinhos com guarda anti crash-loop;
+// sem isto a janela congela até reiniciar o app (caso 06/12). Precisa ficar
+// no top-level: web-contents-created não retroage para janelas já criadas.
+watchRendererRevive(app, (message) => {
+  console.log(`[${new Date().toISOString()}] ${message}`)
+  mainLog.info(message)
+});
 
 function bootMark(label) {
 	console.log(`[boot +${Date.now() - bootT0}ms] ${label}`);
@@ -142,6 +177,15 @@ if (process.env.LOUVORJA_DISABLE_GPU === "1") {
 /** Permite autoplay com áudio nas janelas de projeção (YouTube). */
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
+/**
+ * S5: teto do cache de disco do Chromium (256MB). Evidência 29/11: user-data
+ * 2,1GB com Cache 413MB + Code Cache 200MB crescendo sem limite — sem o teto,
+ * o disco do usuário é consumido indefinidamente. O switch limita o cache
+ * simples; o Code Cache respeita o mesmo teto (mesma quota de disk cache).
+ */
+const DISK_CACHE_LIMIT_BYTES = 256 * 1024 * 1024;
+app.commandLine.appendSwitch("disk-cache-size", String(DISK_CACHE_LIMIT_BYTES));
+
 /** CDP p/ debug automatizado (apenas dev). */
 if (process.env.VITE_DEV_SERVER_URL) {
 	// 9222 colide com Chrome do sistema; env PIANO_CDP_PORT permite override.
@@ -152,12 +196,67 @@ if (process.env.VITE_DEV_SERVER_URL) {
 // encontraria o lock ocupado e fecharia.
 const gotLock = relaunchingForX11 || app.requestSingleInstanceLock();
 if (!gotLock) {
-	app.quit();
+  app.quit();
+}
+
+// Lock GLOBAL de instância única — independente de user-data-dir. O lock do
+// Electron acima não cobre builds com user-data diferente (dev, snap+nsis+
+// flatpak coexistindo). Bypass consciente: PIANO_MULTI_INSTANCE=1 (dev/CI).
+// Exit 23 = "outra instância detém o lock global".
+/** @type {{ release: () => void, onFocus: (cb: () => void) => void } | null} */
+let globalInstanceLock = null;
+if (gotLock && !relaunchingForX11 && !shouldBypassGlobalLock()) {
+  const lock = await acquireGlobalLock();
+  if (!lock.ok) {
+    console.info("[single-instance] lock global ocupado por outra instância — focando-a e saindo");
+    await requestFocusFromSecondInstance();
+    app.exit(SINGLE_INSTANCE_EXIT_CODE);
+  } else {
+    globalInstanceLock = lock;
+    lock.onFocus(() => focusMainWindow());
+  }
 }
 
 
 let mainWindow = null;
 let splashWindow = null;
+
+/**
+ * Mensagem do splash por idioma da UI (t_5582d47e). O idioma persistido pelo
+ * renderer (user_data → localStorage) não é legível do main; na troca de
+ * idioma o renderer grava o record "ui_language" no workspace (disco) e o
+ * splash lê aqui. Fallback pt-BR.
+ */
+const SPLASH_MESSAGES = {
+	pt: "Estamos configurando e preparando tudo para você.",
+	en: "We are setting everything up for you.",
+	es: "Estamos configurando y preparando todo para ti.",
+	fr: "Nous préparons tout pour vous.",
+	ru: "Мы всё готовим для вас.",
+	uk: "Ми все готуємо для вас.",
+	it: "Stiamo preparando tutto per te.",
+	nl: "We bereiden alles voor je voor.",
+	pl: "Przygotowujemy dla Ciebie wszystko.",
+	tr: "Her şeyi senin için hazırlıyoruz.",
+	ja: "すべてを準備しています。",
+	ko: "모든 것을 준비하고 있습니다.",
+	zh: "我们正在为您准备一切。",
+	ar: "نقوم بتجهيز كل شيء من أجلك.",
+	hi: "हम आपके लिए सब कुछ तैयार कर रहे हैं।",
+};
+
+function splashMessage() {
+	try {
+		const lang = readWorkspaceRecord("ui_language");
+		const prefix =
+			typeof lang === "string" && lang.length >= 2
+				? lang.slice(0, 2).toLowerCase()
+				: "pt";
+		return SPLASH_MESSAGES[prefix] ?? SPLASH_MESSAGES.pt;
+	} catch {
+		return SPLASH_MESSAGES.pt;
+	}
+}
 
 /**
  * HTML do splash inline — não depende de filesystem, sempre carrega.
@@ -176,7 +275,7 @@ html,body{width:100%;height:100%;background:#12121c;overflow:hidden;user-select:
 </style></head><body><div class="s">
 ${pianoLogoSvg("l")}
 <div class="t">LouvorJA - PIANO</div>
-<div class="m">Estamos configurando e preparando tudo para você.</div>
+<div class="m">${splashMessage()}</div>
 <div class="sp"></div>
 </div></body></html>`;
 
@@ -255,6 +354,8 @@ function isProjectionPopupUrl(url) {
 		const parsed = new URL(url);
 		if (parsed.hash.startsWith("#/popup")) return true;
 		const path = parsed.pathname.replace(/\/+$/, "");
+		// S2: popup leve — arquivo próprio popup.html (dev, loopback http e file://)
+		if (path === "/popup.html" || path.endsWith("/popup.html")) return true;
 		return path === "/popup" || path.endsWith("/popup");
 	} catch {
 		return (
@@ -357,21 +458,49 @@ function parseProjectionLaunchHints(url, features = '') {
  * @param {string} url
  * @param {string} [features]
  */
+function isTransparentProjectionUrl(url) {
+  if (typeof url !== 'string' || url === '') return false
+  try {
+    const parsed = new URL(url)
+    const queryText = parsed.hash.includes('?')
+      ? parsed.hash.slice(parsed.hash.indexOf('?') + 1)
+      : parsed.search.slice(1)
+    const params = new URLSearchParams(queryText)
+    if (params.get('transparent') === '1') return true
+    // Temporizador em faixa/canto: alpha real sem usar transparent=1
+    // (close-transparent dos avisos não deve encerrar esses shares).
+    if (params.get('share') === '1' && shareLayoutClearsStageBackground(shareLayoutFromUrl(url))) {
+      return true
+    }
+    return false
+  } catch {
+    if (/[?&]transparent=1(?:&|$)/.test(url)) return true
+    if (/[?&]share=1(?:&|$)/.test(url) && shareLayoutClearsStageBackground(shareLayoutFromUrl(url))) {
+      return true
+    }
+    return false
+  }
+}
+
 function buildPopupWindowOptions(url, features = '') {
   const { fullscreen, monitorId } = parseProjectionLaunchHints(url, features)
+  const transparent = isTransparentProjectionUrl(url)
 
   /** @type {import('electron').BrowserWindowConstructorOptions} */
   const windowConfig = {
     width: 800,
     height: 600,
-    backgroundColor: '#000000',
+    // Alpha real: transparent + #00000000. Sem isso o WM pinta preto opaco.
+    backgroundColor: transparent ? '#00000000' : '#000000',
+    ...(transparent ? { transparent: true } : {}),
     autoHideMenuBar: true,
     show: false,
     // Sempre sem frame nas telas de projeção — evita barra e botões do SO
     frame: false,
     thickFrame: false,
     hasShadow: false,
-    fullscreenable: true,
+    fullscreenable: !transparent,
+    // Overlay transparente: evita “fullscreen” EWMH que em alguns WMs opaca a janela.
     webPreferences: {
       preload: PRELOAD_PATH,
       devTools: isDev,
@@ -418,25 +547,59 @@ function buildPopupWindowOptions(url, features = '') {
  * @param {import('electron').BrowserWindow} childWindow
  * @param {boolean} fullscreen
  */
-function applyProjectionDisplayMode(childWindow, fullscreen) {
+function applyProjectionDisplayMode(childWindow, fullscreen, options = {}) {
   if (childWindow.isDestroyed()) return
+  const transparent = options.transparent === true
 
   if (fullscreen && (process.platform === 'win32' || process.platform === 'linux')) {
     const bounds = childWindow.getBounds()
     const display = screen.getDisplayMatching(bounds)
     childWindow.setFullScreen(false)
     childWindow.setBounds(display.bounds)
-    childWindow.setAlwaysOnTop(true, 'screen-saver')
+    if (transparent) {
+      try { childWindow.setBackgroundColor('#00000000') } catch { /* ignore */ }
+    }
+    // A base fica no nível 0; módulos e overlays ficam acima do Player/PPTX.
+    try {
+      childWindow.setAlwaysOnTop(true, 'screen-saver', options.base === true ? 0 : 1)
+    } catch {
+      childWindow.setAlwaysOnTop(true, 'screen-saver')
+    }
+    try {
+      childWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+    } catch {
+      /* ignore */
+    }
     return
   }
 
   if (!fullscreen) return
 
+  // Transparente + setFullScreen quebra alpha em vários WMs — usa bounds.
+  if (transparent) {
+    const bounds = childWindow.getBounds()
+    const display = screen.getDisplayMatching(bounds)
+    childWindow.setFullScreen(false)
+    childWindow.setBounds(display.bounds)
+    try {
+      childWindow.setBackgroundColor('#00000000')
+      childWindow.setAlwaysOnTop(true, 'screen-saver', 1)
+    } catch {
+      try { childWindow.setAlwaysOnTop(true, 'screen-saver') } catch { /* ignore */ }
+    }
+    return
+  }
+
   childWindow.setFullScreen(true)
   if (process.platform === 'darwin') {
     childWindow.setSimpleFullScreen(true)
   }
-  childWindow.setAlwaysOnTop(true, 'screen-saver')
+  childWindow.setAlwaysOnTop(true, 'screen-saver', 1)
+  try {
+    childWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  } catch {
+    /* ignore */
+  }
 }
 
 function attachProjectionWindowHandlers(parentWindow) {
@@ -469,8 +632,10 @@ function attachProjectionWindowHandlers(parentWindow) {
   const standbyReady = new WeakSet()
   /** Projeções independentes: fora do fechar-tudo e sempre acima das demais. */
   const independentPopups = createIndependentProjectionRegistry()
+  /** Qualquer módulo projetado (Bíblia, mídia, relógio…) — só z-order, fecha no close-all. */
+  const moduleOverlayPopups = createIndependentProjectionRegistry()
   // Qualquer janela nova (popups, vídeo/pdf/site da web-projection) que
-  // aparecer ou mudar de nível devolve as independentes ao topo.
+  // aparecer ou mudar de nível devolve os overlays ao topo.
   /** Projeção compartilhada: divide o monitor com o que já está projetado nele. */
   const sharedLayout = createSharedProjectionLayout({
     getProjectionWindows: collectAliveProjectionWindows,
@@ -479,18 +644,58 @@ function attachProjectionWindowHandlers(parentWindow) {
   app.on('browser-window-created', (_event, win) => {
     if (win === parentWindow) return
     independentPopups.watch(win)
+    moduleOverlayPopups.watch(win)
     sharedLayout.watch(win)
   })
+  const promoteAudienceIfNoOverlay = () => {
+    setTimeout(() => {
+      try {
+        if (moduleOverlayPopups.size() === 0 && independentPopups.size() === 0) {
+          promotePresentationAudienceLayers()
+        }
+      } catch {
+        /* ignore */
+      }
+    }, 0)
+  }
   // Players do Piano (vídeo/imagens/texto/PDF/site): projeção independente usa as mesmas camadas.
   setIndependentLayerHooks({
     add: (win) => {
       independentPopups.add(win)
-      win.once('show', () => independentPopups.raiseSoon())
+      moduleOverlayPopups.add(win)
+      win.on('closed', promoteAudienceIfNoOverlay)
+      win.once('show', () => {
+        independentPopups.raiseSoon()
+        moduleOverlayPopups.raiseSoon()
+      })
     },
     addShared: (win, displayId) => {
       sharedLayout.addShared(win, displayId)
       win.once('show', () => sharedLayout.relayoutSoon())
     },
+  })
+  setModuleOverlayRaiseHooks({
+    raiseSoon: () => {
+      // Só suspende a apresentação se há módulo (Bíblia etc.) no ar.
+      // Sem isso, o show dos espelhos do PPTX se auto-ocultava.
+      if (moduleOverlayPopups.size() > 0 || independentPopups.size() > 0) {
+        demotePresentationAudienceLayers()
+        moduleOverlayPopups.raiseSoon()
+      }
+    },
+  })
+  // Overlay ativo (Bíblia etc.): passador não rouba foco de volta ao Player.
+  setClickerFocusDefer(
+    () => independentPopups.size() > 0 || moduleOverlayPopups.size() > 0,
+  )
+  setModuleNavigateSink((direction) => {
+    try {
+      if (parentWindow && !parentWindow.isDestroyed()) {
+        parentWindow.webContents.send('projection:module-navigate', direction)
+      }
+    } catch {
+      /* ignore */
+    }
   })
   screen.on('display-removed', () => sharedLayout.relayoutSoon())
   screen.on('display-metrics-changed', () => sharedLayout.relayoutSoon())
@@ -547,7 +752,13 @@ function attachProjectionWindowHandlers(parentWindow) {
       for (const { item } of assigned) {
         item.win.showInactive()
         projectionPopups.add(item.win)
+        raiseContentAboveBase(item.win)
+        moduleOverlayPopups.add(item.win)
+        item.win.on('closed', promoteAudienceIfNoOverlay)
+        demotePresentationAudienceLayers()
+        moduleOverlayPopups.raiseOne(item.win)
       }
+      moduleOverlayPopups.raiseSoon()
       ensureProjectionHotkey()
       focusOperator()
     } catch {
@@ -569,8 +780,11 @@ function attachProjectionWindowHandlers(parentWindow) {
   // registra o "como fechar popups"; ipc/register.mjs chama closeAll.
   registerCloseProjectionPopups(() => {
     for (const win of popupProvider()) {
-      // Trocar/fechar a projeção principal não derruba a independente.
+      // Trocar/fechar a projeção principal não derruba a independente
+      // (player Sobrepor/Compartilhar nem overlay transparente de avisos).
       if (independentPopups.has(win)) continue
+      // Nem a camada base (papel de parede) — fica por baixo do conteúdo.
+      if (isBaseProjectionWindow(win)) continue
       try {
         win.close()
       } catch {
@@ -620,10 +834,17 @@ function attachProjectionWindowHandlers(parentWindow) {
     const isProjection = isProjectionPopupUrl(childUrl)
     const warm = isWarmProjectionUrl(childUrl)
     const independent = isProjection && isIndependentProjectionUrl(childUrl)
+    const baseLayer = isProjection && isBaseProjectionUrl(childUrl)
+    const transparentLayer = isProjection && isTransparentProjectionUrl(childUrl)
     if (independent) independentPopups.add(childWindow)
-    if (independent && isSharedProjectionUrl(childUrl)) {
+    if (baseLayer) addBaseProjectionWindow(childWindow)
+    const sharedProjection = independent && isSharedProjectionUrl(childUrl)
+    const sharedProjectionLayout = sharedProjection ? shareLayoutFromUrl(childUrl) : 'split'
+    if (sharedProjection) {
       const { monitorId } = parseProjectionLaunchHints(childUrl, details?.features ?? '')
-      if (monitorId != null) sharedLayout.addShared(childWindow, monitorId)
+      if (monitorId != null) {
+        sharedLayout.addShared(childWindow, monitorId, sharedProjectionLayout)
+      }
     }
 
     // Marca a popup na criação (fonte de verdade do provider da hotkey —
@@ -631,9 +852,16 @@ function attachProjectionWindowHandlers(parentWindow) {
     // A janela aquecida fica de fora até ser revelada no play.
     if (isProjection && !warm) {
       projectionPopups.add(childWindow)
+      if (!baseLayer) {
+        moduleOverlayPopups.add(childWindow)
+        childWindow.on('closed', promoteAudienceIfNoOverlay)
+      }
       ensureProjectionHotkey()
       // Fundo preto na hora: a splash de boot não pode pintar na tela do público.
-      try { childWindow.setBackgroundColor('#000000') } catch { /* ignore */ }
+      // Overlay transparente mantém alpha.
+      try {
+        childWindow.setBackgroundColor(transparentLayer ? '#00000000' : '#000000')
+      } catch { /* ignore */ }
     }
     if (warm) {
       const layout = /(?:\?|&)layout=return(?:&|$)/.test(childUrl) ? "return" : "audience"
@@ -660,8 +888,17 @@ function attachProjectionWindowHandlers(parentWindow) {
         try {
           if (!parentWindow || parentWindow.isDestroyed()) return
           if (input.key === 'Escape') {
-            // ESC na independente encerra só ela; a principal segue.
+            // ESC na independente encerra só ela; a principal (Player) segue.
             if (independent) {
+              childWindow.close()
+              return
+            }
+            // Bíblia/relógio/etc. por cima do Player: ESC fecha só o overlay.
+            const escUrl = childWindow.webContents.getURL()
+            const escIsMedia =
+              /[?&#]module=media(?:&|$)/.test(escUrl) ||
+              escUrl.includes('module=media')
+            if (!escIsMedia) {
               childWindow.close()
               return
             }
@@ -673,20 +910,32 @@ function attachProjectionWindowHandlers(parentWindow) {
             parentWindow.webContents.send('projection:confirm-close-requested')
             return
           }
-          const childUrl = childWindow.webContents.getURL()
+          const childUrlNow = childWindow.webContents.getURL()
           const isMediaProjection =
-            /[?&#]module=media(?:&|$)/.test(childUrl) ||
-            childUrl.includes('module=media')
-          if (!isMediaProjection) return
-          if (input.key === 'ArrowLeft' || input.key === 'Left') {
-            event.preventDefault()
-            parentWindow.webContents.send('projection:media-navigate', 'previous')
-            return
-          }
-          if (input.key === 'ArrowRight' || input.key === 'Right') {
-            event.preventDefault()
-            parentWindow.webContents.send('projection:media-navigate', 'next')
-          }
+            /[?&#]module=media(?:&|$)/.test(childUrlNow) ||
+            childUrlNow.includes('module=media')
+          const key = input.key
+          const goNext =
+            key === 'ArrowRight' ||
+            key === 'Right' ||
+            key === 'ArrowDown' ||
+            key === 'Down' ||
+            key === 'PageDown' ||
+            key === ' '
+          const goPrev =
+            key === 'ArrowLeft' ||
+            key === 'Left' ||
+            key === 'ArrowUp' ||
+            key === 'Up' ||
+            key === 'PageUp'
+          if (!goNext && !goPrev) return
+          event.preventDefault()
+          const direction = goNext ? 'next' : 'previous'
+          // Mídia usa canal próprio; Bíblia e demais overlays usam module-navigate.
+          parentWindow.webContents.send(
+            isMediaProjection ? 'projection:media-navigate' : 'projection:module-navigate',
+            direction,
+          )
         } catch { /* ignore */ }
       })
     }
@@ -699,9 +948,47 @@ function attachProjectionWindowHandlers(parentWindow) {
         return
       }
       const shouldFullscreen = fullscreenByWindow.get(childWindow) ?? fullscreen
-      applyProjectionDisplayMode(childWindow, shouldFullscreen)
-      if (independent) independentPopups.raiseOne(childWindow)
+      // Share em faixa/canto: não forçar tela cheia — o sharedLayout posiciona o slot.
+      // Split ainda usa fullscreen fake só até o relayout partir o monitor.
+      if (sharedProjection && sharedProjectionLayout !== 'split') {
+        try {
+          childWindow.setFullScreen(false)
+          childWindow.setBackgroundColor('#00000000')
+          try {
+            childWindow.setAlwaysOnTop(true, 'screen-saver', 1)
+          } catch {
+            childWindow.setAlwaysOnTop(true, 'screen-saver')
+          }
+        } catch { /* ignore */ }
+      } else {
+        applyProjectionDisplayMode(childWindow, shouldFullscreen, { transparent: transparentLayer, base: baseLayer })
+      }
+      if (transparentLayer) {
+        try {
+          childWindow.setBackgroundColor('#00000000')
+          void childWindow.webContents.insertCSS(
+            'html,body,#app{background:transparent!important;background-color:transparent!important;}',
+          )
+        } catch { /* ignore */ }
+      }
+      // Papel de parede não suspende o PPTX nem conta como módulo em primeiro plano.
+      if (isProjection && !baseLayer && !warm) {
+        demotePresentationAudienceLayers()
+      }
+      if (independent) {
+        independentPopups.raiseOne(childWindow)
+      } else if (isProjection && !baseLayer && !warm) {
+        moduleOverlayPopups.raiseOne(childWindow)
+      }
       childWindow.show()
+      if (sharedProjection) sharedLayout.relayoutSoon()
+      if (transparentLayer) {
+        try { childWindow.setBackgroundColor('#00000000') } catch { /* ignore */ }
+      }
+      if (isProjection && !baseLayer && !warm) {
+        raiseContentAboveBase(childWindow)
+        moduleOverlayPopups.raiseSoon()
+      }
       if (isProjection) {
         ensureProjectionHotkey()
         // Hint de atalhos ficou no player do operador (não na projeção).
@@ -761,6 +1048,7 @@ function startOnlineVideo(getLocale) {
 	});
 	const service = onlineVideo;
 	registerOnlineVideoIpc(ipcMain, service);
+	setSharedOnlineVideoService(service);
 	setOnlineVideoSource({
 		serve: (id, kind, range, signal) => service.serve(id, kind, range, signal),
 		cacheFile: (name) => service.cacheFile(name),
@@ -769,10 +1057,40 @@ function startOnlineVideo(getLocale) {
 	// Backup: vídeos baixados entram só se o operador escolher; na restauração voltam para a pasta do sistema.
 	setYoutubeVideoSource({
 		folders: () => (typeof service.cache.folders === "function" ? service.cache.folders() : null),
-		restoreDir: () => service.cache.system?.dir ?? path.join(app.getPath("userData"), "video-cache"),
+		restoreDir: () =>
+			service.cache.system?.dir ??
+			resolveCacheMediaDir(app.getPath("userData"), CACHE_MEDIA_SUBDIRS.video),
 		reload: () => service.cache.load(),
 	});
 	void service.init().catch((error) => mainLog.error(`online-video init ${error?.message ?? error}`));
+	startVideoCompat(service);
+}
+
+/**
+ * Vídeo local que o Chromium não decodifica (mp4v, MPEG-2, WMV, Theora…) vira
+ * uma cópia MP4 em cache. SPEC: .planning/video-compat/SPEC.md
+ * @param {OnlineVideoService} service dono do FFmpeg gerenciado.
+ */
+function startVideoCompat(service) {
+	const compat = new VideoCompat({
+		cacheDir: resolveCacheMediaDir(app.getPath("userData"), CACHE_MEDIA_SUBDIRS.videoCompat, {
+			ensure: true,
+		}),
+		getFfmpeg: createFfmpegResolver({
+			tools: service.tools,
+			// Build da loja não baixa executáveis (mesma regra do YouTube offline).
+			canInstall: !service.hidden,
+			log: (message) => mainLog.warn(`video-compat ${message}`),
+		}),
+		onProgress: (progress) => {
+			for (const win of BrowserWindow.getAllWindows()) {
+				if (!win.isDestroyed()) win.webContents.send("video-compat:progress", progress);
+			}
+		},
+		log: (message) => mainLog.info(`video-compat ${message}`),
+	});
+	setSharedVideoCompat(compat);
+	void compat.prune().catch(() => {});
 }
 
 function createWindow(locale = 'pt-BR') {
@@ -916,6 +1234,31 @@ function createWindow(locale = 'pt-BR') {
 
 let isQuitting = false;
 
+/**
+ * Detecta instalações PIANO coexistentes (canais distintos) e avisa o usuário
+ * leigo com opção de abrir o painel de desinstalação. Só em build empacotado:
+ * dev/CI têm canais mistos por natureza.
+ */
+async function warnCoexistingInstallations(locale) {
+  if (!app.isPackaged) return;
+  try {
+    const detection = await detectCoexistingInstallations();
+    if (!detection.coexistem) return;
+    console.warn("[install-detect] instalações coexistentes:", detection.instalacoes.map((i) => `${i.channel}@${i.version ?? "?"}`).join(", "));
+    const target = uninstallPanelTarget(process.platform);
+    const { response } = await dialog.showMessageBox({
+      type: "warning",
+      title: APP_PRODUCT_NAME,
+      message: formatInstallWarning(detection, locale),
+      buttons: target ? ["Abrir painel de apps", "Agora não"] : ["OK"],
+      defaultId: 0,
+    });
+    if (response === 0 && target) void shell.openExternal(target);
+  } catch (error) {
+    console.warn("[install-detect] falha (ignorada):", error?.message ?? error);
+  }
+}
+
 app.whenReady().then(async () => {
   // Origem http válida p/ Firebase Auth (popup Google) — ver renderer-server.mjs.
   // file:// (loadFile) nunca estará nos authorizedDomains → popup abre e fecha na hora.
@@ -955,6 +1298,10 @@ app.whenReady().then(async () => {
 			return;
 		}
 		bootMark("eula");
+
+		// Aviso para usuário leigo com 2+ PIANOs instalados (nsis+snap+flatpak).
+		// Não-bloqueante: falha de detecção nunca atrasa o boot.
+		void warnCoexistingInstallations(locale);
 
 		registerWorkspaceIpc();
 		await registerDesktopFonts();
@@ -1033,10 +1380,14 @@ app.whenReady().then(async () => {
 	});
 });
 
+function focusMainWindow() {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+}
+
 app.on("second-instance", () => {
-	if (!mainWindow) return;
-	if (mainWindow.isMinimized()) mainWindow.restore();
-	mainWindow.focus();
+  focusMainWindow();
 });
 
 // Stop receivers before Electron starts closing the player windows.
@@ -1053,6 +1404,8 @@ app.on("will-quit", () => {
   globalShortcut.unregisterAll();
   onlineVideo?.dispose();
   void onlineVideo?.manager.cancelAll().catch(() => {});
+  // Libera o lock global ANTES de encerrar: evita lock órfão na próxima sessão.
+  globalInstanceLock?.release();
 });
 
 app.on("window-all-closed", () => {

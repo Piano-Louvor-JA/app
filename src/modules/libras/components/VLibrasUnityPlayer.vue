@@ -1,10 +1,29 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
-import { getLibrasAvatar, isLibrasSubtitleEnabled, getLibrasSpeed, type LibrasAvatar } from '../services/libras-preferences'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import {
+  getLibrasAvatar,
+  isLibrasSubtitleEnabled,
+  getLibrasSpeed,
+  DEFAULT_LIBRAS_APPEARANCE,
+  librasSizeCss,
+  librasCornerCss,
+  type LibrasAvatar,
+  type LibrasSize,
+  type LibrasCorner,
+} from '../services/libras-preferences'
 import { prepareGlossForPlayback } from '../services/libras-trie'
 
-const VLIBRAS_UNITY_URL = '/vlibras/index.html'
-const props = defineProps<{ compact?: boolean; avatar?: LibrasAvatar; visible?: boolean; subtitle?: boolean; speed?: number }>()
+/** Cache-bust: index.html/playerweb.json mudam sem hash no Vite public/. */
+const VLIBRAS_UNITY_URL = '/vlibras/index.html?v=transparent-3'
+const props = defineProps<{
+  compact?: boolean
+  avatar?: LibrasAvatar
+  visible?: boolean
+  subtitle?: boolean
+  speed?: number
+  size?: LibrasSize
+  corner?: LibrasCorner
+}>()
 const ready = ref(false)
 const iframeEl = ref<HTMLIFrameElement | null>(null)
 const fingerspellingCaption = ref('')
@@ -17,8 +36,34 @@ const avatar = (): LibrasAvatar => props.avatar ?? getLibrasAvatar()
 const subtitle = (): boolean => props.subtitle ?? isLibrasSubtitleEnabled()
 const speed = (): number => props.speed ?? getLibrasSpeed()
 
+const compactStyle = computed(() => {
+  if (!props.compact) return undefined
+  const size = props.size ?? DEFAULT_LIBRAS_APPEARANCE.size
+  const corner = props.corner ?? DEFAULT_LIBRAS_APPEARANCE.corner
+  return {
+    ...librasSizeCss(size),
+    ...librasCornerCss(corner),
+    background: 'transparent',
+  }
+})
+
+/**
+ * O build WebGL do VLibras limpa a câmera em branco opaco mesmo com
+ * alpha:true no JSON. `darken` faz o branco sumir e revela o fundo da
+ * projeção.
+ */
+const punchWhite = computed(() => Boolean(props.compact))
+
 function sendToUnity(object: string, method: string, param: string | number = '') {
   iframeEl.value?.contentWindow?.postMessage({ type: 'unity', object, method, params: param }, '*')
+}
+
+/**
+ * O Unity não tem `toggleSubtitle`: no player oficial isso é JS que guarda o
+ * estado e manda `setSubtitlesState` com 0/1. Enviar o estado absoluto.
+ */
+function applySubtitle(enabled: boolean) {
+  sendToUnity('PlayerManager', 'setSubtitlesState', enabled ? 1 : 0)
 }
 
 /** Único ponto de envio: idempotente por glosa (nunca reenvia a mesma em execução). */
@@ -56,7 +101,7 @@ function onUnityMessage(event: MessageEvent) {
     ready.value = true
     sendToUnity('PlayerManager', 'setBaseUrl', 'https://dicionario2.vlibras.gov.br/2018.3.1/WEBGL/BR/')
     sendToUnity('PlayerManager', 'Change', avatar())
-    if (!subtitle()) sendToUnity('PlayerManager', 'toggleSubtitle')
+    applySubtitle(subtitle())
     if (pendingGloss) {
       const gloss = pendingGloss
       pendingGloss = ''
@@ -68,13 +113,15 @@ function onUnityMessage(event: MessageEvent) {
     if (data?.[0] === 'True' && !settingsApplied) {
       settingsApplied = true
       sendToUnity('PlayerManager', 'setSlider', speed())
+      // Unity reaplica ajustes no 1º play (mesmo motivo do setSlider aqui).
+      applySubtitle(subtitle())
     }
   }
 }
 
 watch(() => props.avatar, (next) => { if (next && ready.value) sendToUnity('PlayerManager', 'Change', next) })
 watch(() => props.speed, (next) => { if (next !== undefined && ready.value) sendToUnity('PlayerManager', 'setSlider', Number(next)) })
-watch(() => props.subtitle, (next) => { if (next !== undefined && ready.value) sendToUnity('PlayerManager', 'toggleSubtitle') })
+watch(() => props.subtitle, (next) => { if (next !== undefined && ready.value) applySubtitle(next) })
 
 function playGloss(gloss: string) {
   void prepareAndPlay(gloss)
@@ -93,18 +140,56 @@ defineExpose({ ready, playGloss, stop })
 <template>
   <div
     class="vlibras-unity"
-    :class="{ 'vlibras-unity--compact': props.compact, 'vlibras-unity--hidden': props.visible === false }"
+    :class="{
+      'vlibras-unity--compact': props.compact,
+      'vlibras-unity--hidden': props.visible === false,
+      'vlibras-unity--punch-white': punchWhite,
+    }"
+    :style="compactStyle"
     data-testid="vlibras-unity-player"
   >
-    <iframe ref="iframeEl" :src="VLIBRAS_UNITY_URL" sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="autoplay" title="Intérprete VLibras (Ícaro)" class="vlibras-unity-iframe" />
+    <iframe
+      ref="iframeEl"
+      :src="VLIBRAS_UNITY_URL"
+      sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+      allow="autoplay"
+      allowtransparency="true"
+      title="Intérprete VLibras (Ícaro)"
+      class="vlibras-unity-iframe"
+    />
     <span v-if="fingerspellingCaption" class="sr-only" aria-live="polite">{{ fingerspellingCaption }}</span>
   </div>
 </template>
 
 <style scoped>
 .vlibras-unity { position: relative; width: 100%; aspect-ratio: 4 / 3; background: transparent; border-radius: 8px; overflow: hidden; }
-.vlibras-unity--compact { position: absolute; right: 1.2vmin; bottom: 1.2vmin; width: 14vmin; height: 18vmin; min-width: 160px; min-height: 200px; aspect-ratio: auto; border-radius: clamp(12px, 1.6vmin, 20px); z-index: 5; pointer-events: none; }
+.vlibras-unity--compact {
+  position: absolute;
+  right: 1.2vmin;
+  bottom: 1.2vmin;
+  width: 14vmin;
+  height: 18vmin;
+  min-width: 160px;
+  min-height: 200px;
+  aspect-ratio: auto;
+  border-radius: clamp(12px, 1.6vmin, 20px);
+  z-index: 5;
+  pointer-events: none;
+}
 .vlibras-unity--hidden { visibility: hidden; opacity: 0; }
-.vlibras-unity-iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vlibras-unity-iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent !important;
+  background-color: transparent !important;
+  color-scheme: only light;
+}
+/* Build Unity do gov pinta branco opaco; darken descarta o branco. */
+.vlibras-unity--punch-white .vlibras-unity-iframe {
+  mix-blend-mode: darken;
+}
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 </style>

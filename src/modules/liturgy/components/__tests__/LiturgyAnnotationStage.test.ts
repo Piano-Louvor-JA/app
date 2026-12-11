@@ -109,7 +109,7 @@ describe('LiturgyAnnotationStage', () => {
     expect(text.html()).toContain('<b>Sábado</b>')
     expect(text.html()).not.toContain('script')
     const style = text.attributes('style')!
-    expect(style).toContain('font-size: 4cqw')
+    expect(style).toMatch(/font-size: calc\(min\(4cqw, 28cqh\) \* var\(--ann-fit-scale, 1\)\)/)
     expect(style).toContain('background-color: rgba(24, 24, 24, 0.45)')
     expect(wrapper.attributes('style')).toContain('background-color: rgb(0, 0, 0)')
     expect(FakeChannel.instances.some(channel => channel.name === 'louvorja-liturgy-annotation')).toBe(true)
@@ -176,10 +176,10 @@ describe('LiturgyAnnotationStage', () => {
     const wrapper = mount(LiturgyAnnotationStage)
     const title = wrapper.get('.annotation-projection__title').attributes('style')!
     expect(title).toContain('color: rgb(255, 0, 0)')
-    expect(title).toContain('font-size: 10cqw')
+    expect(title).toMatch(/font-size: calc\(min\(10cqw, 42cqh\) \* var\(--ann-fit-scale, 1\)\)/)
     expect(title).toContain('font-weight: 800')
     expect(title).toContain('text-transform: uppercase')
-    expect(title).toMatch(/text-shadow: rgba\([^)]*\) 0px 0px /)
+    expect(title).toMatch(/text-shadow: 0 0 calc\([\d.]+cqw \* var\(--ann-fit-scale, 1\)\) rgba\(/)
     const text = wrapper.get('[data-testid="annotation-projection-text"]').attributes('style')!
     expect(text).toContain('color: rgb(238, 238, 238)')
     expect(text).toContain('text-shadow: none')
@@ -226,7 +226,7 @@ describe('LiturgyAnnotationStage', () => {
       const wrapper = mount(LiturgyAnnotationStage)
       const style = wrapper.get('[data-testid="annotation-projection-text"]').attributes('style')!
       wrapper.unmount()
-      return style.match(/font-size: ([\d.]+)cqw/)![1]
+      return style.match(/font-size: calc\(min\(([\d.]+)cqw/)![1]
     })
     expect(sizes).toEqual(['3.5', '3', '2.5'])
   })

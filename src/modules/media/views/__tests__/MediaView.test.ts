@@ -217,7 +217,7 @@ describe("MediaView — montagem", () => {
 	it("monta com janela, stage, pill e playlist", async () => {
 		const w = await mountView();
 		expect(w.find(".media-window").exists()).toBe(true);
-		expect(w.find(".media-slide-stage").exists()).toBe(true);
+		expect(w.find(".media-projection--operator").exists()).toBe(true);
 		expect(w.find(".media-window__stage .media-player-pill").exists()).toBe(true);
 		expect(
 			w.find('[data-testid="playlist"], .media-playlist, aside').exists(),

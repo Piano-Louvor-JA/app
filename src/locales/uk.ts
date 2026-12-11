@@ -33,17 +33,78 @@ export default {
     "returnScreen": "Екран повернення",
     "selectedCount": "Вибрано: {count}",
     "projectNeedsScreens": "Виберіть принаймні один розширений екран для проєктування",
+    "projectWallpaper": "Проєктувати шпалери",
+    "clearWallpaper": "Прибрати шпалери",
     "wiredTitle": "Дротові з'єднання"
   },
   "common": {
     "comingSoon": "Скоро",
     "cancel": "Скасувати",
     "close": "Закрити",
+    "ok": "Got it",
     "openFolder": "Відкрити папку",
     "addToPlaylist": "Додати до плейлиста",
     "suggestFix": "Запропонувати виправлення тексту/таймінгу",
     "copied": "Скопійовано!"
   },
+  "shortcuts": {
+    "mapTitle": "Shortcut map",
+    "mapHint":
+      "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "Увімкнути сполучення клавіш",
+    "enabledHint": "Ctrl + літера або цифра відкриває функції з будь-якого екрана.",
+    "disabledHint": "Сполучення вимкнено: клавіші нічого не відкривають, значки зникають із кнопок.",
+    "hideBadgesMessage":
+      "Hide shortcut badges on buttons and menus, and keep them only here for reference",
+    "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",
+    "captureLegendTitle": "Set shortcut",
+    "captureLegendBody": "Press Ctrl + a letter (A–Z) or number (0–9). Esc cancels.",
+    "badgeTitle": "{action}: {combo}. Click to change.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictMessage":
+      "{combo} is already assigned to “{owner}”. Choose another letter or number.",
+    "invalidTitle": "Invalid key",
+    "invalidMessage": "Use a letter (A–Z) or a number (0–9) with Ctrl.",
+    "groups": {
+      "nav": "Footer",
+      "albums": "Media Hub",
+      "timers": "Timers",
+      "utilities": "Utilities",
+      "connections": "Remote connections"
+    },
+    "labels": {
+      "nav": {
+        "home": "Home",
+        "albums": "Media Hub",
+        "albumsLetter": "Media Hub (M)",
+        "community": "Community",
+        "liturgy": "Liturgy",
+        "bible": "Bible",
+        "bibleLetter": "Bible (search)",
+        "utilities": "Utilities",
+        "settings": "Settings"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Music beds",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Clock",
+        "timer": "Stopwatch",
+        "countdown": "Timer",
+        "random": "Draw",
+        "sabbathSchool": "Sabbath School",
+        "announcements": "Announcements"
+      },
+      "settings": {
+        "transmission": "Broadcast",
+        "remote": "Remote Control",
+        "palco": "Stage"
+      }
+    }
+  },
+
   "popupCount": {
     "label": "Екрани",
     "tooltip": "Вибрати екрани для проєкції"
@@ -89,6 +150,7 @@ export default {
       "updateNotAvailable": "Оновлень немає",
       "updateTitle": "Оновлення застосунку"
     },
+
     "stage": {
       "title": "Налаштування Сцени",
       "scopeGlobal": "Типово (глобально)",
@@ -153,10 +215,10 @@ export default {
     "onHold": "{slot} · на паузі"
   },
   "obsOutputs": {
-    "detecting": "Detecting and refreshing OBS connections…",
+    "detecting": "Виявлення та оновлення підключень OBS…",
     "active": "Віддалені підключення",
     "activateHint": "Запустіть підключення в Налаштування → Трансляція, щоб використати його тут.",
-    "title": "OBS connections",
+    "title": "Підключення OBS",
     "activeConnections": "Активні підключення: {count}"
   },
   "floating": {
@@ -170,7 +232,7 @@ export default {
     verifyFailed: "Оновлення не вдалося перевірити. Спробуйте пізніше.",
     updateFailed: "Помилка оновлення. Спробуйте пізніше.",
     "downloadMacInstaller": "Завантажити інсталятор для macOS",
-    "manualMacInstructions": "On macOS, install this update manually. Download the installer below, quit LouvorJA, open the DMG and drag the app to Applications, replacing the previous version. Your data and preferences will be kept.",
+    "manualMacInstructions": "У macOS встановіть це оновлення вручну. Завантажте інсталятор нижче, закрийте LouvorJA, відкрийте DMG і перетягніть застосунок до «Програм», замінивши попередню версію. Ваші дані та налаштування збережуться.",
     "version": "Версія {version}",
     "noReleaseNotes": "Нотаток до випуску немає.",
     "download": "Завантажити оновлення",
@@ -187,6 +249,11 @@ export default {
   },
   "a11y": {
     "mainNav": "Основна навігація"
+  },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
   },
   "apiOffline": {
     "message": "Немає з'єднання зі службою — перевірте інтернет",
@@ -212,8 +279,22 @@ export default {
       "overlay": "Накладання",
       "share": "Транслювати"
     },
-    "hintShare": "Виберіть монітор. Його екран розділяється навпіл із тим, що вже проєктується; якщо один із боків закриється, інший знову займе весь екран."
-  },
+    "hintShare": "Виберіть монітор. Його екран розділяється навпіл із тим, що вже проєктується; якщо один із боків закриється, інший знову займе весь екран.",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "connectedDevices": {
     "title": "Підключені пристрої",
     "remote": "Дистанційне керування",
@@ -262,5 +343,20 @@ export default {
     "indicatorTitle": "Фонові завантаження: {done}/{total} ({percent}%)",
     "indicatorCounts": "{done} з {total} завершено",
     "indicatorIdle": "Підготовка до завантаження…"
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "Повідомити про проблему",
+      "hint": "Опишіть проблему — технічна діагностика додається автоматично, щоб команда могла розібратися.",
+      "placeholder": "Що сталося? На якому екрані?",
+      "send": "Надіслати звіт",
+      "sending": "Надсилання…",
+      "collecting": "Збір діагностики…",
+      "ok": "Отримано! Протокол: {protocol}",
+      "errorShort": "Опишіть проблему (щонайменше 3 символи).",
+      "errorSend": "Не вдалося надіслати:",
+      "noDiagnostics": "Технічна діагностика недоступна поза десктоп-застосунком.",
+      "requesterName": "Користувач застосунку PIANO (десктоп)"
+    }
+  },
 }

@@ -29,7 +29,7 @@ vi.mock('vue-i18n', () => ({
   createI18n: () => ({ global: { locale: 'pt-BR', t: tPtBR } }),
 }))
 
-vi.mock('../../components/MediaSlideStage.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('../../components/MediaStageRenderer.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../../components/MediaAccountBar.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('../../components/PublicationRulesCard.vue', () => ({
   default: { template: '<div class="pub-rules" />' },
@@ -322,7 +322,7 @@ describe('MediaEditorView — estrofes, painel de letra e deleção', () => {
       .trigger('click')
     await flushPromises()
     expect(createCustomLyric).toHaveBeenCalled()
-    expect(wrapper.text()).toContain('Estrofe adicionada')
+    expect(wrapper.text()).toContain('Frase adicionada')
   })
 
   it('painel de letra: oculta e restaura (toggle flutuante)', async () => {
@@ -390,7 +390,7 @@ describe('MediaEditorView — estrofes, painel de letra e deleção', () => {
     await flushPromises()
     wrapper.findComponent(AppConfirm).vm.$emit('confirm')
     await flushPromises()
-    expect(wrapper.text()).toContain('Falha ao excluir estrofe')
+    expect(wrapper.text()).toContain('Falha ao excluir frase')
   })
 })
 
@@ -461,7 +461,7 @@ describe('MediaEditorView — export/import .slja e áudio', () => {
     void audioInput
     await setInputFile(wrapper, `input[accept="${target!.attributes('accept')}"]`, makeFile('a.mp3', 'audio/mpeg'))
     expect(updateCustomMusic).toHaveBeenCalledWith(71, { id_file_audio: 3 })
-    expect(wrapper.text()).toContain('Áudio "a.mp3" vinculado')
+    expect(wrapper.text()).toContain('Áudio “a.mp3” vinculado')
   })
 
   it('áudio local (sem auth): guarda base64 no store local', async () => {

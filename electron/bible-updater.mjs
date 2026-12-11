@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
-import { app, net } from 'electron'
+import { app } from 'electron'
 
 import { getBibleStore, getBundledBibleDir, getDownloadedBibleDir } from './bible-store.mjs'
 import { API_BASE_URL } from './constants.mjs'
+import { pianoNetFetch } from './piano-fetch.mjs'
 
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 const MANIFEST_FILE = 'manifest.json'
@@ -197,8 +198,8 @@ export function getBibleUpdater() {
     downloadDir: getDownloadedBibleDir(),
     bundledDir: getBundledBibleDir(),
     store: getBibleStore(),
-    // net.fetch respeita o proxy do sistema (redes de igreja/empresa).
-    fetchImpl: (url, init) => net.fetch(url, init),
+    // pianoNetFetch: proxy do sistema + X-Partner-Key / X-Client-* na API Piano.
+    fetchImpl: (url, init) => pianoNetFetch(url, init),
     clientVersion: app.getVersion(),
   })
   return defaultUpdater

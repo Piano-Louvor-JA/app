@@ -53,6 +53,11 @@ export default {
   "a11y": {
     "mainNav": "主导航"
   },
+  "videoCompat": {
+    "loading": "Loading media…",
+    "converting": "Converting and making the media compatible with the Piano player. Please wait, this only happens the first time.",
+    "failed": "Could not convert “{name}”; the player will use the original file.",
+  },
   "apiOffline": {
     "message": "无法连接服务 — 请检查网络",
     "retrying": "正在尝试重新连接..."
@@ -70,6 +75,7 @@ export default {
   },
   "common": {
     "close": "关闭",
+    "ok": "Got it",
     "comingSoon": "即将推出",
     "openFolder": "打开文件夹",
     "addToPlaylist": "添加到播放列表",
@@ -77,6 +83,64 @@ export default {
     "cancel": "取消",
     "copied": "已复制！"
   },
+  "shortcuts": {
+    "mapTitle": "Shortcut map",
+    "mapHint":
+      "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "启用快捷键",
+    "enabledHint": "Ctrl + 字母或数字可在任意界面打开功能。",
+    "disabledHint": "快捷键已关闭：按键不会打开任何功能，按钮上的标记也会隐藏。",
+    "hideBadgesMessage":
+      "Hide shortcut badges on buttons and menus, and keep them only here for reference",
+    "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",
+    "captureLegendTitle": "Set shortcut",
+    "captureLegendBody": "Press Ctrl + a letter (A–Z) or number (0–9). Esc cancels.",
+    "badgeTitle": "{action}: {combo}. Click to change.",
+    "conflictTitle": "Shortcut already in use",
+    "conflictMessage":
+      "{combo} is already assigned to “{owner}”. Choose another letter or number.",
+    "invalidTitle": "Invalid key",
+    "invalidMessage": "Use a letter (A–Z) or a number (0–9) with Ctrl.",
+    "groups": {
+      "nav": "Footer",
+      "albums": "Media Hub",
+      "timers": "Timers",
+      "utilities": "Utilities",
+      "connections": "Remote connections"
+    },
+    "labels": {
+      "nav": {
+        "home": "Home",
+        "albums": "Media Hub",
+        "albumsLetter": "Media Hub (M)",
+        "community": "Community",
+        "liturgy": "Liturgy",
+        "bible": "Bible",
+        "bibleLetter": "Bible (search)",
+        "utilities": "Utilities",
+        "settings": "Settings"
+      },
+      "albums": {
+        "youtube": "YouTube",
+        "fundosMusicais": "Music beds",
+        "playlists": "Playlists"
+      },
+      "utilities": {
+        "clock": "Clock",
+        "timer": "Stopwatch",
+        "countdown": "Timer",
+        "random": "Draw",
+        "sabbathSchool": "Sabbath School",
+        "announcements": "Announcements"
+      },
+      "settings": {
+        "transmission": "Broadcast",
+        "remote": "Remote Control",
+        "palco": "Stage"
+      }
+    }
+  },
+
   "independentProjection": {
     "title": "独立投影",
     "enableHint": "请在「屏幕」中开启以使用",
@@ -97,8 +161,22 @@ export default {
       "overlay": "叠加",
       "share": "共享"
     },
-    "hintShare": "选择一台显示器。其屏幕将与现有投影内容对半分屏；若一侧退出，另一侧将重新占据整个屏幕。"
-  },
+    "hintShare": "选择一台显示器。其屏幕将与现有投影内容对半分屏；若一侧退出，另一侧将重新占据整个屏幕。",
+      "hintShareLayouts": "Escolha o formato no palco e um monitor. Dividir a tela continua disponível; faixas e cantos ficam por cima sem encolher o que já está projetado.",
+    "shareLayout": {
+      "label": "Formato no palco",
+      "hint": "Veja no palco onde o conteúdo aparece na tela compartilhada.",
+      "split": "Dividir tela",
+      "footer": "Rodapé",
+      "header": "Topo",
+      "bottom-center": "Centro inferior",
+      "top-center": "Centro superior",
+      "corner-tl": "Canto superior esquerdo",
+      "corner-tr": "Canto superior direito",
+      "corner-bl": "Canto inferior esquerdo",
+      "corner-br": "Canto inferior direito"
+    },
+},
   "monitors": {
     "wiredTitle": "有线连接",
     "selectScreens": "选择屏幕",
@@ -109,7 +187,9 @@ export default {
     "primary": "主显示器",
     "returnScreen": "返回屏幕",
     "selectedCount": "已选择 {count} 台",
-    "projectNeedsScreens": "请至少选择一个扩展屏幕进行投影"
+    "projectNeedsScreens": "请至少选择一个扩展屏幕进行投影",
+    "projectWallpaper": "投影壁纸",
+    "clearWallpaper": "移除壁纸"
   },
   "popupCount": {
     "label": "屏幕",
@@ -151,7 +231,7 @@ export default {
     "monitorsInUse": "{device}（{host}）· {n} 台显示器",
     "palco": "舞台（电视）",
     "palcoTv": "{name} · {ip}",
-    "transmission": "Broadcasts (OBS/browsers)",
+    "transmission": "广播 (OBS/浏览器)",
     "transmissionGroup": "{connection} · {page} · {tabs}",
     "tabs": "1 个标签页 | {n} 个标签页",
     "inObs": "OBS 中 {n} 个",
@@ -205,6 +285,7 @@ export default {
       "updateNotAvailable": "暂无更新",
       "updateTitle": "应用更新"
     },
+
     "stage": {
       "title": "自定义舞台",
       "scopeGlobal": "默认（全局）",
@@ -262,5 +343,20 @@ export default {
       "media": "音频、视频和播放器设置即将推出。",
       "projection": "投影和屏幕设置即将推出。"
     }
-  }
+  },
+  "tickets": {
+    "report": {
+      "title": "报告问题",
+      "hint": "描述问题 — 系统会自动附上技术诊断信息，供团队排查。",
+      "placeholder": "发生了什么？在哪个界面？",
+      "send": "发送报告",
+      "sending": "发送中…",
+      "collecting": "正在收集诊断信息…",
+      "ok": "已收到！协议号：{protocol}",
+      "errorShort": "请描述问题（至少 3 个字符）。",
+      "errorSend": "发送失败：",
+      "noDiagnostics": "桌面应用之外无法使用技术诊断。",
+      "requesterName": "PIANO 桌面应用用户"
+    }
+  },
 }

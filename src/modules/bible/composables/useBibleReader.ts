@@ -9,6 +9,7 @@ export function useBibleReader() {
   const store = useBibleStore()
   const {
     books,
+    versionBooks,
     versions,
     selectedVersionId,
     selectedBookId,
@@ -50,10 +51,14 @@ export function useBibleReader() {
     // Alt+setas é do histórico de navegação; Ctrl/Meta+setas ficam livres.
     if (isArrow && (event.altKey || event.ctrlKey || event.metaKey)) return
 
-    if (event.key === 'ArrowLeft') {
+    if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
       event.preventDefault()
       void store.goToAdjacentVerse(-1)
-    } else if (event.key === 'ArrowRight') {
+    } else if (
+      event.key === 'ArrowRight' ||
+      event.key === 'PageDown' ||
+      event.key === ' '
+    ) {
       event.preventDefault()
       void store.goToAdjacentVerse(1)
     } else if (event.key === 'Escape') {
@@ -76,6 +81,7 @@ export function useBibleReader() {
 
   return {
     books,
+    versionBooks,
     versions,
     selectedVersionId,
     selectedBookId,

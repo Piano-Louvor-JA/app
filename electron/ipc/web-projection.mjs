@@ -3,16 +3,22 @@ import { youtubeCaptionsScript } from '../youtube-captions.mjs'
 import { attachVideoLoadingOverlay } from '../video-loading-overlay.mjs'
 import { attachCursorShield } from '../cursor-shield.mjs'
 import { isYoutubeEmbedUrl, youtubeEmbedUrl, youtubeSourceId, youtubeWatchUrl } from '../youtube-source.mjs'
-import { BrowserWindow, nativeImage, screen, session, WebContentsView } from 'electron'
+import { BrowserWindow, globalShortcut, nativeImage, screen, session, WebContentsView } from 'electron'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { convertPresentationToPdf } from './presentation-convert.mjs'
-import { closeLibreOfficeMirror } from './presentation-libreoffice-mirror.mjs'
+import {
+  closeLibreOfficeMirror,
+  demoteLibreOfficeAudienceLayers,
+  promoteLibreOfficeAudienceLayers,
+} from './presentation-libreoffice-mirror.mjs'
+import { isIndependentProjectionUrl } from '../independent-projection.mjs'
 import { readWorkspaceRecord, writeWorkspaceRecord } from '../workspace.mjs'
 import { getPalcoManager } from '../palco-server.mjs'
 import { addProjectionWindowProvider, ensureProjectionHotkey, releaseProjectionHotkey } from '../projection-hotkey.mjs'
 import { projectionPowerSaveAcquire, projectionPowerSaveRelease } from '../projection-power-save.mjs'
+import { sharedVideoCompat } from '../video-compat.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PRELOAD_PATH = path.join(__dirname, '../preload.mjs')
@@ -899,6 +905,244 @@ function isPdfDocumentMode(mode = currentProjectionMode) {
   return mode === 'pdf' || mode === 'presentation'
 }
 
+/** Modos em que o passador físico precisa do foco no Player (controlador). */
+function isClickerControllerMode(mode = currentProjectionMode) {
+  return mode === 'image' || isPdfDocumentMode(mode)
+}
+
+/** Contagem de recursos por cima (Bíblia etc.): enquanto > 0, não rouba o foco do operador. */
+let clickerFocusHoldCount = 0
+/** Independentes abertas no main (registry); evita reclaim durante overlay. */
+let shouldDeferClickerFocus = () => false
+/** Encaminha passador ao operador quando overlay (Bíblia/mídia…) está no ar. */
+let moduleNavigateSink = /** @type {null | ((direction: 'previous' | 'next') => void)} */ (null)
+
+/**
+ * @param {() => boolean} deferFn
+ */
+export function setClickerFocusDefer(deferFn) {
+  shouldDeferClickerFocus = typeof deferFn === 'function' ? deferFn : () => false
+}
+
+/**
+ * @param {null | ((direction: 'previous' | 'next') => void)} sink
+ */
+export function setModuleNavigateSink(sink) {
+  moduleNavigateSink = typeof sink === 'function' ? sink : null
+}
+
+/**
+ * @param {'previous' | 'next'} direction
+ */
+function emitModuleNavigate(direction) {
+  try {
+    moduleNavigateSink?.(direction)
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * @param {boolean} hold
+ */
+export function setClickerFocusHold(hold) {
+  clickerFocusHoldCount = Math.max(0, clickerFocusHoldCount + (hold ? 1 : -1))
+}
+
+function isClickerFocusDeferred() {
+  if (clickerFocusHoldCount > 0) return true
+  try {
+    return Boolean(shouldDeferClickerFocus())
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Devolve o teclado ao Player/controlador para o passador físico.
+ * @returns {boolean}
+ */
+export function focusWebProjectionSource() {
+  if (!sourceWindow || sourceWindow.isDestroyed()) return false
+  if (!isClickerControllerMode()) return false
+  try {
+    if (sourceWindow.isMinimized()) sourceWindow.restore()
+    sourceWindow.show()
+    sourceWindow.focus()
+    sourceWindow.webContents.focus()
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * @param {string} key
+ * @returns {'next' | 'prev' | null}
+ */
+function clickerNavDirection(key) {
+  const next =
+    key === 'ArrowRight' ||
+    key === 'Right' ||
+    key === 'ArrowDown' ||
+    key === 'Down' ||
+    key === 'PageDown' ||
+    key === ' '
+  const prev =
+    key === 'ArrowLeft' ||
+    key === 'Left' ||
+    key === 'ArrowUp' ||
+    key === 'Up' ||
+    key === 'PageUp'
+  if (next) return 'next'
+  if (prev) return 'prev'
+  return null
+}
+
+/** Atalhos globais enquanto o Player está minimizado (passador sem janela focada). */
+const CLICKER_MINIMIZED_ACCELERATORS = Object.freeze([
+  'PageDown',
+  'PageUp',
+  'Right',
+  'Left',
+  'Down',
+  'Up',
+  'Space',
+])
+
+let clickerMinimizedShortcutsRegistered = false
+
+async function notifyControlBarAfterClickerStep() {
+  if (!controlBarView || controlBarView.webContents.isDestroyed()) return
+  try {
+    await controlBarView.webContents.executeJavaScript(
+      'window.__pdfBarAfterPageChange ? window.__pdfBarAfterPageChange() : (window.__imageBarAfterPageChange ? window.__imageBarAfterPageChange() : null)',
+      true,
+    )
+  } catch {
+    /* ignore */
+  }
+}
+
+/** @param {'next' | 'prev'} direction */
+async function runClickerStep(direction) {
+  if (isClickerFocusDeferred()) {
+    emitModuleNavigate(direction === 'next' ? 'next' : 'previous')
+    return
+  }
+  if (!isClickerControllerMode()) return
+  if (isPdfDocumentMode()) {
+    if (direction === 'next') await remotePptNext()
+    else await remotePptPrev()
+  } else if (currentProjectionMode === 'image') {
+    if (direction === 'next') await remoteImageNext()
+    else await remoteImagePrev()
+  } else {
+    return
+  }
+  await notifyControlBarAfterClickerStep()
+}
+
+function registerMinimizedClickerShortcuts() {
+  if (clickerMinimizedShortcutsRegistered) return
+  let any = false
+  for (const accelerator of CLICKER_MINIMIZED_ACCELERATORS) {
+    try {
+      const ok = globalShortcut.register(accelerator, () => {
+        const direction =
+          accelerator === 'PageUp' || accelerator === 'Left' || accelerator === 'Up'
+            ? 'prev'
+            : 'next'
+        if (isClickerFocusDeferred()) {
+          void runClickerStep(direction)
+          return
+        }
+        if (!isClickerControllerMode()) return
+        if (!sourceWindow || sourceWindow.isDestroyed() || !sourceWindow.isMinimized()) return
+        void runClickerStep(direction)
+      })
+      if (ok) any = true
+    } catch (error) {
+      console.warn('[web-projection] atalho passador minimizado', accelerator, error)
+    }
+  }
+  clickerMinimizedShortcutsRegistered = any
+  if (any) {
+    console.info('[web-projection] passador ativo com Player minimizado')
+  }
+}
+
+function unregisterMinimizedClickerShortcuts() {
+  if (!clickerMinimizedShortcutsRegistered) return
+  for (const accelerator of CLICKER_MINIMIZED_ACCELERATORS) {
+    try {
+      globalShortcut.unregister(accelerator)
+    } catch {
+      /* ignore */
+    }
+  }
+  clickerMinimizedShortcutsRegistered = false
+}
+
+/**
+ * Mantém o passador útil: reclaim de foco (janela aberta) + atalhos globais (minimizada).
+ * @param {import('electron').BrowserWindow} win
+ */
+function attachControllerFocusGuard(win) {
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let reclaimTimer = null
+
+  win.on('minimize', () => {
+    if (!isClickerControllerMode() || sourceWindow !== win) return
+    registerMinimizedClickerShortcuts()
+  })
+
+  win.on('restore', () => {
+    unregisterMinimizedClickerShortcuts()
+    if (!isClickerControllerMode() || sourceWindow !== win) return
+    setTimeout(() => {
+      if (!sourceWindow || sourceWindow.isDestroyed() || sourceWindow !== win) return
+      if (sourceWindow.isMinimized()) return
+      try {
+        sourceWindow.focus()
+        sourceWindow.webContents.focus()
+      } catch {
+        /* ignore */
+      }
+    }, 0)
+  })
+
+  win.on('blur', () => {
+    if (!isClickerControllerMode() || sourceWindow !== win) return
+    // Minimizado: teclado vai pelos atalhos globais — não restaurar a janela.
+    if (win.isMinimized()) return
+    if (reclaimTimer) clearTimeout(reclaimTimer)
+    reclaimTimer = setTimeout(() => {
+      reclaimTimer = null
+      if (!isClickerControllerMode() || sourceWindow !== win) return
+      if (win.isMinimized()) return
+      if (isClickerFocusDeferred()) return
+      const focused = BrowserWindow.getFocusedWindow()
+      // Outro app no SO: não disputa o foco.
+      if (!focused) return
+      if (focused === win) return
+      try {
+        const url = focused.webContents?.getURL?.() ?? ''
+        if (isIndependentProjectionUrl(url)) return
+      } catch {
+        /* ignore */
+      }
+      focusWebProjectionSource()
+    }, 80)
+  })
+
+  win.on('closed', () => {
+    if (reclaimTimer) clearTimeout(reclaimTimer)
+    reclaimTimer = null
+    unregisterMinimizedClickerShortcuts()
+  })
+}
+
 function isCaptureProjectionMode(mode = currentProjectionMode) {
   return (
     mode === 'video' ||
@@ -959,6 +1203,17 @@ function detachControlBar() {
   }
 }
 
+/** Query da barra de controle; consome o `pendingAutoProject` (uma vez por abertura). */
+function controlBarQuery() {
+  const params = new URLSearchParams()
+  if (currentSourceAudioOnly) params.set('audioOnly', '1')
+  else if (currentDocumentIsText) params.set('kind', 'text')
+  if (pendingAutoProject) params.set('autoProject', '1')
+  pendingAutoProject = false
+  const query = params.toString()
+  return query ? `?${query}` : ''
+}
+
 /**
  * Controles do operador fora do webContents capturado — não aparecem nas projeções.
  * @param {import('electron').BrowserWindow} win
@@ -995,7 +1250,7 @@ function attachControlBar(win) {
             currentProjectionMode === 'presentation'
           ? PDF_CONTROL_BAR_HTML
           : CONTROL_BAR_HTML,
-    ).href + (currentSourceAudioOnly ? '?audioOnly=1' : currentDocumentIsText ? '?kind=text' : ''),
+    ).href + controlBarQuery(),
   )
   controlBarView = view
   unsubscribeControlReceiverEvents = onReceiverEvent(message => {
@@ -1033,7 +1288,7 @@ function attachSiteControlBar(win) {
     width: contentWidth,
     height: SITE_CONTROL_BAR_HEIGHT,
   })
-  void view.webContents.loadURL(pathToFileURL(SITE_CONTROL_BAR_HTML).href)
+  void view.webContents.loadURL(pathToFileURL(SITE_CONTROL_BAR_HTML).href + controlBarQuery())
   controlBarView = view
   unsubscribeControlReceiverEvents = onReceiverEvent(message => {
     if (!view.webContents.isDestroyed()) view.webContents.send('palco:event', message)
@@ -1134,6 +1389,7 @@ function createSourceWindow(loadUrl, title) {
   }
   win.show()
   win.focus()
+  attachControllerFocusGuard(win)
 
   // Impede redimensionar / maximizar por atalho ou SO
   win.on('will-resize', (event) => {
@@ -1168,34 +1424,11 @@ function createSourceWindow(loadUrl, title) {
       closeWebProjectionWindows()
       return
     }
-    if (!isPdfDocumentMode()) return
-    const next =
-      input.key === 'ArrowRight' ||
-      input.key === 'Right' ||
-      input.key === 'ArrowDown' ||
-      input.key === 'Down'
-    const prev =
-      input.key === 'ArrowLeft' ||
-      input.key === 'Left' ||
-      input.key === 'ArrowUp' ||
-      input.key === 'Up'
-    if (!next && !prev) return
+    const direction = clickerNavDirection(input.key)
+    if (!direction) return
+    if (!isClickerFocusDeferred() && !isClickerControllerMode()) return
     event.preventDefault()
-    void (async () => {
-      if (next) await remotePptNext()
-      else await remotePptPrev()
-      // Atualiza TVs/Palco via a barra (mesmo fluxo dos botões).
-      if (controlBarView && !controlBarView.webContents.isDestroyed()) {
-        try {
-          await controlBarView.webContents.executeJavaScript(
-            'window.__pdfBarAfterPageChange ? window.__pdfBarAfterPageChange() : null',
-            true,
-          )
-        } catch {
-          /* ignore */
-        }
-      }
-    })()
+    void runClickerStep(direction)
   })
 
   win.on('closed', () => {
@@ -1318,14 +1551,19 @@ function createSiteShieldWindow(display) {
   shield.setIgnoreMouseEvents(false)
 
   shield.once('ready-to-show', () => {
-    shield.setBounds(display.bounds)
-    shield.setFullScreen(true)
+    if (process.platform === 'win32' || process.platform === 'linux') {
+      shield.setFullScreen(false)
+      shield.setBounds(display.bounds)
+    } else {
+      shield.setBounds(display.bounds)
+      shield.setFullScreen(true)
+    }
     if (process.platform === 'darwin') {
       shield.setSimpleFullScreen(true)
     }
-    shield.setAlwaysOnTop(true, 'screen-saver')
     shield.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
-    shield.showInactive()
+    syncAudienceWindowVisibility(shield)
+    raiseModuleOverlaysSoon()
   })
 
   shield.webContents.on('before-input-event', (event, input) => {
@@ -1463,18 +1701,24 @@ function createSiteProjectionWindow(display, loadUrl) {
   }
 
   win.once('ready-to-show', () => {
-    win.setBounds(display.bounds)
-    win.setFullScreen(true)
+    // Fake fullscreen no Win/Linux: fullscreen nativo cobria Bíblia/módulos.
+    if (process.platform === 'win32' || process.platform === 'linux') {
+      win.setFullScreen(false)
+      win.setBounds(display.bounds)
+    } else {
+      win.setBounds(display.bounds)
+      win.setFullScreen(true)
+    }
     // Tela do operador não apaga durante o culto (ref-count global)
     projectionPowerSaveAcquire()
     win.once('closed', () => projectionPowerSaveRelease())
     if (process.platform === 'darwin') {
       win.setSimpleFullScreen(true)
     }
-    win.setAlwaysOnTop(true, 'screen-saver')
     attachBlocker()
     layoutBlocker()
-    win.showInactive()
+    syncAudienceWindowVisibility(win)
+    raiseModuleOverlaysSoon()
   })
 
   win.on('resize', layoutBlocker)
@@ -1574,12 +1818,8 @@ function createMirrorWindow(display) {
     if (process.platform === 'darwin') {
       win.setSimpleFullScreen(true)
     }
-    if (process.platform === 'win32') {
-      win.setAlwaysOnTop(true, 'screen-saver')
-    } else {
-      win.setAlwaysOnTop(true, 'screen-saver')
-    }
-    win.showInactive()
+    syncAudienceWindowVisibility(win)
+    raiseModuleOverlaysSoon()
   })
 
   win.webContents.on('before-input-event', (_event, input) => {
@@ -1635,16 +1875,23 @@ function createImageProjectionWindow(display, loadUrl) {
   win.webContents.setAudioMuted(true)
 
   win.once('ready-to-show', () => {
-    win.setBounds(display.bounds)
-    win.setFullScreen(true)
+    // Fake fullscreen no Win/Linux — PPTX/imagens em fullscreen nativo
+    // ficavam acima da Bíblia mesmo com alwaysOnTop screen-saver.
+    if (process.platform === 'win32' || process.platform === 'linux') {
+      win.setFullScreen(false)
+      win.setBounds(display.bounds)
+    } else {
+      win.setBounds(display.bounds)
+      win.setFullScreen(true)
+    }
     // Tela do operador não apaga durante o culto (ref-count global)
     projectionPowerSaveAcquire()
     win.once('closed', () => projectionPowerSaveRelease())
     if (process.platform === 'darwin') {
       win.setSimpleFullScreen(true)
     }
-    win.setAlwaysOnTop(true, 'screen-saver')
-    win.showInactive()
+    syncAudienceWindowVisibility(win)
+    raiseModuleOverlaysSoon()
   })
 
   win.webContents.on('before-input-event', (_event, input) => {
@@ -1943,6 +2190,7 @@ export function isExternalProjectionAlive() {
 }
 
 export function closeWebProjectionWindows() {
+  unregisterMinimizedClickerShortcuts()
   closePlayerIndependent()
   closeMirrorWindowsOnly()
   detachControlBar()
@@ -2157,7 +2405,27 @@ function openSiteScreensOnTargets(loadUrl, targets) {
 }
 
 let currentSourceAudioOnly = false
+/**
+ * Projetar automaticamente (preferência do operador): a barra de controle
+ * aberta a seguir "clica" em Projetar sozinha. Vale uma vez por abertura.
+ */
+let pendingAutoProject = false
 let currentSourceFilePath = ''
+
+/**
+ * Vídeo local que o Chromium não decodifica (mp4v, MPEG-2, WMV, Theora…) abre
+ * pela cópia MP4 convertida; sem conversão possível, segue o original.
+ * Não espera baixar o FFmpeg (isso fica para a pré-conversão).
+ */
+async function playableVideoInput(input) {
+  const mode = input.mode ?? 'video'
+  const filePath = typeof input.filePath === 'string' ? input.filePath.trim() : ''
+  if (mode !== 'video' || !filePath || AUDIO_FILE_EXT.test(filePath)) return input
+  const compat = sharedVideoCompat()
+  if (!compat) return input
+  const playable = await compat.ensurePlayable(filePath, { install: false })
+  return playable.converted ? { ...input, filePath: playable.path } : input
+}
 let currentSourceTitle = ''
 let currentSourceYoutubeId = null
 let currentSourceCaptionsHidden = false
@@ -2167,10 +2435,14 @@ let currentSourceHasCaptions = false
 export async function openWebProjectionWindows(payload) {
   const input = payload ?? {}
   let effective = input
+  // Abrir o Player sempre volta a projetar: limpa suspensão presa de overlay.
+  // Se ainda houver Bíblia/módulo no ar, o raise do overlay oculta de novo.
+  audienceLayersSuppressed = false
   currentSourceYoutubeId = youtubeSourceId(input)
   currentSourceCaptionsHidden = false
   currentSourceHasCaptions = Boolean(currentSourceYoutubeId)
 
+  effective = await playableVideoInput(effective)
   currentSourceFilePath =
     typeof effective.filePath === 'string' ? effective.filePath.trim() : ''
   currentSourceTitle =
@@ -2269,6 +2541,7 @@ export async function openWebProjectionWindows(payload) {
             : 'video'
   currentSourceAudioOnly = mode === 'video' && (new URL(loadUrl).searchParams.get('audio') === '1' || AUDIO_FILE_EXT.test(currentSourceFilePath))
   const withScreens = !currentSourceAudioOnly && effective.withScreens !== false
+  pendingAutoProject = !withScreens && !currentSourceAudioOnly && input.autoProject === true
   currentImagePaths = mode === 'image' && Array.isArray(effective.filePaths)
     ? effective.filePaths.map((entry) => String(entry))
     : []
@@ -2853,6 +3126,76 @@ export function getTextScale() {
  */
 export function setIndependentLayerHooks(hooks) {
   independentLayerHooks = hooks ?? {}
+}
+
+/** Reergue Bíblia/mídia/etc. acima dos espelhos do Player após show/atualização. */
+let moduleOverlayRaiseSoon = () => {}
+
+/**
+ * @param {{ raiseSoon?: () => void }} hooks
+ */
+export function setModuleOverlayRaiseHooks(hooks) {
+  moduleOverlayRaiseSoon =
+    hooks && typeof hooks.raiseSoon === 'function' ? hooks.raiseSoon : () => {}
+}
+
+function raiseModuleOverlaysSoon() {
+  try {
+    moduleOverlayRaiseSoon()
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * Estratégia de interrupção: com Bíblia/outro módulo no ar, as telas da
+ * apresentação (espelhos) são ocultadas. O Player/controlador permanece
+ * aberto no slide atual; ao fechar o módulo, os espelhos voltam.
+ */
+let audienceLayersSuppressed = false
+
+/** @param {import('electron').BrowserWindow | null | undefined} win */
+function syncAudienceWindowVisibility(win) {
+  if (!win || win.isDestroyed()) return
+  try {
+    if (audienceLayersSuppressed) {
+      win.setAlwaysOnTop(false)
+      if (win.isVisible()) win.hide()
+      return
+    }
+    win.setAlwaysOnTop(true, 'floating')
+    if (!win.isVisible()) win.showInactive()
+  } catch {
+    /* ignore */
+  }
+}
+
+/** @deprecated use syncAudienceWindowVisibility */
+function applyAudienceWindowLayer(win) {
+  syncAudienceWindowVisibility(win)
+}
+
+/** Espelhos/plateia do Player (não inclui o controlador). */
+function audienceProjectionWindows() {
+  return [...mirrorWindows, ...siteShieldWindows].filter((win) => win && !win.isDestroyed())
+}
+
+/** Retira a apresentação das telas (Player continua no slide). */
+export function demotePresentationAudienceLayers() {
+  audienceLayersSuppressed = true
+  for (const win of audienceProjectionWindows()) syncAudienceWindowVisibility(win)
+  demoteLibreOfficeAudienceLayers()
+}
+
+/** Recoloca a apresentação nas telas de onde parou. */
+export function promotePresentationAudienceLayers() {
+  audienceLayersSuppressed = false
+  for (const win of audienceProjectionWindows()) syncAudienceWindowVisibility(win)
+  promoteLibreOfficeAudienceLayers()
+}
+
+export function arePresentationAudienceLayersSuppressed() {
+  return audienceLayersSuppressed
 }
 
 /** Monitores ativos no "Telas" do app para este player (os demais aparecem desativados). */

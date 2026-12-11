@@ -145,6 +145,41 @@ describe('normalizeAnnouncementsState', () => {
     expect(item).not.toHaveProperty('presentationEngine')
   })
 
+  it('overlay legado (contentKind + file) vira camadas compostas', () => {
+    const raw = {
+      lists: [{
+        id: 'l1',
+        name: 'L',
+        items: [{
+          id: 'o1',
+          kind: 'overlay',
+          title: 'QR',
+          contentKind: 'image',
+          text: 'Oi',
+          textColor: '#fff',
+          fontSize: 64,
+          file: { relativePath: 'modulos/avisos/o1/a.png', name: 'a.png' },
+          x: 0.9,
+          y: 0.1,
+          scale: 1.2,
+          loopVideo: true,
+        }],
+      }],
+    }
+    const item = normalizeAnnouncementsState(raw, 'Avisos').lists[0]!.items[0]!
+    expect(item).toMatchObject({
+      kind: 'overlay',
+      text: 'Oi',
+      imageFile: { relativePath: 'modulos/avisos/o1/a.png', name: 'a.png' },
+      imageX: 0.9,
+      imageY: 0.1,
+      imageScale: 1.2,
+      videoFile: null,
+    })
+    expect(item).not.toHaveProperty('contentKind')
+    expect(item).not.toHaveProperty('file')
+  })
+
   it.each([
     [500, CAROUSEL_SLIDE_MS_MIN],
     [99_999_999, CAROUSEL_SLIDE_MS_MAX],

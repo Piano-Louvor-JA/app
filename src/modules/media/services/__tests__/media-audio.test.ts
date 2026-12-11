@@ -67,8 +67,8 @@ describe('resolveMusicAudioUrl', () => {
     isDesktopApp.mockReturnValue(true)
     const r2 = await resolveMusicAudioUrl('/musics/1.mp3')
     expect(r2).toEqual({ ok: false, reason: 'missing' })
-    const check = vi.fn().mockImplementation(async (kind: string) =>
-      kind === 'music' ? 'file:///local/1.mp3' : null,
+    const check = vi.fn().mockImplementation(async (kind: string, rel: string) =>
+      kind === 'music' && rel === '1.mp3' ? 'file:///local/1.mp3' : null,
     )
     getDesktopBridge.mockReturnValue({ media: { check } } as never)
     const r3 = await resolveMusicAudioUrl('/musics/1.mp3')
@@ -76,6 +76,31 @@ describe('resolveMusicAudioUrl', () => {
     check.mockResolvedValue(null)
     const r4 = await resolveMusicAudioUrl('/musics/1.mp3')
     expect(r4).toMatchObject({ ok: true, source: 'remote' })
+  })
+
+  it('desktop: URL absoluta usa o mesmo relative do download (local, não CDN)', async () => {
+    isDesktopApp.mockReturnValue(true)
+    const check = vi.fn().mockImplementation(async (kind: string, rel: string) =>
+      kind === 'music' && rel === 'pt/1.mp3' ? 'local://media/music/pt/1.mp3' : false,
+    )
+    getDesktopBridge.mockReturnValue({ media: { check } } as never)
+    const r = await resolveMusicAudioUrl(
+      'https://api.pianolouvorja.com.br/file/musics/pt/1.mp3',
+    )
+    expect(check).toHaveBeenCalledWith('music', 'pt/1.mp3')
+    expect(r).toEqual({
+      ok: true,
+      source: 'local',
+      url: 'local://media/music/pt/1.mp3',
+    })
+  })
+
+  it('desktop localOnly: sem arquivo no disco → missing (nunca HTTPS)', async () => {
+    isDesktopApp.mockReturnValue(true)
+    const check = vi.fn().mockResolvedValue(false)
+    getDesktopBridge.mockReturnValue({ media: { check } } as never)
+    const r = await resolveMusicAudioUrl('/musics/pt/1.mp3', { localOnly: true })
+    expect(r).toEqual({ ok: false, reason: 'missing' })
   })
 })
 
@@ -98,6 +123,25 @@ describe('resolveSlideImageUrl', () => {
     expect(await resolveSlideImageUrl('/images/x.png')).toBe('file:///c.png')
     check.mockResolvedValue(null)
     expect(await resolveSlideImageUrl('/images/x.png')).toContain('/images/x.png')
+  })
+
+  it('desktop localOnly + URL absoluta: acha disco; sem disco → null', async () => {
+    isDesktopApp.mockReturnValue(true)
+    const check = vi.fn().mockImplementation(async (kind: string, rel: string) =>
+      kind === 'slides' && rel === 'pt/a.jpg' ? 'local://media/images/pt/a.jpg' : false,
+    )
+    getDesktopBridge.mockReturnValue({ media: { check } } as never)
+    expect(
+      await resolveSlideImageUrl('https://files.example/images/pt/a.jpg', {
+        localOnly: true,
+      }),
+    ).toBe('local://media/images/pt/a.jpg')
+    check.mockResolvedValue(false)
+    expect(
+      await resolveSlideImageUrl('https://files.example/images/pt/a.jpg', {
+        localOnly: true,
+      }),
+    ).toBeNull()
   })
 })
 

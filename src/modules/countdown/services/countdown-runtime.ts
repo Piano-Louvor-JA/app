@@ -8,8 +8,45 @@ import {
 
 export const COUNTDOWN_RUNTIME_CHANNEL = 'louvorja-countdown-runtime'
 export const COUNTDOWN_RUNTIME_STORAGE_KEY = 'louvorja-countdown-runtime-state-v2'
+/** Escopo de palco/fundo ativo na projeção compartilhada (Timer × Escola Sabatina). */
+export const COUNTDOWN_STAGE_SCOPE_CHANNEL = 'louvorja-countdown-stage-scope'
+export const COUNTDOWN_STAGE_SCOPE_STORAGE_KEY = 'louvorja-countdown-stage-scope-v1'
 /** sessionStorage: sobrevive a reload da janela e some quando o app é fechado. */
 const COUNTDOWN_SESSION_KEY = 'louvorja-countdown-session'
+
+export type CountdownProjectionStageScope = 'countdown' | 'sabbathSchool'
+
+export function stageScopeForOutputSource(
+  source: 'timer' | 'sabbath-school',
+): CountdownProjectionStageScope {
+  return source === 'sabbath-school' ? 'sabbathSchool' : 'countdown'
+}
+
+export function readCountdownStageScope(): CountdownProjectionStageScope {
+  try {
+    const raw = localStorage.getItem(COUNTDOWN_STAGE_SCOPE_STORAGE_KEY)
+    if (raw === 'sabbathSchool' || raw === 'countdown') return raw
+  } catch {
+    // localStorage pode falhar em contextos restritos
+  }
+  return 'countdown'
+}
+
+export function writeCountdownStageScope(scope: CountdownProjectionStageScope): void {
+  try {
+    localStorage.setItem(COUNTDOWN_STAGE_SCOPE_STORAGE_KEY, scope)
+  } catch {
+    // localStorage pode falhar em contextos restritos
+  }
+
+  try {
+    const channel = new BroadcastChannel(COUNTDOWN_STAGE_SCOPE_CHANNEL)
+    channel.postMessage(scope)
+    channel.close()
+  } catch {
+    // BroadcastChannel pode não existir em ambientes antigos
+  }
+}
 
 function asStatus(value: unknown): CountdownStatus {
   if (value === 'running' || value === 'paused' || value === 'idle') return value

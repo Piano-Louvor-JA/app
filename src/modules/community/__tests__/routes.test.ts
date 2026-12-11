@@ -50,11 +50,15 @@ describe("communityRoutes", () => {
 		expect(detail).toBeDefined();
 		expect(detail?.name).toBe("community-copy");
 		// Mesmo componente da rota /albums/:collectionId — sem duplicação.
+		// S4: views viraram import dinâmico — loaders distintos apontam para
+		// o mesmo módulo; comparar o módulo resolvido, não a função loader.
+		const detailMod = await (detail?.component as () => Promise<unknown>)();
 		const albumsRoutes = await import("@modules/albums/routes");
 		const albumsDetail = albumsRoutes.albumsRoutes.find(
 			(r) => r.path === "albums/:collectionId",
 		);
-		expect(detail?.component).toBe(albumsDetail?.component);
+		const albumsMod = await (albumsDetail?.component as () => Promise<unknown>)();
+		expect(detailMod).toBe(albumsMod);
 		expect(detail?.component).not.toBe(
 			communityRoutes.find((r) => r.path === "community/copies")?.component,
 		);

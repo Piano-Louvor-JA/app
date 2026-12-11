@@ -1,14 +1,11 @@
 import type { RouteRecordRaw } from 'vue-router'
 
-import ClockView from './views/ClockView.vue'
-import TemporizadorView from './views/TemporizadorView.vue'
-import UtilitiesView from './views/UtilitiesView.vue'
 
 export const utilitiesRoutes: RouteRecordRaw[] = [
   {
     path: 'utilities',
     name: 'utilities',
-    component: UtilitiesView,
+    component: () => import('./views/UtilitiesView.vue'),
     meta: {
       navKey: 'utilities',
     },
@@ -16,7 +13,7 @@ export const utilitiesRoutes: RouteRecordRaw[] = [
   {
     path: 'utilities/temporizador',
     name: 'utilities-temporizador',
-    component: TemporizadorView,
+    component: () => import('./views/TemporizadorView.vue'),
     meta: {
       navKey: 'utilities',
     },
@@ -24,7 +21,7 @@ export const utilitiesRoutes: RouteRecordRaw[] = [
   {
     path: 'utilities/clock',
     name: 'utilities-clock',
-    component: ClockView,
+    component: () => import('./views/ClockView.vue'),
     meta: {
       navKey: 'utilities',
     },
