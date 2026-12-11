@@ -290,6 +290,10 @@ export async function startRemoteServer(wss, contents, opts = {}) {
             // Destino da barra de vídeo (monitor:<id> ou tv:<slot>).
             targetId: typeof msg.targetId === 'string' ? msg.targetId : undefined,
             enabled: typeof msg.enabled === 'boolean' ? msg.enabled : undefined,
+            // Formato no palco da projeção independente dos temporizadores.
+            layout: typeof msg.layout === 'string' ? msg.layout : undefined,
+            // Anotação escolhida no celular (liturgy:<índice> ou announcement:<id>).
+            itemId: typeof msg.itemId === 'string' ? msg.itemId : undefined,
             style: typeof msg.style === 'string' ? msg.style : undefined,
             showSeconds:
               typeof msg.showSeconds === 'boolean' ? msg.showSeconds : undefined,

@@ -14,7 +14,15 @@ import { createPlaylistHandlers } from './playlist-handlers'
 import { createSabbathHandlers } from './sabbath-handlers'
 import { useSabbathSchoolStore } from '../../sabbath-school/stores/useSabbathSchoolStore'
 import { useAnnouncementsStore } from '../../announcements/stores/useAnnouncementsStore'
+import {
+  prepareAnnotationIndependent,
+  useAnnotationProjection,
+} from '../../liturgy/services/annotation-projection'
 import { useAnnouncementsCarousel } from '../../announcements/composables/useAnnouncementsCarousel'
+import { useAnnouncementsOverlay } from '../../announcements/composables/useAnnouncementsOverlay'
+import { createFundosHandlers, isFundosAction } from './fundos-handlers'
+import { useFundosMusicaisPlayerStore } from '../../albums/stores/useFundosMusicaisPlayerStore'
+import { loadFundosLabels, saveFundoLabel } from '../../albums/services/fundos-musicais-labels'
 import { projectAnnouncement } from '../../announcements/services/announcements-projection'
 import type { Router } from 'vue-router'
 
@@ -33,10 +41,45 @@ import {
 } from './youtube-remote'
 import { palcoSession } from '../../settings/services/palco-session'
 import {
+  assignObsConnection,
+  clearObsModule,
+  obsAssignmentModes,
+  obsAssignments,
   obsConnectionName,
   obsConnections,
   selectObsConnection,
+  type ObsModule,
 } from '../../settings/services/obs-connections'
+import {
+  hasPalcoClients,
+  listPalcoTvs,
+  onPalcoClientsChanged,
+  palcoTvKey,
+  type PalcoClient,
+} from '../../settings/services/palco-clients'
+import {
+  assignPalcoTv,
+  clearPalcoTvModule,
+  tvAssignmentModes,
+  tvAssignments,
+} from '../../settings/services/palco-tv-assignments'
+import { detectObsBeforeProjection } from '../../settings/services/obs-detection'
+import { listSystemDisplays, subscribeDisplaysChanged } from '../../settings/services/display-service'
+import {
+  closeIndependentMonitor,
+  closeIndependentProjection,
+  getIndependentMode,
+  getIndependentMonitors,
+  getIndependentShareLayout,
+  openIndependentProjection,
+} from '@shared/composables/useIndependentProjection'
+import {
+  ANNOTATION_INDEPENDENT_MODULE,
+  createTimerIndependentRemote,
+  isTimerIndependentAction,
+  TIMER_INDEPENDENT_MODULES,
+  type TimerIndependentModule,
+} from './timer-independent'
 import { loadProjectionSettings } from '../../settings/services/projection-preferences'
 import { reapplyProjectionTargets, isProjectionModuleOpen } from '@shared/composables/useProjectionWindow'
 import { openMusicPlayer } from '../../media/services/open-music-player'
@@ -177,8 +220,36 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
 
   const sabbath = createSabbathHandlers(useSabbathSchoolStore())
   const playlists = createPlaylistHandlers(player, () => player.session.value?.musicId ?? null)
+  // Fundos musicais: o celular usa o mesmo player do módulo no desktop.
+  const fundos = createFundosHandlers({
+    player: useFundosMusicaisPlayerStore(),
+    async listFiles() {
+      const result = await desktop?.fundosMusicais?.list?.()
+      if (!result?.ok) return null
+      return {
+        systemFiles: (result.systemFiles ?? []).map((file) => file.fileName),
+        userFiles: (result.userFiles ?? []).map((file) => file.fileName),
+      }
+    },
+    loadLabels: loadFundosLabels,
+    download: async (remotePath, fileName) => (await desktop?.fundosMusicais?.downloadSystem?.(remotePath, fileName)) ?? null,
+    async ensureLabel(fileName, title) {
+      const labels = await loadFundosLabels()
+      if (!labels[fileName]?.trim()) await saveFundoLabel(fileName, title)
+    },
+    loadOrder: async () =>
+      (await desktop?.workspace?.getRecord?.<{ systemOrder?: string[]; userOrder?: string[] }>('fundos-musicais-order')) ?? null,
+  })
+  void fundos.refresh()
+  const announcementsStore = useAnnouncementsStore()
+  const overlayProjectingId = useAnnouncementsOverlay().projectingItemId
+  const textProjectingId = useAnnotationProjection().projectingItemId
   const announcements = createAnnouncementsHandlers({
-    store: useAnnouncementsStore(),
+    store: announcementsStore,
+    // Mesma regra do play da linha no desktop.
+    isProjecting: (item) =>
+      (item.kind === 'text' && textProjectingId.value === item.id) ||
+      (item.kind === 'overlay' && overlayProjectingId.value === item.id),
     carousel: useAnnouncementsCarousel(),
     project: item => projectAnnouncement(item, router),
   })
@@ -219,6 +290,80 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
     }
   }
 
+  const countdownStore = useCountdownStore()
+  const annotationProjection = useAnnotationProjection()
+  // Projeção independente dos temporizadores: mesmas regras do botão do desktop.
+  const palcoAvailable = hasPalcoClients()
+  const timerIndependent = createTimerIndependentRemote<PalcoClient>({
+    listDisplays: () => listSystemDisplays(),
+    subscribeDisplays: (callback) => subscribeDisplaysChanged(callback),
+    enabledMonitorIds: () => loadProjectionSettings().targetDisplayIds,
+    activeMonitors: getIndependentMonitors,
+    activeMode: getIndependentMode,
+    activeLayout: getIndependentShareLayout,
+    project: (module, monitorId, mode, layout) => openIndependentProjection(module, monitorId, mode, layout),
+    unproject: closeIndependentMonitor,
+    stop: closeIndependentProjection,
+    async listObsOutputs() {
+      const slots = await palcoSession.slots().catch(() => [])
+      return obsConnections.value
+        .filter((connection) => slots.some((slot) => slot.id === connection.id && slot.running))
+        .map((connection) => ({ id: connection.id, label: obsConnectionName(connection) }))
+    },
+    obsAssignment: (id) => obsAssignments.value[id],
+    obsMode: (id) => obsAssignmentModes.value[id],
+    assignObs: (id, module, mode) => assignObsConnection(id, module as ObsModule | null, mode),
+    clearObs: clearObsModule,
+    listTvs: () => (palcoAvailable ? listPalcoTvs() : Promise.resolve([])),
+    tvKey: palcoTvKey,
+    tvAssignment: (key) => tvAssignments.value[key],
+    tvMode: (key) => tvAssignmentModes.value[key],
+    assignTv: (tv, module, mode) => assignPalcoTv(tv, module as ObsModule | null, mode),
+    clearTvs: clearPalcoTvModule,
+    detectObs: detectObsBeforeProjection,
+    beforeProject: (module) => (module === 'countdown' ? countdownStore.claimOutput() : true),
+    scope: (module, msg) => (module === ANNOTATION_INDEPENDENT_MODULE ? annotationScope(msg.itemId) : undefined),
+    obsEnabled: (module) => module !== ANNOTATION_INDEPENDENT_MODULE,
+    onTvsChanged: palcoAvailable ? onPalcoClientsChanged : undefined,
+  })
+  /** Anotação escolhida no celular: `liturgy:<índice>` ou `announcement:<id>` (texto). */
+  function annotationSource(itemId: unknown) {
+    if (typeof itemId !== 'string') return null
+    if (itemId.startsWith('liturgy:')) {
+      const item = (liturgy.currentItems ?? [])[Number(itemId.slice(8))]
+      return item?.type === 'annotation' ? item : null
+    }
+    if (itemId.startsWith('announcement:')) {
+      const id = itemId.slice(13)
+      const item = announcementsStore.activeList.items.find((entry) => entry.id === id)
+      if (item?.kind !== 'text') return null
+      return { id: item.id, name: item.title, subtitle: item.plainText, notesHtml: item.html, titleColor: item.titleColor }
+    }
+    return null
+  }
+  function annotationScope(itemId: unknown) {
+    const source = annotationSource(itemId)
+    if (!source) return null
+    return {
+      claimed: annotationProjection.independentItemId.value === source.id,
+      prepare: () => prepareAnnotationIndependent(source),
+    }
+  }
+  /** Chave da anotação na projeção independente, para o celular saber qual item está no ar. */
+  function annotationItemKey(): string | null {
+    const id = annotationProjection.independentItemId.value
+    if (!id) return null
+    const index = (liturgy.currentItems ?? []).findIndex((item) => item.id === id)
+    if (index >= 0) return `liturgy:${index}`
+    return announcementsStore.activeList.items.some((item) => item.id === id) ? `announcement:${id}` : null
+  }
+  const annotationIndependent = () => ({
+    itemId: annotationItemKey(),
+    independent: timerIndependent.snapshot(ANNOTATION_INDEPENDENT_MODULE),
+  })
+  const withIndependent = (base: Record<string, unknown> | undefined, module: TimerIndependentModule) =>
+    base && { ...base, independent: timerIndependent.snapshot(module) }
+
   const modules = createModuleHandlers({
     media: {
       openMusicPlayer: openMusicPlayerRemote as never,
@@ -226,7 +371,7 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
     },
     bible: bibleStore as never,
     timer: useTimerStore() as never,
-    countdown: useCountdownStore() as never,
+    countdown: countdownStore as never,
     clock: useClockStore() as never,
     random: randomStore as never,
     palco: {
@@ -733,14 +878,16 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
       modules.snapshot(ns) ?? undefined
     return {
       bible: orUndef('bible'),
-      timer: orUndef('timer'),
-      countdown: orUndef('countdown'),
-      clock: orUndef('clock'),
+      timer: withIndependent(orUndef('timer'), 'timer'),
+      countdown: withIndependent(orUndef('countdown'), 'countdown'),
+      clock: withIndependent(orUndef('clock'), 'clock'),
       random: orUndef('random'),
       media: orUndef('media'),
       youtube: youtubeSnapshot(orUndef('youtube'), full),
       announcements: announcements.snapshot(),
+      annotation: annotationIndependent(),
       playlist: playlists.snapshot(),
+      fundos: fundos.snapshot(),
       sabbath: sabbath.snapshot(),
     }
   }
@@ -831,6 +978,8 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
     if (action.startsWith('sabbath.')) return sabbath.execute(action, msg)
     if (action.startsWith('playlist.')) return playlists.execute(action, msg)
     if (action.startsWith('announcements.')) return announcements.execute(action, msg)
+    if (isTimerIndependentAction(action)) return timerIndependent.execute(action, msg)
+    if (isFundosAction(action)) return fundos.execute(action, msg)
     const namespace = action.split('.')[0]
     if (V2_NAMESPACES.has(namespace)) {
       return modules.execute(namespace, action, msg)
@@ -1071,6 +1220,9 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
       JSON.stringify(playlists.snapshot()),
       randomStateKey(),
       JSON.stringify(sabbath.snapshot()),
+      JSON.stringify(TIMER_INDEPENDENT_MODULES.map((module) => timerIndependent.snapshot(module))),
+      JSON.stringify(annotationIndependent()),
+      fundos.stateKey(),
       liturgy.selectedItemIndex,
       bibleStore?.isProjecting,
       router.currentRoute?.value?.name,
@@ -1094,6 +1246,13 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
   )
 
   let lastSyncPush = 0
+
+  // Conexões OBS e TVs entram e saem sem evento próprio: relê os destinos.
+  const independentRefresh = setInterval(() => {
+    void timerIndependent.refresh()
+    // Fundos baixados, renomeados ou apagados no desktop.
+    void fundos.refresh()
+  }, 5000)
 
   // v2: progressão de timer/countdown — enquanto algum estiver rodando,
   // empurra estado a cada 1s (o APK mostra o tempo avançando). Sem isso o
@@ -1134,7 +1293,7 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
     // O envio extra ao parar avisa pausa e fim do vídeo feitos no desktop.
     const mediaStopped = mediaWasPlaying && !mediaPlaying
     mediaWasPlaying = mediaPlaying
-    if (supportModuleChanged || sabbathChanged || playlistsChanged || timerRunning || countdownRunning || mediaPlaying || mediaStopped) pushState()
+    if (supportModuleChanged || sabbathChanged || playlistsChanged || timerRunning || countdownRunning || mediaPlaying || mediaStopped || fundos.isPlaying()) pushState()
   }, 1000)
 
   // Poll document navigation for the remote controller. PDF/PPT retain their
@@ -1187,5 +1346,7 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
     onUn.videoTargets?.()
     unwatch()
     unwatchConnections()
+    clearInterval(independentRefresh)
+    timerIndependent.dispose()
   }
 }
