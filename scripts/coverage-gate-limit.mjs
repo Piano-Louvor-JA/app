@@ -24,6 +24,8 @@ const PRODUCTION_EXCEPTIONS = {
   '1.38.0': 90,
   // Decisão humana de 28/11/2026: 90% somente para a v1.38.1; próximas versões voltam a 100%.
   '1.38.1': 90,
+  // Decisão humana de 11/12/2026: 83% somente para a v2.0.0; próximas versões voltam a 100%.
+  '2.0.0': 83,
 }
 
 /** Staging mantém 50%; produção exige 100%, salvo exceção da versão. */
