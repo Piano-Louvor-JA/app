@@ -153,7 +153,7 @@ test.describe('Liturgia — CRUD com integridade offline-first', () => {
     // First boot pode abrir na tela Início (distrito/igreja) — navega pelo dock.
     const navLiturgy = page
       .getByRole('navigation', { name: 'Navegação principal' })
-      .getByRole('button', { name: 'Liturgia' })
+      .getByRole('button', { name: 'Liturgia', exact: true })
     await navLiturgy.click({ timeout: 20000 })
     await expect(
       page.locator('.liturgy-view__title'),
@@ -266,7 +266,7 @@ test.describe('Liturgia — CRUD com integridade offline-first', () => {
 
     const navLiturgy2 = page
       .getByRole('navigation', { name: 'Navegação principal' })
-      .getByRole('button', { name: 'Liturgia' })
+      .getByRole('button', { name: 'Liturgia', exact: true })
     await navLiturgy2.click({ timeout: 20000 })
     await expect(
       page.locator('.liturgy-view__title'),
