@@ -241,14 +241,28 @@ async function onCancel() {
         class="announcement-editor__panel"
         :class="{ 'announcement-editor__panel--wide': draft.kind === 'overlay' }"
         elevated
+        :padding="false"
       >
         <form
           class="announcement-editor__form"
           @submit.prevent="onSave"
         >
-          <h2 class="announcement-editor__heading">
-            {{ heading }}
-          </h2>
+          <header class="announcement-editor__header">
+            <h2 class="announcement-editor__heading">
+              {{ heading }}
+            </h2>
+            <button
+              type="button"
+              class="announcement-editor__close"
+              :disabled="busy"
+              :aria-label="t('announcements.cancel')"
+              :title="t('announcements.cancel')"
+              data-test="editor-close"
+              @click="onCancel"
+            >
+              <i class="ti ti-x" aria-hidden="true" />
+            </button>
+          </header>
 
           <div class="announcement-editor__field">
             <label
@@ -732,7 +746,7 @@ async function onCancel() {
 .announcement-editor {
   position: fixed;
   z-index: 2000;
-  inset: 0;
+  inset: var(--app-titlebar-height, 0px) 0 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -742,7 +756,8 @@ async function onCancel() {
 
 .announcement-editor__panel {
   width: min(44rem, 100%);
-  max-height: calc(100vh - 2rem);
+  max-height: calc(100vh - var(--app-titlebar-height, 0px) - 2rem);
+  padding: 0 1.25rem;
   overflow-y: auto;
 
   &--wide {
@@ -754,6 +769,44 @@ async function onCancel() {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.announcement-editor__header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 -1.25rem;
+  padding: 1.1rem 1.25rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ds-color-on-surface) 10%, transparent);
+  background: var(--ds-color-surface-elevated);
+}
+
+.announcement-editor__close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid color-mix(in srgb, var(--ds-color-on-surface) 14%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ds-color-on-surface);
+  font-size: 1.15rem;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ds-color-on-surface) 10%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
 }
 
 .announcement-editor__heading {
@@ -1041,9 +1094,16 @@ async function onCancel() {
 }
 
 .announcement-editor__actions {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
+  margin: 0 -1.25rem;
+  padding: 0.75rem 1.25rem 1.1rem;
+  border-top: 1px solid color-mix(in srgb, var(--ds-color-on-surface) 10%, transparent);
+  background: var(--ds-color-surface-elevated);
 }
 
 .announcement-editor__btn {
