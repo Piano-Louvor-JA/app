@@ -74,6 +74,9 @@ export default {
     mapTitle: 'Mapa de atalhos',
     mapHint:
       'Atalhos Ctrl + letra ou número. Clique na bolinha para alterar; o app avisa se a tecla já estiver em uso.',
+    enabledLabel: 'Habilitar atalhos',
+    enabledHint: 'Ctrl + letra ou número abre os recursos de qualquer tela.',
+    disabledHint: 'Atalhos desligados: as teclas não abrem nada e as bolinhas somem dos botões.',
     hideBadgesMessage:
       'Ocultar os badges dos atalhos nos botões e menus, e deixar somente aqui para consulta',
     captureHint: 'Pressione Ctrl + letra ou número para definir o atalho. Esc cancela.',
