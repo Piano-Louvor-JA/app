@@ -6,10 +6,12 @@ import { notesHtmlToPlainText } from '../../liturgy/services/rich-notes'
 type Carousel = Pick<ReturnType<typeof useAnnouncementsCarousel>, 'status' | 'index' | 'total' | 'currentSlide' | 'start' | 'pause' | 'resume' | 'next' | 'prev' | 'stop' | 'setSlideMs' | 'setLoop'>
 
 /** O APK controla os serviços do desktop; nenhum arquivo é copiado para o celular. */
-export function createAnnouncementsHandlers({ store, carousel, project }: {
+export function createAnnouncementsHandlers({ store, carousel, project, isProjecting }: {
   store: ReturnType<typeof useAnnouncementsStore>
   carousel: Carousel
   project: (item: Announcement) => Promise<{ ok: boolean }>
+  /** Aviso no ar pelo play da linha (o celular troca play por parar, como o desktop). */
+  isProjecting?: (item: Announcement) => boolean
 }) {
   function snapshot() {
     const slide = carousel.currentSlide.value
@@ -21,6 +23,7 @@ export function createAnnouncementsHandlers({ store, carousel, project }: {
         fileCount: item.kind === 'images' ? item.files.length : (item.kind === 'video' || item.kind === 'presentation') && item.file ? 1 : 0,
         fileName: (item.kind === 'video' || item.kind === 'presentation') ? item.file?.name ?? '' : '',
         inCarousel: isInCarousel(item),
+        projecting: isProjecting?.(item) ?? false,
       })) })),
       slideMs: store.carousel.slideMs,
       loop: store.carousel.loop,

@@ -87,7 +87,9 @@ vi.mock('@shared/services/desktop-bridge', () => ({
     projection: hoisted.projection,
     displays: hoisted.displays,
     getMediaTarget: () => hoisted.targetRef,
-  }))
+  })),
+  // Projeção independente dos temporizadores lê monitores pelo display-service.
+  isDesktopApp: vi.fn(() => false),
 }))
 
 const youtubeRemote = vi.hoisted(() => ({
@@ -675,6 +677,32 @@ describe('installRemoteLiturgyBridge', () => {
     await command({ action: 'random.pick', id: 71 })
     const ack = hoisted.remoteApiStub.sendAck.mock.calls.at(-1)?.[0]
     expect(ack).toBeDefined()
+  })
+
+  it('projeção independente dos temporizadores: comando chega ao serviço e o estado leva o formato', async () => {
+    const { command } = await installBridge()
+    await command({ action: 'clock.setIndependentMode', id: 75, mode: 'share' })
+    expect(hoisted.remoteApiStub.sendAck.mock.calls.at(-1)?.[0]).toMatchObject({ id: 75, ok: true })
+    await command({ action: 'clock.setIndependentLayout', id: 76, layout: 'corner-br' })
+    expect(hoisted.remoteApiStub.sendAck.mock.calls.at(-1)?.[0]).toMatchObject({ id: 76, ok: true })
+    await command({ action: 'clock.setIndependentMode', id: 77, mode: 'tela-cheia' })
+    expect(hoisted.remoteApiStub.sendAck.mock.calls.at(-1)?.[0]).toMatchObject({ id: 77, ok: false })
+    await vi.waitFor(() => {
+      const state = hoisted.remoteApiStub.sendState.mock.calls.at(-1)?.[0] as { clock?: { independent?: unknown } }
+      expect(state?.clock?.independent).toMatchObject({ mode: 'share', layout: 'corner-br' })
+    })
+  })
+
+  it('projeção independente das anotações: item inexistente é recusado e o estado traz a anotação', async () => {
+    const { command } = await installBridge()
+    await command({ action: 'annotation.setIndependentMode', id: 78, mode: 'share', itemId: 'liturgy:999' })
+    expect(hoisted.remoteApiStub.sendAck.mock.calls.at(-1)?.[0]).toMatchObject({ id: 78, ok: false })
+    await command({ action: 'annotation.setIndependentMode', id: 79, mode: 'share', itemId: 'announcement:nao-existe' })
+    expect(hoisted.remoteApiStub.sendAck.mock.calls.at(-1)?.[0]).toMatchObject({ id: 79, ok: false })
+    await vi.waitFor(() => {
+      const state = hoisted.remoteApiStub.sendState.mock.calls.at(-1)?.[0] as { annotation?: { itemId: unknown; independent?: { remotes: unknown[] } } }
+      expect(state?.annotation).toMatchObject({ itemId: null, independent: { mode: 'overlay' } })
+    })
   })
 
   it('media.search falha (índice indisponível) → devolve vazio sem derrubar bridge', async () => {
