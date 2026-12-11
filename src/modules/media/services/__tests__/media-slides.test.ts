@@ -152,6 +152,12 @@ describe('stripHtmlBreaks / lyricPreviewSnippet', () => {
     expect(stripHtmlBreaks('  limpo  ')).toBe('limpo')
   })
 
+  it('tags aninhadas não deixam marcação para trás; texto com < solto fica', () => {
+    expect(stripHtmlBreaks('<<b>script>alert(1)</script>')).not.toMatch(/<\w/)
+    expect(stripHtmlBreaks('<scr<b>ipt>x</scr</b>ipt>')).not.toMatch(/<\w/)
+    expect(stripHtmlBreaks('1 < 2')).toBe('1 < 2')
+  })
+
   it('snippet: curto passa; longo corta com elipses', () => {
     expect(lyricPreviewSnippet('curto')).toBe('curto')
     const long = 'a'.repeat(200)

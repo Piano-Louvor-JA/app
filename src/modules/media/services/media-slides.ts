@@ -138,10 +138,14 @@ export function resolveSlideIndexForTime(
 }
 
 export function stripHtmlBreaks(lyric: string): string {
-  return lyric
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .trim()
+  let text = lyric.replace(/<br\s*\/?>/gi, '\n')
+  // Repete até não sobrar tag: remoção de uma passada deixa marcação aninhada.
+  let previous: string
+  do {
+    previous = text
+    text = text.replace(/<[^>]+>/g, '')
+  } while (text !== previous)
+  return text.trim()
 }
 
 export function lyricPreviewSnippet(lyric: string, maxLength = 120): string {

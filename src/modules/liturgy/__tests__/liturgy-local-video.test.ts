@@ -256,3 +256,17 @@ describe('readAudioDuration', () => {
     }
   })
 })
+
+describe('duração: só endereço blob: vai para o src', () => {
+  it.each([
+    ['vídeo', readVideoDuration],
+    ['áudio', readAudioDuration],
+  ])('%s: URL que não é blob: resolve 0 sem criar elemento', async (_, read) => {
+    createObjectURL.mockReturnValueOnce('javascript:alert(1)')
+    const spy = vi.spyOn(document, 'createElement')
+    await expect(read(new File(['x'], 'x.bin'))).resolves.toBe(0)
+    expect(spy).not.toHaveBeenCalledWith('video')
+    expect(spy).not.toHaveBeenCalledWith('audio')
+    spy.mockRestore()
+  })
+})
