@@ -68,15 +68,8 @@ const subtitle = computed(() => {
       return t('announcements.imagesCount', item.files.length)
     case 'url':
       return item.url
-    case 'overlay': {
-      const parts: string[] = []
-      if (item.text.trim()) {
-        parts.push(item.text.split('\n').find((line) => line.trim()) || t('announcements.overlayTextHint'))
-      }
-      if (item.imageFile) parts.push(item.imageFile.name)
-      if (item.videoFile) parts.push(item.videoFile.name)
-      return parts.join(' · ') || t('announcements.noFile')
-    }
+    case 'overlay':
+      return ''
     default:
       return item.file?.name || t('announcements.noFile')
   }
@@ -158,7 +151,11 @@ function onKeydown(event: KeyboardEvent) {
           {{ t('announcements.missingBadge') }}
         </span>
       </p>
-      <p class="announcement-row__subtitle">
+      <!-- Fundo transparente: só o título (tipo e arquivos poluíam a linha). -->
+      <p
+        v-if="item.kind !== 'overlay'"
+        class="announcement-row__subtitle"
+      >
         <span class="announcement-row__kind">{{ t(`announcements.kinds.${item.kind}`) }}</span>
         <span
           v-if="subtitle"
