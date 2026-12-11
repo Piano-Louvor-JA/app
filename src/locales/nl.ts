@@ -87,6 +87,9 @@ export default {
     "mapTitle": "Shortcut map",
     "mapHint":
       "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "Sneltoetsen inschakelen",
+    "enabledHint": "Ctrl + letter of cijfer opent functies vanaf elk scherm.",
+    "disabledHint": "Sneltoetsen uit: de toetsen openen niets en de badges verdwijnen van de knoppen.",
     "hideBadgesMessage":
       "Hide shortcut badges on buttons and menus, and keep them only here for reference",
     "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",

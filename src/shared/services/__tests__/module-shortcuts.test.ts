@@ -9,6 +9,7 @@ import {
   formatCtrlShortcut,
   getHideShortcutBadges,
   getModuleShortcut,
+  getShortcutsEnabled,
   loadModuleShortcuts,
   matchCtrlShortcut,
   MODULE_SHORTCUT_DEFAULTS,
@@ -16,6 +17,7 @@ import {
   normalizeShortcutKey,
   setHideShortcutBadges,
   setModuleShortcut,
+  setShortcutsEnabled,
 } from '../module-shortcuts'
 
 beforeEach(() => {
@@ -53,6 +55,14 @@ describe('defaults e persistência', () => {
     expect(setHideShortcutBadges(true)).toBe(true)
     expect(getHideShortcutBadges()).toBe(true)
     expect(setHideShortcutBadges(false)).toBe(false)
+  })
+
+  it('atalhos vêm ligados por padrão e o desligar persiste', () => {
+    expect(getShortcutsEnabled()).toBe(true)
+    expect(setShortcutsEnabled(false)).toBe(false)
+    expect(getShortcutsEnabled()).toBe(false)
+    expect(setShortcutsEnabled(true)).toBe(true)
+    expect(getShortcutsEnabled()).toBe(true)
   })
 
   it('grava alteração e detecta conflito', () => {

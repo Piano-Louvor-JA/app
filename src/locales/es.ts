@@ -87,6 +87,9 @@ export default {
     "mapTitle": "Mapa de atajos",
     "mapHint":
       "Atajos Ctrl + letra o número. Haz clic en la bolita para cambiar; la app avisa si la tecla ya está en uso.",
+    "enabledLabel": "Habilitar atajos",
+    "enabledHint": "Ctrl + letra o número abre los recursos desde cualquier pantalla.",
+    "disabledHint": "Atajos desactivados: las teclas no abren nada y las insignias desaparecen de los botones.",
     "hideBadgesMessage":
       "Ocultar las insignias de atajos en botones y menús, y dejarlas solo aquí para consulta",
     "captureHint": "Pulse Ctrl + letra o número para definir el atajo. Esc cancela.",

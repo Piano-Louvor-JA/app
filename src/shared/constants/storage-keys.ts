@@ -83,6 +83,8 @@ export const USER_PREFERENCE_KEYS = {
   moduleShortcuts: 'module.shortcuts.v1',
   /** Ocultar bolinhas de atalho nos botões/menus (consulta só no mapa). */
   moduleShortcutsHideBadges: 'module.shortcuts.hideBadges.v1',
+  /** Atalhos Ctrl+letra/número ligados (padrão: sim). */
+  moduleShortcutsEnabled: 'module.shortcuts.enabled.v1',
 } as const
 
 /** Registros do workspace em disco (`.sysdata/*.bin`). */
