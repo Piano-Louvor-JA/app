@@ -14,8 +14,12 @@ import {
 } from '@shared/services/module-shortcuts'
 
 const { t } = useI18n()
-const { shortcuts, hideBadges, assignShortcut, setHideBadges } =
+const { shortcuts, hideBadges, enabled, assignShortcut, setHideBadges, setEnabled } =
   useModuleShortcutsState()
+
+function toggleEnabled() {
+  setEnabled(!enabled.value)
+}
 
 function shortcutLabel(id: ModuleShortcutId): string {
   return t(`shortcuts.labels.${id}`)
@@ -60,9 +64,30 @@ async function onShortcutChange(id: ModuleShortcutId, key: string) {
     <button
       type="button"
       class="shortcuts-map__hide-toggle"
+      :class="{ 'shortcuts-map__hide-toggle--on': enabled }"
+      role="switch"
+      :aria-checked="enabled"
+      data-testid="shortcuts-enabled-toggle"
+      @click="toggleEnabled"
+    >
+      <span class="shortcuts-map__hide-switch" aria-hidden="true">
+        <span class="shortcuts-map__hide-knob" />
+      </span>
+      <span class="shortcuts-map__hide-label">
+        <strong>{{ t('shortcuts.enabledLabel') }}</strong>
+        <span class="shortcuts-map__hide-hint">
+          {{ enabled ? t('shortcuts.enabledHint') : t('shortcuts.disabledHint') }}
+        </span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="shortcuts-map__hide-toggle"
       :class="{ 'shortcuts-map__hide-toggle--on': hideBadges }"
       role="switch"
       :aria-checked="hideBadges"
+      :disabled="!enabled"
       data-testid="shortcuts-hide-badges-toggle"
       @click="toggleHideBadges"
     >
@@ -74,7 +99,10 @@ async function onShortcutChange(id: ModuleShortcutId, key: string) {
       </span>
     </button>
 
-    <div class="shortcuts-map__groups">
+    <div
+      class="shortcuts-map__groups"
+      :class="{ 'shortcuts-map__groups--off': !enabled }"
+    >
       <section
         v-for="group in MODULE_SHORTCUT_GROUPS"
         :key="group.id"
@@ -164,6 +192,12 @@ async function onShortcutChange(id: ModuleShortcutId, key: string) {
     outline: 2px solid var(--ds-color-primary);
     outline-offset: 2px;
   }
+
+  // Ocultar bolinhas não vale com os atalhos desligados.
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 }
 
 .shortcuts-map__hide-switch {
@@ -194,6 +228,22 @@ async function onShortcutChange(id: ModuleShortcutId, key: string) {
   font-size: 0.84rem;
   font-weight: 600;
   line-height: 1.35;
+
+  strong {
+    display: block;
+  }
+}
+
+.shortcuts-map__hide-hint {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 400;
+  color: var(--ds-color-on-surface-variant);
+}
+
+// Atalhos desligados: a lista fica para consulta, apagada.
+.shortcuts-map__groups--off {
+  opacity: 0.5;
 }
 
 .shortcuts-map__groups {

@@ -10,6 +10,7 @@ import { subscribeModuleShortcuts } from '@shared/composables/useModuleShortcuts
 import {
   formatCtrlShortcut,
   getHideShortcutBadges,
+  getShortcutsEnabled,
   normalizeShortcutKey,
   type ModuleShortcutId,
 } from '@shared/services/module-shortcuts'
@@ -36,13 +37,16 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const hideBadges = ref(getHideShortcutBadges())
-const visible = computed(() => props.pinned || !hideBadges.value)
+const enabled = ref(getShortcutsEnabled())
+// Atalhos desligados: nenhuma bolinha nos botões (o mapa continua mostrando).
+const visible = computed(() => props.pinned || (enabled.value && !hideBadges.value))
 const capturing = ref(false)
 let stopHideSubscribe: (() => void) | null = null
 
 onMounted(() => {
   stopHideSubscribe = subscribeModuleShortcuts(() => {
     hideBadges.value = getHideShortcutBadges()
+    enabled.value = getShortcutsEnabled()
   })
 })
 onBeforeUnmount(() => {

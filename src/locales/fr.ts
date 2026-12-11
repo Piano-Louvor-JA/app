@@ -51,6 +51,9 @@ export default {
     "mapTitle": "Shortcut map",
     "mapHint":
       "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "Activer les raccourcis",
+    "enabledHint": "Ctrl + lettre ou chiffre ouvre les fonctions depuis n'importe quel écran.",
+    "disabledHint": "Raccourcis désactivés : les touches n'ouvrent rien et les pastilles disparaissent des boutons.",
     "hideBadgesMessage":
       "Hide shortcut badges on buttons and menus, and keep them only here for reference",
     "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",

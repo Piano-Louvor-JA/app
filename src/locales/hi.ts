@@ -87,6 +87,9 @@ export default {
     "mapTitle": "Shortcut map",
     "mapHint":
       "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "शॉर्टकट चालू करें",
+    "enabledHint": "Ctrl + अक्षर या अंक किसी भी स्क्रीन से सुविधाएँ खोलता है।",
+    "disabledHint": "शॉर्टकट बंद: कुंजियाँ कुछ नहीं खोलतीं और बटनों से बैज हट जाते हैं।",
     "hideBadgesMessage":
       "Hide shortcut badges on buttons and menus, and keep them only here for reference",
     "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",

@@ -32,6 +32,9 @@ const i18n = createI18n({
         mapTitle: 'Mapa de atalhos',
         mapHint: 'Dica',
         hideBadgesMessage: 'Ocultar badges',
+        enabledLabel: 'Habilitar atalhos',
+        enabledHint: 'Ligados',
+        disabledHint: 'Desligados',
         conflictTitle: 'Conflito',
         conflictMessage: '{combo} / {owner}',
         invalidTitle: 'Inválido',
@@ -114,6 +117,18 @@ describe('ModuleShortcutsMapButton', () => {
     expect(
       modal.find('[data-testid="shortcut-badge-settings.transmission"]').text(),
     ).toBe('T')
+
+    // Habilitar atalhos: ligado por padrão; desligar apaga a lista e trava o ocultar.
+    const enabledToggle = modal.get('[data-testid="shortcuts-enabled-toggle"]')
+    expect(enabledToggle.attributes('aria-checked')).toBe('true')
+    await enabledToggle.trigger('click')
+    await nextTick()
+    expect(modal.get('[data-testid="shortcuts-enabled-toggle"]').attributes('aria-checked')).toBe('false')
+    expect(modal.get('[data-testid="shortcuts-hide-badges-toggle"]').attributes('disabled')).toBeDefined()
+    expect(modal.find('.shortcuts-map__groups--off').exists()).toBe(true)
+    await modal.get('[data-testid="shortcuts-enabled-toggle"]').trigger('click')
+    await nextTick()
+    expect(modal.get('[data-testid="shortcuts-hide-badges-toggle"]').attributes('disabled')).toBeUndefined()
 
     const hideToggle = modal.get('[data-testid="shortcuts-hide-badges-toggle"]')
     expect(hideToggle.attributes('aria-checked')).toBe('false')

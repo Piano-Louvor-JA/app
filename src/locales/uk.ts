@@ -51,6 +51,9 @@ export default {
     "mapTitle": "Shortcut map",
     "mapHint":
       "Ctrl + letter or number shortcuts. Click the badge to change; the app warns if the key is already in use.",
+    "enabledLabel": "Увімкнути сполучення клавіш",
+    "enabledHint": "Ctrl + літера або цифра відкриває функції з будь-якого екрана.",
+    "disabledHint": "Сполучення вимкнено: клавіші нічого не відкривають, значки зникають із кнопок.",
     "hideBadgesMessage":
       "Hide shortcut badges on buttons and menus, and keep them only here for reference",
     "captureHint": "Press Ctrl + a letter or number to set the shortcut. Esc cancels.",

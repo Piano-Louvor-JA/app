@@ -9,11 +9,13 @@ import { usePlaylistPanelStore } from '@modules/albums/stores/usePlaylistPanelSt
 import { requestBibleSmartSearch } from '@modules/bible/services/bible-smart-search-bridge'
 import {
   getHideShortcutBadges,
+  getShortcutsEnabled,
   isTypingTarget,
   loadModuleShortcuts,
   matchCtrlShortcut,
   setHideShortcutBadges,
   setModuleShortcut,
+  setShortcutsEnabled,
   type ModuleShortcutBinding,
   type ModuleShortcutId,
   type SetShortcutResult,
@@ -62,17 +64,21 @@ export async function runRegisteredShortcut(id: ModuleShortcutId): Promise<boole
 export function useModuleShortcutsState(): {
   shortcuts: Ref<Record<ModuleShortcutId, ModuleShortcutBinding>>
   hideBadges: Ref<boolean>
+  enabled: Ref<boolean>
   refresh: () => void
   assignShortcut: (id: ModuleShortcutId, key: string) => SetShortcutResult
   setHideBadges: (hidden: boolean) => void
+  setEnabled: (on: boolean) => void
 } {
   const shortcuts = ref(loadModuleShortcuts())
   const hideBadges = ref(getHideShortcutBadges())
+  const enabled = ref(getShortcutsEnabled())
   let stopSubscribe: (() => void) | null = null
 
   function refresh() {
     shortcuts.value = loadModuleShortcuts()
     hideBadges.value = getHideShortcutBadges()
+    enabled.value = getShortcutsEnabled()
   }
 
   function assignShortcut(id: ModuleShortcutId, key: string): SetShortcutResult {
@@ -89,6 +95,11 @@ export function useModuleShortcutsState(): {
     notifyShortcutListeners()
   }
 
+  function setEnabled(on: boolean) {
+    enabled.value = setShortcutsEnabled(on)
+    notifyShortcutListeners()
+  }
+
   onMounted(() => {
     stopSubscribe = subscribeModuleShortcuts(refresh)
   })
@@ -97,7 +108,7 @@ export function useModuleShortcutsState(): {
     stopSubscribe = null
   })
 
-  return { shortcuts, hideBadges, refresh, assignShortcut, setHideBadges }
+  return { shortcuts, hideBadges, enabled, refresh, assignShortcut, setHideBadges, setEnabled }
 }
 
 function isCaptureLegendOpen(): boolean {
@@ -110,9 +121,12 @@ function isCaptureLegendOpen(): boolean {
  */
 export function useGlobalModuleShortcuts(isProjectionWindow: () => boolean): void {
   const map = ref(loadModuleShortcuts())
+  const enabled = ref(getShortcutsEnabled())
   let stopSubscribe: (() => void) | null = null
 
   function onKeyDown(event: KeyboardEvent) {
+    // Atalhos desligados no mapa: as teclas seguem o comportamento normal.
+    if (!enabled.value) return
     if (isProjectionWindow()) return
     if (isTypingTarget(event.target)) return
     if (isCaptureLegendOpen()) return
@@ -129,6 +143,7 @@ export function useGlobalModuleShortcuts(isProjectionWindow: () => boolean): voi
   onMounted(() => {
     stopSubscribe = subscribeModuleShortcuts(() => {
       map.value = loadModuleShortcuts()
+      enabled.value = getShortcutsEnabled()
     })
     window.addEventListener('keydown', onKeyDown, true)
   })
