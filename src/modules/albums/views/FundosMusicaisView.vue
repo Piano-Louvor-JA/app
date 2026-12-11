@@ -9,6 +9,7 @@ import { resolveMediaUrl } from '@shared/services/workspace-api'
 import PageBackStack from '@shared/components/PageBackStack.vue'
 import { useDragReorder } from '@modules/youtube/composables/useDragReorder'
 import { FUNDOS_MUSICAIS_DEFAULTS } from '../services/fundos-musicais-manifest'
+import { useFundosMusicaisDownloads } from '../composables/useFundosMusicaisDownloads'
 import {
   defaultLabelFromFileName,
   loadFundosLabels,
@@ -72,6 +73,54 @@ const pendingDefaults = computed(() =>
   FUNDOS_MUSICAIS_DEFAULTS.filter((item) => !systemSet.value.has(item.fileName)),
 )
 const youtubeDownloading = computed(() => busyId.value === 'import-youtube')
+
+const downloads = useFundosMusicaisDownloads()
+const {
+  active: downloadsActive,
+  paused: downloadsPaused,
+  current: downloadCurrent,
+  queue: downloadQueue,
+  completedVersion: downloadsCompleted,
+  lastError: downloadError,
+} = downloads
+/** Bytes de downloads pausados em sessões anteriores (arquivo .part). */
+const partialBytes = ref<Record<string, number>>({})
+const queuedDefaultsCount = computed(
+  () => downloadQueue.value.length + (downloadCurrent.value ? 1 : 0),
+)
+
+watch(downloadsCompleted, () => {
+  void reload()
+})
+watch(downloadError, (value) => {
+  if (value) message.value = value
+})
+let stoppedByUser = false
+watch(downloadsActive, (now, before) => {
+  if (!before || now) return
+  if (stoppedByUser) message.value = 'Download parado.'
+  else if (!downloadError.value) message.value = 'Download concluído.'
+  stoppedByUser = false
+})
+
+async function stopDownloads() {
+  stoppedByUser = true
+  await downloads.stop()
+  void refreshPartialBytes()
+}
+
+function downloadPercentLabel(fileName: string): string {
+  const percent = downloads.percentOf(fileName)
+  const p = downloads.progress.value[fileName]
+  if (percent === null) return p ? formatBytes(p.received) : '0%'
+  return `${percent}%`
+}
+
+function downloadBytesLabel(fileName: string): string {
+  const p = downloads.progress.value[fileName]
+  if (!p) return ''
+  return p.total > 0 ? `${formatBytes(p.received)} de ${formatBytes(p.total)}` : formatBytes(p.received)
+}
 
 watch(lastError, (value) => {
   if (value) message.value = value
@@ -356,47 +405,39 @@ async function reload() {
       userOrder.value,
     )
     void refreshDurations()
+    void refreshPartialBytes()
   } finally {
     loading.value = false
   }
 }
 
-async function downloadOne(fileName: string, remotePath: string, title?: string) {
-  const api = apiOrWarn()
-  if (!api) return
-  busyId.value = fileName
+function downloadOne(fileName: string, remotePath: string, title?: string) {
+  if (!apiOrWarn()) return
   message.value = ''
-  try {
-    const result = await api.downloadSystem(remotePath, fileName)
-    if (result?.ok) await ensureLabel(fileName, title)
-    message.value = result?.ok
-      ? (result.skipped ? `Já existia: ${labelOf(fileName)}` : `Baixado: ${title || labelOf(fileName)}`)
-      : `Falha ao baixar ${title || fileName}${result?.reason ? ` (${result.reason})` : ''}`
-    await reload()
-  } finally {
-    busyId.value = null
-  }
+  downloads.enqueue([{ fileName, remotePath, title: title || labelOf(fileName) }])
 }
 
-async function downloadAll() {
-  const api = apiOrWarn()
-  if (!api) return
-  busyId.value = 'all'
+function downloadAll() {
+  if (!apiOrWarn()) return
   message.value = ''
-  try {
-    for (const item of pendingDefaults.value) {
-      const result = await api.downloadSystem(item.remotePath, item.fileName)
-      if (!result?.ok) {
-        message.value = `Falhou em: ${item.title}${result?.reason ? ` (${result.reason})` : ''}`
-        break
-      }
-      await ensureLabel(item.fileName, item.title)
-    }
-    if (!message.value) message.value = 'Download concluído.'
-    await reload()
-  } finally {
-    busyId.value = null
+  downloads.enqueue(
+    pendingDefaults.value.map((item) => ({
+      fileName: item.fileName,
+      remotePath: item.remotePath,
+      title: item.title,
+    })),
+  )
+}
+
+async function refreshPartialBytes() {
+  const api = getDesktopBridge()?.fundosMusicais
+  if (!api?.pausedBytes) return
+  const next: Record<string, number> = {}
+  for (const item of pendingDefaults.value) {
+    const bytes = await api.pausedBytes(item.fileName)
+    if (bytes > 0) next[item.fileName] = bytes
   }
+  partialBytes.value = next
 }
 
 async function importUserFile() {
@@ -639,7 +680,43 @@ onMounted(() => {
             </span>
           </h2>
           <div class="fundos-view__card-actions">
+            <template v-if="downloadsActive">
+              <span class="fundos-view__queue-count" data-testid="fundos-download-count">
+                {{ downloadsPaused ? 'Pausado' : 'Baixando' }} · {{ queuedDefaultsCount }}
+                {{ queuedDefaultsCount === 1 ? 'arquivo' : 'arquivos' }}
+              </span>
+              <button
+                v-if="downloadsPaused"
+                type="button"
+                class="fundos-view__btn"
+                data-testid="fundos-download-resume"
+                @click="downloads.resume()"
+              >
+                <i class="ti ti-player-play" aria-hidden="true" />
+                Continuar
+              </button>
+              <button
+                v-else
+                type="button"
+                class="fundos-view__btn"
+                data-testid="fundos-download-pause"
+                @click="downloads.pause()"
+              >
+                <i class="ti ti-player-pause" aria-hidden="true" />
+                Pausar
+              </button>
+              <button
+                type="button"
+                class="fundos-view__btn fundos-view__btn--danger"
+                data-testid="fundos-download-stop"
+                @click="stopDownloads"
+              >
+                <i class="ti ti-player-stop" aria-hidden="true" />
+                Parar
+              </button>
+            </template>
             <button
+              v-else
               type="button"
               class="fundos-view__btn"
               :disabled="busyId !== null || pendingDefaults.length === 0"
@@ -753,16 +830,77 @@ onMounted(() => {
                   <i class="ti ti-trash" aria-hidden="true" />
                 </button>
               </template>
+              <template v-else-if="downloads.statusOf(item.fileName) === 'downloading' || downloads.statusOf(item.fileName) === 'paused'">
+                <div
+                  class="fundos-view__dl"
+                  :class="{ 'fundos-view__dl--paused': downloads.statusOf(item.fileName) === 'paused' }"
+                  role="progressbar"
+                  :aria-valuenow="downloads.percentOf(item.fileName) ?? undefined"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  :title="downloadBytesLabel(item.fileName)"
+                  data-testid="fundos-download-progress"
+                >
+                  <span class="fundos-view__dl-text">
+                    {{ downloads.statusOf(item.fileName) === 'paused' ? 'Pausado' : 'Baixando' }}
+                    {{ downloadPercentLabel(item.fileName) }}
+                  </span>
+                  <span class="fundos-view__dl-track">
+                    <span
+                      class="fundos-view__dl-fill"
+                      :class="{ 'fundos-view__dl-fill--indeterminate': downloads.percentOf(item.fileName) === null }"
+                      :style="{ width: `${downloads.percentOf(item.fileName) ?? 100}%` }"
+                    />
+                  </span>
+                </div>
+                <button
+                  v-if="downloads.statusOf(item.fileName) === 'paused'"
+                  type="button"
+                  class="fundos-view__icon-btn"
+                  title="Continuar download"
+                  aria-label="Continuar download"
+                  @click="downloads.resume()"
+                >
+                  <i class="ti ti-player-play" aria-hidden="true" />
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  class="fundos-view__icon-btn"
+                  title="Pausar download"
+                  aria-label="Pausar download"
+                  @click="downloads.pause()"
+                >
+                  <i class="ti ti-player-pause" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  class="fundos-view__icon-btn fundos-view__icon-btn--danger"
+                  title="Parar download"
+                  aria-label="Parar download"
+                  @click="stopDownloads"
+                >
+                  <i class="ti ti-player-stop" aria-hidden="true" />
+                </button>
+              </template>
+              <span
+                v-else-if="downloads.statusOf(item.fileName) === 'queued'"
+                class="fundos-view__queued"
+                data-testid="fundos-download-queued"
+              >
+                <i class="ti ti-clock" aria-hidden="true" />
+                Na fila
+              </span>
               <button
                 v-else
                 type="button"
                 class="fundos-view__mini-btn"
                 :disabled="busyId !== null"
-                title="Baixar"
+                :title="partialBytes[item.fileName] ? `Continuar (${formatBytes(partialBytes[item.fileName]!)} já baixados)` : 'Baixar'"
                 @click="downloadOne(item.fileName, item.remotePath, item.title)"
               >
                 <i class="ti ti-cloud-download" aria-hidden="true" />
-                Baixar
+                {{ partialBytes[item.fileName] ? 'Continuar' : 'Baixar' }}
               </button>
             </div>
           </li>
@@ -1378,6 +1516,83 @@ onMounted(() => {
 
 .fundos-view__list small {
   color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
+}
+
+.fundos-view__queue-count {
+  align-self: center;
+  color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.fundos-view__btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, #e35d5d 18%, transparent);
+  border-color: color-mix(in srgb, #e35d5d 45%, transparent);
+  color: #ffb4b0;
+}
+
+.fundos-view__dl {
+  display: grid;
+  gap: 0.3rem;
+  width: 9.5rem;
+}
+
+.fundos-view__dl-text {
+  color: var(--ds-color-primary);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fundos-view__dl-track {
+  position: relative;
+  height: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ds-color-on-surface) 12%, transparent);
+}
+
+.fundos-view__dl-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--ds-color-primary);
+  transition: width 200ms linear;
+}
+
+.fundos-view__dl-fill--indeterminate {
+  animation: fundos-dl-pulse 1.2s ease-in-out infinite;
+}
+
+.fundos-view__dl--paused .fundos-view__dl-text {
+  color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
+}
+
+.fundos-view__dl--paused .fundos-view__dl-fill {
+  background: color-mix(in srgb, var(--ds-color-primary) 45%, transparent);
+  animation: none;
+}
+
+@keyframes fundos-dl-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.fundos-view__queued {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px dashed color-mix(in srgb, var(--ds-color-on-surface) 22%, transparent);
+  border-radius: 0.7rem;
+  color: var(--ds-color-on-surface-variant, rgba(232, 228, 223, 0.7));
+  font-size: 0.85rem;
 }
 
 .fundos-view__row-actions {

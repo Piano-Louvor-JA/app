@@ -851,6 +851,13 @@ export type FundosMusicaisFileInfo = {
   modifiedAt: number
 }
 
+export type FundosMusicaisDownloadProgress = {
+  fileName: string
+  received: number
+  /** 0 quando o servidor não informa o tamanho. */
+  total: number
+}
+
 export type FundosMusicaisApi = {
   list: () => Promise<{
     ok: boolean
@@ -861,6 +868,13 @@ export type FundosMusicaisApi = {
     relativePath: string,
     fileName: string,
   ) => Promise<{ ok: boolean; fileName?: string; skipped?: boolean; reason?: string }>
+  /** `pause` guarda o que já veio (continua com Range); `stop` descarta. */
+  cancelDownload?: (fileName: string, mode: 'pause' | 'stop') => Promise<{ ok: boolean; reason?: string }>
+  /** Bytes já baixados de um download pausado. */
+  pausedBytes?: (fileName: string) => Promise<number>
+  onDownloadProgress?: (
+    callback: (progress: FundosMusicaisDownloadProgress) => void,
+  ) => () => void
   importUserFile: () => Promise<{
     ok: boolean
     fileName?: string
