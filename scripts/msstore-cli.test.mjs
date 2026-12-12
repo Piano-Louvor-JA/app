@@ -140,7 +140,8 @@ describe('create-submission', () => {
       return true;
     });
     // nenhuma mutação na API da Store aconteceu (POST do token não conta):
-    assert.ok(!fetchMock.calls.some((c) => c.method !== 'GET' && c.url.includes('manage.devcenter.microsoft.com')));
+    const hostname = (u) => { try { return new URL(u).hostname; } catch { return '<inválida>'; } };
+    assert.ok(!fetchMock.calls.some((c) => c.method !== 'GET' && hostname(c.url) === 'manage.devcenter.microsoft.com'));
   });
 
   test('com --delete-pending deleta a pending, nunca a published, e cria draft', async () => {
@@ -182,7 +183,7 @@ describe('upload-package + SAS', () => {
       const fetchMock = mockFetch({
         [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
         [API('/submissions/s-1')]: jsonResponse(SUBMISSION_RESOURCE),
-        [/blob\.core\.windows\.net\/ingestion\//]: jsonResponse({}, 201),
+        [/^https:\/\/blob\.core\.windows\.net\/ingestion\//]: jsonResponse({}, 201),
       });
       const out = await runCommand('upload-package', ['s-1', zipPath], { env: ENV, fetchImpl: fetchMock, log });
       assert.equal(out.submissionId, 's-1');
@@ -318,7 +319,7 @@ describe('sync-draft (Gate C: draft completo, SEM commit)', () => {
       [API('/submissions/s-old')]: jsonResponse({}, 204),
       [API('/submissions')]: jsonResponse(SUBMISSION_RESOURCE),
       [API(`/submissions/${SUBMISSION_RESOURCE.id}`)]: (req) => { putBody = JSON.parse(req.opts.body); return jsonResponse({ ...SUBMISSION_RESOURCE, applicationPackages: putBody.applicationPackages }); },
-      [/blob\.core\.windows\.net\/ingestion\//]: jsonResponse({}, 201),
+      [/^https:\/\/blob\.core\.windows\.net\/ingestion\//]: jsonResponse({}, 201),
     });
     // fetch de download precisa devolver stream: usa Response real para o body
     const realDownload = `https://github.com/Piano-Louvor-JA/app/releases/download/v2.0.0/${APPX_NAME}`;
@@ -472,6 +473,9 @@ describe('regressão de API', () => {
       [API('')]: jsonResponse(APP_RESOURCE),
     });
     await runCommand('status', [], { env: ENV, fetchImpl: fetchMock, log });
-    for (const c of fetchMock.calls) assert.ok(!c.url.includes('api.store.microsoft.com'), 'resquício da API nova: ' + c.url);
+    for (const c of fetchMock.calls) {
+      const h = (() => { try { return new URL(c.url).hostname; } catch { return '<inválida>'; } })();
+      assert.ok(h !== 'api.store.microsoft.com', 'resquício da API nova: ' + c.url);
+    }
   });
 });
