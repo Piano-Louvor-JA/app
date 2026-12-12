@@ -26,9 +26,13 @@ permissions:
   contents: read
   actions: write
 
+# Concurrency: push novo (/synchronize) e /build-test disputam o grupo da PR
+# e cancelam o ciclo anterior. Qualquer OUTRO comentário ganha grupo único
+# (noop-<run_id>) SEM cancelamento — antes, comentário informativo derrubava
+# builds em andamento (PR #670, run 48988564820).
 concurrency:
-  group: pr-test-builds-${{ github.event.pull_request.number || github.event.issue.number }}
-  cancel-in-progress: true
+  group: ${{ (github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/build-test')) && format('pr-test-builds-{0}', github.event.pull_request.number || github.event.issue.number) || format('noop-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/build-test') }}
 
 jobs:
   guard:
@@ -45,7 +49,9 @@ jobs:
           COMMENT: ${{ github.event.comment.body }}
           PR: ${{ github.event.pull_request.number }}
           ISSUE_PR: ${{ github.event.issue.number }}
-          ISSUE_PULL: ${{ github.event.issue.pull_request }}
+          # booleano (true/false): interpolar o objeto direto quebra o
+          # template server-side ("A mapping was not expected" — PR #670)
+          ISSUE_PULL: ${{ github.event.issue.pull_request.url != null }}
           SHA: ${{ github.event.pull_request.head.sha }}
           COMMENTER: ${{ github.event.comment.user.login }}
           GH_TOKEN: ${{ github.token }}
@@ -57,7 +63,7 @@ jobs:
             exit 0
           fi
           # issue_comment: exige "/build-test" exato no começo do comentário
-          if [ "$EVENT" = "issue_comment" ] && [ "$ISSUE_PULL" != "null" ]; then
+          if [ "$EVENT" = "issue_comment" ] && [ "$ISSUE_PULL" = "true" ]; then
             body="$(printf '%s' "$COMMENT" | tr -d '\r' | xargs)"
             case "$body" in
               /build-test|/build-test\ *)
