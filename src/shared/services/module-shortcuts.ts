@@ -31,6 +31,9 @@ export type ModuleShortcutId =
   | 'settings.transmission'
   | 'settings.remote'
   | 'settings.palco'
+  // Comunidade (editor de letras, /media/editor): ações da própria view.
+  | 'community.newStanza'
+  | 'community.showLyric'
 
 export type ModuleShortcutBinding = {
   /** Letra A–Z ou dígito 0–9 (sempre upper). */
@@ -62,6 +65,9 @@ export const MODULE_SHORTCUT_DEFAULTS: Record<ModuleShortcutId, ModuleShortcutBi
     'settings.transmission': { key: 'T' },
     'settings.remote': { key: 'R' },
     'settings.palco': { key: 'O' },
+    // Comunidade: N (Nova estrofe) e L (Letra) — livres no mapa v2.0.0.
+    'community.newStanza': { key: 'N' },
+    'community.showLyric': { key: 'L' },
   }
 
 /** Agrupamento do mapa de atalhos (modal do dock). */
@@ -71,6 +77,7 @@ export type ModuleShortcutGroupId =
   | 'timers'
   | 'utilities'
   | 'connections'
+  | 'community'
 
 export const MODULE_SHORTCUT_GROUPS: ReadonlyArray<{
   id: ModuleShortcutGroupId
@@ -119,6 +126,11 @@ export const MODULE_SHORTCUT_GROUPS: ReadonlyArray<{
     labelKey: 'shortcuts.groups.connections',
     ids: ['settings.transmission', 'settings.remote', 'settings.palco'],
   },
+  {
+    id: 'community',
+    labelKey: 'shortcuts.groups.community',
+    ids: ['community.newStanza', 'community.showLyric'],
+  },
 ]
 
 /** Ids de atalho por item do rodapé (Bíblia = 5 e B). */
@@ -149,12 +161,16 @@ export function formatCtrlShortcut(key: string): string {
 
 /** Preferência: esconder bolinhas fora do mapa de atalhos. */
 export function getHideShortcutBadges(): boolean {
-  return (
-    getUserPreference<boolean>(
-      USER_PREFERENCE_KEYS.moduleShortcutsHideBadges,
-      false,
-    ) === true
-  )
+  try {
+    return (
+      getUserPreference<boolean>(
+        USER_PREFERENCE_KEYS.moduleShortcutsHideBadges,
+        false,
+      ) === true
+    )
+  } catch {
+    return false
+  }
 }
 
 export function setHideShortcutBadges(hidden: boolean): boolean {
@@ -165,9 +181,13 @@ export function setHideShortcutBadges(hidden: boolean): boolean {
 
 /** Preferência: atalhos ligados. Padrão ligado; quem não gosta desliga no mapa. */
 export function getShortcutsEnabled(): boolean {
-  return (
-    getUserPreference<boolean>(USER_PREFERENCE_KEYS.moduleShortcutsEnabled, true) !== false
-  )
+  try {
+    return (
+      getUserPreference<boolean>(USER_PREFERENCE_KEYS.moduleShortcutsEnabled, true) !== false
+    )
+  } catch {
+    return true
+  }
 }
 
 export function setShortcutsEnabled(enabled: boolean): boolean {
@@ -183,10 +203,18 @@ function isBinding(value: unknown): value is ModuleShortcutBinding {
 }
 
 export function loadModuleShortcuts(): Record<ModuleShortcutId, ModuleShortcutBinding> {
-  const stored = getUserPreference<Partial<Record<string, unknown>>>(
-    USER_PREFERENCE_KEYS.moduleShortcuts,
-    {},
-  )
+  // Storage bloqueado (getItem lançando, ex.: modo privado restrito) NÃO pode
+  // quebrar o mount da view — cai nos defaults silenciosamente.
+  let stored: Partial<Record<string, unknown>> = {}
+  try {
+    stored =
+      getUserPreference<Partial<Record<string, unknown>>>(
+        USER_PREFERENCE_KEYS.moduleShortcuts,
+        {},
+      ) ?? {}
+  } catch {
+    return { ...MODULE_SHORTCUT_DEFAULTS }
+  }
   const result = { ...MODULE_SHORTCUT_DEFAULTS }
   if (!stored || typeof stored !== 'object') return result
 
