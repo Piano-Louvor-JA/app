@@ -1,9 +1,9 @@
-# Gate D (PLAN msstore-mcp): certificação humana — POST /submit. SOMENTE
-# workflow_dispatch com expected_submission_id; environment protegido
-# microsoft-store-certification (required reviewer humano, separado do draft).
-# Reconsulta /status imediatamente antes; aborta se isReady != true, ID
-# divergente ou submissão em curso. POST único, sem retry. Nenhum gatilho
-# automático (tag, release, workflow_run, cron) alcança este workflow.
+# Gate D (SPEC msstore-automation 1.0.0, frozen): certificação humana —
+# commit da submission via API clássica. SOMENTE workflow_dispatch com
+# expected_submission_id; environment protegido microsoft-store-certification
+# (required reviewer humano, separado do draft). Guard: pending submission
+# com id igual ao esperado E status PendingCommit; senão aborta. Commit
+# único, sem retry. Nenhum gatilho automático alcança este workflow.
 name: Submit MS Store Certification
 
 on:
@@ -46,7 +46,7 @@ jobs:
           MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID || secrets.MS_STORE_PRODUCT_ID }}
         run: node scripts/msstore-cli.mjs status
 
-      - name: Guard + submit (uma única chamada)
+      - name: Guard + commit + poll (uma única chamada de commit)
         env:
           MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID || secrets.AZURE_AD_TENANT_ID }}
           MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID || secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
@@ -62,6 +62,7 @@ jobs:
           {
             echo "## Submit MS Store Certification"
             echo "- expected_submission_id: \`${{ inputs.expected_submission_id }}\`"
-            echo "- Correlation ID e polling URL nos logs do job."
-            echo "- Rollback pós-submit NÃO é automático (PLAN Gate E)."
+            echo "- Poll 15s/teto 10min nos logs; certificação real leva horas (status final via submission-status ou Partner Center)."
+            echo "- Publicação manual (se targetPublishMode=Manual) fica no Partner Center."
+            echo "- Rollback pós-submit NÃO é automático (Gate E futuro)."
           } >> "$GITHUB_STEP_SUMMARY"
