@@ -70,10 +70,19 @@ describe("isEulaAccepted", () => {
   it("retorna true quando record existe com accepted: true e versao atual", () => {
     readWorkspaceRecord.mockReturnValue({
       accepted: true,
-      version: 2,
+      version: 2.1,
       date: "2026-08-07",
     });
     expect(isEulaAccepted()).toBe(true);
+  });
+
+  it("retorna false quando record aceitou v2.0 e versao vigente e v2.1 (re-aceite)", () => {
+    readWorkspaceRecord.mockReturnValue({
+      accepted: true,
+      version: 2,
+      date: "2026-09-12",
+    });
+    expect(isEulaAccepted()).toBe(false);
   });
 
   it("retorna false quando record e null (primeira execucao)", () => {
@@ -104,7 +113,7 @@ describe("acceptEula", () => {
       "eula",
       expect.objectContaining({
         accepted: true,
-        version: 2,
+        version: 2.1,
       }),
     );
   });
@@ -381,7 +390,7 @@ describe("checkEulaAcceptance", () => {
   });
 
   it("retorna true sem mostrar dialog quando EULA ja foi aceito na versao atual", async () => {
-    readWorkspaceRecord.mockReturnValue({ accepted: true, version: 2 });
+    readWorkspaceRecord.mockReturnValue({ accepted: true, version: 2.1 });
     writeWorkspaceRecord.mockReturnValue(true);
 
     const result = await checkEulaAcceptance("pt-BR");
@@ -429,12 +438,46 @@ describe("getEulaChangeSummary / re-aceite v2", () => {
     const summary = getEulaChangeSummary(1);
     expect(summary).toContain("Login opcional");
     expect(summary).toContain("v2.0");
+    expect(summary).toContain("v2.1");
+    expect(summary).toContain("REsp 964.404/ES");
+  });
+
+  it("getEulaChangeSummary(2) inclui apenas a v2.1 (comparação major.minor)", async () => {
+    const { getEulaChangeSummary } = await import("../eula.mjs");
+    const summary = getEulaChangeSummary(2);
+    expect(summary).toContain("v2.1");
+    expect(summary).toContain("REsp 964.404/ES");
+    expect(summary).not.toContain("Login opcional");
+  });
+
+  it("getEulaChangeSummary(2.1) retorna null: nada mais novo que o aceito", async () => {
+    const { getEulaChangeSummary } = await import("../eula.mjs");
+    expect(getEulaChangeSummary(2.1)).toBeNull();
   });
 
   it("getEulaChangeSummary retorna null quando não há versão aceita", async () => {
     const { getEulaChangeSummary } = await import("../eula.mjs");
     expect(getEulaChangeSummary(0)).toBeNull();
     expect(getEulaChangeSummary(null)).toBeNull();
+  });
+
+  it("re-aceite (v2.0 aceita): resumo com v2.1 aceito → grava v2.1 sem texto integral", async () => {
+    readWorkspaceRecord.mockReturnValue({ accepted: true, version: 2 });
+    writeWorkspaceRecord.mockReturnValue(true);
+    let shownSummary = null;
+    __setChangeSummaryPresenterForTests(async (_locale, summary) => {
+      shownSummary = summary;
+      return true;
+    });
+
+    const result = await checkEulaAcceptance("pt-BR");
+    expect(result).toBe(true);
+    expect(shownSummary).toContain("v2.1");
+    expect(shownSummary).toContain("REsp 964.404/ES");
+    expect(writeWorkspaceRecord).toHaveBeenCalledWith(
+      "eula",
+      expect.objectContaining({ accepted: true, version: 2.1 }),
+    );
   });
 
   it("re-aceite (v1 aceita): resumo aceito → grava v2 sem mostrar texto integral", async () => {
