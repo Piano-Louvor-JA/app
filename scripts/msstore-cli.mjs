@@ -244,7 +244,18 @@ async function cmdSubmit(c, ctx, [expectedSubmissionId]) {
   // 1-2. Guard: pending existe, id igual, status PendingCommit.
   const app = await api('GET', '');
   const guardStatus = await api('GET', `/submissions/${expectedSubmissionId}/status`);
-  guardCommitReady(app, expectedSubmissionId, guardStatus);
+  // SPEC §5.3: aborta com code submit_refused + esperado/atual no extra.
+  try {
+    guardCommitReady(app, expectedSubmissionId, guardStatus);
+  } catch (e) {
+    if (e instanceof CliError) throw e;
+    const pending = app?.pendingApplicationSubmission;
+    fail('submit_refused', String(e?.message ?? e), {
+      expectedSubmissionId,
+      pendingSubmissionId: pending?.id ?? null,
+      submissionStatus: guardStatus?.status ?? null,
+    });
+  }
   // 3. Commit único, sem retry.
   const commit = await api('POST', `/submissions/${expectedSubmissionId}/commit`);
   ctx.log(`INFO: commit aceito (${commit.status ?? 'CommitStarted'}); iniciando poll`);

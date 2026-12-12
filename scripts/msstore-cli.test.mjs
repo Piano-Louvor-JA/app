@@ -244,7 +244,12 @@ describe('submit (Gate D: guard + commit + poll)', () => {
         [API('')]: jsonResponse(app),
         [API(`/submissions/${expected}/status`)]: jsonResponse(status),
       });
-      await assert.rejects(() => runCommand('submit', [expected], { env: okEnv, fetchImpl: fetchMock, log }), (e) => e.message.includes('submit recusado'));
+      await assert.rejects(() => runCommand('submit', [expected], { env: okEnv, fetchImpl: fetchMock, log }), (e) => {
+        assert.equal(e.code, 'submit_refused');
+        assert.ok(e.message.includes('submit recusado'));
+        assert.equal(e.extra.expectedSubmissionId, expected);
+        return true;
+      });
       assert.ok(!fetchMock.calls.some((c) => c.url.includes('/commit')), 'commit não pode rodar com guard vermelho');
     }
   });
