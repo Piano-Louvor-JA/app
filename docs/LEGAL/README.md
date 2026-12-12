@@ -55,8 +55,8 @@
 
 ## Riscos Criticos (Top 5)
 
-### 1. Direitos Autorais Musicais (MODERADO)
-O app projeta letras e executa playback de hinos. Lei 9.610/98 Art. 46 XI possui excecao para utilizacao em atos religiosos, mas a **distribuicao de arquivos de audio** no catalogo pode nao estar coberta pela excecao. Ver detalhes em `direitos-autorais-musicais.md`.
+### 1. Direitos Autorais Musicais (ALTO)
+O app projeta letras e executa playback de hinos. **NAO existe excecao religiosa no texto vigente da Lei 9.610/98** (verificado no Planalto 11/12/2026) — o suporte do uso em culto interno gratuito e a jurisprudencia casuistica do STJ (REsp 964.404/ES: cobranca ECAD indevida em evento religioso gratuito; REsp 1.371.835/SP: devida com proveito economico). **Distribuicao de conteudo** (downloads offline, mirror, catalogo na API) = arts. 28-29, sem excecao, risco ALTO ate verificacao da cadeia upstream. Ver detalhes em `direitos-autorais-musicais.md` (v2.0, 12/12/2026).
 
 ### 2. Isencao de Garantia (BAIXO)
 App e gratuito e MIT. EULA precisa deixar claro que o software e fornecido "AS IS" — sem garantia de funcionamento durante culto ao vivo. Sem essa clausula, usuario pode exigir responsabilidade por "dano moral" por projecao que falhou.
@@ -84,7 +84,7 @@ Nome nao registrado no INPI. Alguem pode registrar antes. Recomendacao: registro
 - [ ] Ativar `juridico-consumidor-saas` (CDC Art. 49 — arrependimento 7 dias)
 - [ ] Ativar `juridico-tributario-pj-saas` (Simples Nacional, NFS-e)
 - [ ] Registrar marca "LouvorJA" no INPI
-- [ ] Revisar direitos autorais musicais (excecao religiosa nao cobre uso comercial)
+- [ ] Revisar direitos autorais musicais (jurisprudencia STJ NAO cobre uso comercial nem distribuicao)
 
 ### Antes de receber receita internacional (USD)
 - [ ] Ativar `juridico-saas-internacional` (LLC Wyoming, MoR)
