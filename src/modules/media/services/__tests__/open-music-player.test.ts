@@ -78,4 +78,25 @@ describe('openMusicPlayer', () => {
     expect(r.ok).toBe(false)
     expect(maximizeMock).not.toHaveBeenCalled()
   })
+
+  // app#comunidade: player flutuante — sessão minimizada, SEM maximize,
+  // para o MediaChrome (flutuante global) aparecer sobre a Comunidade.
+  it('floating: true -> abre minimized e NÃO maximiza (chrome visível)', async () => {
+    openMock.mockResolvedValue({ ok: true })
+    const r = await openMusicPlayer({ musicId: 7, mode: 'audio', floating: true })
+    expect(openMock).toHaveBeenCalledWith(
+      expect.objectContaining({ musicId: 7, minimized: true }),
+    )
+    expect(maximizeMock).not.toHaveBeenCalled()
+    expect(r.ok).toBe(true)
+  })
+
+  it('floating padrão (undefined) mantém contrato maximizado dos Álbuns', async () => {
+    openMock.mockResolvedValue({ ok: true })
+    await openMusicPlayer({ musicId: 7, mode: 'audio' })
+    expect(openMock).toHaveBeenCalledWith(
+      expect.objectContaining({ musicId: 7, minimized: false }),
+    )
+    expect(maximizeMock).toHaveBeenCalled()
+  })
 })
