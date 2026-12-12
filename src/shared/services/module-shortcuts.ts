@@ -161,12 +161,16 @@ export function formatCtrlShortcut(key: string): string {
 
 /** Preferência: esconder bolinhas fora do mapa de atalhos. */
 export function getHideShortcutBadges(): boolean {
-  return (
-    getUserPreference<boolean>(
-      USER_PREFERENCE_KEYS.moduleShortcutsHideBadges,
-      false,
-    ) === true
-  )
+  try {
+    return (
+      getUserPreference<boolean>(
+        USER_PREFERENCE_KEYS.moduleShortcutsHideBadges,
+        false,
+      ) === true
+    )
+  } catch {
+    return false
+  }
 }
 
 export function setHideShortcutBadges(hidden: boolean): boolean {
@@ -177,9 +181,13 @@ export function setHideShortcutBadges(hidden: boolean): boolean {
 
 /** Preferência: atalhos ligados. Padrão ligado; quem não gosta desliga no mapa. */
 export function getShortcutsEnabled(): boolean {
-  return (
-    getUserPreference<boolean>(USER_PREFERENCE_KEYS.moduleShortcutsEnabled, true) !== false
-  )
+  try {
+    return (
+      getUserPreference<boolean>(USER_PREFERENCE_KEYS.moduleShortcutsEnabled, true) !== false
+    )
+  } catch {
+    return true
+  }
 }
 
 export function setShortcutsEnabled(enabled: boolean): boolean {
@@ -195,10 +203,18 @@ function isBinding(value: unknown): value is ModuleShortcutBinding {
 }
 
 export function loadModuleShortcuts(): Record<ModuleShortcutId, ModuleShortcutBinding> {
-  const stored = getUserPreference<Partial<Record<string, unknown>>>(
-    USER_PREFERENCE_KEYS.moduleShortcuts,
-    {},
-  )
+  // Storage bloqueado (getItem lançando, ex.: modo privado restrito) NÃO pode
+  // quebrar o mount da view — cai nos defaults silenciosamente.
+  let stored: Partial<Record<string, unknown>> = {}
+  try {
+    stored =
+      getUserPreference<Partial<Record<string, unknown>>>(
+        USER_PREFERENCE_KEYS.moduleShortcuts,
+        {},
+      ) ?? {}
+  } catch {
+    return { ...MODULE_SHORTCUT_DEFAULTS }
+  }
   const result = { ...MODULE_SHORTCUT_DEFAULTS }
   if (!stored || typeof stored !== 'object') return result
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   findShortcutConflict,
@@ -56,5 +56,21 @@ describe('Atalhos da Comunidade (editor de letras) — paridade v2.0.0', () => {
       ok: false,
       reason: 'conflict',
     })
+  })
+})
+
+describe('Atalhos com storage bloqueado (regressão CI #670)', () => {
+  it('getItem lançando → loadModuleShortcuts devolve defaults sem lançar', () => {
+    const orig = Storage.prototype.getItem
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage bloqueado')
+    })
+    try {
+      const map = loadModuleShortcuts()
+      expect(map['community.newStanza']).toEqual({ key: 'N' })
+      expect(map['community.showLyric']).toEqual({ key: 'L' })
+    } finally {
+      Storage.prototype.getItem = orig
+    }
   })
 })
