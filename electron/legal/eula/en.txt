@@ -2,7 +2,7 @@
 
 LouvorJA Piano — Hymn Projection Software
 
-Version: 2.0 | Date: September 12, 2026 (v2.0)
+Version: 2.1 | Date: December 12, 2026 (v2.1)
 
 
 1. Acceptance of License
@@ -106,7 +106,22 @@ The Software depends on third-party services for some functionalities:
 The Licensor does not control the availability, quality, or continuity of these services. Failures in third-party services do not constitute a violation of this EULA.
 
 
-10. Updates
+10. Religious Use, Copyright, and Broadcasting
+
+10.1 Declaration of religious use: The User declares that they will use the Software in religious events that are free of charge and not for profit, under the terms of the Brazilian Superior Court of Justice case law (STJ, REsp 964.404/ES), aware that broadcasting, ticket sales, or economic exploitation require a proper license.
+
+10.2 User responsibility: The User is responsible for obtaining additional licenses when broadcasting, distributing, or commercially exploiting any content protected by copyright through the Software or materials obtained with it.
+
+10.3 Prohibition of commercial use: Use of the Software for events with ticket sales or for profit is prohibited.
+
+10.4 Removal for violation: The Licensor may remove content suspected of violating copyright, without prior notice, upon notification by the rights holder.
+
+10.5 Indemnification: The User shall indemnify the Licensor for any damages arising from copyright violations caused by the User's use of the Software.
+
+Hymn lyrics, recordings (playback tracks), and other content accessed through the Software may be protected by third-party copyrights; there is no religious exception in the current text of the Brazilian Copyright Law (Law 9.610/98). This section does not limit the MIT License, which prevails in case of conflict (see section 5).
+
+
+11. Updates
 
 The Software may be updated by the Licensor at any time, without prior notice. Updates may:
 
@@ -117,7 +132,7 @@ The Software may be updated by the Licensor at any time, without prior notice. U
 The User is not required to update, but outdated versions may not function correctly.
 
 
-11. Termination
+12. Termination
 
 The User may stop using the Software at any time by uninstalling it from their device.
 
@@ -129,14 +144,14 @@ The Licensor may revoke the license in case of:
 Revocation requires written communication (cease and desist). Upon revocation, the User must cease use and destroy all copies of the Software in their possession.
 
 
-12. Governing Law and Jurisdiction
+13. Governing Law and Jurisdiction
 
 This EULA is governed by the laws of the Federative Republic of Brazil.
 
 The courts of the Comarca de Sao Paulo / SP are elected to settle any disputes arising from this EULA, with express waiver of any other forum, however privileged it may be.
 
 
-13. Contact
+14. Contact
 
 For questions, suggestions, or notifications related to this EULA:
 
