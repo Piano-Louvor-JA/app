@@ -4,7 +4,31 @@ import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, dialog, ipcMain, screen } from "electron";
 import { readWorkspaceRecord, writeWorkspaceRecord } from "./workspace.mjs";
 
-const CURRENT_EULA_VERSION = 2;
+// Versão vigente do EULA (major.minor). Comparação semântica: registros
+// antigos gravavam apenas o major (2 = v2.0); 2.1 > 2 dispara re-aceite.
+const CURRENT_EULA_VERSION = 2.1;
+
+/**
+ * Converte uma versão (número 2 / 2.1 ou string "2.1") em partes major.minor.
+ * @param {number | string | null | undefined} version
+ * @returns {{ major: number, minor: number } | null} null se inválida
+ */
+function parseEulaVersion(version) {
+	if (version === null || version === undefined) return null;
+	const m = String(version).match(/^(\d+)(?:\.(\d+))?$/);
+	if (!m) return null;
+	return { major: Number(m[1]), minor: Number(m[2] ?? 0) };
+}
+
+/**
+ * @param {{ major: number, minor: number }} a
+ * @param {{ major: number, minor: number }} b
+ * @returns {boolean} true se a < b
+ */
+function isVersionLess(a, b) {
+	if (a.major !== b.major) return a.major < b.major;
+	return a.minor < b.minor;
+}
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** @type {null | ((locale: string) => Promise<0 | 1>)} */
@@ -53,7 +77,10 @@ export function isEulaAccepted() {
 	const record = readWorkspaceRecord("eula");
 	if (!record) return false;
 	if (record.accepted !== true) return false;
-	if (!record.version || record.version < CURRENT_EULA_VERSION) return false;
+	const recordVersion = parseEulaVersion(record.version);
+	const currentVersion = parseEulaVersion(CURRENT_EULA_VERSION);
+	if (!recordVersion || !currentVersion) return false;
+	if (isVersionLess(recordVersion, currentVersion)) return false;
 	return true;
 }
 
@@ -321,17 +348,18 @@ export async function showEulaDialog(locale) {
  * @returns {string | null} texto do resumo, ou null se não houver/erro
  */
 export function getEulaChangeSummary(acceptedVersion) {
-	if (!acceptedVersion || acceptedVersion < 1) return null;
+	const accepted = parseEulaVersion(acceptedVersion);
+	if (!accepted || (accepted.major === 0 && accepted.minor === 0)) return null;
 	try {
 		const changelogPath = path.join(getEulaDir(), "CHANGELOG.md");
 		const raw = readFileSync(changelogPath, "utf-8");
-		// extrai as seções de versão > acceptedVersion
+		// extrai as seções de versão > acceptedVersion (comparação major.minor)
 		const sections = raw.split(/^## /m).slice(1);
 		const newer = sections.filter((s) => {
 			const m = s.match(/v(\d+)\.(\d+)/);
 			if (!m) return false;
-			const ver = Number(m[1]);
-			return ver > acceptedVersion;
+			const section = { major: Number(m[1]), minor: Number(m[2]) };
+			return isVersionLess(accepted, section);
 		});
 		if (newer.length === 0) return null;
 		return newer
@@ -459,7 +487,14 @@ export async function checkEulaAcceptance(locale) {
 	// "o que mudou" antes do texto integral (transparência LGPD).
 	const record = readWorkspaceRecord("eula");
 	const previousVersion = record?.accepted === true ? Number(record.version ?? 0) : 0;
-	if (previousVersion >= 1 && previousVersion < CURRENT_EULA_VERSION) {
+	const previous = parseEulaVersion(previousVersion);
+	const current = parseEulaVersion(CURRENT_EULA_VERSION);
+	if (
+		previous &&
+		current &&
+		previous.major >= 1 &&
+		isVersionLess(previous, current)
+	) {
 		const summary = getEulaChangeSummary(previousVersion);
 		if (summary) {
 			const presenter = changeSummaryPresenterOverride ?? presentChangeSummaryWindow;
