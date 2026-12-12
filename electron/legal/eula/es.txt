@@ -2,7 +2,7 @@
 
 LouvorJA Piano — Software de Proyección de Himnos
 
-Versión: 2.0 | Fecha: 12 de septiembre de 2026 (v2.0)
+Versión: 2.1 | Fecha: 12 de diciembre de 2026 (v2.1)
 
 
 1. Aceptación de la Licencia
@@ -106,7 +106,22 @@ El Software depende de servicios de terceros para algunas funcionalidades:
 El Licenciante no controla la disponibilidad, calidad o continuidad de estos servicios. Las fallas en servicios de terceros no constituyen una violación de este EULA.
 
 
-10. Actualizaciones
+10. Uso Religioso, Derechos de Autor y Transmisión
+
+10.1 Declaración de uso religioso: El Usuario declara que utilizará el Software en eventos religiosos gratuitos y sin finalidad de lucro, conforme a la jurisprudencia del STJ brasileño (REsp 964.404/ES), consciente de que la transmisión, el cobro de entradas o la explotación económica exigen licencia propia.
+
+10.2 Responsabilidad del Usuario: El Usuario es responsable de obtener licencias adicionales cuando transmita, distribuya o comercialice cualquier contenido protegido por derechos de autor mediante el Software o materiales obtenidos con él.
+
+10.3 Prohibición de uso comercial: Queda prohibido el uso del Software para eventos con cobro de entradas o con fines lucrativos.
+
+10.4 Eliminación por infracción: El Licenciante puede retirar contenido sospechoso de violar derechos de autor, sin aviso previo, previa notificación del titular.
+
+10.5 Indemnización: El Usuario indemnizará al Licenciante por cualquier daño derivado de infracciones de derechos de autor causadas por su uso del Software.
+
+Las letras de himnos, grabaciones (playbacks) y otros contenidos accesibles mediante el Software pueden estar protegidos por derechos de autor de terceros; no existe excepción religiosa en el texto vigente de la Ley brasileña 9.610/98. Esta sección no limita la Licencia MIT, que prevalece en caso de conflicto (ver sección 5).
+
+
+11. Actualizaciones
 
 El Software puede ser actualizado por el Licenciante en cualquier momento, sin previo aviso. Las actualizaciones pueden:
 
@@ -117,7 +132,7 @@ El Software puede ser actualizado por el Licenciante en cualquier momento, sin p
 El Usuario no está obligado a actualizar, pero las versiones desactualizadas pueden no funcionar correctamente.
 
 
-11. Rescisión
+12. Rescisión
 
 El Usuario puede dejar de utilizar el Software en cualquier momento, desinstalándolo de su dispositivo.
 
@@ -129,14 +144,14 @@ El Licenciante puede revocar la licencia en caso de:
 La revocación requiere comunicación por escrito (cease and desist). Tras la revocación, el Usuario debe cesar el uso y destruir todas las copias del Software en su poder.
 
 
-12. Ley Aplicable y Jurisdicción
+13. Ley Aplicable y Jurisdicción
 
 Este EULA se rige por las leyes de la República Federativa de Brasil.
 
 Se eligen los tribunales de la Comarca de São Paulo / SP para resolver cualquier controversia derivada de este EULA, con renuncia expresa a cualquier otro foro, por más privilegiado que sea.
 
 
-13. Contacto
+14. Contacto
 
 Para dudas, sugerencias o notificaciones relacionadas con este EULA:
 
