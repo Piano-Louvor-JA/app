@@ -106,7 +106,9 @@ export default {
       "albums": "Media Hub",
       "timers": "Timers",
       "utilities": "Utilities",
-      "connections": "Remote connections"
+      "connections": "Remote connections",
+
+      "community": "Topluluk",
     },
     "labels": {
       "nav": {
@@ -136,8 +138,14 @@ export default {
       "settings": {
         "transmission": "Broadcast",
         "remote": "Remote Control",
-        "palco": "Stage"
-      }
+        "palco": "Stage",
+      },
+
+      "community": {
+        "newStanza": "Yeni kıta",
+        "showLyric": "Sözleri göster",
+
+      },
     }
   },
 

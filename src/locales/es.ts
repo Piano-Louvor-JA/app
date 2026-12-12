@@ -106,7 +106,9 @@ export default {
       "albums": "Central de Medios",
       "timers": "Temporizadores",
       "utilities": "Utilidades",
-      "connections": "Conexiones remotas"
+      "connections": "Conexiones remotas",
+
+      "community": "Comunidad",
     },
     "labels": {
       "nav": {
@@ -136,8 +138,14 @@ export default {
       "settings": {
         "transmission": "Transmisión",
         "remote": "Control Remoto",
-        "palco": "Palco"
-      }
+        "palco": "Palco",
+      },
+
+      "community": {
+        "newStanza": "Nueva estrofa",
+        "showLyric": "Mostrar letra",
+
+      },
     }
   },
   "independentProjection": {

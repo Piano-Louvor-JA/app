@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
@@ -57,6 +57,16 @@ import { buildSlja, parseSljaFile } from '../../../shared/services/slja'
 import type { SljaArchive, SljaSlide } from '../../../shared/services/slja'
 import { getDesktopBridge } from '../../../shared/services/desktop-bridge'
 import { collectionNameForImport } from '../services/import-collection-name'
+import ShortcutBadge from '@shared/components/ShortcutBadge.vue'
+import { appConfirm } from '@shared/composables/useAppConfirm'
+import {
+  registerModuleShortcutAction,
+  useModuleShortcutsState,
+} from '@shared/composables/useModuleShortcuts'
+import {
+  formatCtrlShortcut,
+  type ModuleShortcutId,
+} from '@shared/services/module-shortcuts'
 
 /**
  * Editor de letras v1 (web)
@@ -267,6 +277,54 @@ const asideCollapsed = ref(false)
 
 /* ---------- Painel "Letra" (estilo playlist da /media) ---------- */
 const lyricPaneOpen = ref(true)
+
+/* ---------- Atalhos da Comunidade (paridade v2.0.0 do mapa de atalhos) ----------
+ * Mesma registry global de module-shortcuts: o listener vive no App.vue
+ * (useGlobalModuleShortcuts) e a view registra as ações enquanto montada.
+ * Ctrl+N = Nova estrofe, Ctrl+L = mostrar/ocultar painel de letra. */
+const { shortcuts: moduleShortcuts, assignShortcut } = useModuleShortcutsState()
+
+function shortcutLabel(id: ModuleShortcutId): string {
+  return t(`shortcuts.labels.${id}`)
+}
+
+async function onShortcutChange(id: ModuleShortcutId, key: string) {
+  const result = assignShortcut(id, key)
+  if (result.ok) return
+  if (result.reason === 'conflict' && result.conflictId) {
+    await appConfirm({
+      title: t('shortcuts.conflictTitle'),
+      message: t('shortcuts.conflictMessage', {
+        combo: formatCtrlShortcut(key),
+        owner: shortcutLabel(result.conflictId),
+      }),
+      confirmLabel: t('common.ok'),
+      cancelLabel: t('common.close'),
+    })
+    return
+  }
+  await appConfirm({
+    title: t('shortcuts.invalidTitle'),
+    message: t('shortcuts.invalidMessage'),
+    confirmLabel: t('common.ok'),
+    cancelLabel: t('common.close'),
+  })
+}
+
+function toggleLyricPane() {
+  if (!hasSelection.value) return
+  lyricPaneOpen.value = !lyricPaneOpen.value
+}
+
+const stopShortcutActions = [
+  registerModuleShortcutAction('community.newStanza', () => onAddStanza()),
+  registerModuleShortcutAction('community.showLyric', () => {
+    toggleLyricPane()
+  }),
+]
+onUnmounted(() => {
+  for (const stop of stopShortcutActions) stop()
+})
 
 /* ---------- SPEC-editor-ux-v1: único "+" com menu + menu ⋮ por coletânea ---------- */
 const addMenuOpen = ref(false)
@@ -3033,18 +3091,28 @@ onMounted(async () => {
               @change="onStanzaBgMultiFile"
             >
           </div>
-          <button
-            type="button"
-            class="editor__btn editor__btn--add"
-            :disabled="saving"
-            @click="onAddStanza"
-          >
-            <i
-              class="ti ti-plus"
-              aria-hidden="true"
+          <div class="editor__shortcut">
+            <button
+              type="button"
+              class="editor__btn editor__btn--add"
+              :disabled="saving"
+              data-testid="add-stanza-btn"
+              :title="`${t('media.editor.addStanza')} (${formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)})`"
+              @click="onAddStanza"
+            >
+              <i
+                class="ti ti-plus"
+                aria-hidden="true"
+              />
+              {{ t('media.editor.addStanza') }}
+            </button>
+            <ShortcutBadge
+              shortcut-id="community.newStanza"
+              :shortcut-key="moduleShortcuts['community.newStanza'].key"
+              :label="shortcutLabel('community.newStanza')"
+              @change="(key) => onShortcutChange('community.newStanza', key)"
             />
-            {{ t('media.editor.addStanza') }}
-          </button>
+          </div>
           <button
             type="button"
             class="editor__btn editor__btn--paste"
@@ -3195,17 +3263,25 @@ onMounted(async () => {
       >
         <div class="editor__lyric-pane-head">
           <h2 class="editor__lyric-pane-title">{{ t('media.editor.lyricPaneTitle') }}</h2>
-          <button
-            type="button"
-            class="editor__lyric-pane-toggle"
-            :title="t('media.editor.hideLyric')"
-            @click="lyricPaneOpen = false"
-          >
-            <i
-              class="ti ti-chevron-right"
-              aria-hidden="true"
+          <div class="editor__shortcut editor__shortcut--pane-head">
+            <button
+              type="button"
+              class="editor__lyric-pane-toggle"
+              :title="`${t('media.editor.hideLyric')} (${formatCtrlShortcut(moduleShortcuts['community.showLyric'].key)})`"
+              @click="lyricPaneOpen = false"
+            >
+              <i
+                class="ti ti-chevron-right"
+                aria-hidden="true"
+              />
+            </button>
+            <ShortcutBadge
+              shortcut-id="community.showLyric"
+              :shortcut-key="moduleShortcuts['community.showLyric'].key"
+              :label="shortcutLabel('community.showLyric')"
+              @change="(key) => onShortcutChange('community.showLyric', key)"
             />
-          </button>
+          </div>
         </div>
         <ul class="editor__lyric-list">
           <li
@@ -3225,18 +3301,29 @@ onMounted(async () => {
           </li>
         </ul>
       </aside>
-      <button
+      <div
         v-else-if="hasSelection"
-        type="button"
-        class="editor__lyric-pane-toggle editor__lyric-pane-toggle--floating"
-        :title="t('media.editor.showLyric')"
-        @click="lyricPaneOpen = true"
+        class="editor__shortcut editor__shortcut--floating"
       >
-        <i
-          class="ti ti-chevron-left"
-          aria-hidden="true"
+        <button
+          type="button"
+          class="editor__lyric-pane-toggle editor__lyric-pane-toggle--floating"
+          data-testid="show-lyric-toggle"
+          :title="`${t('media.editor.showLyric')} (${formatCtrlShortcut(moduleShortcuts['community.showLyric'].key)})`"
+          @click="lyricPaneOpen = true"
+        >
+          <i
+            class="ti ti-chevron-left"
+            aria-hidden="true"
+          />
+        </button>
+        <ShortcutBadge
+          shortcut-id="community.showLyric"
+          :shortcut-key="moduleShortcuts['community.showLyric'].key"
+          :label="shortcutLabel('community.showLyric')"
+          @change="(key) => onShortcutChange('community.showLyric', key)"
         />
-      </button>
+      </div>
     </div>
     <AppConfirm
       :open="confirmOpen"
@@ -3700,6 +3787,22 @@ onMounted(async () => {
   border-radius: 10px 0 10px 0;
   background: color-mix(in srgb, var(--ds-color-surface-card) 60%, transparent);
 }
+
+/* Wrapper botão + bolinha de atalho (mesmo padrão da Central de Mídia). */
+.editor__shortcut {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.editor__shortcut--pane-head {
+  display: inline-flex;
+}
+
+.editor__shortcut--floating {
+  align-self: flex-start;
+}
+
 
 .editor__lyric-list {
   list-style: none;

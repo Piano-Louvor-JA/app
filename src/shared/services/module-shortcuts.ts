@@ -31,6 +31,9 @@ export type ModuleShortcutId =
   | 'settings.transmission'
   | 'settings.remote'
   | 'settings.palco'
+  // Comunidade (editor de letras, /media/editor): ações da própria view.
+  | 'community.newStanza'
+  | 'community.showLyric'
 
 export type ModuleShortcutBinding = {
   /** Letra A–Z ou dígito 0–9 (sempre upper). */
@@ -62,6 +65,9 @@ export const MODULE_SHORTCUT_DEFAULTS: Record<ModuleShortcutId, ModuleShortcutBi
     'settings.transmission': { key: 'T' },
     'settings.remote': { key: 'R' },
     'settings.palco': { key: 'O' },
+    // Comunidade: N (Nova estrofe) e L (Letra) — livres no mapa v2.0.0.
+    'community.newStanza': { key: 'N' },
+    'community.showLyric': { key: 'L' },
   }
 
 /** Agrupamento do mapa de atalhos (modal do dock). */
@@ -71,6 +77,7 @@ export type ModuleShortcutGroupId =
   | 'timers'
   | 'utilities'
   | 'connections'
+  | 'community'
 
 export const MODULE_SHORTCUT_GROUPS: ReadonlyArray<{
   id: ModuleShortcutGroupId
@@ -118,6 +125,11 @@ export const MODULE_SHORTCUT_GROUPS: ReadonlyArray<{
     id: 'connections',
     labelKey: 'shortcuts.groups.connections',
     ids: ['settings.transmission', 'settings.remote', 'settings.palco'],
+  },
+  {
+    id: 'community',
+    labelKey: 'shortcuts.groups.community',
+    ids: ['community.newStanza', 'community.showLyric'],
   },
 ]
 
