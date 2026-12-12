@@ -37,6 +37,8 @@ async function play(music: CommunityCollectionDetail["musics"][number]): Promise
 			musicId: music.officialMusicId ?? music.id,
 			mode: "audio",
 			project: false,
+			/** Player flutuante (MediaChrome) sobre a Comunidade — sem maximize. */
+			floating: true,
 		});
 	} finally {
 		playingId.value = null;
