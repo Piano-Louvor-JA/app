@@ -72,6 +72,7 @@ describe("CommunityCollectionView — RF-02", () => {
 			musicId: 123,
 			mode: "audio",
 			project: false,
+			floating: true,
 		});
 	});
 

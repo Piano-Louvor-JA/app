@@ -7,6 +7,13 @@ export type OpenMusicPlayerParams = {
   albumId?: number | null
   /** Quando omitido, projeta apenas em `no_audio` (contrato Álbuns). */
   project?: boolean
+  /**
+   * true = abre o player MINIMIZADO (flutuante, sem maximize): o MediaChrome
+   * global aparece sobre a tela atual (ex.: Comunidade), arrastável, com
+   * botão de expandir (vai à rota media — nunca fullscreen de janela).
+   * Padrão undefined/false = contrato maximizado dos Álbuns/liturgia.
+   */
+  floating?: boolean
 }
 
 /**
@@ -35,13 +42,13 @@ export async function openMusicPlayer(
     musicId,
     mode,
     albumId: params.albumId ?? null,
-    minimized: false,
+    minimized: params.floating === true,
     project: params.project,
   })
 
   if (!result.ok) return result
 
-  mediaStore.maximize()
+  if (params.floating !== true) mediaStore.maximize()
 
   return result
 }
