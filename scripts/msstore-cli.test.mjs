@@ -183,7 +183,7 @@ describe('upload-package + SAS', () => {
       const fetchMock = mockFetch({
         [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
         [API('/submissions/s-1')]: jsonResponse(SUBMISSION_RESOURCE),
-        [/^https:\/\/blob\.core\.windows\.net\/ingestion\//]: jsonResponse({}, 201),
+        [/^https:\/\/[a-z0-9-]*\.blob\.core\.windows\.net\/ingestion\//]: jsonResponse({}, 201),
       });
       const out = await runCommand('upload-package', ['s-1', zipPath], { env: ENV, fetchImpl: fetchMock, log });
       assert.equal(out.submissionId, 's-1');
@@ -319,7 +319,7 @@ describe('sync-draft (Gate C: draft completo, SEM commit)', () => {
       [API('/submissions/s-old')]: jsonResponse({}, 204),
       [API('/submissions')]: jsonResponse(SUBMISSION_RESOURCE),
       [API(`/submissions/${SUBMISSION_RESOURCE.id}`)]: (req) => { putBody = JSON.parse(req.opts.body); return jsonResponse({ ...SUBMISSION_RESOURCE, applicationPackages: putBody.applicationPackages }); },
-      [/^https:\/\/blob\.core\.windows\.net\/ingestion\//]: jsonResponse({}, 201),
+      [/^https:\/\/[a-z0-9-]*\.blob\.core\.windows\.net\/ingestion\//]: jsonResponse({}, 201),
     });
     // fetch de download precisa devolver stream: usa Response real para o body
     const realDownload = `https://github.com/Piano-Louvor-JA/app/releases/download/v2.0.0/${APPX_NAME}`;
