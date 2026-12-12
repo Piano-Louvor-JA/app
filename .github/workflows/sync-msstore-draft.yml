@@ -1,24 +1,23 @@
-# Gate C (PLAN msstore-mcp): sincroniza o draft da Microsoft Store com um
-# asset .exe de GitHub Release. SOMENTE workflow_dispatch, environment
-# protegido microsoft-store-draft (required reviewer humano). Nunca dispara
-# submit. Nunca roda por tag, release ou workflow encadeado.
+# Gate C (SPEC msstore-automation 1.0.0, frozen): sincroniza o draft da
+# Microsoft Store com o pacote .appx de GitHub Release via Microsoft Store
+# submission API CLÁSSICA (manage.devcenter.microsoft.com — apps MSIX).
+# SOMENTE workflow_dispatch, environment protegido microsoft-store-draft
+# (required reviewer humano). NUNCA dispara commit/certificação (Gate D é o
+# submit-msstore-certification). Nunca roda por tag, release ou workflow
+# encadeado.
 name: Sync MS Store Draft
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag da release com o instalador (ex: v1.31.0)'
+        description: 'Tag da release com o pacote (ex: v2.0.0)'
         required: true
         type: string
       asset_suffix:
-        description: 'Final do nome do asset (texto literal; deve casar com EXATAMENTE um .exe). Padrão: Setup.exe'
+        description: 'Final do nome do asset .appx (texto literal; exatamente um match). Padrão: -x64.appx'
         required: false
-        default: 'Setup.exe'
-        type: string
-      package_id:
-        description: 'Package ID do draft a atualizar (obrigatório)'
-        required: true
+        default: '-x64.appx'
         type: string
 
 permissions:
@@ -30,14 +29,20 @@ concurrency:
 
 jobs:
   sync-draft:
-    name: PATCH package + commit draft
+    name: Criar draft submission (sem commit)
     runs-on: ubuntu-24.04
     # Gate humano: environment com required reviewer. Segredos MSSTORE_*
-    # existem APENAS neste environment. Fallback: enquanto o environment
-    # não existe, usa os secrets de repo AZURE_AD_*/SELLER_ID/MS_STORE_*
-    # (mesmas credenciais que o msstore-release.yml antigo usava com
-    # sucesso). Criado o environment, MSSTORE_* passa a valer sozinho.
+    # existem APENAS neste environment. Fallback: secrets de repo
+    # AZURE_AD_*/MS_STORE_* (mesma identidade Entra, papel Gerente no
+    # Partner Center). MSSTORE_SELLER_ID é aceito e ignorado (API clássica
+    # não usa seller).
     environment: microsoft-store-draft
+    env:
+      MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID || secrets.AZURE_AD_TENANT_ID }}
+      MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID || secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+      MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET || secrets.AZURE_AD_APPLICATION_SECRET }}
+      MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID || secrets.SELLER_ID }}
+      MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID || secrets.MS_STORE_PRODUCT_ID }}
     steps:
       - uses: actions/checkout@v7
 
@@ -45,61 +50,31 @@ jobs:
         with:
           node-version: 22
 
-      - name: Resolver asset único da release (antes de qualquer mutação)
-        id: asset
+      - name: Status do app antes de qualquer mutação (read-only)
+        run: node scripts/msstore-cli.mjs status
+
+      - name: Sync draft (asset da release → submission PendingCommit, SEM commit)
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
           ASSET_SUFFIX: ${{ inputs.asset_suffix }}
         run: |
           set -euo pipefail
+          node scripts/msstore-cli.mjs sync-draft "$TAG" "$ASSET_SUFFIX" | tee /tmp/sync.json
           node --input-type=module -e "
-            import { pickSingleAsset, assertHttpsUrl, assertTagMatchesVersion } from './scripts/msstore-release-helpers.mjs';
-            const assets = JSON.parse(process.env.RELEASE_ASSETS ?? '[]');
-            const url = assertHttpsUrl(pickSingleAsset(process.env.TAG, process.env.ASSET_SUFFIX, assets));
-            console.log('url=' + url);
-          " 2>&1 || {
-            # assets precisam vir da API; refaz com gh e valida
-            gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq '.assets' > /tmp/assets.json
-            RELEASE_ASSETS="$(cat /tmp/assets.json)" node --input-type=module -e "
-              import { pickSingleAsset, assertHttpsUrl, assertTagMatchesVersion } from './scripts/msstore-release-helpers.mjs';
-              import { readFileSync } from 'node:fs';
-              const assets = JSON.parse(process.env.RELEASE_ASSETS);
-              const url = assertHttpsUrl(pickSingleAsset(process.env.TAG, process.env.ASSET_SUFFIX, assets));
-              const version = assertTagMatchesVersion(process.env.TAG, JSON.parse(readFileSync('package.json','utf8')).version);
-              console.log('ASSET_URL=' + url);
-              console.log('VERSION=' + version);
-            " | tee -a "$GITHUB_OUTPUT"
-          }
-
-      - name: Status do draft antes da mutação (read-only)
-        env:
-          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID || secrets.AZURE_AD_TENANT_ID }}
-          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID || secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
-          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET || secrets.AZURE_AD_APPLICATION_SECRET }}
-          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID || secrets.SELLER_ID }}
-          MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID || secrets.MS_STORE_PRODUCT_ID }}
-        run: node scripts/msstore-cli.mjs status
-
-      - name: PATCH pacote + commit draft
-        env:
-          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID || secrets.AZURE_AD_TENANT_ID }}
-          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID || secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
-          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET || secrets.AZURE_AD_APPLICATION_SECRET }}
-          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID || secrets.SELLER_ID }}
-          MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID || secrets.MS_STORE_PRODUCT_ID }}
-          TAG: ${{ inputs.tag }}
-          ASSET_SUFFIX: ${{ inputs.asset_suffix }}
-          PACKAGE_ID: ${{ inputs.package_id }}
-        run: node scripts/msstore-cli.mjs sync-draft "$TAG" "$ASSET_SUFFIX" "$PACKAGE_ID"
-
-      - name: Resumo
-        if: always()
-        run: |
-          {
-            echo "## Sync MS Store Draft"
-            echo "- tag: \`${{ inputs.tag }}\`"
-            echo "- package_id: \`${{ inputs.package_id }}\`"
-            echo "- Correlation IDs nos logs (stderr) do job."
-            echo "- Nenhum submit foi executado. Certificação é outro workflow dispatch."
-          } >> "$GITHUB_STEP_SUMMARY"
+            import { readFileSync } from 'node:fs';
+            const d = JSON.parse(readFileSync('/tmp/sync.json', 'utf8'));
+            const esc = (s) => String(s ?? '').replace(/\`/g, '');
+            const lines = [
+              '## Sync MS Store Draft (Gate C)',
+              '- tag: \`' + esc(process.env.TAG) + '\`',
+              '- asset: \`' + esc(d.packageFileName) + '\`',
+              '- version: \`' + esc(d.version) + '\`',
+              '- submissionId: \`' + esc(d.submissionId) + '\`',
+              '- sha256: \`' + esc(d.packageSha256) + '\`',
+              '- deletedPendingSubmissionId: \`' + esc(d.deletedPendingSubmissionId) + '\`',
+              '- status: **PendingCommit — nenhum commit executado**; certificação é o Gate D (submit-msstore-certification).'
+            ];
+            const { appendFileSync } = await import('node:fs');
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          "
