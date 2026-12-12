@@ -94,6 +94,8 @@ export default {
       timers: 'Temporizadores',
       utilities: 'Utilitários',
       connections: 'Conexões remotas',
+
+      community: 'Comunidade',
     },
     labels: {
       nav: {
@@ -124,6 +126,12 @@ export default {
         transmission: 'Transmissão',
         remote: 'Controle Remoto',
         palco: 'Palco',
+      },
+
+      community: {
+        newStanza: 'Nova estrofe',
+        showLyric: 'Mostrar letra',
+
       },
     },
   },
