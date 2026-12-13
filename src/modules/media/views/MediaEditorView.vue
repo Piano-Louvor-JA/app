@@ -356,6 +356,15 @@ function onAddMenuAction(kind: 'collection' | 'single' | 'official'): void {
 
 function onKebabAction(kind: 'cover' | 'rename' | 'delete', collectionId: number): void {
   kebabOpenId.value = null
+  // O ⋮ age SEMPRE na coletânea da linha clicada: se não é a selecionada,
+  // seleciona-a antes (bug fix 13/12 — antes delete/capa aplicavam na
+  // selecionada atual, que podia ser OUTRA linha).
+  if (kind === 'cover' || kind === 'delete') {
+    if (collectionId !== selectedCollectionId.value) {
+      selectedCollectionId.value = collectionId
+      void onCollectionChange()
+    }
+  }
   if (kind === 'cover') coverInput.value?.click()
   else if (kind === 'rename') {
     const c = collections.value.find((x) => x.id === collectionId)
@@ -2508,6 +2517,7 @@ onMounted(async () => {
               <span class="editor__count">{{ collection.musicsCount }}</span>
             </button>
             <button
+              v-if="collection.name !== SINGLES_COLLECTION_NAME"
               type="button"
               class="editor__btn editor__btn--icon editor__kebab"
               data-testid="collection-kebab"
