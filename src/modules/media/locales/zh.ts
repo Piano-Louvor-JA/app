@@ -166,6 +166,7 @@ export default {
       "musicCoverTitle": "这首歌曲的封面（显示在投影和列表中）",
       "emptyPreviewHint": "添加第 1 节以在此处查看幻灯片",
       "noAudioHint": "这首歌曲没有关联的音频。",
+      "shortcutsHint": "键盘：空格 播放 · Enter 起点 · Shift+Enter 终点 · ↓/↑ 行 · ←/→ 定位（Shift=微调） · +/− 音量 · M 静音 · K 播放器 · J 面板 · Backspace 返回",
       "addAudio": "添加音频",
       "removeAudioBtn": "移除音频",
       "suggestTitle": "建议修正 — {name}",

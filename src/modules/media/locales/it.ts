@@ -161,6 +161,7 @@ export default {
       "musicCoverTitle": "Copertina di questo brano (appare in proiezione e negli elenchi)",
       "emptyPreviewHint": "Aggiungi la 1ª strofa per vedere la diapositiva qui",
       "noAudioHint": "Questo brano non ha audio collegato.",
+      "shortcutsHint": "Tastiera: Spazio riproduci · Invio inizio · Maiusc+Invio fine · ↓/↑ riga · ←/→ ricerca (Maiusc = fine) · +/− volume · M muto · K player · J pannelli · Backspace indietro",
       "addAudio": "Aggiungi audio",
       "removeAudioBtn": "Rimuovi audio",
       "suggestTitle": "Suggerisci una correzione — {name}",

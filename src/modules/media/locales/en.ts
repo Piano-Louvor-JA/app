@@ -166,6 +166,7 @@ export default {
       "musicCoverTitle": "Cover of this song (appears in projection and lists)",
       "emptyPreviewHint": "Add the 1st stanza to see the slide here",
       "noAudioHint": "This song has no linked audio.",
+      "shortcutsHint": "Keyboard: Space play · Enter mark start · Shift+Enter end · ↓/↑ line · ←/→ seek (Shift = fine) · +/− volume · M mute · K player · J panels · Backspace back",
       "addAudio": "Add audio",
       "removeAudioBtn": "Remove audio",
       "suggestTitle": "Suggest correction — {name}",

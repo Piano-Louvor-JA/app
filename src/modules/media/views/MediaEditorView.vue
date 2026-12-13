@@ -1926,6 +1926,14 @@ function onEditorShortcutKeydown(event: KeyboardEvent): void {
       playerVolume.value = Math.max(0, Math.round((playerVolume.value - 0.1) * 100) / 100)
       break
     }
+    case 'KeyM': {
+      // Mudo (mnemônico universal de player): mesma lógica com memória do
+      // clique no ícone — silencia e volta ao último volume não-zero.
+      if (!audioSrc.value) return
+      event.preventDefault()
+      togglePlayerMute()
+      break
+    }
     case 'Backspace': {
       // Voltar (botão Back do header): metáfora universal do navegador;
       // guarda anti-digitação acima impede disparo dentro de campos.
@@ -3163,6 +3171,20 @@ onMounted(async () => {
                 class="editor__hint editor__hint--compact"
               >
                 {{ t('media.editor.noAudioHint') }}
+              </p>
+
+              <!-- Descobribilidade dos atalhos (UX Rafael 13/12): o usuário
+                   leigo não descobre tecla invisível — uma linha discreta
+                   sempre visível no rodapé do editor, i18n 15 locales. -->
+              <p
+                class="editor__shortcuts-hint"
+                data-testid="editor-shortcuts-hint"
+              >
+                <i
+                  class="ti ti-keyboard"
+                  aria-hidden="true"
+                />
+                {{ t('media.editor.shortcutsHint') }}
               </p>
 
               <!-- MP3 avulso: adicionar/remover (logado = API, deslogado = local) -->
@@ -4923,6 +4945,24 @@ onMounted(async () => {
   border-radius: var(--ds-radius-lg, 16px 0 16px 0);
   border: 1px solid var(--ds-color-outline-strong);
   overflow: hidden;
+}
+
+/* Descobribilidade dos atalhos: linha discreta sempre visível, sem roubar
+   espaço (1 linha, texto pequeno e opacidade baixa; ícone ti-keyboard). */
+.editor__shortcuts-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0.5rem 0 0;
+  font-size: 0.72rem;
+  opacity: 0.55;
+  line-height: 1.35;
+  color: inherit;
+}
+
+.editor__shortcuts-hint i {
+  font-size: 0.85rem;
+  flex: none;
 }
 
 /* Faixa topo: slide + player embutido em coluna (como /media) */

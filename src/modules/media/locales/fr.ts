@@ -231,6 +231,7 @@ export default {
       "musicCoverTitle": "Pochette de ce chant (affichée en projection et dans les listes)",
       "emptyPreviewHint": "Ajoutez la 1re strophe pour voir la diapositive ici",
       "noAudioHint": "Ce chant n'a pas d'audio associé.",
+      "shortcutsHint": "Clavier : Espace lecture · Entrée début · Maj+Entrée fin · ↓/↑ phrase · ←/→ recherche (Maj = fin) · +/− volume · M muet · K lecteur · J panneaux · Backspace retour",
       "addAudio": "Ajouter l'audio",
       "removeAudioBtn": "Retirer l'audio",
       "suggestTitle": "Suggérer une correction — {name}",

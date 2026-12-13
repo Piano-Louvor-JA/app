@@ -166,6 +166,7 @@ export default {
       "musicCoverTitle": "इस गीत का कवर (प्रोजेक्शन और सूचियों में दिखता है)",
       "emptyPreviewHint": "स्लाइड यहाँ देखने के लिए पहला पद जोड़ें",
       "noAudioHint": "इस गीत से कोई ऑडियो जुड़ा नहीं है।",
+      "shortcutsHint": "कीबोर्ड: Space चलाएँ · Enter प्रारंभ · Shift+Enter अंत · ↓/↑ पंक्ति · ←/→ सीक (Shift = सूक्ष्म) · +/− वॉल्यूम · M म्यूट · K प्लेयर · J पैनल · Backspace वापस",
       "addAudio": "ऑडियो जोड़ें",
       "removeAudioBtn": "ऑडियो हटाएँ",
       "suggestTitle": "सुधार सुझाएँ — {name}",

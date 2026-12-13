@@ -166,6 +166,7 @@ export default {
       "musicCoverTitle": "Portada de esta canción (aparece en la proyección y en las listas)",
       "emptyPreviewHint": "Añade la 1.ª estrofa para ver la diapositiva aquí",
       "noAudioHint": "Esta canción no tiene audio vinculado.",
+      "shortcutsHint": "Teclado: Espacio reproducir · Enter marca inicio · Shift+Enter fin · ↓/↑ frase · ←/→ buscar (Shift = fino) · +/− volumen · M silencio · K reproductor · J paneles · Backspace volver",
       "addAudio": "Añadir audio",
       "removeAudioBtn": "Quitar audio",
       "suggestTitle": "Sugerir corrección — {name}",
