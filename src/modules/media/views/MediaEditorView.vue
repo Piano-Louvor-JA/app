@@ -1817,7 +1817,110 @@ function restorePlayer() {
 onUnmounted(() => {
   previewVisibilityObserver?.disconnect()
   previewVisibilityObserver = null
+  window.removeEventListener('keydown', onEditorShortcutKeydown)
 })
+
+/* ── Atalhos de produtividade do editor (UX Rafael 13/12) ──────────────────
+ * Teclas LIVRES no mapa v2.0.0 do Ezequias (Ctrl+letra é do registry global):
+ * Espaço play/pause · Enter início · Shift+Enter fim · ↓/↑ estrofes ·
+ * ←/→ seek ±2s (Shift = ±100ms, acerto fino em milissegundos) ·
+ * K alterna player flutuante ↔ painel · J oculta/mostra painéis ·
+ * Backspace = Voltar. Guardas (padrão HK-1): nunca com foco em campo de
+ * texto; combos com Ctrl/Cmd/Alt pertencem ao registry, nunca interceptados. */
+const EDITOR_SEEK_COARSE_MS = 2000
+const EDITOR_SEEK_FINE_MS = 100
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el || typeof el.closest !== 'function') return false
+  return !!el.closest(
+    'input, textarea, select, [contenteditable="true"], [contenteditable=""]',
+  )
+}
+
+function seekByMs(deltaMs: number): void {
+  const el = audioEl.value
+  if (!el) return
+  const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : Infinity
+  el.currentTime = Math.min(Math.max(0, el.currentTime + deltaMs / 1000), dur)
+  currentTimeMs.value = el.currentTime * 1000
+  syncStanzaHighlight()
+}
+
+function onEditorShortcutKeydown(event: KeyboardEvent): void {
+  if (event.ctrlKey || event.metaKey || event.altKey) return
+  if (isTypingTarget(event.target)) return
+  // O ref só é atualizado por syncStanzaHighlight (timeupdate/rAF); teclas
+  // podem chegar antes de qualquer tick — resolve o índice na hora.
+  syncStanzaHighlight()
+  switch (event.code) {
+    case 'Space': {
+      if (!audioSrc.value) return
+      event.preventDefault()
+      onTogglePlay()
+      break
+    }
+    case 'Enter': {
+      let index = activeStanzaIndex.value
+      // Fim (Shift) grava na ÚLTIMA frase válida — após marcar início o
+      // destaque avança e pode apontar além do fim da lista.
+      if (index < 0 || !lyrics.value[index]) {
+        if (event.shiftKey && lyrics.value.length) index = lyrics.value.length - 1
+        else return
+      }
+      event.preventDefault()
+      if (event.shiftKey) void onMarkStanzaEnd(index)
+      else void onMarkStanzaTime(index)
+      break
+    }
+    case 'ArrowDown': {
+      if (!lyrics.value.length) return
+      event.preventDefault()
+      activeStanzaIndexOverride.value = Math.min(
+        activeStanzaIndex.value + 1,
+        lyrics.value.length - 1,
+      )
+      break
+    }
+    case 'ArrowUp': {
+      if (!lyrics.value.length) return
+      event.preventDefault()
+      activeStanzaIndexOverride.value = Math.max(activeStanzaIndex.value - 1, 0)
+      break
+    }
+    case 'ArrowRight': {
+      event.preventDefault()
+      seekByMs(event.shiftKey ? EDITOR_SEEK_FINE_MS : EDITOR_SEEK_COARSE_MS)
+      break
+    }
+    case 'ArrowLeft': {
+      event.preventDefault()
+      seekByMs(event.shiftKey ? -EDITOR_SEEK_FINE_MS : -EDITOR_SEEK_COARSE_MS)
+      break
+    }
+    case 'KeyK': {
+      if (!audioSrc.value) return
+      event.preventDefault()
+      if (playerIsFloating.value) restorePlayer()
+      else playerManualFloat.value = true
+      break
+    }
+    case 'KeyJ': {
+      event.preventDefault()
+      asideCollapsed.value = !asideCollapsed.value
+      break
+    }
+    case 'Backspace': {
+      // Voltar (botão Back do header): metáfora universal do navegador;
+      // guarda anti-digitação acima impede disparo dentro de campos.
+      event.preventDefault()
+      onBack()
+      break
+    }
+    default:
+      break
+  }
+}
 
 /** Índice da estrofe ativa no tempo atual (última com time <= currentTime). */
 const computedActiveIndex = computed(() => {
@@ -2132,6 +2235,9 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 onMounted(async () => {
+  // Atalhos de produtividade (Espaço/Enter/setas/K/J/Backspace) — mapa no
+  // bloco de onEditorShortcutKeydown; removidos no onUnmounted.
+  window.addEventListener('keydown', onEditorShortcutKeydown)
   // Outbox: sincroniza operações offline pendentes (login/boot) e liga o loop.
   startOutboxLoop()
   // Query params vindos da Central de Mídia (?collection=ID&new=1|import=1)
@@ -2172,6 +2278,7 @@ onMounted(async () => {
       <button
         type="button"
         class="editor__btn"
+        :title="t('media.editor.back') + ' (Backspace)'"
         @click="onBack"
       >
         <i
@@ -2240,7 +2347,7 @@ onMounted(async () => {
       <button
         type="button"
         class="editor__aside-toggle"
-        :title="asideCollapsed ? t('media.editor.showPanels') : t('media.editor.hidePanels')"
+        :title="(asideCollapsed ? t('media.editor.showPanels') : t('media.editor.hidePanels')) + ' (J)'"
         @click="asideCollapsed = !asideCollapsed"
       >
         <i
@@ -2948,7 +3055,7 @@ onMounted(async () => {
                         type="button"
                         class="editor__player-btn editor__player-minimize"
                         data-testid="editor-player-minimize"
-                        title="Ocultar player (deixar só o flutuante)"
+                        title="Ocultar player (deixar só o flutuante) · K"
                         aria-label="Ocultar player (deixar só o flutuante)"
                         @click="playerManualFloat = true"
                       >
