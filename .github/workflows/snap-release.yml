@@ -33,6 +33,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           INPUT_VERSION: ${{ inputs.version }}
+          PROMOTE_REVISION: ${{ inputs.promote_revision }}
         run: |
           set -euo pipefail
           if [ "${PROMOTE_REVISION}" != "" ]; then
@@ -43,8 +44,6 @@ jobs:
           TAG="v${TAG#v}"
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Tag inválida'; exit 1; }
           echo "value=$TAG" >> "$GITHUB_OUTPUT"
-        env:
-          PROMOTE_REVISION: ${{ inputs.promote_revision }}
       - name: Decide publication
         id: decision
         shell: bash
@@ -52,6 +51,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TARGET_REF: ${{ steps.tag.outputs.value }}
           WORKFLOW_SHA: ${{ github.sha }}
+          PROMOTE_REVISION: ${{ inputs.promote_revision }}
         run: |
           set -euo pipefail
           # Modo promote: sem tag, decide vira no-op
@@ -63,8 +63,6 @@ jobs:
           gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/release-publish-decision.mjs?ref=${WORKFLOW_SHA}" -H 'Accept: application/vnd.github.raw' > "$script"
           node "$script" --fetch --repo "$GITHUB_REPOSITORY" --ref "$TARGET_REF"
           rm -f "$script"
-        env:
-          PROMOTE_REVISION: ${{ inputs.promote_revision }}
   # Promove revisão existente p/ latest/stable usando as credenciais da loja
   # (SNAPCRAFT_STORE_CREDENTIALS). Inputs SEMPRE via env, nunca inline em run:.
   promote:
