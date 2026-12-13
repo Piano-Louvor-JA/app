@@ -7,7 +7,10 @@ on:
     inputs:
       version:
         description: 'Tag ou versão existente'
-        required: true
+        required: false
+      promote_revision:
+        description: 'Promover revisão (número) para latest/stable (ex.: 15)'
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -32,10 +35,16 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
+          if [ "${PROMOTE_REVISION}" != "" ]; then
+            echo "value=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           TAG="${RELEASE_TAG:-$INPUT_VERSION}"
           TAG="v${TAG#v}"
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Tag inválida'; exit 1; }
           echo "value=$TAG" >> "$GITHUB_OUTPUT"
+        env:
+          PROMOTE_REVISION: ${{ inputs.promote_revision }}
       - name: Decide publication
         id: decision
         shell: bash
@@ -45,10 +54,33 @@ jobs:
           WORKFLOW_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          # Modo promote: sem tag, decide vira no-op
+          if [ "${PROMOTE_REVISION}" != "" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           script="$(mktemp --suffix=.mjs)"
           gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/release-publish-decision.mjs?ref=${WORKFLOW_SHA}" -H 'Accept: application/vnd.github.raw' > "$script"
           node "$script" --fetch --repo "$GITHUB_REPOSITORY" --ref "$TARGET_REF"
           rm -f "$script"
+        env:
+          PROMOTE_REVISION: ${{ inputs.promote_revision }}
+  # Promove revisão existente p/ latest/stable usando as credenciais da loja
+  # (SNAPCRAFT_STORE_CREDENTIALS). Inputs SEMPRE via env, nunca inline em run:.
+  promote:
+    if: github.event_name == 'workflow_dispatch' && inputs.promote_revision != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Promote revision to latest/stable
+        env:
+          PROMOTE_REVISION: ${{ inputs.promote_revision }}
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          set -euo pipefail
+          [[ "$PROMOTE_REVISION" =~ ^[0-9]+$ ]] || { echo "::error::promote_revision deve ser numérico"; exit 1; }
+          [ -n "$SNAPCRAFT_STORE_CREDENTIALS" ] || { echo "::error::SNAPCRAFT_STORE_CREDENTIALS ausente"; exit 1; }
+          sudo snap install snapcraft --classic
+          snapcraft release louvorja-piano "$PROMOTE_REVISION" latest/stable
   snap:
     needs: decide
     if: needs.decide.outputs.publish == 'true'
