@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   updateCustomCollection: vi.fn(async () => null),
   listCustomCollections: vi.fn(async () => [] as Array<Record<string, unknown>>),
   listCustomMusics: vi.fn(async () => [] as Array<Record<string, unknown>>),
+  listAllCustomMusics: vi.fn(async () => [] as Array<Record<string, unknown>>),
   updateCustomMusic: vi.fn(async () => null),
   uploadCustomFile: vi.fn(async () => null),
   createCustomCollection: vi.fn(async () => ({ id: 9 })),
@@ -79,6 +80,7 @@ vi.mock('../../services/local-custom-store', () => ({
 vi.mock('../../services/custom-catalog', () => ({
   listCustomCollections: mocks.listCustomCollections,
   listCustomMusics: mocks.listCustomMusics,
+  listAllCustomMusics: mocks.listAllCustomMusics,
   createCustomCollection: mocks.createCustomCollection,
   createCustomMusic: mocks.createCustomMusic,
   createCustomLyric: vi.fn(async () => null),
@@ -94,7 +96,6 @@ vi.mock('../../services/custom-catalog', () => ({
   customFileUrl: (p: string) => `/files/${p}`,
   addOfficialMusicToCollection: vi.fn(async () => null),
   copyCustomMusic: vi.fn(async () => null),
-  listAllCustomMusics: vi.fn(async () => []),
   resolveMediaTrack: vi.fn(async () => null),
 }))
 
@@ -131,6 +132,7 @@ beforeEach(() => {
     { id: 3, name: 'Adoração', coverUrl: null, musicsCount: 0, isOwner: true },
   ])
   mocks.listCustomMusics.mockResolvedValue([])
+    mocks.listAllCustomMusics.mockResolvedValue([])
 })
 
 describe('SPEC-editor-ux-v1 — deslogado (AC1)', () => {
@@ -262,6 +264,10 @@ describe('SPEC v3.1 — single ≠ coletânea (Rafael 24/11)', () => {
     mocks.listCustomMusics.mockResolvedValue([
       { id: -7, name: 'Single Teste', status: 'draft', officialMusicId: null },
     ])
+    // v3.2: view Singles lista TODAS as músicas (listAllCustomMusics)
+    mocks.listAllCustomMusics.mockResolvedValue([
+      { id: -7, name: 'Single Teste', status: 'draft', officialMusicId: null },
+    ])
     const { getLocalMusic } = await import('../../services/local-custom-store')
     vi.mocked(getLocalMusic).mockReturnValue({
       id: -7,
@@ -275,8 +281,14 @@ describe('SPEC v3.1 — single ≠ coletânea (Rafael 24/11)', () => {
     // v3.2: backing "Singles" saiu da lista de coletâneas — a entrada de
     // singles É o dropdown de músicas (abrir = carrega o backing).
     if (selected === 'singles') {
-      const _ms = w.find('[data-testid="music-select"]')
-      if (_ms.exists()) { await _ms.trigger('click'); await flushPromises(); await flushPromises() }
+      // abre o dropdown de singles SEM fechar um eventual já aberto
+      const _st0 = w.vm.$.devtoolsRawSetupState as unknown as Record<string, never> & { musicMenuOpen: { value: boolean } }
+      if (!_st0.musicMenuOpen?.value) {
+        const _ms = w.find('[data-testid="music-select"]')
+        if (_ms.exists()) { await _ms.trigger('click') }
+      }
+      await flushPromises(); await flushPromises()
+      const _st1 = w.vm.$.devtoolsRawSetupState as unknown as Record<string, { value: unknown }>
     } else {
       const _st = w.vm.$.devtoolsRawSetupState as unknown as Record<string, never> & { collectionMenuOpen: { value: boolean } }
       if (!_st.collectionMenuOpen?.value) {

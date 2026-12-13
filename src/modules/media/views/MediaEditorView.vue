@@ -456,6 +456,19 @@ async function onCollectionChange(): Promise<void> {
     musics.value = []
     return
   }
+  // Backing "Singles" = TODAS as músicas (coletânea é só agrupamento:
+  // Rafael 13/12 — dropdown de singles nunca fica vazio quando há
+  // músicas em outros agrupamentos).
+  const col = collections.value.find((c) => c.id === selectedCollectionId.value)
+  if (col != null && col.name === SINGLES_COLLECTION_NAME) {
+    loading.value = true
+    try {
+      musics.value = await listAllCustomMusics()
+    } finally {
+      loading.value = false
+    }
+    return
+  }
   loading.value = true
   try {
     musics.value = await listCustomMusics(selectedCollectionId.value)
