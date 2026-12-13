@@ -1734,6 +1734,38 @@ let previewVisibilityObserver: IntersectionObserver | null = null
 /** Flutuante = saiu da vista ao rolar OU o usuário minimizou por vontade. */
 const playerIsFloating = computed(() => playerFloating.value || playerManualFloat.value)
 
+/** Volume do player do editor (UX Rafael 13/12): aplica no <audio> e persiste. */
+function loadPlayerVolume(): number {
+  try {
+    const raw = localStorage.getItem(USER_PREFERENCE_KEYS.editorPlayerVolume)
+    if (raw == null) return 1
+    const v = Number(raw)
+    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1
+  } catch {
+    return 1
+  }
+}
+const playerVolume = ref(loadPlayerVolume())
+
+function onPlayerVolumeInput(event: Event) {
+  const target = event.target as HTMLInputElement
+  playerVolume.value = Number(target.value) / 100
+}
+
+watch(playerVolume, (v) => {
+  try {
+    localStorage.setItem(USER_PREFERENCE_KEYS.editorPlayerVolume, String(v))
+  } catch {
+    // storage bloqueado: volume da sessão segue funcionando
+  }
+  if (audioEl.value) audioEl.value.volume = v
+})
+
+// Áudio (re)carregado herda o volume escolhido
+watch(audioSrc, () => {
+  if (audioEl.value) audioEl.value.volume = playerVolume.value
+})
+
 const { positionStyle: playerDragStyle, dragging: playerDragging, onPointerDown: onPlayerPointerDown } =
   useFloatingDrag(playerRoot, USER_PREFERENCE_KEYS.editorPlayerPosition, {
     stackOrder: FLOATING_STACK_ORDER.media,
@@ -2872,6 +2904,29 @@ onMounted(async () => {
                       class="editor__player-time editor__player-time--total"
                       data-testid="editor-clock-total"
                     >{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
+                    <!-- Volume (UX Rafael 13/12): ícone + slider, aplica no
+                         <audio> e persiste entre sessões. -->
+                    <div
+                      class="editor__player-volume"
+                      data-testid="editor-player-volume"
+                    >
+                      <i
+                        class="ti"
+                        :class="playerVolume === 0 ? 'ti-volume-off' : 'ti-volume'"
+                        aria-hidden="true"
+                      />
+                      <input
+                        class="editor__player-volume-range"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="1"
+                        :value="Math.round(playerVolume * 100)"
+                        data-testid="editor-player-volume-range"
+                        aria-label="Volume"
+                        @input="onPlayerVolumeInput"
+                      >
+                    </div>
                   </div>
                 </Teleport>
               </div>
@@ -4759,6 +4814,22 @@ onMounted(async () => {
 .editor__player--floating .editor__player-seek {
   flex: 1 1 90px;
   min-width: 0;
+}
+
+/* Volume (UX 13/12): ícone + slider compactos, no embutido e no flutuante. */
+.editor__player-volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 15px;
+}
+
+.editor__player-volume-range {
+  width: 64px;
+  accent-color: var(--ds-color-primary, #f59e0b);
+  cursor: pointer;
 }
 
 .editor__player-btn {
