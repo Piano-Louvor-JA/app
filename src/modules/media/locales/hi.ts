@@ -145,6 +145,8 @@ export default {
       "addMenuSingle": "नया सिंगल",
       "addMenuOfficial": "आधिकारिक भजन",
       "singlesTitle": "सिंगल्स",
+
+      "createCollectionTitle": "संग्रह बनाएँ (सिंगल्स का समूह)",
       "singleNamePlaceholder": "सिंगल का नाम",
       "createSingleTitle": "एक सिंगल (अलग गीत) बनाता है",
       "kebabActions": "{name} के लिए क्रियाएँ",

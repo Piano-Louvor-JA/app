@@ -145,6 +145,8 @@ export default {
       "addMenuSingle": "Yeni single",
       "addMenuOfficial": "Resmî ilahi",
       "singlesTitle": "Single'lar",
+
+      "createCollectionTitle": "Koleksiyon oluştur (single'ların gruplanması)",
       "singleNamePlaceholder": "Single adı",
       "createSingleTitle": "Bir single (bağımsız şarkı) oluşturur",
       "kebabActions": "{name} için işlemler",

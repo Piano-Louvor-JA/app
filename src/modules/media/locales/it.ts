@@ -140,6 +140,8 @@ export default {
       "addMenuSingle": "Nuovo singolo",
       "addMenuOfficial": "Inno ufficiale",
       "singlesTitle": "Singoli",
+
+      "createCollectionTitle": "Crea una collezione (raggruppamento di singoli)",
       "singleNamePlaceholder": "Nome del singolo",
       "createSingleTitle": "Crea un singolo (brano singolo)",
       "kebabActions": "Azioni di {name}",

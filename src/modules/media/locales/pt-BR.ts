@@ -146,6 +146,8 @@ export default {
       "addMenuSingle": "Novo single",
       "addMenuOfficial": "Hino oficial",
       "singlesTitle": "Singles",
+
+      "createCollectionTitle": "Cria uma coletânea (agrupamento de singles)",
       "singleNamePlaceholder": "Nome do single",
       "createSingleTitle": "Cria um single (música avulsa)",
       "kebabActions": "Ações para {name}",

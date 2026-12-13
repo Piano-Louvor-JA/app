@@ -145,6 +145,8 @@ export default {
       "addMenuSingle": "新しいシングル",
       "addMenuOfficial": "公式賛美歌",
       "singlesTitle": "シングル",
+
+      "createCollectionTitle": "コレクションを作成（シングルのグループ化）",
       "singleNamePlaceholder": "シングル名",
       "createSingleTitle": "シングル（単独の曲）を作成します",
       "kebabActions": "{name} の操作",

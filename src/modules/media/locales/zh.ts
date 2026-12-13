@@ -145,6 +145,8 @@ export default {
       "addMenuSingle": "新单曲",
       "addMenuOfficial": "官方圣诗",
       "singlesTitle": "单曲",
+
+      "createCollectionTitle": "创建合集（单曲编组）",
       "singleNamePlaceholder": "单曲名称",
       "createSingleTitle": "创建单曲（独立歌曲）",
       "kebabActions": "{name} 的操作",

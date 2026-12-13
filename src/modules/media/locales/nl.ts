@@ -140,6 +140,8 @@ export default {
       "addMenuSingle": "Nieuwe single",
       "addMenuOfficial": "Officiële gezang",
       "singlesTitle": "Singles",
+
+      "createCollectionTitle": "Maak een collectie (groepering van singles)",
       "singleNamePlaceholder": "Naam van de single",
       "createSingleTitle": "Maakt een single (los nummer)",
       "kebabActions": "Acties voor {name}",

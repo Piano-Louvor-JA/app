@@ -145,6 +145,8 @@ export default {
       "addMenuSingle": "أغنية منفردة جديدة",
       "addMenuOfficial": "ترنيمة رسمية",
       "singlesTitle": "أغاني منفردة",
+
+      "createCollectionTitle": "إنشاء مجموعة (تجميع أغنيات مفردة)",
       "singleNamePlaceholder": "اسم الأغنية المنفردة",
       "createSingleTitle": "ينشئ أغنية منفردة (مقطوعة مستقلة)",
       "kebabActions": "إجراءات لـ {name}",

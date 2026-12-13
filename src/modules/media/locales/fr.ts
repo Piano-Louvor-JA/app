@@ -210,6 +210,8 @@ export default {
       "addMenuSingle": "Nouveau single",
       "addMenuOfficial": "Hymne officiel",
       "singlesTitle": "Singles",
+
+      "createCollectionTitle": "Crée une collection (regroupement de singles)",
       "singleNamePlaceholder": "Nom du single",
       "createSingleTitle": "Crée un single (chant individuel)",
       "kebabActions": "Actions pour {name}",

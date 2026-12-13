@@ -210,6 +210,8 @@ export default {
       "addMenuSingle": "Новый сингл",
       "addMenuOfficial": "Официальный гимн",
       "singlesTitle": "Синглы",
+
+      "createCollectionTitle": "Создать сборник (группировка синглов)",
       "singleNamePlaceholder": "Название сингла",
       "createSingleTitle": "Создаёт сингл (отдельная песня)",
       "kebabActions": "Действия для {name}",

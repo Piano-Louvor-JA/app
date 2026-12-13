@@ -145,6 +145,8 @@ export default {
       "addMenuSingle": "새 싱글",
       "addMenuOfficial": "공식 찬송가",
       "singlesTitle": "싱글",
+
+      "createCollectionTitle": "컬렉션 만들기(싱글 그룹화)",
       "singleNamePlaceholder": "싱글 이름",
       "createSingleTitle": "싱글(단독 곡)을 만듭니다",
       "kebabActions": "{name} 작업",
