@@ -8,12 +8,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const openMock = vi.fn()
 const maximizeMock = vi.fn()
+const routerPushMock = vi.fn(async () => {})
 
 vi.mock('../../stores/useMediaStore', () => ({
   useMediaStore: () => ({
     open: (...a: unknown[]) => openMock(...(a as [])),
     maximize: () => maximizeMock(),
   }),
+}))
+
+vi.mock('@/router', () => ({
+  default: {
+    push: (...a: unknown[]) => routerPushMock(...(a as [])),
+    currentRoute: { value: { name: 'albums' } },
+  },
 }))
 
 import { openMusicPlayer } from '../open-music-player'
@@ -57,7 +65,23 @@ describe('openMusicPlayer', () => {
       project: true,
     })
     expect(maximizeMock).toHaveBeenCalled()
+    expect(routerPushMock).toHaveBeenCalledWith({ name: 'media' })
     expect(r).toEqual({ ok: true, warningKey: 'media.messages.w' })
+  })
+
+  // UX 13/12 — bug original do "player maximizado quebrado": maximize() esconde
+  // o MediaChrome e a UI maximizada vive na rota media; sem navegar, a música
+  // tocava sem UI em canto nenhum. O contrato maximizado agora navega (mesmo
+  // padrão do onExpand do MediaChrome).
+  it('floating: true -> abre minimized, NÃO maximiza e NÃO navega (chrome flutuante fica na tela atual)', async () => {
+    openMock.mockResolvedValue({ ok: true })
+    const r = await openMusicPlayer({ musicId: 7, mode: 'audio', floating: true })
+    expect(openMock).toHaveBeenCalledWith(
+      expect.objectContaining({ musicId: 7, minimized: true }),
+    )
+    expect(maximizeMock).not.toHaveBeenCalled()
+    expect(routerPushMock).not.toHaveBeenCalled()
+    expect(r.ok).toBe(true)
   })
 
   it('project undefined repassa undefined (opt-out do store resolve); albumId ausente -> null', async () => {
