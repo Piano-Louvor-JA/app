@@ -190,7 +190,10 @@ export function useFloatingDrag(
   function onPointerDown(event: PointerEvent) {
     if (event.button !== 0 || drag) return
     const target = event.target as HTMLElement | null
-    if (target?.closest('button')) return
+    /* Elementos interativos nunca iniciam arraste: botões, inputs (seek e
+     * volume dos players flutuantes — pointerdown aqui precisava chegar ao
+     * slider, não virar drag) e áreas marcadas data-no-drag. */
+    if (target?.closest('button, input, textarea, select, [contenteditable], [data-no-drag]')) return
     const el = rootRef.value
     /* v8 ignore next -- o handler só existe com o elemento montado */
     if (!el) return

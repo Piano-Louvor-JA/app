@@ -1752,6 +1752,18 @@ function onPlayerVolumeInput(event: Event) {
   playerVolume.value = Number(target.value) / 100
 }
 
+/** Mudo com memória: clicar no ícone silencia; clicar de novo volta ao
+ * último volume usado (nunca volta pra 0 — volta pro valor anterior). */
+let lastNonZeroVolume = 1
+function togglePlayerMute() {
+  if (playerVolume.value > 0) {
+    lastNonZeroVolume = playerVolume.value
+    playerVolume.value = 0
+  } else {
+    playerVolume.value = lastNonZeroVolume > 0 ? lastNonZeroVolume : 1
+  }
+}
+
 watch(playerVolume, (v) => {
   try {
     localStorage.setItem(USER_PREFERENCE_KEYS.editorPlayerVolume, String(v))
@@ -2831,102 +2843,183 @@ onMounted(async () => {
                     <!-- MINI-PALCO (só no flutuante): bg + letra atual minificados,
                          mesma árvore do MediaStageRenderer (RF-2.1 — a escala vem
                          do container 16:9, estética idêntica à projeção). -->
-                    <div
-                      v-if="playerIsFloating"
-                      class="editor__player__stage"
-                      data-testid="editor-player-stage"
-                    >
-                      <MediaStageRenderer
-                        variant="operator"
-                        :lyric="activeStanza.lyric"
-                        :aux-lyric="activeStanza.auxLyric || ''"
-                        :title="musicName || ''"
-                        :image-url="activeStanza.imageUrl ? customFileUrl(activeStanza.imageUrl) : null"
-                        :is-cover="false"
-                      />
-                    </div>
-                    <button
-                      v-if="playerIsFloating"
-                      type="button"
-                      class="editor__player-btn"
-                      data-testid="editor-player-restore"
-                      title="Restaurar player no painel"
-                      aria-label="Restaurar player no painel"
-                      @click="restorePlayer"
-                    >
-                      <i
-                        class="ti ti-arrows-minimize"
-                        aria-hidden="true"
-                      />
-                    </button>
-                    <button
-                      v-if="!playerIsFloating"
-                      type="button"
-                      class="editor__player-btn editor__player-minimize"
-                      data-testid="editor-player-minimize"
-                      title="Ocultar player (deixar só o flutuante)"
-                      aria-label="Ocultar player (deixar só o flutuante)"
-                      @click="playerManualFloat = true"
-                    >
-                      <i
-                        class="ti ti-picture-in-picture"
-                        aria-hidden="true"
-                      />
-                    </button>
-                    <button
-                      type="button"
-                      class="editor__player-btn"
-                      data-testid="editor-player-toggle"
-                      :title="isPlaying ? 'Pausar' : 'Tocar'"
-                      @click="onTogglePlay"
-                    >
-                      <i
-                        :class="isPlaying ? 'ti ti-player-pause' : 'ti ti-player-play'"
-                        aria-hidden="true"
-                      />
-                    </button>
-                    <span
-                      class="editor__player-time"
-                      data-testid="editor-clock-current"
-                    >{{ timeLabelOf(currentTimeMs) }}</span>
-                    <input
-                      class="editor__player-seek"
-                      type="range"
-                      min="0"
-                      :max="audioDurationMs || 0"
-                      step="1"
-                      :value="Math.round(currentTimeMs)"
-                      data-testid="editor-player-seek"
-                      aria-label="Posição do áudio"
-                      @input="onSeekInput"
-                    >
-                    <span
-                      class="editor__player-time editor__player-time--total"
-                      data-testid="editor-clock-total"
-                    >{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
-                    <!-- Volume (UX Rafael 13/12): ícone + slider, aplica no
-                         <audio> e persiste entre sessões. -->
-                    <div
-                      class="editor__player-volume"
-                      data-testid="editor-player-volume"
-                    >
-                      <i
-                        class="ti"
-                        :class="playerVolume === 0 ? 'ti-volume-off' : 'ti-volume'"
-                        aria-hidden="true"
-                      />
+                    <!-- ═══ FLOATING (UX 13/12 v3): card estilo YouTube-mini +
+                         media-chrome — cabeçalho c/ alça + restaurar, palco
+                         16:9 com seek sobreposto e tempos em overlay, linha
+                         de controles (play redondo + volume c/ mute). ═══ -->
+                    <template v-if="playerIsFloating">
+                      <div class="editor__player__head">
+                        <i
+                          class="ti ti-grip-horizontal"
+                          aria-hidden="true"
+                        />
+                        <span class="editor__player__head-label">Player</span>
+                        <button
+                          type="button"
+                          class="editor__player-btn editor__player-restore"
+                          data-testid="editor-player-restore"
+                          title="Restaurar player no painel (duplo clique na alça também)"
+                          aria-label="Restaurar player no painel"
+                          @click="restorePlayer"
+                          @dblclick.stop="restorePlayer"
+                        >
+                          <i
+                            class="ti ti-arrows-minimize"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                      <div
+                        class="editor__player__stage"
+                        data-testid="editor-player-stage"
+                      >
+                        <MediaStageRenderer
+                          variant="operator"
+                          :lyric="activeStanza.lyric"
+                          :aux-lyric="activeStanza.auxLyric || ''"
+                          :title="musicName || ''"
+                          :image-url="activeStanza.imageUrl ? customFileUrl(activeStanza.imageUrl) : null"
+                          :is-cover="false"
+                        />
+                        <!-- Seek sobre a borda inferior do palco (padrão YouTube mini) -->
+                        <input
+                          class="editor__player-seek editor__player-seek--overlay"
+                          type="range"
+                          min="0"
+                          :max="audioDurationMs || 0"
+                          step="1"
+                          :value="Math.round(currentTimeMs)"
+                          data-testid="editor-player-seek"
+                          aria-label="Posição do áudio"
+                          @input="onSeekInput"
+                        >
+                        <!-- Tempos em overlay, canto inferior direito -->
+                        <span class="editor__player__overlay">
+                          <span data-testid="editor-clock-current">{{ timeLabelOf(currentTimeMs) }}</span>
+                          <span class="editor__player__overlay-sep">/</span>
+                          <span data-testid="editor-clock-total">{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
+                        </span>
+                      </div>
+                      <div class="editor__player__row">
+                        <button
+                          type="button"
+                          class="editor__player-btn editor__player-toggle"
+                          data-testid="editor-player-toggle"
+                          :title="isPlaying ? 'Pausar' : 'Tocar'"
+                          @click="onTogglePlay"
+                        >
+                          <i
+                            :class="isPlaying ? 'ti ti-player-pause' : 'ti ti-player-play'"
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          class="editor__player-btn editor__player-mute"
+                          data-testid="editor-player-mute"
+                          :title="playerVolume === 0 ? 'Desativar mudo' : 'Mudo'"
+                          :aria-label="playerVolume === 0 ? 'Desativar mudo' : 'Mudo'"
+                          @click="togglePlayerMute"
+                        >
+                          <i
+                            class="ti"
+                            :class="playerVolume === 0 ? 'ti-volume-off' : 'ti-volume'"
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <input
+                          class="editor__player-volume-range"
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="1"
+                          :value="Math.round(playerVolume * 100)"
+                          data-testid="editor-player-volume-range"
+                          aria-label="Volume"
+                          @input="onPlayerVolumeInput"
+                        >
+                      </div>
+                    </template>
+
+                    <!-- ═══ INLINE (painel de prévia): controles clássicos. ═══ -->
+                    <template v-else>
+                      <button
+                        type="button"
+                        class="editor__player-btn editor__player-minimize"
+                        data-testid="editor-player-minimize"
+                        title="Ocultar player (deixar só o flutuante)"
+                        aria-label="Ocultar player (deixar só o flutuante)"
+                        @click="playerManualFloat = true"
+                      >
+                        <i
+                          class="ti ti-picture-in-picture"
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        class="editor__player-btn"
+                        data-testid="editor-player-toggle"
+                        :title="isPlaying ? 'Pausar' : 'Tocar'"
+                        @click="onTogglePlay"
+                      >
+                        <i
+                          :class="isPlaying ? 'ti ti-player-pause' : 'ti ti-player-play'"
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <span
+                        class="editor__player-time"
+                        data-testid="editor-clock-current"
+                      >{{ timeLabelOf(currentTimeMs) }}</span>
                       <input
-                        class="editor__player-volume-range"
+                        class="editor__player-seek"
                         type="range"
                         min="0"
-                        max="100"
+                        :max="audioDurationMs || 0"
                         step="1"
-                        :value="Math.round(playerVolume * 100)"
-                        data-testid="editor-player-volume-range"
-                        aria-label="Volume"
-                        @input="onPlayerVolumeInput"
+                        :value="Math.round(currentTimeMs)"
+                        data-testid="editor-player-seek"
+                        aria-label="Posição do áudio"
+                        @input="onSeekInput"
                       >
-                    </div>
+                      <span
+                        class="editor__player-time editor__player-time--total"
+                        data-testid="editor-clock-total"
+                      >{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
+                      <!-- Volume (UX Rafael 13/12): ícone + slider, aplica no
+                           <audio> e persiste entre sessões. -->
+                      <div
+                        class="editor__player-volume"
+                        data-testid="editor-player-volume"
+                      >
+                        <button
+                          type="button"
+                          class="editor__player-btn editor__player-mute"
+                          data-testid="editor-player-mute"
+                          :title="playerVolume === 0 ? 'Desativar mudo' : 'Mudo'"
+                          :aria-label="playerVolume === 0 ? 'Desativar mudo' : 'Mudo'"
+                          @click="togglePlayerMute"
+                        >
+                          <i
+                            class="ti"
+                            :class="playerVolume === 0 ? 'ti-volume-off' : 'ti-volume'"
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <input
+                          class="editor__player-volume-range"
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="1"
+                          :value="Math.round(playerVolume * 100)"
+                          data-testid="editor-player-volume-range"
+                          aria-label="Volume"
+                          @input="onPlayerVolumeInput"
+                        >
+                      </div>
+                    </template>
                   </div>
                 </Teleport>
               </div>
@@ -4772,9 +4865,9 @@ onMounted(async () => {
 
 /* UX 13/12 — modo flutuante (teleportado para o body): mini player estilo
    media-chrome: fixo no canto, arrastável, posição persistida; restaurável. */
-/* Distribuição do flutuante (13/12, feedback Rafael): 2 linhas —
-   [play · tempo atual · total · volume · restaurar] em cima, seek
-   largura total embaixo. Antes tudo numa linha só esmagava o seek. */
+/* Distribuição do flutuante (13/12 v3, feedback Rafael): CARD em coluna —
+   cabeçalho c/ alça + restaurar, palco 16:9 com seek sobreposto e tempos
+   em overlay, linha de controles (play redondo + mute + volume). */
 .editor__player--floating {
   position: fixed;
   right: 2rem;
@@ -4783,42 +4876,118 @@ onMounted(async () => {
   z-index: 111;
   width: min(360px, calc(100vw - 3rem));
   border-radius: 16px;
-  padding: 10px 12px;
+  padding: 8px 10px 10px;
   box-shadow: 0 10px 32px rgb(0 0 0 / 45%);
   border: 1px solid color-mix(in srgb, #fff 16%, transparent);
   cursor: grab;
   touch-action: none;
   user-select: none;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+/* Cabeçalho do card: alça de arraste + rótulo + restaurar (media-chrome). */
+.editor__player__head {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  align-content: center;
+  color: rgb(255 255 255 / 55%);
+  font-size: 12px;
+  padding: 0 2px;
 }
 
-.editor__player--floating .editor__player-seek {
-  flex: 1 1 100%;
-  order: 9;
-  margin-top: 2px;
+.editor__player__head-label {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 600;
+  font-size: 10px;
 }
 
-.editor__player--floating .editor__player-volume-range {
-  width: 56px;
+.editor__player__head .editor__player-restore {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  border-radius: 8px;
 }
 
 /* MINI-PALCO do flutuante: bg + letra atual minificados (mesma árvore do
    MediaStageRenderer — escala do container, estética da projeção). */
 .editor__player__stage {
-  flex: 1 1 100%;
+  position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 10px;
-  margin-bottom: 8px;
   background: #000;
+  flex: none;
 }
 
 .editor__player__stage :deep(.media-slide-stage) {
   width: 100%;
   height: 100%;
 }
+
+/* Seek sobre a borda inferior do palco (padrão YouTube mini). */
+.editor__player__seek--overlay {
+  position: absolute;
+  bottom: 4px;
+  left: 8px;
+  width: calc(100% - 16px);
+  height: 4px;
+  margin: 0;
+  z-index: 2;
+}
+
+/* Tempos em overlay (canto inferior direito do palco). */
+.editor__player__overlay {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 55%);
+  backdrop-filter: blur(4px);
+  color: rgb(255 255 255 / 92%);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Linha de controles: play redondo laranja em destaque + mute + volume. */
+.editor__player__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.editor__player--floating .editor__player-toggle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ds-color-primary, #f59e0b);
+  color: rgb(20 20 20 / 92%);
+  font-size: 20px;
+  border: none;
+  flex: none;
+}
+
+.editor__player--floating .editor__player-mute {
+  width: 30px;
+  height: 30px;
+  font-size: 16px;
+  flex: none;
+}
+
+.editor__player--floating .editor__player-volume-range {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* (seek do flutuante é o overlay absoluto sobre o palco — sem regra flex) */
 
 .editor__player--dragging,
 .editor__player--dragging * {
