@@ -151,6 +151,8 @@ export default {
     "general": {
       "checkUpdate": "Проверить обновления",
       "checking": "Проверка…",
+      "eulaHint": "Просмотреть принятое лицензионное соглашение (EULA)",
+      "eulaTitle": "Условия использования (EULA)",
       "updateAvailable": "Доступно обновление",
       "updateDesktopOnly": "Только для компьютера",
       "updateError": "Ошибка обновления",
