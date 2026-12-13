@@ -50,6 +50,11 @@ jobs:
         with:
           node-version: 22
 
+      - name: Probe coleção da API clássica (GET /applications, read-only)
+        # Diagnóstico t_02069f8f: se a coleção falhar, a API clássica não está
+        # provisionada para a conta (500 no GET do app individual).
+        run: node scripts/msstore-cli.mjs apps
+
       - name: Status do app antes de qualquer mutação (read-only)
         run: node scripts/msstore-cli.mjs status
 
