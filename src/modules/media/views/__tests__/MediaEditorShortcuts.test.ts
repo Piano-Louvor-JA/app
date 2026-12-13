@@ -264,4 +264,27 @@ describe('Atalhos do editor — produtividade sem mouse (UX Rafael 13/12)', () =
     await flushPromises()
     w.unmount()
   })
+
+  it('+/− controlam o volume em passos de 10% (clamp 0–1, aplica no áudio)', async () => {
+    localStorage.clear()
+    const w = await mountEditorWithAudio()
+    const audio = w.find('audio.editor__audio')
+    const range = w.find('[data-testid="editor-player-volume-range"]')
+    await range.setValue('50')
+    await flushPromises()
+    key('Equal') // +
+    await flushPromises()
+    expect((audio.element as HTMLAudioElement).volume).toBeCloseTo(0.6)
+    key('Minus') // −
+    await flushPromises()
+    expect((audio.element as HTMLAudioElement).volume).toBeCloseTo(0.5)
+    // Clamp no topo e no fundo
+    for (let i = 0; i < 6; i += 1) key('Equal')
+    await flushPromises()
+    expect((audio.element as HTMLAudioElement).volume).toBe(1)
+    for (let i = 0; i < 15; i += 1) key('Minus')
+    await flushPromises()
+    expect((audio.element as HTMLAudioElement).volume).toBe(0)
+    w.unmount()
+  })
 })

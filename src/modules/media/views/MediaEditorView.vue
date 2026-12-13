@@ -1910,6 +1910,22 @@ function onEditorShortcutKeydown(event: KeyboardEvent): void {
       asideCollapsed.value = !asideCollapsed.value
       break
     }
+    case 'Equal':
+    case 'NumpadAdd': {
+      // Volume +10% (clamp 1): tecla universal +, também no teclado numérico.
+      if (!audioSrc.value) return
+      event.preventDefault()
+      playerVolume.value = Math.min(1, Math.round((playerVolume.value + 0.1) * 100) / 100)
+      break
+    }
+    case 'Minus':
+    case 'NumpadSubtract': {
+      // Volume −10% (clamp 0).
+      if (!audioSrc.value) return
+      event.preventDefault()
+      playerVolume.value = Math.max(0, Math.round((playerVolume.value - 0.1) * 100) / 100)
+      break
+    }
     case 'Backspace': {
       // Voltar (botão Back do header): metáfora universal do navegador;
       // guarda anti-digitação acima impede disparo dentro de campos.
