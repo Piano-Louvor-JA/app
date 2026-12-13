@@ -4772,6 +4772,9 @@ onMounted(async () => {
 
 /* UX 13/12 — modo flutuante (teleportado para o body): mini player estilo
    media-chrome: fixo no canto, arrastável, posição persistida; restaurável. */
+/* Distribuição do flutuante (13/12, feedback Rafael): 2 linhas —
+   [play · tempo atual · total · volume · restaurar] em cima, seek
+   largura total embaixo. Antes tudo numa linha só esmagava o seek. */
 .editor__player--floating {
   position: fixed;
   right: 2rem;
@@ -4780,18 +4783,29 @@ onMounted(async () => {
   z-index: 111;
   width: min(360px, calc(100vw - 3rem));
   border-radius: 16px;
-  padding: 8px 12px;
+  padding: 10px 12px;
   box-shadow: 0 10px 32px rgb(0 0 0 / 45%);
   border: 1px solid color-mix(in srgb, #fff 16%, transparent);
   cursor: grab;
   touch-action: none;
   user-select: none;
   flex-wrap: wrap;
+  gap: 6px;
+  align-content: center;
 }
 
-/* MINI-PALCO do flutuante: bg + letra atual minificados. Mesma árvore do
-   MediaStageRenderer — a escala vem do container (container-type: size,
-   unidades cqw), então a estética é idêntica à projeção, só menor. */
+.editor__player--floating .editor__player-seek {
+  flex: 1 1 100%;
+  order: 9;
+  margin-top: 2px;
+}
+
+.editor__player--floating .editor__player-volume-range {
+  width: 56px;
+}
+
+/* MINI-PALCO do flutuante: bg + letra atual minificados (mesma árvore do
+   MediaStageRenderer — escala do container, estética da projeção). */
 .editor__player__stage {
   flex: 1 1 100%;
   aspect-ratio: 16 / 9;
