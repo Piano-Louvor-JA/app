@@ -100,7 +100,15 @@ export function useFloatingDrag(
   preferenceKey: string,
   options: { stackOrder?: number } = {},
 ) {
-  const position = ref<FloatingPosition | null>(loadFloatingPosition(preferenceKey))
+  // Storage bloqueado/indisponível NUNCA pode quebrar o boot do componente:
+  // posição = null = canto padrão (defesa testada em MediaEditorView.test).
+  let initialPosition: FloatingPosition | null = null
+  try {
+    initialPosition = loadFloatingPosition(preferenceKey)
+  } catch {
+    initialPosition = null
+  }
+  const position = ref<FloatingPosition | null>(initialPosition)
   const dragging = ref(false)
   let drag: DragState | null = null
   const stackId = Symbol(preferenceKey)

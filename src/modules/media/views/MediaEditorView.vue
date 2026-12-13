@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n'
 
 import MediaStageRenderer from '../components/MediaStageRenderer.vue'
 import AppConfirm from '@shared/components/AppConfirm.vue'
+import { FLOATING_STACK_ORDER, useFloatingDrag } from '@shared/composables/useFloatingDrag'
+import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
 import { getAuthSession } from '../services/auth-client'
 import { authSession } from '@modules/auth/services/auth-session-ref'
 import { getAuthReadiness } from '@modules/auth/services/firebase-client'
@@ -1715,6 +1717,56 @@ const activeStanzaIndex = ref(-1)
 /** Miniatura: prévia compacta por padrão (não esconde as frases); expandir = palco 16:9. */
 const previewExpanded = ref(false)
 
+/* ---------- UX Rafael 13/12: player flutuante ao rolar (padrão media-chrome) ----------
+ * Player EMBUTIDO em tamanho normal no painel de prévia; quando o preview rola
+ * para fora da vista (.editor__main é quem rola), o player vira MINI e FLUTUANTE
+ * (teleporte para o body, arrastável, posição persistida) com botão RESTAURAR
+ * que devolve o player ao painel. Nunca fullscreen. */
+const playerFloating = ref(false)
+const previewEl = ref<HTMLElement | null>(null)
+const playerRoot = ref<HTMLElement | null>(null)
+let previewVisibilityObserver: IntersectionObserver | null = null
+
+const { positionStyle: playerDragStyle, dragging: playerDragging, onPointerDown: onPlayerPointerDown } =
+  useFloatingDrag(playerRoot, USER_PREFERENCE_KEYS.editorPlayerPosition, {
+    stackOrder: FLOATING_STACK_ORDER.media,
+  })
+
+function observePreviewVisibility() {
+  previewVisibilityObserver?.disconnect()
+  previewVisibilityObserver = null
+  const target = previewEl.value
+  if (!target) return
+  const scrollRoot = document.querySelector('.editor__main') as HTMLElement | null
+  previewVisibilityObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        // Fora da vista = player flutua (só faz sentido com áudio carregado;
+        // sem áudio o player nem renderiza — v-if do template).
+        playerFloating.value = !entry.isIntersecting
+      }
+    },
+    { root: scrollRoot, threshold: 0.35 },
+  )
+  previewVisibilityObserver.observe(target)
+}
+
+watch(previewEl, () => {
+  observePreviewVisibility()
+})
+
+/** Restaurar: player volta ao painel (encaixe imediato) e o preview é trazido
+ * de volta à vista — o usuário decide quando, a qualquer momento. */
+function restorePlayer() {
+  playerFloating.value = false
+  previewEl.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
+
+onUnmounted(() => {
+  previewVisibilityObserver?.disconnect()
+  previewVisibilityObserver = null
+})
+
 /** Índice da estrofe ativa no tempo atual (última com time <= currentTime). */
 const computedActiveIndex = computed(() => {
   let active = -1
@@ -2682,6 +2734,7 @@ onMounted(async () => {
               <!-- Preview WYSIWYG: MediaStageRenderer (o MESMO da projeção, escala por container) -->
               <div
                 v-if="activeStanza"
+                ref="previewEl"
                 class="editor__preview editor__preview--with-player"
                 :class="{
                   'is-playing': isPlaying,
@@ -2727,44 +2780,73 @@ onMounted(async () => {
                   @loadedmetadata="onAudioLoadedMetadata"
                 />
                 <!-- Player próprio com MM:SS.mmm na barra (o nativo só mostra MM:SS).
-                     <audio> fica oculto como motor; UI = play/pause + seek + tempo. -->
-                <div
-                  v-if="audioSrc"
-                  class="editor__player"
-                  data-testid="editor-player"
+                     <audio> fica oculto como motor; UI = play/pause + seek + tempo.
+                     UX 13/12: embutido no painel; ao rolar para fora da vista,
+                     teleporta para o body em modo flutuante (arrastável, padrão
+                     media-chrome), com botão de restaurar. NUNCA fullscreen. -->
+                <Teleport
+                  to="body"
+                  :disabled="!playerFloating"
                 >
-                  <button
-                    type="button"
-                    class="editor__player-btn"
-                    data-testid="editor-player-toggle"
-                    :title="isPlaying ? 'Pausar' : 'Tocar'"
-                    @click="onTogglePlay"
+                  <div
+                    v-if="audioSrc"
+                    ref="playerRoot"
+                    class="editor__player"
+                    :class="{
+                      'editor__player--floating': playerFloating,
+                      'editor__player--dragging': playerDragging,
+                    }"
+                    :style="playerFloating ? playerDragStyle : undefined"
+                    data-testid="editor-player"
+                    @pointerdown="playerFloating ? onPlayerPointerDown($event) : undefined"
                   >
-                    <i
-                      :class="isPlaying ? 'ti ti-player-pause' : 'ti ti-player-play'"
-                      aria-hidden="true"
-                    />
-                  </button>
-                  <span
-                    class="editor__player-time"
-                    data-testid="editor-clock-current"
-                  >{{ timeLabelOf(currentTimeMs) }}</span>
-                  <input
-                    class="editor__player-seek"
-                    type="range"
-                    min="0"
-                    :max="audioDurationMs || 0"
-                    step="1"
-                    :value="Math.round(currentTimeMs)"
-                    data-testid="editor-player-seek"
-                    aria-label="Posição do áudio"
-                    @input="onSeekInput"
-                  >
-                  <span
-                    class="editor__player-time editor__player-time--total"
-                    data-testid="editor-clock-total"
-                  >{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
-                </div>
+                    <button
+                      v-if="playerFloating"
+                      type="button"
+                      class="editor__player-btn"
+                      data-testid="editor-player-restore"
+                      title="Restaurar player no painel"
+                      aria-label="Restaurar player no painel"
+                      @click="restorePlayer"
+                    >
+                      <i
+                        class="ti ti-arrows-minimize"
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      class="editor__player-btn"
+                      data-testid="editor-player-toggle"
+                      :title="isPlaying ? 'Pausar' : 'Tocar'"
+                      @click="onTogglePlay"
+                    >
+                      <i
+                        :class="isPlaying ? 'ti ti-player-pause' : 'ti ti-player-play'"
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <span
+                      class="editor__player-time"
+                      data-testid="editor-clock-current"
+                    >{{ timeLabelOf(currentTimeMs) }}</span>
+                    <input
+                      class="editor__player-seek"
+                      type="range"
+                      min="0"
+                      :max="audioDurationMs || 0"
+                      step="1"
+                      :value="Math.round(currentTimeMs)"
+                      data-testid="editor-player-seek"
+                      aria-label="Posição do áudio"
+                      @input="onSeekInput"
+                    >
+                    <span
+                      class="editor__player-time editor__player-time--total"
+                      data-testid="editor-clock-total"
+                    >{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
+                  </div>
+                </Teleport>
               </div>
               <div
                 v-else
@@ -4557,18 +4639,9 @@ onMounted(async () => {
   flex-direction: column;
   gap: 0.6rem;
   min-width: 0;
-  /* O player (dentro do preview) NÃO pode sumir ao rolar a lista de frases:
-     a faixa do preview gruda no topo do .editor__main (que é quem rola). */
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: color-mix(
-    in srgb,
-    var(--ds-color-surface-card) var(--ds-glass-fill, 72%),
-    transparent
-  );
-  backdrop-filter: blur(var(--ds-blur-active, 16px)) saturate(140%);
-  padding-top: 0.25rem;
+  /* UX 13/12: a faixa NÃO é mais sticky — a página rola livre e, quando o
+     preview sai da vista, o PLAYER vira flutuante (editor__player--floating,
+     teleporte para o body). Sticky devorava altura útil do editor. */
 }
 
 .editor__stage-left {
@@ -4613,6 +4686,34 @@ onMounted(async () => {
   border-radius: 12px;
   background: rgb(0 0 0 / 62%);
   backdrop-filter: blur(6px);
+}
+
+/* UX 13/12 — modo flutuante (teleportado para o body): mini player estilo
+   media-chrome: fixo no canto, arrastável, posição persistida; restaurável. */
+.editor__player--floating {
+  position: fixed;
+  right: 2rem;
+  bottom: calc(var(--ds-dock-height, 5.5rem) + 1.25rem);
+  left: auto;
+  z-index: 111;
+  width: min(340px, calc(100vw - 3rem));
+  border-radius: 16px;
+  padding: 8px 12px;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 45%);
+  border: 1px solid color-mix(in srgb, #fff 16%, transparent);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.editor__player--dragging,
+.editor__player--dragging * {
+  cursor: grabbing;
+}
+
+.editor__player--floating .editor__player-seek {
+  flex: 1 1 90px;
+  min-width: 0;
 }
 
 .editor__player-btn {
