@@ -48,7 +48,18 @@ export async function openMusicPlayer(
 
   if (!result.ok) return result
 
-  if (params.floating !== true) mediaStore.maximize()
+  if (params.floating !== true) {
+    mediaStore.maximize()
+    // Bug original do "player maximizado quebrado" (UX Rafael 13/12):
+    // maximize() esconde o MediaChrome global e a UI maximizada vive na rota
+    // media — sem navegar, a música tocava sem UI em canto nenhum. Mesmo
+    // contrato do onExpand do MediaChrome: maximize + rota do player.
+    // Import dinâmico evita ciclo estático service -> router -> views.
+    const { default: router } = await import('@/router')
+    if (router.currentRoute.value.name !== 'media') {
+      await router.push({ name: 'media' })
+    }
+  }
 
   return result
 }
