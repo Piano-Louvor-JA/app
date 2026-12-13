@@ -484,3 +484,39 @@ describe('regressão de API', () => {
     }
   });
 });
+
+describe('apps (probe read-only da coleção clássica)', () => {
+  test('lista apps via GET /applications sem id, GET-only', async () => {
+    const fetchMock = mockFetch({
+      [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
+      'https://manage.devcenter.microsoft.com/v1.0/my/applications': jsonResponse({
+        value: [
+          { id: '9N1WPDQKFLR9', primaryName: 'LouvorJA - PIANO', pendingApplicationSubmission: { id: 'p1' } },
+          { id: '9XXXXXXXXXX', primaryName: 'Outro', lastPublishedApplicationSubmission: { id: 'l2' } },
+        ],
+      }),
+    });
+    const out = await runCommand('apps', [], { env: ENV, fetchImpl: fetchMock, log });
+    assert.equal(out.count, 2);
+    assert.deepEqual(out.apps[0], { applicationId: '9N1WPDQKFLR9', primaryName: 'LouvorJA - PIANO', pendingSubmissionId: 'p1', lastPublishedSubmissionId: null });
+    assert.equal(out.apps[1].lastPublishedSubmissionId, 'l2');
+    // GET-only na API da Store (POST do token não conta):
+    const hostname = (u) => { try { return new URL(u).hostname; } catch { return '<inválida>'; } };
+    for (const c of fetchMock.calls) {
+      if (hostname(c.url) === 'manage.devcenter.microsoft.com') assert.equal(c.method, 'GET');
+    }
+    assert.ok(fetchMock.calls.some((c) => c.url === 'https://manage.devcenter.microsoft.com/v1.0/my/applications'));
+  });
+
+  test('coleção 500 vira store_api_error com http_status', async () => {
+    const fetchMock = mockFetch({
+      [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
+      'https://manage.devcenter.microsoft.com/v1.0/my/applications': jsonResponse({ error: { code: 'InternalServerError', message: 'boom' } }, 500),
+    });
+    await assert.rejects(() => runCommand('apps', [], { env: ENV, fetchImpl: fetchMock, log }), (e) => {
+      assert.equal(e.code, 'store_api_error');
+      assert.equal(e.extra.http_status, 500);
+      return true;
+    });
+  });
+});
