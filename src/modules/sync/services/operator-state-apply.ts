@@ -3,6 +3,8 @@ import { setUserPreference, getUserPreference } from '@shared/services/user-pref
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
 import { activeLiturgyStateKey } from '@modules/liturgy/services/liturgy-preferences'
 import { getCurrentApiPrefix } from './api-prefix'
+import { unwrapEnvelope } from './sync-v2-envelope'
+import { legacyAbsoluteMediaPaths } from './media-ref'
 
 /**
  * sync v2 fase 2 — PULL: aplicar operator_state do servidor no local (LWW).
@@ -13,11 +15,41 @@ import { getCurrentApiPrefix } from './api-prefix'
  * - namespace desconhecida / payload inválido → ignorado sem quebrar
  * - registra o updatedAt do pull (key própria do outbox)
  *
+ * sync v2 PG-054 (SPEC v2.1.0):
+ * - leitura tolera envelope v2 {"v","data"} E payload bare v1 (RF-003);
+ * - key 'week' é alias legado SÓ-LEITURA (RF-002): mapeada ao idioma
+ *   default da frente (bridge provada no apk, B26);
+ * - estado legado com filePath absoluto ⇒ mídia PENDENTE, item
+ *   PRESERVADO (RF-007) — nunca descartar item por causa de mídia.
+ *
  * Namespaces suportadas (app#336 + app#349):
- * - liturgy::week    → USER_PREFERENCE_KEYS.liturgyState
+ * - liturgy::<idioma> (alias legado 'week' no pull)
  * - scheduled::items → USER_PREFERENCE_KEYS.scheduledState
  * Cada namespace tem META KEY própria (LWW independente por namespace).
  */
+
+const LEGACY_WEEK_ALIAS = 'week'
+const PENDING_LEGACY_MEDIA_KEY = 'pianolouvorja:sync:media:pending-legacy'
+
+/** Paths absolutos de estado legado aplicado — mídia pendente (RF-007). */
+export function pendingLegacyMediaPaths(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(PENDING_LEGACY_MEDIA_KEY) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+
+function markLegacyMediaPending(paths: string[]): void {
+  if (paths.length === 0) return
+  const known = new Set(pendingLegacyMediaPaths())
+  for (const p of paths) known.add(p)
+  try {
+    localStorage.setItem(PENDING_LEGACY_MEDIA_KEY, JSON.stringify([...known]))
+  } catch {
+    // quota — pendências continuam no estado aplicado (item preservado)
+  }
+}
 
 function liturgyMetaKey(prefix = getCurrentApiPrefix()): string {
   return `pianolouvorja:sync:liturgy:${prefix}:updatedAt`
@@ -105,14 +137,21 @@ export function applyOperatorState(items: OperatorStateItem[]): boolean {
   for (const item of items) {
     if (item.deleted_at != null) continue
 
-    let value: unknown
+    let parsed: unknown
     try {
-      value = JSON.parse(item.value_json)
+      parsed = JSON.parse(item.value_json)
     } catch {
       continue
     }
+    // RF-003: leitura tolerante — envelope v2 {"v","data"} ou bare v1
+    const { data: value } = unwrapEnvelope(parsed)
 
-    if (item.namespace === 'liturgy' && item.key === activeLiturgySyncKey()) {
+    const isLiturgyKey =
+      item.namespace === 'liturgy' &&
+      (item.key === activeLiturgySyncKey() ||
+        (item.key === LEGACY_WEEK_ALIAS && activeLiturgySyncKey() === 'pt'))
+
+    if (isLiturgyKey) {
       if (!isValidLiturgyState(value)) continue
 
       const metaKey = liturgyMetaKey()
@@ -121,6 +160,8 @@ export function applyOperatorState(items: OperatorStateItem[]): boolean {
 
       setUserPreference(activeLiturgyStateKey(), value)
       localStorage.setItem(metaKey, String(item.updated_at_ms))
+      // RF-007: estado legado com path absoluto ⇒ mídia pendente, item preservado
+      markLegacyMediaPending(legacyAbsoluteMediaPaths(value))
       applied = true
       continue
     }
