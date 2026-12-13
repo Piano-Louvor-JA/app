@@ -1,0 +1,98 @@
+# Probe diagnóstico READ-ONLY (t_02069f8f): fecha a causa do 500
+# determinístico da API clássica no GET /applications/9N1WPDQKFLR9
+# (runs 49104546044/49104781131: token OK, 500 InternalServerError).
+#
+# (a) probe clássico: GET /v1.0/my/applications (coleção) via
+#     scripts/msstore-cli.mjs apps — sem mutação.
+# (b) opcional (input partner_center_id): probe da API nova
+#     https://api.store.microsoft.com/submission/v1/product/{id}
+#     (token v2 scope https://api.store.microsoft.com/.default +
+#     header X-Seller-Account-Id) via script node inline — sem tocar
+#     o CLI clássico.
+#
+# ZERO mutações (GET apenas). Dispatch-only, environment protegido
+# microsoft-store-draft. Resultado (sucesso OU erro) vai ao step
+# summary — o probe é diagnóstico, então steps usam continue-on-error
+# para ambos rodarem e o output virar evidência.
+name: MS Store Probe (read-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      partner_center_id:
+        description: 'Partner Center ID numérico (opcional; habilita probe da API nova)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe read-only (clássica coleção + API nova)
+    runs-on: ubuntu-24.04
+    environment: microsoft-store-draft
+    env:
+      MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID || secrets.AZURE_AD_TENANT_ID }}
+      MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID || secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+      MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET || secrets.AZURE_AD_APPLICATION_SECRET }}
+      MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID || secrets.SELLER_ID }}
+      MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID || secrets.MS_STORE_PRODUCT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: (a) Probe clássico — GET /applications (coleção, read-only)
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          node scripts/msstore-cli.mjs apps 2>/tmp/probe-classic.err | tee /tmp/probe-classic.json || {
+            echo '### Probe clássico (coleção)' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/probe-classic.err >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+          echo '### Probe clássico (coleção)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/probe-classic.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: (b) Probe API nova — GET /submission/v1/product/{id} (read-only)
+        if: ${{ inputs.partner_center_id != '' }}
+        continue-on-error: true
+        env:
+          PARTNER_CENTER_ID: ${{ inputs.partner_center_id }}
+        run: |
+          set -uo pipefail
+          node --input-type=module -e '
+            const { PARTNER_CENTER_ID, MSSTORE_TENANT_ID, MSSTORE_CLIENT_ID, MSSTORE_CLIENT_SECRET, MSSTORE_SELLER_ID } = process.env;
+            const missing = ["MSSTORE_TENANT_ID","MSSTORE_CLIENT_ID","MSSTORE_CLIENT_SECRET","MSSTORE_SELLER_ID"].filter((k) => !process.env[k]);
+            if (missing.length) { console.error("missing env: " + missing.join(",")); process.exit(0); }
+            const tokenResp = await fetch(`https://login.microsoftonline.com/${MSSTORE_TENANT_ID}/oauth2/v2.0/token`, {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({ grant_type: "client_credentials", client_id: MSSTORE_CLIENT_ID, client_secret: MSSTORE_CLIENT_SECRET, scope: "https://api.store.microsoft.com/.default" }),
+            });
+            const tokenData = await tokenResp.json().catch(() => ({}));
+            if (!tokenResp.ok || !tokenData.access_token) {
+              console.error(`token v2 recusado (HTTP ${tokenResp.status})`);
+              process.exit(0);
+            }
+            const url = `https://api.store.microsoft.com/submission/v1/product/${PARTNER_CENTER_ID}`;
+            const resp = await fetch(url, {
+              method: "GET",
+              headers: { Authorization: `Bearer ${tokenData.access_token}`, "X-Seller-Account-Id": MSSTORE_SELLER_ID },
+            });
+            const text = await resp.text();
+            console.log(`HTTP ${resp.status} GET ${url}`);
+            console.log(text.slice(0, 4000));
+          ' 2>&1 | tee /tmp/probe-newapi.log || true
+          echo '### Probe API nova (product)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/probe-newapi.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

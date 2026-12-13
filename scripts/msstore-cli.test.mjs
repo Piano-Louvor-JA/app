@@ -471,6 +471,91 @@ describe('helpers puros', () => {
   });
 });
 
+describe('apps (GET /applications — coleção, read-only)', () => {
+  const COLLECTION = 'https://manage.devcenter.microsoft.com/v1.0/my/applications';
+
+  test('retorna array mapeado por app (id, nome, published/pending)', async () => {
+    const fetchMock = mockFetch({
+      [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
+      [COLLECTION]: jsonResponse({
+        value: [
+          { ...APP_RESOURCE },
+          { id: '9NZZZZZZZZZ', primaryName: 'Outro App', lastPublishedApplicationSubmission: { id: 'p-2' }, pendingApplicationSubmission: { id: 'pd-2' } },
+        ],
+      }),
+    });
+    const out = await runCommand('apps', [], { env: ENV, fetchImpl: fetchMock, log });
+    assert.deepEqual(out, [
+      {
+        applicationId: '9N1WPDQKFLR9',
+        primaryName: 'LouvorJA - PIANO',
+        lastPublishedSubmissionId: '1152921504621086517',
+        pendingSubmissionId: null,
+      },
+      {
+        applicationId: '9NZZZZZZZZZ',
+        primaryName: 'Outro App',
+        lastPublishedSubmissionId: 'p-2',
+        pendingSubmissionId: 'pd-2',
+      },
+    ]);
+    // GET único na coleção; nenhum acesso ao resource individual:
+    assert.ok(fetchMock.calls.some((c) => c.url === COLLECTION && c.method === 'GET'));
+    assert.ok(!fetchMock.calls.some((c) => c.url === API('')));
+  });
+
+  test('resposta como array puro (sem envelope value) também é aceita', async () => {
+    const fetchMock = mockFetch({
+      [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
+      [COLLECTION]: jsonResponse([{ id: '9N1WPDQKFLR9', primaryName: 'LouvorJA - PIANO' }]),
+    });
+    const out = await runCommand('apps', [], { env: ENV, fetchImpl: fetchMock, log });
+    assert.equal(out.length, 1);
+    assert.equal(out[0].applicationId, '9N1WPDQKFLR9');
+    assert.equal(out[0].lastPublishedSubmissionId, null);
+  });
+
+  test('404/500 → store_api_error com http_status (mesmo mapeamento do status)', async () => {
+    for (const [status, msg] of [[404, 'not found'], [500, 'InternalServerError']]) {
+      const fetchMock = mockFetch({
+        [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
+        [COLLECTION]: jsonResponse({ message: msg, code: 'InvalidRequest' }, status),
+      });
+      await assert.rejects(() => runCommand('apps', [], { env: ENV, fetchImpl: fetchMock, log }), (e) => {
+        assert.equal(e.code, 'store_api_error');
+        assert.equal(e.extra.http_status, status);
+        return true;
+      });
+    }
+  });
+
+  test('ZERO mutação: todas as chamadas à API clássica são GET', async () => {
+    const fetchMock = mockFetch({
+      [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
+      [COLLECTION]: jsonResponse({ value: [APP_RESOURCE] }),
+    });
+    await runCommand('apps', [], { env: ENV, fetchImpl: fetchMock, log });
+    const hostname = (u) => { try { return new URL(u).hostname; } catch { return '<inválida>'; } };
+    for (const c of fetchMock.calls) {
+      if (hostname(c.url) === 'manage.devcenter.microsoft.com') {
+        assert.equal(c.method, 'GET', 'apps só faz GET: ' + c.url);
+      }
+    }
+    assert.equal(fetchMock.calls.filter((c) => c.url === COLLECTION).length, 1);
+  });
+
+  test('401 em GET re-obtém token UMA vez e repete a leitura (paridade com status)', async () => {
+    let counter = 0;
+    const fetchMock = mockFetch({
+      [TOKEN_URL]: jsonResponse({ access_token: 'tok2', expires_in: 3600 }),
+      [COLLECTION]: () => { counter++; return counter === 1 ? jsonResponse({ message: 'expired' }, 401) : jsonResponse({ value: [APP_RESOURCE] }); },
+    });
+    const out = await runCommand('apps', [], { env: ENV, fetchImpl: fetchMock, log });
+    assert.equal(out[0].applicationId, '9N1WPDQKFLR9');
+    assert.equal(fetchMock.calls.filter((c) => c.url === TOKEN_URL).length, 2);
+  });
+});
+
 describe('regressão de API', () => {
   test('nenhuma rota da API nova (api.store.microsoft.com) é usada', async () => {
     const fetchMock = mockFetch({

@@ -29,7 +29,7 @@ with open(sys.argv[1]) as f:
 `;
 
 test('all workflow YAML files parse', () => {
-  for (const name of ['build-windows.yml', 'sync-msstore-draft.yml', 'submit-msstore-certification.yml']) {
+  for (const name of ['build-windows.yml', 'sync-msstore-draft.yml', 'submit-msstore-certification.yml', 'msstore-probe.yml']) {
     const parsed = parseYaml(wf(name));
     assert.ok(parsed.name, `${name} deve ter name`);
   }
@@ -104,4 +104,38 @@ test('nenhum workflow automático referencia POST /submit', () => {
     assert.ok(!text.includes('/submit'), `${name} não pode chamar /submit`);
     assert.ok(!text.includes('submit-msstore-certification'), `${name} não pode despachar certificação`);
   }
+});
+
+// ---------------- Probe diagnóstico (read-only) ----------------
+
+test('msstore-probe só dispara via workflow_dispatch e não exige input', () => {
+  const parsed = parseYaml(wf('msstore-probe.yml'));
+  assert.deepEqual(Object.keys(triggersOf(parsed)), ['workflow_dispatch']);
+  const inputs = triggersOf(parsed).workflow_dispatch.inputs;
+  assert.ok(!inputs.partner_center_id?.required, 'partner_center_id é opcional');
+});
+
+test('msstore-probe usa environment microsoft-store-draft', () => {
+  const parsed = parseYaml(wf('msstore-probe.yml'));
+  for (const job of Object.values(parsed.jobs)) {
+    assert.equal(job.environment, 'microsoft-store-draft');
+  }
+});
+
+test('msstore-probe é ZERO mutação: GET apenas, sem comandos mutantes do CLI', () => {
+  const text = wf('msstore-probe.yml').replace(/#.*$/gm, '');
+  assert.ok(text.includes('msstore-cli.mjs apps'), 'step (a) chama o probe clássico apps');
+  assert.ok(text.includes('api.store.microsoft.com/submission/v1/product/'), 'step (b) sonda a API nova');
+  assert.ok(text.includes('https://api.store.microsoft.com/.default'), 'scope v2 da API nova');
+  assert.ok(text.includes('X-Seller-Account-Id'), 'header de seller na API nova');
+  // Nenhum comando mutante do CLI e nenhuma escrita na Store:
+  for (const banned of ['sync-draft', 'create-submission', 'upload-package', 'commit', 'submission-status', 'msstore-cli.mjs submit']) {
+    assert.ok(!text.includes(banned), `msstore-probe.yml não pode conter ${banned}`);
+  }
+  // Métodos HTTP no script inline: só POST de token (login) e GET do produto.
+  const inline = text.split('\n').filter((l) => l.includes('method:'));
+  for (const l of inline) {
+    assert.ok(l.includes('"GET"') || l.includes('"POST"'), 'método inesperado: ' + l.trim());
+  }
+  assert.ok(!/method:\s*"(PUT|DELETE|PATCH)"/.test(text), 'nenhuma mutação HTTP na Store');
 });

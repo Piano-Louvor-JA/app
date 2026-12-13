@@ -6,6 +6,7 @@
 //
 // Comandos:
 //   status                                 → GET /applications/{id}
+//   apps                                   → GET /applications (coleção, read-only)
 //   create-submission [--delete-pending]   → DELETE pending (opc.) + POST /submissions
 //   upload-package <submissionId> <zip>    → GET submission (SAS) + PUT ao blob
 //   commit <submissionId>                  → POST .../commit (diagnóstico)
@@ -101,6 +102,19 @@ function makeApi(c, { fetchImpl, log }) {
     });
   }
 
+  // Coleção (GET /applications): read-only, sem MSSTORE_PRODUCT_ID no path.
+  async function rawCollection(method, path, body) {
+    const token = await getToken();
+    return fetchImpl(`${API_BASE}/applications${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  }
+
   async function api(method, path, body) {
     let resp = await rawApi(method, path, body);
     // 401 em GET: re-obtém o token UMA vez e repete apenas leitura.
@@ -108,6 +122,19 @@ function makeApi(c, { fetchImpl, log }) {
       tokenCache = { token: null, exp: 0 };
       resp = await rawApi(method, path, body);
     }
+    return handleResp(resp, method, `/applications/{id}${path}`);
+  }
+
+  async function apiCollection(method, path, body) {
+    let resp = await rawCollection(method, path, body);
+    if (resp.status === 401 && method === 'GET') {
+      tokenCache = { token: null, exp: 0 };
+      resp = await rawCollection(method, path, body);
+    }
+    return handleResp(resp, method, `/applications${path}`);
+  }
+
+  async function handleResp(resp, method, label) {
     const text = await resp.text();
     let data = {};
     try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
@@ -118,11 +145,11 @@ function makeApi(c, { fetchImpl, log }) {
         ...(code ? { error_code: code } : {}),
       });
     }
-    log(`INFO: ${method} /applications/{id}${path} ok (HTTP ${resp.status})`);
+    log(`INFO: ${method} ${label} ok (HTTP ${resp.status})`);
     return data;
   }
 
-  return { api };
+  return { api, apiCollection };
 }
 
 async function releaseAssets(repo, tag, { fetchImpl }) {
@@ -180,6 +207,22 @@ async function cmdStatus(c, ctx) {
     lastPublishedSubmissionId: data.lastPublishedApplicationSubmission?.id ?? null,
     pendingSubmissionId: data.pendingApplicationSubmission?.id ?? null,
   };
+}
+
+// Probe read-only da coleção: lista TODOS os apps da conta (diagnóstico do
+// 500 determinístico do resource individual). Aceita envelope {value:[...]}
+// OU array puro. ZERO mutação — só GET.
+async function cmdApps(c, ctx) {
+  const { apiCollection } = makeApi(c, ctx);
+  const data = await apiCollection('GET', '');
+  const list = Array.isArray(data) ? data : (data.value ?? []);
+  if (!Array.isArray(list)) fail('store_api_error', 'resposta da coleção não é array nem {value:[...]}');
+  return list.map((a) => ({
+    applicationId: a.id ?? null,
+    primaryName: a.primaryName ?? null,
+    lastPublishedSubmissionId: a.lastPublishedApplicationSubmission?.id ?? null,
+    pendingSubmissionId: a.pendingApplicationSubmission?.id ?? null,
+  }));
 }
 
 async function cmdCreateSubmission(c, ctx, args) {
@@ -364,6 +407,7 @@ export async function runCommand(command, args = [], { env = process.env, fetchI
   const ctx = { fetchImpl, log, ...options };
   switch (command) {
     case 'status': return cmdStatus(c, ctx);
+    case 'apps': return cmdApps(c, ctx);
     case 'create-submission': return cmdCreateSubmission(c, ctx, args);
     case 'upload-package': return cmdUploadPackage(c, ctx, args);
     case 'commit': return cmdCommit(c, ctx, args);
