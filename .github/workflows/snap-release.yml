@@ -112,13 +112,22 @@ jobs:
           npm run build
           npx electron-builder --linux dir --x64 --publish never
 
-      - name: Sync snap version with tag
+      # A versão do snap vem de package.json (craftctl set version no
+      # override-build, via adopt-info) — NÃO existe linha `version:` no
+      # snapcraft.yaml. Só verificamos: tag == package.json.version.
+      # (Bug 11/12: o sed/grep antigo assumia `^version:` e morria em exit 1
+      # silencioso antes de construir o snap.)
+      - name: Verify snap version matches tag
         env:
           RELEASE_TAG: ${{ needs.decide.outputs.tag }}
         run: |
           TAG="${RELEASE_TAG#v}"
-          sed -i "s/^version:.*/version: \"$TAG\"/" snap/snapcraft.yaml
-          grep '^version:' snap/snapcraft.yaml
+          APPV="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$APPV" ]; then
+            echo "::error::package.json ($APPV) diverge da tag ($TAG) — o snap usaria $APPV (adopt-info ← package.json). Alinhe a tag ou o package.json."
+            exit 1
+          fi
+          echo "Versão do snap: $APPV (adopt-info ← package.json, igual à tag $RELEASE_TAG)."
 
       # Em --destructive-mode o snapcraft instala no host os build-snaps da
       # extensão gnome (gnome-46-2404-sdk, gtk-common-themes). Como usuário
