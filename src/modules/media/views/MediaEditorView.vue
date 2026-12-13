@@ -2711,42 +2711,71 @@ onMounted(async () => {
               data-testid="music-filter"
               :placeholder="t('media.editor.searchMusics')"
             >
-                  <div
-              v-if="isSinglesView || selectedCollectionId == null"
-            >
-              <!-- Form de novo single (SPEC: single sempre disponível) -->
-          <div class="editor__row">
-            <input
-              v-model="newSingleName"
-              type="text"
-              class="editor__input"
-              data-testid="new-single-input"
-              :placeholder="t('media.editor.singleNamePlaceholder')"
-              @keyup.enter="onCreateSingle"
-            >
-            <button
-              type="button"
-              class="editor__btn"
-              data-testid="new-single-btn"
-              :disabled="saving || !newSingleName.trim()"
-              :title="t('media.editor.createSingleTitle')"
-              @click="onCreateSingle"
-            >
-              <i
-                class="ti ti-music-plus"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-            </div>
 
             <!-- SPEC v3.1: view de singles (backing "Singles" oculto) = sem
              ferramentas de COMPOSIÇÃO (novo/reutilizar/hino oficial) —
              single já É a música completa. Lista permanece (seleção p/ edição). -->
         <template v-if="selectedCollectionId != null">
-          <h2 class="editor__section-title">
-            {{ isSinglesView ? t('media.editor.singlesTitle') : t('media.editor.musicsTitle') }}
-          </h2>
+                      <ul class="editor__list editor__list--musics">
+            <li
+              v-for="music in filteredMusics"
+              :key="music.id"
+            >
+              <button
+                type="button"
+                class="editor__list-item"
+                :class="{ 'editor__list-item--active': music.id === selectedMusicId }"
+                @click="onSelectMusic(music.id)"
+              >
+                <i
+                  v-if="music.officialMusicId"
+                  class="ti ti-book editor__official-badge"
+                  :title="t('media.editor.officialHymn')"
+                  aria-hidden="true"
+                />
+                {{ music.name }}
+                <span
+                  v-if="music.status === 'draft'"
+                  class="editor__draft-badge"
+                  :title="t('media.editor.draftMusicBadge')"
+                >{{ t('media.editor.draft') }}</span>
+              </button>
+            </li>
+          </ul>
+          <p
+            v-if="!loading && musics.length === 0"
+            class="editor__hint"
+          >
+            {{ t('media.editor.noMusicHint') }}
+          </p>
+              <div
+          v-if="isSinglesView || selectedCollectionId == null"
+            >
+          <!-- Form de novo single (SPEC: single sempre disponível) -->
+          <div class="editor__row">
+            <input
+          v-model="newSingleName"
+          type="text"
+          class="editor__input"
+          data-testid="new-single-input"
+          :placeholder="t('media.editor.singleNamePlaceholder')"
+          @keyup.enter="onCreateSingle"
+            >
+            <button
+          type="button"
+          class="editor__btn"
+          data-testid="new-single-btn"
+          :disabled="saving || !newSingleName.trim()"
+          :title="t('media.editor.createSingleTitle')"
+          @click="onCreateSingle"
+            >
+          <i
+            class="ti ti-music-plus"
+            aria-hidden="true"
+          />
+            </button>
+          </div>
+          </div>
           <div
             v-if="!isSinglesView"
             class="editor__row"
@@ -2777,8 +2806,6 @@ onMounted(async () => {
               />
             </button>
           </div>
-
-          <!-- Reutilizar música custom já criada/importada (copia com letra e áudio) -->
                       <div
             v-if="!isSinglesView"
             class="editor__add-official"
@@ -2827,8 +2854,6 @@ onMounted(async () => {
               </li>
             </ul>
           </div>
-
-          <!-- Adicionar hino OFICIAL da API à coletânea (busca no catálogo) -->
           <div
             v-if="!isSinglesView"
             class="editor__add-official"
@@ -2881,54 +2906,6 @@ onMounted(async () => {
               </li>
             </ul>
           </div>
-                      <ul class="editor__list editor__list--musics">
-            <li
-              v-for="music in filteredMusics"
-              :key="music.id"
-            >
-              <button
-                type="button"
-                class="editor__list-item"
-                :class="{ 'editor__list-item--active': music.id === selectedMusicId }"
-                @click="onSelectMusic(music.id)"
-              >
-                <i
-                  v-if="music.officialMusicId"
-                  class="ti ti-book editor__official-badge"
-                  :title="t('media.editor.officialHymn')"
-                  aria-hidden="true"
-                />
-                {{ music.name }}
-                <span
-                  v-if="music.status === 'draft'"
-                  class="editor__draft-badge"
-                  :title="t('media.editor.draftMusicBadge')"
-                >{{ t('media.editor.draft') }}</span>
-              </button>
-            </li>
-          </ul>
-                      <!-- v3.1: Publicar fica na coluna; Excluir música REALOCADO para o
-               cabeçalho da edição (funciona p/ single e música de coletânea). -->
-          <button
-            v-if="isSignedIn && selectedMusicId != null && musicStatus === 'draft'"
-            type="button"
-            class="editor__btn editor__btn--publish"
-            :disabled="saving"
-            :title="t('media.editor.publishTitle')"
-            @click="onPublishMusic"
-          >
-            <i
-              class="ti ti-upload"
-              aria-hidden="true"
-            />
-            {{ t('media.editor.publish') }}
-          </button>
-          <p
-            v-if="!loading && musics.length === 0"
-            class="editor__hint"
-          >
-            {{ t('media.editor.noMusicHint') }}
-          </p>
                     </template>
           </div>
         </div>
@@ -2968,6 +2945,22 @@ onMounted(async () => {
                   aria-hidden="true"
                 />
               </button>
+              <!-- Publicar (draft) junto das ações da música (movido do
+                   popover v3.2): quem trabalha vê sem abrir dropdown. -->
+            <button
+              v-if="isSignedIn && selectedMusicId != null && musicStatus === 'draft'"
+              type="button"
+              class="editor__btn editor__btn--publish"
+              :disabled="saving"
+              :title="t('media.editor.publishTitle')"
+              @click="onPublishMusic"
+            >
+              <i
+                class="ti ti-upload"
+                aria-hidden="true"
+              />
+              {{ t('media.editor.publish') }}
+            </button>
               <button
                 v-if="selectedMusicId != null"
                 type="button"
@@ -4538,13 +4531,19 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  max-height: 60vh;
+  max-height: 300px;
   overflow-y: auto;
   padding: 0.55rem;
   border: 1px solid var(--ds-color-outline-strong);
   border-radius: 10px;
   background: var(--ds-color-surface, #1c1c1e);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Lista de singles/músicas em cima (protagonista), criação no rodapé:
+   menos altura que os painéis antigos, sem roubar a view. */
+.editor__combobox__popover .editor__list {
+  flex: none;
 }
 
 .editor__input {
