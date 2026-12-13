@@ -66,6 +66,8 @@ export const USER_PREFERENCE_KEYS = {
   mediaChromePosition: 'media.chromePosition',
   /** Posição (left/top em px) do player do EDITOR flutuante (UX scroll 13/12). */
   editorPlayerPosition: 'media.editorPlayerPosition',
+  /** Volume (0–1) do player do EDITOR (UX Rafael 13/12). */
+  editorPlayerVolume: 'media.editorPlayerVolume',
   /** Posição (left/top em px) da prévia flutuante da Bíblia; ausente = canto padrão. */
   bibleChromePosition: 'bible.chromePosition',
   /** Posição (left/top em px) da prévia flutuante do Timer; ausente = canto padrão. */
