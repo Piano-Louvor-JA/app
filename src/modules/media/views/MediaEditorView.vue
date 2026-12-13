@@ -1714,8 +1714,9 @@ const audioSrc = ref<string | null>(null)
 const isPlaying = ref(false)
 const currentTimeMs = ref(0)
 const activeStanzaIndex = ref(-1)
-/** Miniatura: prévia compacta por padrão (não esconde as frases); expandir = palco 16:9. */
-const previewExpanded = ref(false)
+/** Miniatura/prévia: nasce SEMPRE expandida (UX Rafael 13/12 — o botão de
+ * expandir/prévia compacta saiu; quem minimiza é o player embutido). */
+const previewExpanded = ref(true)
 
 /* ---------- UX Rafael 13/12: player flutuante ao rolar (padrão media-chrome) ----------
  * Player EMBUTIDO em tamanho normal no painel de prévia; quando o preview rola
@@ -1725,7 +1726,13 @@ const previewExpanded = ref(false)
 const playerFloating = ref(false)
 const previewEl = ref<HTMLElement | null>(null)
 const playerRoot = ref<HTMLElement | null>(null)
+/** Minimização MANUAL (UX Rafael 13/12): usuário ocultou o player do painel
+ * para trabalhar só com o flutuante. Soma à flutuação automática (scroll). */
+const playerManualFloat = ref(false)
 let previewVisibilityObserver: IntersectionObserver | null = null
+
+/** Flutuante = saiu da vista ao rolar OU o usuário minimizou por vontade. */
+const playerIsFloating = computed(() => playerFloating.value || playerManualFloat.value)
 
 const { positionStyle: playerDragStyle, dragging: playerDragging, onPointerDown: onPlayerPointerDown } =
   useFloatingDrag(playerRoot, USER_PREFERENCE_KEYS.editorPlayerPosition, {
@@ -1759,6 +1766,7 @@ watch(previewEl, () => {
  * de volta à vista — o usuário decide quando, a qualquer momento. */
 function restorePlayer() {
   playerFloating.value = false
+  playerManualFloat.value = false
   previewEl.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
 }
 
@@ -2752,22 +2760,10 @@ onMounted(async () => {
                   :image-url="activeStanza.imageUrl ? customFileUrl(activeStanza.imageUrl) : null"
                   :is-cover="false"
                 />
-                <!-- Miniatura/expandir: a prévia não pode ocupar a tela toda e
-                     esconder as frases que o usuário está sincronizando. -->
-                <button
-                  type="button"
-                  class="editor__preview-expand"
-                  data-testid="editor-preview-expand"
-                  :title="previewExpanded ? 'Minimizar prévia' : 'Expandir prévia'"
-                  :aria-label="previewExpanded ? 'Minimizar prévia' : 'Expandir prévia'"
-                  @click="previewExpanded = !previewExpanded"
-                >
-                  <i
-                    :class="previewExpanded ? 'ti ti-minimize-2' : 'ti ti-maximize-2'"
-                    aria-hidden="true"
-                  />
-                </button>
-                <!-- Player embutido: só o <audio> nativo, posicionado sobre a base do slide -->
+                <!-- UX 13/12: botão de expandir prévia REMOVIDO a pedido do
+                     Rafael — a prévia nasce expandida; quem minimiza é o
+                     player embutido (vira flutuante com mini-palco próprio). -->
+                <!-- <audio> nativo: motor do player (oculto). -->
                 <audio
                   v-if="audioSrc"
                   ref="audioEl"
@@ -2786,22 +2782,39 @@ onMounted(async () => {
                      media-chrome), com botão de restaurar. NUNCA fullscreen. -->
                 <Teleport
                   to="body"
-                  :disabled="!playerFloating"
+                  :disabled="!playerIsFloating"
                 >
                   <div
                     v-if="audioSrc"
                     ref="playerRoot"
                     class="editor__player"
                     :class="{
-                      'editor__player--floating': playerFloating,
+                      'editor__player--floating': playerIsFloating,
                       'editor__player--dragging': playerDragging,
                     }"
-                    :style="playerFloating ? playerDragStyle : undefined"
+                    :style="playerIsFloating ? playerDragStyle : undefined"
                     data-testid="editor-player"
-                    @pointerdown="playerFloating ? onPlayerPointerDown($event) : undefined"
+                    @pointerdown="playerIsFloating ? onPlayerPointerDown($event) : undefined"
                   >
+                    <!-- MINI-PALCO (só no flutuante): bg + letra atual minificados,
+                         mesma árvore do MediaStageRenderer (RF-2.1 — a escala vem
+                         do container 16:9, estética idêntica à projeção). -->
+                    <div
+                      v-if="playerIsFloating"
+                      class="editor__player__stage"
+                      data-testid="editor-player-stage"
+                    >
+                      <MediaStageRenderer
+                        variant="operator"
+                        :lyric="activeStanza.lyric"
+                        :aux-lyric="activeStanza.auxLyric || ''"
+                        :title="musicName || ''"
+                        :image-url="activeStanza.imageUrl ? customFileUrl(activeStanza.imageUrl) : null"
+                        :is-cover="false"
+                      />
+                    </div>
                     <button
-                      v-if="playerFloating"
+                      v-if="playerIsFloating"
                       type="button"
                       class="editor__player-btn"
                       data-testid="editor-player-restore"
@@ -2811,6 +2824,20 @@ onMounted(async () => {
                     >
                       <i
                         class="ti ti-arrows-minimize"
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <button
+                      v-if="!playerIsFloating"
+                      type="button"
+                      class="editor__player-btn editor__player-minimize"
+                      data-testid="editor-player-minimize"
+                      title="Ocultar player (deixar só o flutuante)"
+                      aria-label="Ocultar player (deixar só o flutuante)"
+                      @click="playerManualFloat = true"
+                    >
+                      <i
+                        class="ti ti-picture-in-picture"
                         aria-hidden="true"
                       />
                     </button>
@@ -4696,7 +4723,7 @@ onMounted(async () => {
   bottom: calc(var(--ds-dock-height, 5.5rem) + 1.25rem);
   left: auto;
   z-index: 111;
-  width: min(340px, calc(100vw - 3rem));
+  width: min(360px, calc(100vw - 3rem));
   border-radius: 16px;
   padding: 8px 12px;
   box-shadow: 0 10px 32px rgb(0 0 0 / 45%);
@@ -4704,6 +4731,24 @@ onMounted(async () => {
   cursor: grab;
   touch-action: none;
   user-select: none;
+  flex-wrap: wrap;
+}
+
+/* MINI-PALCO do flutuante: bg + letra atual minificados. Mesma árvore do
+   MediaStageRenderer — a escala vem do container (container-type: size,
+   unidades cqw), então a estética é idêntica à projeção, só menor. */
+.editor__player__stage {
+  flex: 1 1 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  background: #000;
+}
+
+.editor__player__stage :deep(.media-slide-stage) {
+  width: 100%;
+  height: 100%;
 }
 
 .editor__player--dragging,

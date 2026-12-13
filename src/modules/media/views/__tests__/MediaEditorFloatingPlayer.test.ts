@@ -232,4 +232,25 @@ describe('Player do editor — flutuante ao rolar, restaurável (UX Rafael)', ()
     expect(document.body.querySelector('[data-testid="editor-player"]')).toBeNull()
     w.unmount()
   })
+
+  it('UX 13/12: botão minimizar (COM ícone) oculta o player do painel → só o flutuante; restaurável', async () => {
+    const w = await mountEditorWithAudio()
+    // Player embutido com botão de minimizar para o modo flutuante
+    const minimize = w.find('[data-testid="editor-player-minimize"]')
+    expect(minimize.exists()).toBe(true)
+    expect(minimize.find('i').classes()).toContain('ti-picture-in-picture')
+    minimize.trigger('click')
+    await flushPromises()
+    // Painel não tem mais o player; o flutuante (teleport body) apareceu
+    const floating = document.body.querySelector('[data-testid="editor-player"]')
+    expect(floating).toBeTruthy()
+    expect(floating!.classList.contains('editor__player--floating')).toBe(true)
+    // Restaurar devolve ao painel
+    const restore = document.body.querySelector<HTMLButtonElement>('[data-testid="editor-player-restore"]')
+    restore!.click()
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="editor-player"]')).toBeNull()
+    expect(w.find('[data-testid="editor-player"]').exists()).toBe(true)
+    w.unmount()
+  })
 })
