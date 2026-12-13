@@ -120,7 +120,11 @@ describe('SPEC editor-ux — criação sem pills (redesenho)', () => {
 
 	it('cria coletânea com visibility privada (default) e reseta depois', async () => {
 		const wrapper = await mountEditor()
-		const input = wrapper.find('input[data-testid="new-collection-input"]')
+		// v3.2: sem coletâneas o dropdown delas some — a 1ª criação mora
+		// no rodapé do popover de singles
+		const _ms = wrapper.find('[data-testid="music-select"]')
+		if (_ms.exists()) { await _ms.trigger('click'); await flushPromises() }
+		const input = wrapper.find('input[data-testid="popover-new-collection-input"]')
 		await input.setValue('Nova')
 		await input.trigger('keyup.enter')
 		await flushPromises()

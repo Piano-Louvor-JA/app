@@ -285,14 +285,15 @@ const collectionMenuOpen = ref(false)
 const musicMenuOpen = ref(false)
 const collectionFilter = ref('')
 const musicFilter = ref('')
+/** Coletâneas REAIS (agrupamentos). O backing "Singles" não é
+ * agrupamento — fica fora de toda a UI de coletâneas (Rafael 13/12). */
+const realCollections = computed(() =>
+  collections.value.filter((c) => c.name !== SINGLES_COLLECTION_NAME),
+)
 const filteredCollections = computed(() => {
-  // Modelo (Rafael 13/12): coletânea = AGRUPAMENTO de singles. O backing
-  // fixo "Singles" não é agrupamento — não aparece na lista; a entrada de
-  // singles é o próprio dropdown de músicas.
-  const real = collections.value.filter((c) => c.name !== SINGLES_COLLECTION_NAME)
   const q = collectionFilter.value.trim().toLowerCase()
-  if (!q) return real
-  return real.filter((c) => c.name.toLowerCase().includes(q))
+  if (!q) return realCollections.value
+  return realCollections.value.filter((c) => c.name.toLowerCase().includes(q))
 })
 const filteredMusics = computed(() => {
   const q = musicFilter.value.trim().toLowerCase()
@@ -2428,7 +2429,13 @@ onMounted(async () => {
         v-show="!asideCollapsed"
         class="editor__selectbar"
       >
-        <div class="editor__combobox">
+        <!-- Sem coletâneas reais o dropdown de Coletâneas é espaço morto
+             (Rafael 13/12): só o de Singles fica, largura total. A criação
+             da 1ª coletânea mora no rodapé do popover de singles. -->
+        <div
+          v-if="realCollections.length > 0 || (selectedCollectionId != null && !isSinglesView)"
+          class="editor__combobox"
+        >
           <button
             type="button"
             class="editor__combobox__btn"
@@ -2440,9 +2447,14 @@ onMounted(async () => {
               class="ti ti-disc"
               aria-hidden="true"
             />
-            <span class="editor__combobox__label">{{ selectedCollection?.name ?? t('media.editor.collectionsTitle') }}</span>
+            <!-- Backing "Singles" não é agrupamento: NÃO vira seleção do
+                 dropdown de coletâneas (UX: clicar em singles não muda o
+                 rótulo da coletânea — fica "Coletâneas"). -->
+            <span
+              class="editor__combobox__label"
+            >{{ selectedCollection && !isSinglesView ? selectedCollection.name : t('media.editor.collectionsTitle') }}</span>
             <i
-              class="ti ti-chevron-down"
+              :class="collectionMenuOpen ? 'ti ti-chevron-down' : 'ti ti-chevron-right'"
               aria-hidden="true"
             />
           </button>
@@ -2694,7 +2706,7 @@ onMounted(async () => {
             />
             <span class="editor__combobox__label">{{ musics.find((m) => m.id === selectedMusicId)?.name ?? (selectedCollectionId == null ? t('media.editor.singlesTitle') : (isSinglesView ? t('media.editor.singlesTitle') : t('media.editor.musicsTitle'))) }}</span>
             <i
-              class="ti ti-chevron-down"
+              :class="musicMenuOpen ? 'ti ti-chevron-down' : 'ti ti-chevron-right'"
               aria-hidden="true"
             />
           </button>
@@ -2775,6 +2787,34 @@ onMounted(async () => {
           />
             </button>
           </div>
+          </div>
+          <!-- 1ª coletânea quando não existe nenhuma (dropdown de coletâneas
+               escondido): criação mora aqui até existir agrupamento real. -->
+          <div
+            v-if="realCollections.length === 0"
+            class="editor__row"
+          >
+            <input
+              v-model="newCollectionName"
+              type="text"
+              class="editor__input"
+              data-testid="popover-new-collection-input"
+              :placeholder="t('media.editor.newCollection')"
+              @keyup.enter="onCreateCollection"
+            >
+            <button
+              type="button"
+              class="editor__btn"
+              data-testid="popover-new-collection-btn"
+              :disabled="saving || !newCollectionName.trim()"
+              :title="t('media.editor.createCollectionTitle')"
+              @click="onCreateCollection"
+            >
+              <i
+                class="ti ti-disc"
+                aria-hidden="true"
+              />
+            </button>
           </div>
           <div
             v-if="!isSinglesView"
@@ -4485,8 +4525,11 @@ onMounted(async () => {
 
 .editor__combobox {
   position: relative;
-  flex: 1 1 280px;
-  min-width: 220px;
+  flex: 1 1 240px;
+  min-width: 200px;
+  /* Coluna larga demais (Rafael 13/12): dropdown não estica a view
+     inteira — capped, o resto da barra vira respiro. */
+  max-width: 340px;
 }
 
 .editor__combobox__btn {
