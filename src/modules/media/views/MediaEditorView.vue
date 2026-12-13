@@ -2791,6 +2791,7 @@ onMounted(async () => {
                 :class="{
                   'is-playing': isPlaying,
                   'editor__preview--compact': !previewExpanded,
+                  'editor__preview--hidden': playerManualFloat,
                 }"
                 data-testid="editor-preview"
               >
@@ -5120,6 +5121,14 @@ onMounted(async () => {
 
 .editor__preview--compact .editor__preview-expand {
   position: absolute;
+}
+
+/* Minimização manual (UX 13/12): painel de prévia se recolhe por completo e
+   libera o espaço na view para as frases — o <audio> segue tocando
+   (display:none não pausa mídia); só o flutuante permanece. No flutuante
+   por SCROLL o painel fica visível (o usuário volta a vê-lo ao subir). */
+.editor__preview--hidden {
+  display: none;
 }
 
 /* Busca de hino oficial */

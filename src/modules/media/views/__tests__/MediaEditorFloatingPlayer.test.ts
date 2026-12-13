@@ -245,6 +245,10 @@ describe('Player do editor — flutuante ao rolar, restaurável (UX Rafael)', ()
     const floating = document.body.querySelector('[data-testid="editor-player"]')
     expect(floating).toBeTruthy()
     expect(floating!.classList.contains('editor__player--floating')).toBe(true)
+    // UX 13/12 final: o PAINEL DE PRÉVIA inteiro se recolhe (libera o espaço
+    // da view) — só o flutuante permanece; áudio segue no DOM tocando.
+    expect(w.find('[data-testid="editor-preview"]').classes()).toContain('editor__preview--hidden')
+    expect(w.find('audio.editor__audio').exists()).toBe(true)
     // Restaurar devolve ao painel
     const restore = document.body.querySelector<HTMLButtonElement>('[data-testid="editor-player-restore"]')
     restore!.click()
