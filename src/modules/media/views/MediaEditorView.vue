@@ -277,6 +277,47 @@ const hasSelection = computed(() => selectedMusicId.value != null || editOfficia
 /* ---------- Aside de coletâneas colapsável ---------- */
 const asideCollapsed = ref(false)
 
+/* ── Barra de seleção v3.2 (UX Rafael 13/12) ────────────────────────────────
+ * Coletâneas e músicas viram comboboxes pesquisáveis no topo: painéis
+ * laterais saem, área de trabalho máxima. Filtro live por nome (case
+ * insensitive). Menus fecham ao selecionar (e um fecha o outro). */
+const collectionMenuOpen = ref(false)
+const musicMenuOpen = ref(false)
+const collectionFilter = ref('')
+const musicFilter = ref('')
+const filteredCollections = computed(() => {
+  // Modelo (Rafael 13/12): coletânea = AGRUPAMENTO de singles. O backing
+  // fixo "Singles" não é agrupamento — não aparece na lista; a entrada de
+  // singles é o próprio dropdown de músicas.
+  const real = collections.value.filter((c) => c.name !== SINGLES_COLLECTION_NAME)
+  const q = collectionFilter.value.trim().toLowerCase()
+  if (!q) return real
+  return real.filter((c) => c.name.toLowerCase().includes(q))
+})
+const filteredMusics = computed(() => {
+  const q = musicFilter.value.trim().toLowerCase()
+  if (!q) return musics.value
+  return musics.value.filter((m) => m.name.toLowerCase().includes(q))
+})
+
+/** Dropdown de músicas/singles sempre disponível: sem coletânea selecionada,
+ * abrir nele cai direto na coletânea fixa "Singles" (o diferencial do fluxo
+ * de single: uma música, sem passar por coletânea — UX Rafael 13/12). */
+async function onMusicMenuToggle(): Promise<void> {
+  musicMenuOpen.value = !musicMenuOpen.value
+  collectionMenuOpen.value = false
+  if (musicMenuOpen.value && selectedCollectionId.value == null) {
+    // Reaproveita o backing "Singles" já carregado antes de criar um novo —
+    // nunca gera duplicata (bug reportado: dois "Singles" nenhum funcional).
+    const existing = collections.value.find((c) => c.name === SINGLES_COLLECTION_NAME)
+    const singlesId = existing?.id ?? (await resolveSinglesCollection())
+    if (singlesId != null && singlesId !== selectedCollectionId.value) {
+      selectedCollectionId.value = singlesId
+      await onCollectionChange()
+    }
+  }
+}
+
 /* ---------- Painel "Letra" (estilo playlist da /media) ---------- */
 const lyricPaneOpen = ref(true)
 
@@ -1126,6 +1167,8 @@ async function onSaveStanza(index: number): Promise<void> {
 
 async function onSelectMusic(id: number): Promise<void> {
   selectedMusicId.value = id
+  // Combobox v3.2: selecionou no dropdown → fecha o menu.
+  musicMenuOpen.value = false
   loading.value = true
   notify('')
   // Música LOCAL (id negativo, sem auth): carrega do localStorage, sem fetch.
@@ -2377,141 +2420,55 @@ onMounted(async () => {
     </v-snackbar>
 
     <div class="editor__body" :class="{ 'editor__body--aside-collapsed': asideCollapsed }">
-      <button
-        type="button"
-        class="editor__aside-toggle"
-        :title="(asideCollapsed ? t('media.editor.showPanels') : t('media.editor.hidePanels')) + ' (J)'"
-        @click="asideCollapsed = !asideCollapsed"
-      >
-        <i
-          class="ti"
-          :class="asideCollapsed ? 'ti-chevron-right' : 'ti-chevron-left'"
-          aria-hidden="true"
-        />
-      </button>
-      <aside
-        class="editor__aside editor__aside--collections"
-        :class="{ 'editor__aside--collapsed': asideCollapsed }"
+
+      <!-- Barra de seleção v3.2 (UX Rafael 13/12): coletâneas e músicas
+           viram comboboxes pesquisáveis no topo — os painéis laterais saem
+           e a área de trabalho fica máxima. J oculta/mostra a barra. -->
+      <div
         v-show="!asideCollapsed"
+        class="editor__selectbar"
       >
-        <div class="editor__aside-head">
-          <h2 class="editor__section-title">
-            Coletâneas
-          </h2>
-          <!-- SPEC AC3: ÚNICO "+" do editor — menu com 3 ações nomeadas -->
-          <div class="editor__add-wrap">
-            <button
-              type="button"
-              class="editor__btn editor__btn--icon"
-              data-testid="add-menu-btn"
-              :title="t('media.editor.addMenu')"
-              @click="addMenuOpen = !addMenuOpen"
-            >
-              <i
-                class="ti ti-plus"
-                aria-hidden="true"
-              />
-            </button>
-            <div
-              v-if="addMenuOpen"
-              class="editor__menu"
-              data-testid="add-menu"
-            >
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-collection"
-                @click="onAddMenuAction('collection')"
-              >
-                <i
-                  class="ti ti-disc"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuCollection') }}
-              </button>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-single"
-                @click="onAddMenuAction('single')"
-              >
-                <i
-                  class="ti ti-music"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuSingle') }}
-              </button>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-official"
-                @click="onAddMenuAction('official')"
-              >
-                <i
-                  class="ti ti-book"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuOfficial') }}
-              </button>
-            </div>
-          </div>
-        </div>
-        <!-- SPEC AC1: zero UI de rede/login deslogado. MediaAccountBar removida
-             do editor (login unificado só no avatar do header global). -->
-        <!-- Form de nova coletânea (aberto pelo menu "+") -->
-        <div class="editor__row">
-          <input
-            v-model="newCollectionName"
-            type="text"
-            class="editor__input"
-            data-testid="new-collection-input"
-            :placeholder="t('media.editor.newCollection')"
-            @keyup.enter="onCreateCollection"
-          >
+        <div class="editor__combobox">
           <button
             type="button"
-            class="editor__btn"
-            data-testid="new-collection-btn"
-            :disabled="saving || !newCollectionName.trim()"
-            @click="onCreateCollection"
+            class="editor__combobox__btn"
+            data-testid="collection-select"
+            :title="t('media.editor.collectionsTitle')"
+            @click="collectionMenuOpen = !collectionMenuOpen; musicMenuOpen = false"
           >
             <i
-              class="ti ti-plus"
+              class="ti ti-disc"
+              aria-hidden="true"
+            />
+            <span class="editor__combobox__label">{{ selectedCollection?.name ?? t('media.editor.collectionsTitle') }}</span>
+            <i
+              class="ti ti-chevron-down"
               aria-hidden="true"
             />
           </button>
-        </div>
-        <!-- Form de novo single (SPEC: single sempre disponível) -->
-        <div class="editor__row">
-          <input
-            v-model="newSingleName"
-            type="text"
-            class="editor__input"
-            data-testid="new-single-input"
-            :placeholder="t('media.editor.singleNamePlaceholder')"
-            @keyup.enter="onCreateSingle"
+          <div
+            v-if="collectionMenuOpen"
+            class="editor__menu editor__combobox__popover"
+            data-testid="collection-popover"
           >
-          <button
-            type="button"
-            class="editor__btn"
-            data-testid="new-single-btn"
-            :disabled="saving || !newSingleName.trim()"
-            :title="t('media.editor.createSingleTitle')"
-            @click="onCreateSingle"
-          >
-            <i
-              class="ti ti-music-plus"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+            <input
+              v-model="collectionFilter"
+              type="text"
+              class="editor__input"
+              data-testid="collection-filter"
+              :placeholder="t('media.editor.searchCollections')"
+              @input="kebabOpenId = null"
+            >
         <ul class="editor__list">
           <li
-            v-for="collection in collections"
+            v-for="collection in filteredCollections"
             :key="collection.id"
           >
             <button
               type="button"
               class="editor__list-item"
               :class="{ 'editor__list-item--active': collection.id === selectedCollectionId }"
-              @click="selectedCollectionId = collection.id; onCollectionChange()"
+              @click="selectedCollectionId = collection.id; collectionMenuOpen = false; onCollectionChange()"
             >
               {{ collection.name }}
               <span class="editor__count">{{ collection.musicsCount }}</span>
@@ -2633,7 +2590,84 @@ onMounted(async () => {
             </div>
           </li>
         </ul>
-        <!-- Input de capa do KEbab "Editar capa" (hidden, acionado via coverInput) -->
+                      <!-- SPEC AC3: ÚNICO "+" do editor — menu com 3 ações nomeadas -->
+          <div class="editor__add-wrap">
+            <button
+              type="button"
+              class="editor__btn editor__btn--icon"
+              data-testid="add-menu-btn"
+              :title="t('media.editor.addMenu')"
+              @click="addMenuOpen = !addMenuOpen"
+            >
+              <i
+                class="ti ti-plus"
+                aria-hidden="true"
+              />
+            </button>
+            <div
+              v-if="addMenuOpen"
+              class="editor__menu"
+              data-testid="add-menu"
+            >
+              <button
+                type="button"
+                class="editor__menu-item"
+                data-testid="add-menu-collection"
+                @click="onAddMenuAction('collection')"
+              >
+                <i
+                  class="ti ti-disc"
+                  aria-hidden="true"
+                />{{ t('media.editor.addMenuCollection') }}
+              </button>
+              <button
+                type="button"
+                class="editor__menu-item"
+                data-testid="add-menu-single"
+                @click="onAddMenuAction('single')"
+              >
+                <i
+                  class="ti ti-music"
+                  aria-hidden="true"
+                />{{ t('media.editor.addMenuSingle') }}
+              </button>
+              <button
+                type="button"
+                class="editor__menu-item"
+                data-testid="add-menu-official"
+                @click="onAddMenuAction('official')"
+              >
+                <i
+                  class="ti ti-book"
+                  aria-hidden="true"
+                />{{ t('media.editor.addMenuOfficial') }}
+              </button>
+            </div>
+          </div>
+                    <!-- Form de nova coletânea (aberto pelo menu "+") -->
+        <div class="editor__row">
+          <input
+            v-model="newCollectionName"
+            type="text"
+            class="editor__input"
+            data-testid="new-collection-input"
+            :placeholder="t('media.editor.newCollection')"
+            @keyup.enter="onCreateCollection"
+          >
+          <button
+            type="button"
+            class="editor__btn"
+            data-testid="new-collection-btn"
+            :disabled="saving || !newCollectionName.trim()"
+            @click="onCreateCollection"
+          >
+            <i
+              class="ti ti-plus"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+        <!-- Input de capa do kebab "Editar capa" (hidden, acionado via coverInput) -->
         <input
           ref="coverInput"
           type="file"
@@ -2642,18 +2676,71 @@ onMounted(async () => {
           :aria-label="t('media.editor.changeCover')"
           @change="onCoverFile"
         >
-      </aside>
+          </div>
+        </div>
+        <div
+          class="editor__combobox"
+        >
+          <button
+            type="button"
+            class="editor__combobox__btn"
+            data-testid="music-select"
+            :title="t('media.editor.musicsTitle')"
+            @click="onMusicMenuToggle"
+          >
+            <i
+              class="ti ti-music"
+              aria-hidden="true"
+            />
+            <span class="editor__combobox__label">{{ musics.find((m) => m.id === selectedMusicId)?.name ?? (selectedCollectionId == null ? t('media.editor.singlesTitle') : (isSinglesView ? t('media.editor.singlesTitle') : t('media.editor.musicsTitle'))) }}</span>
+            <i
+              class="ti ti-chevron-down"
+              aria-hidden="true"
+            />
+          </button>
+          <div
+            v-if="musicMenuOpen"
+            class="editor__menu editor__combobox__popover"
+            data-testid="music-popover"
+          >
+            <input
+              v-if="musics.length > 0"
+              v-model="musicFilter"
+              type="text"
+              class="editor__input"
+              data-testid="music-filter"
+              :placeholder="t('media.editor.searchMusics')"
+            >
+                  <div
+              v-if="isSinglesView || selectedCollectionId == null"
+            >
+              <!-- Form de novo single (SPEC: single sempre disponível) -->
+          <div class="editor__row">
+            <input
+              v-model="newSingleName"
+              type="text"
+              class="editor__input"
+              data-testid="new-single-input"
+              :placeholder="t('media.editor.singleNamePlaceholder')"
+              @keyup.enter="onCreateSingle"
+            >
+            <button
+              type="button"
+              class="editor__btn"
+              data-testid="new-single-btn"
+              :disabled="saving || !newSingleName.trim()"
+              :title="t('media.editor.createSingleTitle')"
+              @click="onCreateSingle"
+            >
+              <i
+                class="ti ti-music-plus"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+            </div>
 
-      <!-- v3.1: coluna oculta quando não tem NADA a renderizar —
-           sem coletânea selecionada, ou view Singles vazia (sem
-           composição por ser single + sem músicas para listar). -->
-      <aside
-        v-if="selectedCollectionId != null && (!isSinglesView || musics.length > 0)"
-        class="editor__aside editor__aside--musics"
-        :class="{ 'editor__aside--collapsed': asideCollapsed }"
-        v-show="!asideCollapsed"
-      >
-        <!-- SPEC v3.1: view de singles (backing "Singles" oculto) = sem
+            <!-- SPEC v3.1: view de singles (backing "Singles" oculto) = sem
              ferramentas de COMPOSIÇÃO (novo/reutilizar/hino oficial) —
              single já É a música completa. Lista permanece (seleção p/ edição). -->
         <template v-if="selectedCollectionId != null">
@@ -2692,7 +2779,7 @@ onMounted(async () => {
           </div>
 
           <!-- Reutilizar música custom já criada/importada (copia com letra e áudio) -->
-          <div
+                      <div
             v-if="!isSinglesView"
             class="editor__add-official"
           >
@@ -2794,10 +2881,9 @@ onMounted(async () => {
               </li>
             </ul>
           </div>
-
-          <ul class="editor__list editor__list--musics">
+                      <ul class="editor__list editor__list--musics">
             <li
-              v-for="music in musics"
+              v-for="music in filteredMusics"
               :key="music.id"
             >
               <button
@@ -2821,7 +2907,7 @@ onMounted(async () => {
               </button>
             </li>
           </ul>
-          <!-- v3.1: Publicar fica na coluna; Excluir música REALOCADO para o
+                      <!-- v3.1: Publicar fica na coluna; Excluir música REALOCADO para o
                cabeçalho da edição (funciona p/ single e música de coletânea). -->
           <button
             v-if="isSignedIn && selectedMusicId != null && musicStatus === 'draft'"
@@ -2843,8 +2929,11 @@ onMounted(async () => {
           >
             {{ t('media.editor.noMusicHint') }}
           </p>
-        </template>
-      </aside>
+                    </template>
+          </div>
+        </div>
+      </div>
+
 
       <div class="editor__main">
         <template v-if="hasSelection">
@@ -4390,6 +4479,72 @@ onMounted(async () => {
 .editor__row {
   display: flex;
   gap: 0.375rem;
+}
+
+/* ── Barra de seleção v3.2: comboboxes no lugar dos painéis laterais ─── */
+.editor__selectbar {
+  display: flex;
+  gap: 0.5rem;
+  flex: none;
+  flex-wrap: wrap;
+  padding-bottom: 0.4rem;
+}
+
+.editor__combobox {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 220px;
+}
+
+.editor__combobox__btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--ds-color-outline-strong);
+  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
+  background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
+  color: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.editor__combobox__btn:hover {
+  border-color: var(--ds-color-primary, #f59e0b);
+}
+
+.editor__combobox__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.editor__combobox__btn .ti-chevron-down {
+  flex: none;
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.editor__combobox__popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 130;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 0.55rem;
+  border: 1px solid var(--ds-color-outline-strong);
+  border-radius: 10px;
+  background: var(--ds-color-surface, #1c1c1e);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
 }
 
 .editor__input {

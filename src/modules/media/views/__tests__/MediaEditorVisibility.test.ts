@@ -84,6 +84,10 @@ async function mountEditor() {
 	})
 	await flushPromises()
 	await flushPromises()
+  // v3.2: painéis viraram comboboxes — abre os popovers p/ manter os
+  // asserts de DOM legados funcionando (guardas semânticas seguem valendo).
+  const csel = wrapper.find('[data-testid="collection-select"]')
+  if (csel.exists()) { await csel.trigger('click'); await flushPromises() }
 	return wrapper
 }
 
@@ -94,8 +98,11 @@ beforeEach(() => {
 	Element.prototype.scrollTo = (() => {}) as unknown as typeof Element.prototype.scrollTo
 })
 
-/** Abre o kebab da coletânea selecionada. */
+/** Abre o kebab da coletânea selecionada (v3.2: mora no popover de
+ * coletâneas — reabre o menu antes de procurar o botão). */
 async function openKebab(wrapper: ReturnType<typeof mount>) {
+	const csel = wrapper.find('[data-testid="collection-select"]')
+	if (csel.exists()) { await csel.trigger('click'); await flushPromises() }
 	await wrapper.find('button[data-testid="collection-kebab"]').trigger('click')
 	await flushPromises()
 }

@@ -166,6 +166,8 @@ export default {
       "musicCoverTitle": "この曲のカバー（投影と一覧に表示されます）",
       "emptyPreviewHint": "最初の節を追加するとここにスライドが表示されます",
       "noAudioHint": "この曲には音声が関連付けられていません。",
+      "searchCollections": "コレクションを検索…",
+      "searchMusics": "曲を検索…",
       "shortcutsHint": "キーボード：Space 再生 · Enter 開始 · Shift+Enter 終了 · ↓/↑ 行 · ←/→ シーク（Shift=微調整） · +/− 音量 · M ミュート · K プレーヤー · J パネル · Backspace 戻る",
       "addAudio": "音声を追加",
       "removeAudioBtn": "音声を削除",

@@ -231,6 +231,8 @@ export default {
       "musicCoverTitle": "Обложка этой песни (отображается в проекции и списках)",
       "emptyPreviewHint": "Добавьте 1-й куплет, чтобы увидеть слайд здесь",
       "noAudioHint": "У этой песни нет привязанного аудио.",
+      "searchCollections": "Поиск сборника…",
+      "searchMusics": "Поиск песни…",
       "shortcutsHint": "Клавиши: Пробел воспроизведение · Enter начало · Shift+Enter конец · ↓/↑ строка · ←/→ поиск (Shift = точно) · +/− громкость · M без звука · K плеер · J панели · Backspace назад",
       "addAudio": "Добавить аудио",
       "removeAudioBtn": "Убрать аудио",

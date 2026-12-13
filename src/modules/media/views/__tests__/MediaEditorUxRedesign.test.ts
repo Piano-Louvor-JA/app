@@ -113,6 +113,10 @@ async function mountEditor() {
     },
   })
   await flushPromises()
+  // v3.2: painéis viraram comboboxes — abre os popovers p/ manter os
+  // asserts de DOM legados funcionando (guardas semânticas seguem valendo).
+  const csel = w.find('[data-testid="collection-select"]')
+  if (csel.exists()) { await csel.trigger('click'); await flushPromises() }
   return w
 }
 
@@ -134,6 +138,9 @@ describe('SPEC-editor-ux-v1 — deslogado (AC1)', () => {
     const w = await mountEditor()
     // seleciona coletânea
     await btn(w, 'Adoração')!.trigger('click')
+    await flushPromises()
+    const _msel = w.find('[data-testid="music-select"]')
+    if (_msel.exists()) { await _msel.trigger('click'); await flushPromises() }
     await flushPromises()
     expect(w.findComponent({ name: 'MediaAccountBar' }).exists()).toBe(false)
     expect(w.text()).not.toContain('Visibilidade')
@@ -159,6 +166,9 @@ describe('SPEC-editor-ux-v1 — deslogado (AC1)', () => {
     } as never)
     const w = await mountEditor()
     await btn(w, 'Adoração')!.trigger('click')
+    await flushPromises()
+    const _msel = w.find('[data-testid="music-select"]')
+    if (_msel.exists()) { await _msel.trigger('click'); await flushPromises() }
     await flushPromises()
     // seleciona música local draft
     const draft = w.findAll('button').find((b) => b.text().includes('Rascunho local'))
@@ -194,6 +204,9 @@ describe('SPEC-editor-ux-v1 — excluir via ⋮ (AC2)', () => {
     const w = await mountEditor()
     await btn(w, 'Adoração')!.trigger('click')
     await flushPromises()
+    // v3.2: ⋮ mora no popover de coletâneas — reabre após a seleção fechar
+    const _csel = w.find('[data-testid="collection-select"]')
+    if (_csel.exists()) { await _csel.trigger('click'); await flushPromises() }
     expect(w.text()).not.toContain('Excluir coletânea')
     const kebab = w.find('button[data-testid="collection-kebab"]')
     expect(kebab.exists()).toBe(true)
@@ -229,6 +242,9 @@ describe('SPEC-editor-ux-v1 — micro-fixes (AC5)', () => {
     const w = await mountEditor()
     await btn(w, 'Adoração')!.trigger('click')
     await flushPromises()
+    const _msel = w.find('[data-testid="music-select"]')
+    if (_msel.exists()) { await _msel.trigger('click'); await flushPromises() }
+    await flushPromises()
     const search = w.find('input[data-testid="official-search"]')
     expect(search.exists()).toBe(true)
     expect(search.attributes('placeholder')).toBe('Buscar hino oficial (nº ou nome)')
@@ -256,8 +272,22 @@ describe('SPEC v3.1 — single ≠ coletânea (Rafael 24/11)', () => {
       officialMusicId: null,
     } as never)
     const w = await mountEditor()
-    await btn(w, selected === 'singles' ? 'Singles' : 'Adoração')!.trigger('click')
-    await flushPromises()
+    // v3.2: backing "Singles" saiu da lista de coletâneas — a entrada de
+    // singles É o dropdown de músicas (abrir = carrega o backing).
+    if (selected === 'singles') {
+      const _ms = w.find('[data-testid="music-select"]')
+      if (_ms.exists()) { await _ms.trigger('click'); await flushPromises(); await flushPromises() }
+    } else {
+      const _st = w.vm.$.devtoolsRawSetupState as unknown as Record<string, never> & { collectionMenuOpen: { value: boolean } }
+      if (!_st.collectionMenuOpen?.value) {
+        const _cs = w.find('[data-testid="collection-select"]')
+        if (_cs.exists()) { await _cs.trigger('click'); await flushPromises() }
+      }
+      await btn(w, 'Adoração')!.trigger('click')
+      await flushPromises()
+      const _ms = w.find('[data-testid="music-select"]')
+      if (_ms.exists()) { await _ms.trigger('click'); await flushPromises() }
+    }
     // seleciona a música (mesma lista nas duas views)
     const item = w.findAll('button').find((b) => b.text().includes('Single Teste'))
     await item!.trigger('click')
@@ -276,6 +306,9 @@ describe('SPEC v3.1 — single ≠ coletânea (Rafael 24/11)', () => {
 
   it('AC2: coletânea real mantém composição visível', async () => {
     const w = await mountWithSingles('collection')
+    // v3.2: composição mora no popover de músicas — reabre após a seleção
+    const _ms = w.find('[data-testid="music-select"]')
+    if (_ms.exists()) { await _ms.trigger('click'); await flushPromises() }
     expect(w.find('input[data-testid="official-search"]').exists()).toBe(true)
     expect(w.html()).toContain('Reutilizar música existente…')
     w.unmount()
@@ -316,6 +349,9 @@ describe('SPEC v3.1 — single ≠ coletânea (Rafael 24/11)', () => {
     mocks.listCustomMusics.mockResolvedValue([])
     const w = await mountEditor()
     await btn(w, 'Singles')!.trigger('click')
+    await flushPromises()
+    const _msel = w.find('[data-testid="music-select"]')
+    if (_msel.exists()) { await _msel.trigger('click'); await flushPromises() }
     await flushPromises()
     // single vazio: sem composição (v3.1) e sem músicas → coluna some do DOM
     expect(w.find('.editor__aside--musics').exists()).toBe(false)

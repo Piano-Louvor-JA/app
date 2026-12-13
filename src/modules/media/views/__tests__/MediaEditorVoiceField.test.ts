@@ -110,6 +110,10 @@ async function mountEditor() {
     },
   })
   await flushPromises()
+  // v3.2: painéis viraram comboboxes — abre os popovers p/ manter os
+  // asserts de DOM legados funcionando (guardas semânticas seguem valendo).
+  const csel = w.find('[data-testid="collection-select"]')
+  if (csel.exists()) { await csel.trigger('click'); await flushPromises() }
   return w
 }
 
@@ -144,7 +148,16 @@ beforeEach(() => {
 describe('SPEC vozes T2 — campo Voz/label por slide', () => {
   it('carrega lyric_aux da API no campo de voz (slide 1) e vazio no slide 2', async () => {
     const w = await mountEditor()
+    const _st = w.vm.$.devtoolsRawSetupState as unknown as Record<string, never> & { collectionMenuOpen: { value: boolean } }
+    if (!_st.collectionMenuOpen?.value) {
+      const _csel0 = w.find('[data-testid="collection-select"]')
+      if (_csel0.exists()) { await _csel0.trigger('click'); await flushPromises() }
+    }
+
     await btn(w, 'Adoração')!.trigger('click')
+    await flushPromises()
+    const _msel = w.find('[data-testid="music-select"]')
+    if (_msel.exists()) { await _msel.trigger('click'); await flushPromises() }
     await flushPromises()
     await btn(w, 'Louvai a Deus')!.trigger('click')
     await flushPromises()
@@ -157,7 +170,16 @@ describe('SPEC vozes T2 — campo Voz/label por slide', () => {
 
   it('edita o campo e o save da estrofe envia aux_lyric', async () => {
     const w = await mountEditor()
+    const _st = w.vm.$.devtoolsRawSetupState as unknown as Record<string, never> & { collectionMenuOpen: { value: boolean } }
+    if (!_st.collectionMenuOpen?.value) {
+      const _csel0 = w.find('[data-testid="collection-select"]')
+      if (_csel0.exists()) { await _csel0.trigger('click'); await flushPromises() }
+    }
+
     await btn(w, 'Adoração')!.trigger('click')
+    await flushPromises()
+    const _msel = w.find('[data-testid="music-select"]')
+    if (_msel.exists()) { await _msel.trigger('click'); await flushPromises() }
     await flushPromises()
     await btn(w, 'Louvai a Deus')!.trigger('click')
     await flushPromises()
@@ -174,7 +196,16 @@ describe('SPEC vozes T2 — campo Voz/label por slide', () => {
 
   it('limpar o campo e salvar envia aux_lyric vazio (ADR-5)', async () => {
     const w = await mountEditor()
+    const _st = w.vm.$.devtoolsRawSetupState as unknown as Record<string, never> & { collectionMenuOpen: { value: boolean } }
+    if (!_st.collectionMenuOpen?.value) {
+      const _csel0 = w.find('[data-testid="collection-select"]')
+      if (_csel0.exists()) { await _csel0.trigger('click'); await flushPromises() }
+    }
+
     await btn(w, 'Adoração')!.trigger('click')
+    await flushPromises()
+    const _msel = w.find('[data-testid="music-select"]')
+    if (_msel.exists()) { await _msel.trigger('click'); await flushPromises() }
     await flushPromises()
     await btn(w, 'Louvai a Deus')!.trigger('click')
     await flushPromises()
@@ -198,7 +229,16 @@ describe('SPEC vozes T3 — massa textual reconhece marcadores de voz', () => {
 
   it('"Homens: A\\nMulheres: B" cria 2 frases com aux_lyric separado e lyric SEM prefixo', async () => {
     const w = await mountEditor()
+    const _st = w.vm.$.devtoolsRawSetupState as unknown as Record<string, never> & { collectionMenuOpen: { value: boolean } }
+    if (!_st.collectionMenuOpen?.value) {
+      const _csel0 = w.find('[data-testid="collection-select"]')
+      if (_csel0.exists()) { await _csel0.trigger('click'); await flushPromises() }
+    }
+
     await btn(w, 'Adoração')!.trigger('click')
+    await flushPromises()
+    const _msel = w.find('[data-testid="music-select"]')
+    if (_msel.exists()) { await _msel.trigger('click'); await flushPromises() }
     await flushPromises()
     await btn(w, 'Louvai a Deus')!.trigger('click')
     await flushPromises()
@@ -230,7 +270,16 @@ describe('SPEC vozes T3 — massa textual reconhece marcadores de voz', () => {
 
   it('linha sem marcador cria frase sem aux_lyric (vox vazia)', async () => {
     const w = await mountEditor()
+    const _st = w.vm.$.devtoolsRawSetupState as unknown as Record<string, never> & { collectionMenuOpen: { value: boolean } }
+    if (!_st.collectionMenuOpen?.value) {
+      const _csel0 = w.find('[data-testid="collection-select"]')
+      if (_csel0.exists()) { await _csel0.trigger('click'); await flushPromises() }
+    }
+
     await btn(w, 'Adoração')!.trigger('click')
+    await flushPromises()
+    const _msel = w.find('[data-testid="music-select"]')
+    if (_msel.exists()) { await _msel.trigger('click'); await flushPromises() }
     await flushPromises()
     await btn(w, 'Louvai a Deus')!.trigger('click')
     await flushPromises()

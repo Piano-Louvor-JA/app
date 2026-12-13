@@ -112,11 +112,21 @@ async function mountEditorWithMusic() {
   const wrapper = mount(MediaEditorView)
   await flushPromises()
   await flushPromises()
+  // v3.2: painéis viraram comboboxes — abre os popovers antes dos cliques
+  const csel = wrapper.find('[data-testid="collection-select"]')
+  if (csel.exists()) { await csel.trigger('click'); await flushPromises() }
   await wrapper.find('.editor__list-item').trigger('click')
   await flushPromises()
-  await wrapper.findAll('.editor__list-item')[1]!.trigger('click') // música
+  const msel = wrapper.find('[data-testid="music-select"]')
+  if (msel.exists()) { await msel.trigger('click'); await flushPromises() }
+  await wrapper.findAll('.editor__list-item')[0]!.trigger('click') // música (v3.2: só o popover de músicas está aberto)
   await flushPromises()
   await flushPromises()
+
+  // reabre o popover de coletâneas (⋮/kebab mora nele; menus fecham ao selecionar)
+  const csel2 = wrapper.find('[data-testid="collection-select"]')
+  if (csel2.exists()) { await csel2.trigger('click'); await flushPromises() }
+
   return wrapper
 }
 
@@ -255,6 +265,8 @@ describe('MediaEditorView — busca de hino oficial e reuso de custom', () => {
   it('busca oficial: resultados aparecem e clique adiciona à coletânea', async () => {
     seedCollection()
     const wrapper = await mountEditorWithMusic()
+    const msel2 = wrapper.find('[data-testid="music-select"]')
+    if (msel2.exists()) { await msel2.trigger('click'); await flushPromises() }
     const search = wrapper.find('input[data-testid="official-search"]')
     await search.setValue('san')
     await search.trigger('input')
@@ -272,6 +284,8 @@ describe('MediaEditorView — busca de hino oficial e reuso de custom', () => {
     seedCollection()
     addOfficialMusicToCollection.mockResolvedValue(null)
     const wrapper = await mountEditorWithMusic()
+    const msel2 = wrapper.find('[data-testid="music-select"]')
+    if (msel2.exists()) { await msel2.trigger('click'); await flushPromises() }
     const search = wrapper.find('input[data-testid="official-search"]')
     await search.setValue('san')
     await search.trigger('input')
@@ -284,6 +298,8 @@ describe('MediaEditorView — busca de hino oficial e reuso de custom', () => {
   it('reuso: busca música de outra coletânea, copia com letra/áudio', async () => {
     seedCollection()
     const wrapper = await mountEditorWithMusic()
+    const msel2 = wrapper.find('[data-testid="music-select"]')
+    if (msel2.exists()) { await msel2.trigger('click'); await flushPromises() }
     const search = wrapper.find('input[placeholder="Reutilizar música existente…"]')
     await search.setValue('santo')
     await search.trigger('input')
@@ -301,6 +317,8 @@ describe('MediaEditorView — busca de hino oficial e reuso de custom', () => {
     seedCollection()
     copyCustomMusic.mockResolvedValue(null)
     const wrapper = await mountEditorWithMusic()
+    const msel2 = wrapper.find('[data-testid="music-select"]')
+    if (msel2.exists()) { await msel2.trigger('click'); await flushPromises() }
     const search = wrapper.find('input[placeholder="Reutilizar música existente…"]')
     await search.setValue('santo')
     await search.trigger('input')
@@ -339,10 +357,11 @@ describe('MediaEditorView — estrofes, painel de letra e deleção', () => {
     expect(wrapper.find('.editor__lyric-pane').exists()).toBe(true)
   })
 
-  it('aside colapsável esconde os painéis laterais', async () => {
+  it('J oculta a barra de seleção (painéis viraram comboboxes)', async () => {
     seedCollection()
     const wrapper = await mountEditorWithMusic()
-    await wrapper.find('.editor__aside-toggle').trigger('click')
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' }))
+    await flushPromises()
     expect(wrapper.find('.editor__body').classes()).toContain('editor__body--aside-collapsed')
   })
 

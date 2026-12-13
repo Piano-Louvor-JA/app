@@ -166,6 +166,8 @@ export default {
       "musicCoverTitle": "이 곡의 표지(투영 및 목록에 표시됨)",
       "emptyPreviewHint": "첫 절을 추가하면 여기에 슬라이드가 표시됩니다",
       "noAudioHint": "이 곡에는 연결된 오디오가 없습니다.",
+      "searchCollections": "컬렉션 검색…",
+      "searchMusics": "곡 검색…",
       "shortcutsHint": "키보드: Space 재생 · Enter 시작 · Shift+Enter 끝 · ↓/↑ 행 · ←/→ 탐색(Shift=미세) · +/− 음량 · M 음소거 · K 플레이어 · J 패널 · Backspace 뒤로",
       "addAudio": "오디오 추가",
       "removeAudioBtn": "오디오 제거",
