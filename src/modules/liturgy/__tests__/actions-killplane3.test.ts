@@ -75,6 +75,16 @@ vi.mock('../../media/stores/useMediaStore', () => ({
   })),
 }))
 
+// O player maximizado navega pela rota media via import dinâmico do router.
+// Sem este mock, a suíte completa carrega o router real e o teste de música
+// estoura o timeout de 30s.
+vi.mock('@/router', () => ({
+  default: {
+    push: vi.fn(async () => {}),
+    currentRoute: { value: { name: 'liturgy' } },
+  },
+}))
+
 vi.mock('@modules/bible/stores/useBibleStore', () => ({
   useBibleStore: () => ({
     books: [{ id: 1, name: 'Gênesis' }],
