@@ -1,0 +1,87 @@
+# Probe diagnóstico READ-ONLY (card t_02069f8f): fecha a causa do 500
+# determinístico da API clássica (runs 49104546044/49104781131).
+# Passo 1: GET /v1.0/my/applications (coleção, API clássica) — se a coleção
+# também falhar, a API clássica não está provisionada para a conta.
+# Passo 2 (opcional, input partner_center_id): GET na API nova
+# (api.store.microsoft.com) com token próprio + X-Seller-Account-Id.
+# ZERO mutações — apenas GET. Dispatch-only, sem gatilho automático.
+name: MS Store Probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      partner_center_id:
+        description: 'ID numérico do Partner Center (overview do produto, opcional) — testa a API nova'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: msstore-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Probes read-only (clássica + nova)
+    runs-on: ubuntu-24.04
+    environment: microsoft-store-draft
+    env:
+      MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID || secrets.AZURE_AD_TENANT_ID }}
+      MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID || secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+      MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET || secrets.AZURE_AD_APPLICATION_SECRET }}
+      MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID || secrets.SELLER_ID }}
+      MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID || secrets.MS_STORE_PRODUCT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Probe 1 — coleção da API clássica (GET /applications)
+        run: node scripts/msstore-cli.mjs apps
+
+      - name: Probe 2 — API nova (se partner_center_id informado)
+        if: ${{ inputs.partner_center_id != '' }}
+        env:
+          PARTNER_CENTER_ID: ${{ inputs.partner_center_id }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'EOF'
+          // Read-only GET na API nova (doc MSI/EXE: /submission/v1/product/{productId}).
+          // Token v2 com scope próprio da API nova + X-Seller-Account-Id.
+          const env = process.env;
+          const tokenResp = await fetch(
+            `https://login.microsoftonline.com/${env.MSSTORE_TENANT_ID}/oauth2/v2.0/token`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({
+                grant_type: 'client_credentials',
+                client_id: env.MSSTORE_CLIENT_ID,
+                client_secret: env.MSSTORE_CLIENT_SECRET,
+                scope: 'https://api.store.microsoft.com/.default',
+              }),
+            },
+          );
+          if (!tokenResp.ok) {
+            console.error(JSON.stringify({ probe: 'token-nova', http_status: tokenResp.status }));
+            process.exit(1);
+          }
+          const { access_token } = await tokenResp.json();
+          const urls = [
+            `https://api.store.microsoft.com/submission/v1/product/${env.PARTNER_CENTER_ID}`,
+            `https://api.store.microsoft.com/submission/v1/product/${env.PARTNER_CENTER_ID}/packages`,
+          ];
+          for (const url of urls) {
+            const r = await fetch(url, {
+              headers: {
+                Authorization: `Bearer ${access_token}`,
+                'X-Seller-Account-Id': String(env.MSSTORE_SELLER_ID ?? ''),
+              },
+            });
+            const text = (await r.text()).slice(0, 400);
+            console.log(JSON.stringify({ probe: 'api-nova', url: url.replace(env.PARTNER_CENTER_ID, '<id>'), http_status: r.status, body_head: text }));
+          }
+          EOF
