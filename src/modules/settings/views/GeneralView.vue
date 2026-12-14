@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n";
 import { loadLocale } from "@plugins/i18n";
 
 import { GlassCard } from "@design-system/index";
-import { isDesktopApp } from "@shared/services/desktop-bridge";
+import { getDesktopBridge, isDesktopApp } from "@shared/services/desktop-bridge";
 import { USER_PREFERENCE_KEYS } from "@shared/constants/storage-keys";
 import { useUpdateChecker } from "@shared/composables/useUpdateChecker";
 import {
@@ -126,6 +126,11 @@ async function changeLanguage(lang: string) {
 
 async function handleCheckUpdate() {
   await checkForUpdates();
+}
+
+/** Consulta pós-aceite do EULA (CDC/LGPD): dialog read-only versionado no main. */
+function openEula() {
+  getDesktopBridge()?.eula?.open();
 }
 </script>
 
@@ -286,6 +291,38 @@ async function handleCheckUpdate() {
           {{ t("settings.general.languageSyncRetry") }}
         </button>
       </div>
+    </GlassCard>
+
+    <!-- Termos de Uso (EULA) — consulta pós-aceite (CDC/LGPD) -->
+    <GlassCard v-if="isDesktopApp()" class="general-settings__card" elevated>
+      <div class="general-settings__accent" aria-hidden="true" />
+
+      <div class="general-settings__header">
+        <div class="general-settings__heading">
+          <i
+            class="ti ti-file-text general-settings__icon"
+            aria-hidden="true"
+          />
+          <h3 class="general-settings__title">
+            {{ t("settings.general.eulaTitle") }}
+          </h3>
+        </div>
+      </div>
+
+      <p class="general-settings__hint">
+        {{ t("settings.general.eulaHint") }}
+      </p>
+
+      <button
+        type="button"
+        class="general-settings__btn general-settings__btn--primary"
+        data-testid="eula-open-btn"
+        :title="t('settings.general.eulaHint')"
+        @click="openEula"
+      >
+        <i class="ti ti-file-text" aria-hidden="true" />
+        {{ t("settings.general.eulaTitle") }}
+      </button>
     </GlassCard>
 
     <!-- Libras — só com interface em pt-BR (línguas de sinais de outros países são diferentes) -->

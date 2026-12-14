@@ -286,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "Güncellemeleri denetle",
       "checking": "Denetleniyor…",
+      "eulaHint": "Kabul edilen son kullanıcı lisans sözleşmesini (EULA) görüntüle",
+      "eulaTitle": "Kullanım Koşulları (EULA)",
       "updateAvailable": "Güncelleme var",
       "updateDesktopOnly": "Yalnızca masaüstü",
       "updateError": "Güncelleme hatası",

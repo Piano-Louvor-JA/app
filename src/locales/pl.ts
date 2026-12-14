@@ -286,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "Sprawdź aktualizacje",
       "checking": "Sprawdzanie…",
+      "eulaHint": "Wyświetl zaakceptowaną licencję użytkownika (EULA)",
+      "eulaTitle": "Warunki użytkowania (EULA)",
       "updateAvailable": "Dostępna aktualizacja",
       "updateDesktopOnly": "Tylko desktop",
       "updateError": "Błąd aktualizacji",

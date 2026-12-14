@@ -166,6 +166,39 @@ function getEulaDialogLabels(locale) {
 	return labels[locale] || labels["pt-BR"];
 }
 
+/**
+ * Rótulos do modo read-only (consulta pós-aceite — CDC contrato de adesão +
+ * LGPD transparência). Título carrega a versão vigente.
+ * @param {string} locale
+ * @returns {{ title: string, close: string }}
+ */
+function getEulaReadOnlyLabels(locale) {
+	const version = `v${CURRENT_EULA_VERSION}`;
+	const labels = {
+		"pt-BR": {
+			title: `Termos de Uso — ${version}`,
+			close: "Fechar",
+		},
+		en: {
+			title: `Terms of Use — ${version}`,
+			close: "Close",
+		},
+		es: {
+			title: `Términos de uso — ${version}`,
+			close: "Cerrar",
+		},
+	};
+	return labels[locale] || labels["pt-BR"];
+}
+
+/**
+ * Versão vigente do EULA (usada no título do modo read-only e em testes).
+ * @returns {number}
+ */
+export function getCurrentEulaVersion() {
+	return CURRENT_EULA_VERSION;
+}
+
 function escapeHtml(value) {
 	return value
 		.replaceAll("&", "&amp;")
@@ -338,6 +371,149 @@ export async function showEulaDialog(locale) {
 	}
 
 	return false;
+}
+
+/**
+ * Janela HTML segura (macOS) em modo consulta read-only: texto integral do
+ * EULA com título versionado e botão único "Fechar". Sem aceitar/recusar —
+ * nunca grava nem re-dispara aceite.
+ * @param {string} locale
+ * @returns {Promise<boolean>} true quando fechada
+ */
+function presentMacosEulaReadOnlyWindow(locale) {
+	const eulaText = getEulaText(locale);
+	const labels = getEulaReadOnlyLabels(locale);
+
+	return new Promise((resolve) => {
+		const workArea = screen.getPrimaryDisplay().workAreaSize;
+		const win = new BrowserWindow({
+			width: Math.min(760, Math.max(420, workArea.width - 32)),
+			height: Math.min(680, Math.max(360, workArea.height - 32)),
+			minWidth: 400,
+			minHeight: 320,
+			center: true,
+			show: false,
+			resizable: true,
+			maximizable: true,
+			fullscreenable: false,
+			autoHideMenuBar: true,
+			backgroundColor: "#12121c",
+			title: labels.title,
+			webPreferences: {
+				nodeIntegration: false,
+				contextIsolation: true,
+				sandbox: true,
+				webSecurity: true,
+				allowRunningInsecureContent: false,
+				webviewTag: false,
+				devTools: false,
+			},
+		});
+		let settled = false;
+		const finish = () => {
+			if (settled) return;
+			settled = true;
+			resolve(true);
+			if (!win.isDestroyed()) win.destroy();
+		};
+		win.webContents.on("will-navigate", (event, targetUrl) => {
+			event.preventDefault();
+			try {
+				const target = new URL(targetUrl);
+				if (target.protocol !== "louvorja-eula:") return;
+				if (target.hostname === "close") finish();
+			} catch {
+				// Bloqueia qualquer navegação fora das ações locais.
+			}
+		});
+		win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+		win.webContents.on("will-attach-webview", (event) => event.preventDefault());
+		win.on("closed", () => finish());
+		win.once("ready-to-show", () => {
+			win.show();
+			win.focus();
+		});
+		const html = `<!doctype html><html lang="${escapeHtml(locale)}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'"><style>html,body{height:100%;margin:0}body{display:flex;flex-direction:column;color:#f5f5f7;background:#12121c;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{padding:24px 28px 14px;border-bottom:1px solid #343440}h1{margin:0 0 6px;color:#ffd200;font-size:22px}main{flex:1;min-height:0;overflow:auto;padding:22px 28px}pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 inherit}footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 28px;border-top:1px solid #343440;background:#181822}a{padding:9px 18px;border-radius:7px;color:#f5f5f7;text-decoration:none;background:#3a3a46}.primary{color:#111;background:#ffd200;font-weight:600}</style></head><body><header><h1>${escapeHtml(labels.title)}</h1><p>${escapeHtml(labels.title)}</p></header><main><pre>${escapeHtml(eulaText)}</pre></main><footer><a class="primary" href="louvorja-eula://close">${escapeHtml(labels.close)}</a></footer></body></html>`;
+		void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`).catch(() => finish());
+	});
+}
+
+/**
+ * Abre o EULA em modo consulta read-only (Configurações › Geral).
+ * Mesma janela/CSS do fluxo de aceite, mas SEM botões aceitar/recusar:
+ * título com a versão atual e botão único "Fechar". JAMAIS grava aceite.
+ * @param {string} locale
+ * @returns {Promise<boolean>} true quando o usuário fecha a janela
+ */
+export async function openEulaReadOnly(locale) {
+	if (getPlatform() === "darwin") {
+		return presentMacosEulaReadOnlyWindow(locale);
+	}
+
+	const eulaText = getEulaText(locale);
+	const labels = getEulaReadOnlyLabels(locale);
+
+	return new Promise((resolve) => {
+		const workArea = screen.getPrimaryDisplay().workAreaSize;
+		const width = Math.min(720, Math.max(420, Math.floor(workArea.width * 0.85)));
+		const height = Math.min(560, Math.max(360, Math.floor(workArea.height * 0.8)));
+
+		const win = new BrowserWindow({
+			width,
+			height,
+			minWidth: 400,
+			minHeight: 320,
+			center: true,
+			show: false,
+			resizable: true,
+			maximizable: true,
+			autoHideMenuBar: true,
+			backgroundColor: "#12121c",
+			title: labels.title,
+			webPreferences: {
+				nodeIntegration: true,
+				contextIsolation: false,
+				sandbox: false,
+			},
+		});
+
+		win.on("closed", () => {
+			resolve(true);
+		});
+
+		win.webContents.on("did-finish-load", () => {
+			win.webContents.send("eula:init", {
+				text: eulaText,
+				labels,
+				channel: null,
+				readOnly: true,
+				version: CURRENT_EULA_VERSION,
+			});
+			if (!win.isDestroyed()) {
+				win.show();
+				win.focus();
+			}
+		});
+
+		void win.loadFile(path.join(__dirname, "eula-dialog.html"));
+	});
+}
+
+/** IPC registrado uma única vez por processo (guard contra re-registro no HMR/dev). */
+let eulaIpcRegistered = false;
+
+/**
+ * Registra o IPC `eula:open` no main: abre o dialog read-only do EULA.
+ * Renderer invoca via preload (louvorja.eula.open()).
+ * @param {() => string} getLocale - resolve o locale ativo (resolveAppLocale(app.getLocale()))
+ */
+export function registerEulaIpc(getLocale) {
+	if (eulaIpcRegistered) return;
+	eulaIpcRegistered = true;
+	ipcMain.handle("eula:open", async () => {
+		await openEulaReadOnly(getLocale());
+		return true;
+	});
 }
 
 /**
