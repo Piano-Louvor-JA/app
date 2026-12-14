@@ -7,7 +7,14 @@ on:
     inputs:
       version:
         description: 'Tag ou versão existente'
-        required: true
+        required: false
+      promote_revision:
+        description: 'Promover revisão (número) para latest/stable (ex.: 15)'
+        required: false
+      promote_channel:
+        description: 'Canal destino (default: latest/stable; o macaroon pode exigir nome sem track, ex.: stable)'
+        required: false
+        default: 'latest/stable'
 permissions:
   contents: read
 concurrency:
@@ -30,8 +37,13 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           INPUT_VERSION: ${{ inputs.version }}
+          PROMOTE_REVISION: ${{ inputs.promote_revision }}
         run: |
           set -euo pipefail
+          if [ "${PROMOTE_REVISION}" != "" ]; then
+            echo "value=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           TAG="${RELEASE_TAG:-$INPUT_VERSION}"
           TAG="v${TAG#v}"
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Tag inválida'; exit 1; }
@@ -43,12 +55,37 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TARGET_REF: ${{ steps.tag.outputs.value }}
           WORKFLOW_SHA: ${{ github.sha }}
+          PROMOTE_REVISION: ${{ inputs.promote_revision }}
         run: |
           set -euo pipefail
+          # Modo promote: sem tag, decide vira no-op
+          if [ "${PROMOTE_REVISION}" != "" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           script="$(mktemp --suffix=.mjs)"
           gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/release-publish-decision.mjs?ref=${WORKFLOW_SHA}" -H 'Accept: application/vnd.github.raw' > "$script"
           node "$script" --fetch --repo "$GITHUB_REPOSITORY" --ref "$TARGET_REF"
           rm -f "$script"
+  # Promove revisão existente p/ latest/stable usando as credenciais da loja
+  # (SNAPCRAFT_STORE_CREDENTIALS). Inputs SEMPRE via env, nunca inline em run:.
+  promote:
+    if: github.event_name == 'workflow_dispatch' && inputs.promote_revision != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Promote revision to latest/stable
+        env:
+          PROMOTE_REVISION: ${{ inputs.promote_revision }}
+          PROMOTE_CHANNEL: ${{ inputs.promote_channel }}
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          set -euo pipefail
+          [[ "$PROMOTE_REVISION" =~ ^[0-9]+$ ]] || { echo "::error::promote_revision deve ser numérico"; exit 1; }
+          # Whitelist de canal: nunca aceitar valor arbitrário do input sem filtro
+          [[ "$PROMOTE_CHANNEL" =~ ^(latest/)?(stable|candidate|beta|edge)$ ]] || { echo "::error::promote_channel inválido: $PROMOTE_CHANNEL"; exit 1; }
+          [ -n "$SNAPCRAFT_STORE_CREDENTIALS" ] || { echo "::error::SNAPCRAFT_STORE_CREDENTIALS ausente"; exit 1; }
+          sudo snap install snapcraft --classic
+          snapcraft release louvorja-piano "$PROMOTE_REVISION" "$PROMOTE_CHANNEL"
   snap:
     needs: decide
     if: needs.decide.outputs.publish == 'true'
@@ -112,13 +149,22 @@ jobs:
           npm run build
           npx electron-builder --linux dir --x64 --publish never
 
-      - name: Sync snap version with tag
+      # A versão do snap vem de package.json (craftctl set version no
+      # override-build, via adopt-info) — NÃO existe linha `version:` no
+      # snapcraft.yaml. Só verificamos: tag == package.json.version.
+      # (Bug 11/12: o sed/grep antigo assumia `^version:` e morria em exit 1
+      # silencioso antes de construir o snap.)
+      - name: Verify snap version matches tag
         env:
           RELEASE_TAG: ${{ needs.decide.outputs.tag }}
         run: |
           TAG="${RELEASE_TAG#v}"
-          sed -i "s/^version:.*/version: \"$TAG\"/" snap/snapcraft.yaml
-          grep '^version:' snap/snapcraft.yaml
+          APPV="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$APPV" ]; then
+            echo "::error::package.json ($APPV) diverge da tag ($TAG) — o snap usaria $APPV (adopt-info ← package.json). Alinhe a tag ou o package.json."
+            exit 1
+          fi
+          echo "Versão do snap: $APPV (adopt-info ← package.json, igual à tag $RELEASE_TAG)."
 
       # Em --destructive-mode o snapcraft instala no host os build-snaps da
       # extensão gnome (gnome-46-2404-sdk, gtk-common-themes). Como usuário
