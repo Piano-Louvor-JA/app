@@ -119,6 +119,20 @@ function raw(w: Awaited<ReturnType<typeof mountEditor>>) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // CI (env node) não define IntersectionObserver — o preview do editor
+  // observa visibilidade ao montar. Stub no-op (o mesmo padrão dos testes
+  // de floating-player/shortcuts, versão mínima: aqui não disparamos IO).
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return []
+      }
+    },
+  )
   mocks.isLocalId.mockImplementation((id: number | string | null | undefined) => Number(id) < 0)
 })
 
