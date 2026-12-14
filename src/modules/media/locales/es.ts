@@ -145,6 +145,8 @@ export default {
       "addMenuSingle": "Nuevo single",
       "addMenuOfficial": "Himno oficial",
       "singlesTitle": "Singles",
+
+      "createCollectionTitle": "Crea una colección (agrupación de singles)",
       "singleNamePlaceholder": "Nombre del single",
       "createSingleTitle": "Crea un single (canción suelta)",
       "kebabActions": "Acciones para {name}",
@@ -166,6 +168,9 @@ export default {
       "musicCoverTitle": "Portada de esta canción (aparece en la proyección y en las listas)",
       "emptyPreviewHint": "Añade la 1.ª estrofa para ver la diapositiva aquí",
       "noAudioHint": "Esta canción no tiene audio vinculado.",
+      "searchCollections": "Buscar colección…",
+      "searchMusics": "Buscar canción…",
+      "shortcutsHint": "Teclado: Espacio reproducir · Enter marca inicio · Shift+Enter fin · ↓/↑ frase · ←/→ buscar (Shift = fino) · +/− volumen · M silencio · K reproductor · J paneles · Backspace volver",
       "addAudio": "Añadir audio",
       "removeAudioBtn": "Quitar audio",
       "suggestTitle": "Sugerir corrección — {name}",
