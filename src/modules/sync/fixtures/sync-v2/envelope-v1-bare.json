@@ -1,0 +1,7 @@
+{
+  "client_uuid": "fix-liturgy-pt-legacy1",
+  "namespace": "liturgy",
+  "key": "week",
+  "value_json": "{\"weekdays\":{\"sexta\":[{\"type\":\"music\",\"name\":\"Hino 100 - Grande Deus\"}]},\"dayNotes\":{}}",
+  "updated_at": 1755602000000
+}
