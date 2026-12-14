@@ -61,10 +61,14 @@ test.describe('Comunidade — atalhos de teclado do editor de letras', () => {
   test('Ctrl+N cria nova estrofe e Ctrl+L alterna o painel de letra', async ({ page }) => {
     await page.goto('/media/editor', { waitUntil: 'domcontentloaded' })
 
-    // seleciona coletânea + música
+    // O editor passou a listar coletâneas e músicas em comboboxes fechados.
+    // Os itens só entram no DOM depois de abrir cada popover.
+    await page.getByTestId('collection-select').click()
+    await expect(page.getByTestId('collection-popover')).toBeVisible()
     await page.locator('.editor__list-item').first().click()
-    await expect(page.locator('.editor__list-item').nth(1)).toBeVisible()
-    await page.locator('.editor__list-item').nth(1).click()
+    await page.getByTestId('music-select').click()
+    await expect(page.getByTestId('music-popover')).toBeVisible()
+    await page.locator('.editor__list-item').first().click()
     await expect(page.locator('.editor__lyric-pane')).toBeVisible()
     await expect(page.getByTestId('add-stanza-btn')).toBeVisible()
 

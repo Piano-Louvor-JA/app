@@ -151,6 +151,8 @@ export default {
     "general": {
       "checkUpdate": "Rechercher des mises à jour",
       "checking": "Vérification…",
+      "eulaHint": "Consulter le contrat de licence accepté (EULA)",
+      "eulaTitle": "Conditions d'utilisation (EULA)",
       "updateAvailable": "Mise à jour disponible",
       "updateDesktopOnly": "Ordinateur uniquement",
       "updateError": "Erreur de mise à jour",

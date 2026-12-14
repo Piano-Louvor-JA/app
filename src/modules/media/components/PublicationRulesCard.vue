@@ -2,9 +2,11 @@
 // Regras de publicação na Comunidade — exibidas quando o usuário escolhe
 // tornar uma coletânea pública (opt-in). Card reutilizável (web/apk no futuro).
 // Especificação: Ranking-Gamificacao-Coletaneas-Comunidade-SPEC.md (RF-1/RF-6).
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { buildCocUrl } from "@shared/constants/site";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const rules = [
 	{ key: "visibleToAll", icon: "ti-eye" },
@@ -15,7 +17,10 @@ const rules = [
 ] as const;
 
 // SPEC comunidade-coc: URL central do Código de Conduta publicado no site.
-const COC_URL = "https://pianolouvorja.com.br/conduta";
+// UX Rafael 13/12: NÃO é mais fixo — direciona conforme o idioma da interface
+// (pt-BR sem prefixo; en/es/ar/... → /{locale}/conduta), para o usuário ler
+// o código de conduta no idioma falado.
+const cocUrl = computed(() => buildCocUrl(locale.value));
 </script>
 
 <template>
@@ -47,7 +52,7 @@ const COC_URL = "https://pianolouvorja.com.br/conduta";
 				{{ t("media.publishRules.conduct.summary") }}
 			</p>
 			<a
-				:href="COC_URL"
+				:href="cocUrl"
 				target="_blank"
 				rel="noopener noreferrer"
 				data-testid="coc-full-link"
