@@ -1,5 +1,5 @@
 import { DEFAULT_PROJECTION_SETTINGS } from '@modules/settings/types/projection'
-import { setUserPreference, getUserPreference } from '@shared/services/user-preferences'
+import { setUserPreference, getUserPreference, removeUserPreference } from '@shared/services/user-preferences'
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
 import { activeLiturgyStateKey } from '@modules/liturgy/services/liturgy-preferences'
 import { getCurrentApiPrefix } from './api-prefix'
@@ -130,11 +130,38 @@ function isValidScheduledState(value: unknown): value is Record<string, unknown>
 /**
  * Aplica os itens do servidor. Retorna true quando pelo menos um item
  * foi aplicado (e o estado local re-persistido).
+ *
+ * Tombstone (§8.2 A3/RF-015): item com deleted_at mais novo que o meta
+ * local vence (LWW) ⇒ o estado correspondente SOME localmente; write
+ * velho posterior NÃO revive (meta avança para o deleted_at). A exclusão
+ * NÃO re-enfileira (§4.6) — removeUserPreference não roda hooks de sync.
  */
 export function applyOperatorState(items: OperatorStateItem[]): boolean {
   let applied = false
 
   for (const item of items) {
+    const isLiturgyKey =
+      item.namespace === 'liturgy' &&
+      (item.key === activeLiturgySyncKey() ||
+        (item.key === LEGACY_WEEK_ALIAS && activeLiturgySyncKey() === 'pt'))
+    const isScheduledKey = item.namespace === 'scheduled' && item.key === 'items'
+    const isPrefsKey = item.namespace === 'prefs' && item.key === 'values'
+
+    // Tombstone LWW: exclusão mais nova que o meta local ⇒ item some
+    if (item.deleted_at != null && (isLiturgyKey || isScheduledKey || isPrefsKey)) {
+      const metaKey = isLiturgyKey ? liturgyMetaKey() : isScheduledKey ? SCHEDULED_META_KEY : PREFS_META_KEY
+      const localUpdatedAt = Number(localStorage.getItem(metaKey) ?? '0')
+      if (item.deleted_at > localUpdatedAt) {
+        if (isLiturgyKey) removeUserPreference(activeLiturgyStateKey())
+        else if (isScheduledKey) removeUserPreference(USER_PREFERENCE_KEYS.scheduledState)
+        else {
+          for (const key of SYNCABLE_PREF_KEYS) removeUserPreference(key)
+        }
+        localStorage.setItem(metaKey, String(item.deleted_at))
+        applied = true
+      }
+      continue
+    }
     if (item.deleted_at != null) continue
 
     let parsed: unknown
@@ -145,11 +172,6 @@ export function applyOperatorState(items: OperatorStateItem[]): boolean {
     }
     // RF-003: leitura tolerante — envelope v2 {"v","data"} ou bare v1
     const { data: value } = unwrapEnvelope(parsed)
-
-    const isLiturgyKey =
-      item.namespace === 'liturgy' &&
-      (item.key === activeLiturgySyncKey() ||
-        (item.key === LEGACY_WEEK_ALIAS && activeLiturgySyncKey() === 'pt'))
 
     if (isLiturgyKey) {
       if (!isValidLiturgyState(value)) continue
@@ -209,9 +231,9 @@ export function applyOperatorState(items: OperatorStateItem[]): boolean {
   return applied
 }
 
-/** Registra o instante do push local (base do LWW no próximo pull). */
-export function markLocalLiturgyPushed(atMs: number = Date.now()): void {
-  localStorage.setItem(liturgyMetaKey(), String(atMs))
+/** Registra o instante do push local (base do LWW no próximo pull). Prefix = key de liturgia enviada. */
+export function markLocalLiturgyPushed(atMs: number = Date.now(), prefix?: string): void {
+  localStorage.setItem(liturgyMetaKey(prefix), String(atMs))
 }
 
 /** Registra o instante do push local das preferências (LWW da namespace prefs). */

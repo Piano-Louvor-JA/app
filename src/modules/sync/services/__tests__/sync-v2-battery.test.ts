@@ -255,7 +255,7 @@ describe('critérios client-side C-01..C-11 (Emenda 1 §15.1)', () => {
     expect(lsStore.get('user_data')).toBe(first) // byte-estável
   })
 
-  it('C-03: tombstone — exclusão nunca "revive" item mais velho', async () => {
+  it('C-03: tombstone vence — item SOME localmente; write velho posterior NÃO revive (§8.2 A3/RF-015)', async () => {
     const { applyOperatorState } = await import('../operator-state-apply')
     const item = (deleted: number | null, at: number) => ({
       client_uuid: 'dev',
@@ -267,13 +267,18 @@ describe('critérios client-side C-01..C-11 (Emenda 1 §15.1)', () => {
     })
     applyOperatorState([item(null, 1000)])
     const withData = lsStore.get('user_data')
-    // tombstone novo…
+    expect(withData).toContain('scheduled.state') // dados aplicados
+    // tombstone novo: exclusão mais nova que o meta local vence (LWW)…
     applyOperatorState([item(2000, 2000)])
+    // …item SOME das frentes (SPEC §8.2 A3: "tombstone vence; item some")
+    const afterTombstone = JSON.parse(lsStore.get('user_data') ?? '{}')
+    expect('scheduled.state' in afterTombstone).toBe(false)
     // …valor velho depois NÃO revive
     applyOperatorState([item(null, 1000)])
+    const afterRevive = JSON.parse(lsStore.get('user_data') ?? '{}')
+    expect('scheduled.state' in afterRevive).toBe(false)
     // aplicação do tombstone não re-enfileira (§4.6)
     expect(outboxCount()).toBe(0)
-    expect(lsStore.get('user_data')).toBe(withData) // tombstone não sobrescreve com dados velhos
   })
 
   it('C-04: cursor inválido/expirado ⇒ cursor descartado, próximo flush é full pull', async () => {

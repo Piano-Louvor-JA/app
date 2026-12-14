@@ -138,6 +138,18 @@ export async function processMediaDownloads(deps: MediaDownloadDeps = {}): Promi
   const queue = readQueue()
   const result = { done: 0, failed: 0 }
 
+  // F3 (t_fa05e62a, O8/C-10): 'downloading' persistido é stale POR DEFINIÇÃO
+  // (kill mid-download / sessão anterior) — sem reset, a entry ficava presa
+  // para sempre (process só pega 'pending', retry pula 'downloading').
+  let unstaled = false
+  for (const entry of Object.values(queue)) {
+    if (entry.status === 'downloading') {
+      entry.status = 'pending'
+      unstaled = true
+    }
+  }
+  if (unstaled) writeQueue(queue)
+
   for (const entry of Object.values(queue)) {
     if (entry.status !== 'pending') continue
     if (!fetchImpl) {

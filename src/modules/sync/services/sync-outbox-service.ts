@@ -223,11 +223,16 @@ export async function flushOutbox(): Promise<OperatorStateItem[] | null> {
     (max, e) => Math.max(max, e.updated_at),
     Date.now(),
   )
-  // LWW por namespace: cada produtor marca o SEU relógio (se veio no batch)
+  // LWW por namespace: cada produtor marca o SEU relógio (se veio no batch).
   const names = new Set(entries.map((e) => `${e.namespace}::${e.key}`))
-  if (names.has('liturgy::week')) markLocalLiturgyPushed(newestLocal)
+  // F1 (t_fa05e62a): liturgia é stampada POR KEY REAL (liturgy::<idioma>) —
+  // 'liturgy::week' nunca casa e o echo do próprio push re-aplicava o
+  // value sanitizado, destruindo as bindings de mídia do estado local.
   if (names.has('scheduled::items')) markLocalScheduledPushed(newestLocal)
   if (names.has('prefs::values')) markLocalPrefsPushed(newestLocal)
+  for (const e of entries) {
+    if (e.namespace === 'liturgy') markLocalLiturgyPushed(newestLocal, e.key)
+  }
   const serverItems = json.operator_state ?? []
   applyOperatorState(serverItems)
   // RF-007/RF-008: media_refs vindos do pull alimentam a fila de download
@@ -320,6 +325,14 @@ export function shouldPullForSession(
   const uid = session.user.id_user
   if (session.token === lastSeenToken && uid === lastSeenUid) return false
   const uidChanged = lastSeenUid !== null && uid !== lastSeenUid
+  if (uidChanged) {
+    // F2 (t_fa05e62a, RF-006/C-11): o cursor global é da CONTA anterior —
+    // com ele, o diff `seq > since` da conta nova devolve vazio e o app
+    // adotaria o head da nova conta sem receber estado (estado de A
+    // permaneceria sob sessão de B). Trocou uid ⇒ cursor descartado,
+    // próximo flush é full pull (sem since).
+    localStorage.removeItem(CURSOR_KEY)
+  }
   const inWindow = now - lastPullAt < WATCH_MIN_INTERVAL_MS
   if (!uidChanged && inWindow) {
     // renovação de token na mesma conta: segura agora; o pendingToken garante
