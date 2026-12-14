@@ -122,7 +122,7 @@ function makeApi(c, { fetchImpl, log }) {
     return data;
   }
 
-  return { api };
+  return { api, token: getToken };
 }
 
 async function releaseAssets(repo, tag, { fetchImpl }) {
@@ -179,6 +179,39 @@ async function cmdStatus(c, ctx) {
     primaryName: data.primaryName ?? null,
     lastPublishedSubmissionId: data.lastPublishedApplicationSubmission?.id ?? null,
     pendingSubmissionId: data.pendingApplicationSubmission?.id ?? null,
+  };
+}
+
+// Probe diagnóstico read-only: lista TODOS os apps da conta na API clássica
+// (GET /v1.0/my/applications — coleção). Se a coleção também falhar, a API
+// clássica não está provisionada para a conta (onboarding novo).
+async function cmdApps(c, ctx) {
+  const { fetchImpl, log } = ctx;
+  // makeApi montaria o path /applications/{productId}; a coleção não leva id.
+  const token = await makeApi(c, ctx).token();
+  const resp = await fetchImpl(`${API_BASE}/applications`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const text = await resp.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
+  if (!resp.ok) {
+    fail('store_api_error', String(data.message ?? data.errorMessage ?? `HTTP ${resp.status}`), {
+      http_status: resp.status,
+      ...(data.code ? { error_code: data.code } : {}),
+    });
+  }
+  const value = Array.isArray(data.value) ? data.value : (Array.isArray(data) ? data : []);
+  log(`INFO: ${value.length} app(s) listados pela API clássica`);
+  return {
+    count: value.length,
+    apps: value.map((a) => ({
+      applicationId: a.id ?? null,
+      primaryName: a.primaryName ?? null,
+      pendingSubmissionId: a.pendingApplicationSubmission?.id ?? null,
+      lastPublishedSubmissionId: a.lastPublishedApplicationSubmission?.id ?? null,
+    })),
   };
 }
 
@@ -364,6 +397,7 @@ export async function runCommand(command, args = [], { env = process.env, fetchI
   const ctx = { fetchImpl, log, ...options };
   switch (command) {
     case 'status': return cmdStatus(c, ctx);
+    case 'apps': return cmdApps(c, ctx);
     case 'create-submission': return cmdCreateSubmission(c, ctx, args);
     case 'upload-package': return cmdUploadPackage(c, ctx, args);
     case 'commit': return cmdCommit(c, ctx, args);

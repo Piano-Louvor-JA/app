@@ -19,6 +19,11 @@ on:
         required: false
         default: '-x64.appx'
         type: string
+      partner_center_id:
+        description: 'ID do produto p/ probe da API nova MSIX (opcional; default: MSSTORE_PRODUCT_ID). Read-only'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -49,6 +54,50 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+
+      - name: Probe coleção da API clássica (GET /applications, read-only)
+        # Diagnóstico t_02069f8f: se a coleção falhar, a API clássica não está
+        # provisionada para a conta (500 no GET do app individual).
+        run: node scripts/msstore-cli.mjs apps
+
+      - name: Probe da API nova MSIX (GET /submission/v1/product, read-only)
+        # Diagnóstico t_02069f8f (b): API nova api.store.microsoft.com com token
+        # v2 scope .default + X-Seller-Account-Id. GET apenas; input vai por
+        # env: (nunca interpolado em run:) — sem injeção de comando.
+        # continue-on-error: o probe é diagnóstico (sucesso OU erro = evidência).
+        continue-on-error: true
+        env:
+          PARTNER_CENTER_ID: ${{ inputs.partner_center_id }}
+        run: |
+          set -uo pipefail
+          node --input-type=module -e '
+            const { PARTNER_CENTER_ID, MSSTORE_TENANT_ID, MSSTORE_CLIENT_ID, MSSTORE_CLIENT_SECRET, MSSTORE_SELLER_ID, MSSTORE_PRODUCT_ID } = process.env;
+            const productId = (PARTNER_CENTER_ID || MSSTORE_PRODUCT_ID || "").trim();
+            if (!productId) { console.log("probe API nova pulado: sem product id"); process.exit(0); }
+            const missing = ["MSSTORE_TENANT_ID","MSSTORE_CLIENT_ID","MSSTORE_CLIENT_SECRET","MSSTORE_SELLER_ID"].filter((k) => !process.env[k]);
+            if (missing.length) { console.log("probe API nova pulado: sem env " + missing.join(",")); process.exit(0); }
+            const tokenResp = await fetch(`https://login.microsoftonline.com/${MSSTORE_TENANT_ID}/oauth2/v2.0/token`, {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({ grant_type: "client_credentials", client_id: MSSTORE_CLIENT_ID, client_secret: MSSTORE_CLIENT_SECRET, scope: "https://api.store.microsoft.com/.default" }),
+            });
+            const tokenData = await tokenResp.json().catch(() => ({}));
+            if (!tokenResp.ok || !tokenData.access_token) {
+              console.log(`token v2 recusado (HTTP ${tokenResp.status}) — evidência registrada, sem mutação`);
+              process.exit(0);
+            }
+            const url = `https://api.store.microsoft.com/submission/v1/product/${encodeURIComponent(productId)}`;
+            const resp = await fetch(url, { method: "GET", headers: { Authorization: `Bearer ${tokenData.access_token}`, "X-Seller-Account-Id": MSSTORE_SELLER_ID } });
+            const text = await resp.text();
+            console.log(`HTTP ${resp.status} GET ${url}`);
+            console.log(text.slice(0, 4000));
+          ' 2>&1 | tee /tmp/probe-newapi.log
+          {
+            echo '### Probe API nova MSIX (t_02069f8f)' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/probe-newapi.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          }
 
       - name: Status do app antes de qualquer mutação (read-only)
         run: node scripts/msstore-cli.mjs status
