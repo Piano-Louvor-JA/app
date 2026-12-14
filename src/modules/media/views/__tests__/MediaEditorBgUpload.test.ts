@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   updateLocalLyric: vi.fn(() => true),
   listCustomCollections: vi.fn(async () => [] as Array<Record<string, unknown>>),
   listCustomMusics: vi.fn(async () => [] as Array<Record<string, unknown>>),
+  listAllCustomMusics: vi.fn(async () => [] as Array<Record<string, unknown>>),
 }))
 
 vi.mock('../../services/auth-client', () => ({ getAuthSession: mocks.getSession }))
@@ -86,6 +87,7 @@ vi.mock('../../services/local-custom-store', () => ({
 vi.mock('../../services/custom-catalog', () => ({
   listCustomCollections: mocks.listCustomCollections,
   listCustomMusics: mocks.listCustomMusics,
+  listAllCustomMusics: mocks.listAllCustomMusics,
   createCustomCollection: vi.fn(async () => ({ id: 9 })),
   createCustomMusic: vi.fn(async () => ({ id: -5 })),
   createCustomLyric: vi.fn(async () => null),

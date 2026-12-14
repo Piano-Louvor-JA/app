@@ -11,9 +11,17 @@ vi.mock('../../../plugins/i18n', async () => ({ default: { global: { t: (await i
  * #410, #419-422, #452-465, #469, #476/#477, #490, #526.
  */
 
-vi.mock('../../../shared/services/desktop-bridge', () => ({
-  getDesktopBridge: vi.fn(() => null),
-}))
+// Mock parcial com importOriginal: mantém todos os exports reais do
+// desktop-bridge (isDesktopApp, isElectronShell, ...) — só o bridge em si
+// é anulado. A fábrica fechada quebrava com cada novo export usado
+// indiretamente (display-service, router) — falha vista no CI da PR #672.
+vi.mock('../../../shared/services/desktop-bridge', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../shared/services/desktop-bridge')>()
+  return {
+    ...actual,
+    getDesktopBridge: vi.fn(() => null),
+  }
+})
 
 const openPdf = vi.fn()
 const openSite = vi.fn()
@@ -65,6 +73,16 @@ vi.mock('../../media/stores/useMediaStore', () => ({
     setVolume: vi.fn(),
     setMode: vi.fn(),
   })),
+}))
+
+// O player maximizado navega pela rota media via import dinâmico do router.
+// Sem este mock, a suíte completa carrega o router real e o teste de música
+// estoura o timeout de 30s.
+vi.mock('@/router', () => ({
+  default: {
+    push: vi.fn(async () => {}),
+    currentRoute: { value: { name: 'liturgy' } },
+  },
 }))
 
 vi.mock('@modules/bible/stores/useBibleStore', () => ({

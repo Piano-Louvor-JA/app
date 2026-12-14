@@ -146,6 +146,8 @@ export default {
       "addMenuSingle": "Novo single",
       "addMenuOfficial": "Hino oficial",
       "singlesTitle": "Singles",
+
+      "createCollectionTitle": "Cria uma coletânea (agrupamento de singles)",
       "singleNamePlaceholder": "Nome do single",
       "createSingleTitle": "Cria um single (música avulsa)",
       "kebabActions": "Ações para {name}",
@@ -167,6 +169,9 @@ export default {
       "musicCoverTitle": "Capa desta música (aparece na projeção e nas listas)",
       "emptyPreviewHint": "Adicione a 1ª frase para ver o slide aqui",
       "noAudioHint": "Esta música não tem áudio vinculado.",
+      "searchCollections": "Buscar coletânea…",
+      "searchMusics": "Buscar música…",
+      "shortcutsHint": "Teclado: Espaço tocar · Enter marca início · Shift+Enter fim · ↓/↑ frase · ←/→ avançar (Shift = fino) · +/− volume · M mudo · K player · J painéis · Backspace voltar",
       "addAudio": "Adicionar áudio",
       "removeAudioBtn": "Remover áudio",
       "suggestTitle": "Sugerir correção — {name}",

@@ -1,0 +1,7 @@
+{
+  "client_uuid": "fix-liturgy-pt-0001",
+  "namespace": "liturgy",
+  "key": "pt",
+  "value_json": "{\"v\":1,\"data\":{\"weekdays\":{\"segunda\":[],\"terca\":[],\"quarta\":[],\"quinta\":[],\"sexta\":[{\"type\":\"music\",\"name\":\"Hino 100 - Grande Deus\",\"media_refs\":[{\"kind\":\"audio\",\"sha256\":\"b4af6ba98febd1e3b354b88651e87bfc8aee18a47fb6e2f7cae7db72c7798959\",\"name\":\"hino-100.mp3\",\"mime\":\"audio/mpeg\",\"bytes\":4832104}],\"lyric\":\"Ao Deus supremo louvai\"}],\"sabado\":[{\"type\":\"music\",\"name\":\"Escolha - Vivifica\",\"media_refs\":[]},{\"type\":\"image\",\"name\":\"Slide tema\",\"media_refs\":[{\"kind\":\"image\",\"sha256\":\"0228ed4168bf723246a43dd59d3cfe516b89fafa807bec5f54b1ebe55602ef13\",\"name\":\"tema-sabado.png\",\"mime\":\"image/png\",\"bytes\":1204530}]}],\"domingo\":[]},\"dayNotes\":{\"sexta\":\"Culto de sexta às 19h30\",\"sabado\":\"Escola Sabatina 9h\"}}}",
+  "updated_at": 1765602000000
+}
