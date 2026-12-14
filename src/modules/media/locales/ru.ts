@@ -210,6 +210,8 @@ export default {
       "addMenuSingle": "Новый сингл",
       "addMenuOfficial": "Официальный гимн",
       "singlesTitle": "Синглы",
+
+      "createCollectionTitle": "Создать сборник (группировка синглов)",
       "singleNamePlaceholder": "Название сингла",
       "createSingleTitle": "Создаёт сингл (отдельная песня)",
       "kebabActions": "Действия для {name}",
@@ -231,6 +233,9 @@ export default {
       "musicCoverTitle": "Обложка этой песни (отображается в проекции и списках)",
       "emptyPreviewHint": "Добавьте 1-й куплет, чтобы увидеть слайд здесь",
       "noAudioHint": "У этой песни нет привязанного аудио.",
+      "searchCollections": "Поиск сборника…",
+      "searchMusics": "Поиск песни…",
+      "shortcutsHint": "Клавиши: Пробел воспроизведение · Enter начало · Shift+Enter конец · ↓/↑ строка · ←/→ поиск (Shift = точно) · +/− громкость · M без звука · K плеер · J панели · Backspace назад",
       "addAudio": "Добавить аудио",
       "removeAudioBtn": "Убрать аудио",
       "suggestTitle": "Предложить исправление — {name}",

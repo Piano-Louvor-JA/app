@@ -140,6 +140,8 @@ export default {
       "addMenuSingle": "Nuovo singolo",
       "addMenuOfficial": "Inno ufficiale",
       "singlesTitle": "Singoli",
+
+      "createCollectionTitle": "Crea una collezione (raggruppamento di singoli)",
       "singleNamePlaceholder": "Nome del singolo",
       "createSingleTitle": "Crea un singolo (brano singolo)",
       "kebabActions": "Azioni di {name}",
@@ -161,6 +163,9 @@ export default {
       "musicCoverTitle": "Copertina di questo brano (appare in proiezione e negli elenchi)",
       "emptyPreviewHint": "Aggiungi la 1ª strofa per vedere la diapositiva qui",
       "noAudioHint": "Questo brano non ha audio collegato.",
+      "searchCollections": "Cerca raccolta…",
+      "searchMusics": "Cerca canto…",
+      "shortcutsHint": "Tastiera: Spazio riproduci · Invio inizio · Maiusc+Invio fine · ↓/↑ riga · ←/→ ricerca (Maiusc = fine) · +/− volume · M muto · K player · J pannelli · Backspace indietro",
       "addAudio": "Aggiungi audio",
       "removeAudioBtn": "Rimuovi audio",
       "suggestTitle": "Suggerisci una correzione — {name}",

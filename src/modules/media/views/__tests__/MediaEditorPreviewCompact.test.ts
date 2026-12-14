@@ -119,11 +119,25 @@ function raw(w: Awaited<ReturnType<typeof mountEditor>>) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // CI (env node) não define IntersectionObserver — o preview do editor
+  // observa visibilidade ao montar. Stub no-op (o mesmo padrão dos testes
+  // de floating-player/shortcuts, versão mínima: aqui não disparamos IO).
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return []
+      }
+    },
+  )
   mocks.isLocalId.mockImplementation((id: number | string | null | undefined) => Number(id) < 0)
 })
 
 describe('Prévia do editor — miniatura por padrão (UX sync)', () => {
-  it('default: prévia COMPACTA (miniatura) com botão de expandir', async () => {
+  it('UX 13/12 (novo): prévia nasce EXPANDIDA e o botão de expandir/prévia compacta NÃO existe mais', async () => {
     const w = await mountEditor()
     const s = raw(w)
     s.lyrics.value = [
@@ -134,27 +148,10 @@ describe('Prévia do editor — miniatura por padrão (UX sync)', () => {
     await flushPromises()
     const preview = w.find('[data-testid="editor-preview"]')
     expect(preview.exists()).toBe(true)
-    expect(preview.classes()).toContain('editor__preview--compact')
-    expect(w.find('[data-testid="editor-preview-expand"]').exists()).toBe(true)
-    w.unmount()
-  })
-
-  it('expandir: vira palco 16:9 (compact removida); minimizar volta', async () => {
-    const w = await mountEditor()
-    const s = raw(w)
-    s.lyrics.value = [
-      { id: 1, lyric: 'V1', time: '00:01', timeEnd: '', imageUrl: '' },
-    ]
-    s.selectedMusicId.value = -5
-    s.activeStanzaIndexOverride.value = 0
-    await flushPromises()
-    const btn = w.find('[data-testid="editor-preview-expand"]')
-    await btn.trigger('click')
-    expect(s.previewExpanded.value).toBe(true)
-    expect(w.find('[data-testid="editor-preview"]').classes()).not.toContain('editor__preview--compact')
-    await btn.trigger('click')
-    expect(s.previewExpanded.value).toBe(false)
-    expect(w.find('[data-testid="editor-preview"]').classes()).toContain('editor__preview--compact')
+    // Prévia sempre expandida: sem classe compacta e sem botão de expandir
+    // (o botão saiu a pedido do Rafael — o player embutido é quem minimiza).
+    expect(preview.classes()).not.toContain('editor__preview--compact')
+    expect(w.find('[data-testid="editor-preview-expand"]').exists()).toBe(false)
     w.unmount()
   })
 })

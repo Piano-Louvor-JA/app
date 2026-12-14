@@ -84,6 +84,10 @@ async function mountEditor() {
 	})
 	await flushPromises()
 	await flushPromises()
+  // v3.2: painéis viraram comboboxes — abre os popovers p/ manter os
+  // asserts de DOM legados funcionando (guardas semânticas seguem valendo).
+  const csel = wrapper.find('[data-testid="collection-select"]')
+  if (csel.exists()) { await csel.trigger('click'); await flushPromises() }
 	return wrapper
 }
 
@@ -94,8 +98,11 @@ beforeEach(() => {
 	Element.prototype.scrollTo = (() => {}) as unknown as typeof Element.prototype.scrollTo
 })
 
-/** Abre o kebab da coletânea selecionada. */
+/** Abre o kebab da coletânea selecionada (v3.2: mora no popover de
+ * coletâneas — reabre o menu antes de procurar o botão). */
 async function openKebab(wrapper: ReturnType<typeof mount>) {
+	const csel = wrapper.find('[data-testid="collection-select"]')
+	if (csel.exists()) { await csel.trigger('click'); await flushPromises() }
 	await wrapper.find('button[data-testid="collection-kebab"]').trigger('click')
 	await flushPromises()
 }
@@ -113,7 +120,11 @@ describe('SPEC editor-ux — criação sem pills (redesenho)', () => {
 
 	it('cria coletânea com visibility privada (default) e reseta depois', async () => {
 		const wrapper = await mountEditor()
-		const input = wrapper.find('input[data-testid="new-collection-input"]')
+		// v3.2: sem coletâneas o dropdown delas some — a 1ª criação mora
+		// no rodapé do popover de singles
+		const _ms = wrapper.find('[data-testid="music-select"]')
+		if (_ms.exists()) { await _ms.trigger('click'); await flushPromises() }
+		const input = wrapper.find('input[data-testid="popover-new-collection-input"]')
 		await input.setValue('Nova')
 		await input.trigger('keyup.enter')
 		await flushPromises()

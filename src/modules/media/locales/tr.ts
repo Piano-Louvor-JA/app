@@ -145,6 +145,8 @@ export default {
       "addMenuSingle": "Yeni single",
       "addMenuOfficial": "Resmî ilahi",
       "singlesTitle": "Single'lar",
+
+      "createCollectionTitle": "Koleksiyon oluştur (single'ların gruplanması)",
       "singleNamePlaceholder": "Single adı",
       "createSingleTitle": "Bir single (bağımsız şarkı) oluşturur",
       "kebabActions": "{name} için işlemler",
@@ -166,6 +168,9 @@ export default {
       "musicCoverTitle": "Bu şarkının kapağı (projeksiyonda ve listelerde görünür)",
       "emptyPreviewHint": "Slaydı burada görmek için 1. kıtayı ekleyin",
       "noAudioHint": "Bu şarkıya bağlı ses yok.",
+      "searchCollections": "Koleksiyon ara…",
+      "searchMusics": "Şarkı ara…",
+      "shortcutsHint": "Klavye: Boşluk oynat · Enter başlangıç · Shift+Enter bitiş · ↓/↑ satır · ←/→ sar (Shift = ince) · +/− ses · M sessize al · K oynatıcı · J paneller · Backspace geri",
       "addAudio": "Ses ekle",
       "removeAudioBtn": "Sesi kaldır",
       "suggestTitle": "Düzeltme öner — {name}",

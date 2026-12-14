@@ -28,6 +28,7 @@ vi.mock("../../services/auth-client", () => ({
 vi.mock("../../services/custom-catalog", () => ({
 	listCustomCollections: mocks.listCustomCollections,
 	listCustomMusics: mocks.listCustomMusics,
+  listAllCustomMusics: mocks.listAllCustomMusics,
 	createCustomCollection: vi.fn(),
 	createCustomMusic: vi.fn(),
 	createCustomLyric: vi.fn(),

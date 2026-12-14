@@ -140,6 +140,8 @@ export default {
       "addMenuSingle": "Nowy singiel",
       "addMenuOfficial": "Oficjalny hymn",
       "singlesTitle": "Single",
+
+      "createCollectionTitle": "Utwórz kolekcję (grupowanie singli)",
       "singleNamePlaceholder": "Nazwa singla",
       "createSingleTitle": "Tworzy singiel (osobna pieśń)",
       "kebabActions": "Akcje dla {name}",
@@ -161,6 +163,9 @@ export default {
       "musicCoverTitle": "Okładka tej pieśni (widoczna w projekcji i na listach)",
       "emptyPreviewHint": "Dodaj 1. zwrotkę, aby zobaczyć slajd tutaj",
       "noAudioHint": "Ta pieśń nie ma podpiętego audio.",
+      "searchCollections": "Szukaj zbioru…",
+      "searchMusics": "Szukaj pieśni…",
+      "shortcutsHint": "Klawiatura: Spacja odtwarzanie · Enter początek · Shift+Enter koniec · ↓/↑ wers · ←/→ przewijanie (Shift = dokładnie) · +/− głośność · M wycisz · K odtwarzacz · J panele · Backspace wstecz",
       "addAudio": "Dodaj audio",
       "removeAudioBtn": "Usuń audio",
       "suggestTitle": "Zaproponuj poprawkę — {name}",

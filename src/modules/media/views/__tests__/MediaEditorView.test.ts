@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from "@vue/test-utils";
+import type { VueWrapper } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
 
@@ -114,6 +115,17 @@ async function mountEditor() {
 	return w;
 }
 
+// v3.2: coletâneas/músicas agora são comboboxes — abre o popover antes de
+// interagir com itens/inputs que vivem dentro dele.
+async function openCollectionMenu(w: VueWrapper) {
+	await w.find('[data-testid="collection-select"]').trigger("click");
+	await flushPromises();
+}
+async function openMusicMenu(w: VueWrapper) {
+	await w.find('[data-testid="music-select"]').trigger("click");
+	await flushPromises();
+}
+
 beforeEach(async () => {
 	vi.clearAllMocks();
 	// restaura defaults dos mocks que os testes mudam (isLocalId etc.)
@@ -145,12 +157,14 @@ describe("MediaEditorView — carregamento", () => {
 	it("monta e carrega coletâneas", async () => {
 		const w = await mountEditor();
 		expect(listCustomCollections).toHaveBeenCalled();
+		await openCollectionMenu(w);
 		expect(w.text()).toContain("Coletânea Teste");
 		w.unmount();
 	});
 
 	it("selecionar coletânea na lista carrega as músicas", async () => {
 		const w = await mountEditor();
+		await openCollectionMenu(w);
 		const item = w
 			.findAll(".editor__list-item")
 			.find((b) => b.text().includes("Coletânea Teste"));
@@ -165,6 +179,7 @@ describe("MediaEditorView — criação", () => {
 	it("criar coletânea: chama API, recarrega e seleciona", async () => {
 		vi.mocked(createCustomCollection).mockResolvedValue({ id: 7 });
 		const w = await mountEditor();
+		await openCollectionMenu(w);
 		const input = w.find('input[placeholder="Nova coletânea…"]');
 		await input.setValue("Nova");
 		await input.trigger("keyup.enter");
@@ -175,6 +190,7 @@ describe("MediaEditorView — criação", () => {
 
 	it("criar coletânea com nome vazio: não chama API", async () => {
 		const w = await mountEditor();
+		await openCollectionMenu(w);
 		const input = w.find('input[placeholder="Nova coletânea…"]');
 		await input.trigger("keyup.enter");
 		await flushPromises();
@@ -185,12 +201,13 @@ describe("MediaEditorView — criação", () => {
 	it("criar música na coletânea selecionada", async () => {
 		vi.mocked(createCustomMusic).mockResolvedValue({ id: 20 });
 		const w = await mountEditor();
-		// seleciona a coletânea clicando no item da lista
+		await openCollectionMenu(w);
 		const item = w
 			.findAll(".editor__list-item")
 			.find((b) => b.text().includes("Coletânea Teste"));
 		await item?.trigger("click");
 		await flushPromises();
+		await openMusicMenu(w);
 		const input = w.find('input[placeholder="Nova música…"]');
 		await input.setValue("Novo Hino");
 		await input.trigger("keyup.enter");
@@ -204,12 +221,14 @@ describe("MediaEditorView — frases", () => {
 	it("adicionar frase cria via API e insere na lista", async () => {
 		vi.mocked(createCustomLyric).mockResolvedValue({ id: 99 });
 		const w = await mountEditor();
+		await openCollectionMenu(w);
 		// prepara estado via UI: coletânea + música
 		const item = w
 			.findAll(".editor__list-item")
 			.find((b) => b.text().includes("Coletânea Teste"));
 		await item?.trigger("click");
 		await flushPromises();
+		await openMusicMenu(w);
 		const musicItem = w
 			.findAll(".editor__list-item")
 			.find((b) => b.text().includes("Música Um"));
@@ -294,6 +313,7 @@ describe("MediaEditorView — seleção de música", () => {
 		};
 		await st.onSelectMusic(-7);
 		await flushPromises();
+		await openMusicMenu(w);
 		// estado inicial: draft
 		expect(st.musicStatus.value).toBe("draft");
 		// botão visível no DOM
@@ -1948,8 +1968,9 @@ describe("MediaEditorView — onMounted query e branches finais", () => {
 describe("MediaEditorView — interações de UI (template)", () => {
 	it("aside toggle, lyric pane, deletes e confirm cancel via DOM", async () => {
 		const w = await mountEditor();
-		// aside toggle
-		await w.find(".editor__aside-toggle").trigger("click");
+		// painéis viraram comboboxes: J oculta/mostra a barra de seleção
+		window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyJ" }));
+		await flushPromises();
 		// lyric pane open/close
 		const paneBtns = w.findAll("button");
 		// requestDelete collection abre confirm
@@ -2342,6 +2363,7 @@ describe("MediaEditorView — últimos gaps", () => {
 		const w = await mountEditor();
 		(w.vm.$.devtoolsRawSetupState as unknown as { selectedCollectionId: { value: number | null } }).selectedCollectionId.value = 1;
 		await flushPromises();
+		await openMusicMenu(w);
 		const input = w.find('input[data-testid="official-search"]');
 		await input.setValue("hino");
 		await flushPromises();

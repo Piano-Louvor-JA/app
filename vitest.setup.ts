@@ -66,6 +66,22 @@ if (typeof globalThis.HTMLMediaElement !== 'undefined') {
   }
 }
 
+// 5) IntersectionObserver: não existe em jsdom nem em env node — o
+// MediaEditorView observa a visibilidade do preview ao montar. Stub no-op
+// como FALLBACK global; testes que precisam disparar callbacks de
+// visibilidade fazem vi.stubGlobal com o mock interativo deles
+// (padrão de MediaEditorFloatingPlayer/Shortcuts/PreviewCompact).
+if (typeof globalThis.IntersectionObserver === 'undefined') {
+  ;(globalThis as any).IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return []
+    }
+  }
+}
+
 // jsdom 30 guarda os bytes do Blob num campo privado. O Vitest 4.1.11 ainda
 // procura um símbolo interno com `_buffer` e quebra URL.createObjectURL.
 installJsdomBlobUrl()
