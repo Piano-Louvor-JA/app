@@ -1,0 +1,7 @@
+{
+  "client_uuid": "fix-stage-presets-0001",
+  "namespace": "stage",
+  "key": "presets",
+  "value_json": "{\"v\":1,\"data\":{\"presets\":[{\"id\":\"preset-001\",\"name\":\"Culto\",\"settings\":{\"background\":\"#000000\",\"logoTopLeft\":false}},{\"id\":\"preset-002\",\"name\":\"Sabado\",\"settings\":{\"background\":\"#101418\",\"logoTopLeft\":true}}],\"activePreset\":\"preset-001\"}}",
+  "updated_at": 1765606000000
+}

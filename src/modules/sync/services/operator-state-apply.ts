@@ -1,8 +1,10 @@
 import { DEFAULT_PROJECTION_SETTINGS } from '@modules/settings/types/projection'
-import { setUserPreference, getUserPreference } from '@shared/services/user-preferences'
+import { setUserPreference, getUserPreference, removeUserPreference } from '@shared/services/user-preferences'
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
 import { activeLiturgyStateKey } from '@modules/liturgy/services/liturgy-preferences'
 import { getCurrentApiPrefix } from './api-prefix'
+import { unwrapEnvelope } from './sync-v2-envelope'
+import { legacyAbsoluteMediaPaths } from './media-ref'
 
 /**
  * sync v2 fase 2 — PULL: aplicar operator_state do servidor no local (LWW).
@@ -13,11 +15,41 @@ import { getCurrentApiPrefix } from './api-prefix'
  * - namespace desconhecida / payload inválido → ignorado sem quebrar
  * - registra o updatedAt do pull (key própria do outbox)
  *
+ * sync v2 PG-054 (SPEC v2.1.0):
+ * - leitura tolera envelope v2 {"v","data"} E payload bare v1 (RF-003);
+ * - key 'week' é alias legado SÓ-LEITURA (RF-002): mapeada ao idioma
+ *   default da frente (bridge provada no apk, B26);
+ * - estado legado com filePath absoluto ⇒ mídia PENDENTE, item
+ *   PRESERVADO (RF-007) — nunca descartar item por causa de mídia.
+ *
  * Namespaces suportadas (app#336 + app#349):
- * - liturgy::week    → USER_PREFERENCE_KEYS.liturgyState
+ * - liturgy::<idioma> (alias legado 'week' no pull)
  * - scheduled::items → USER_PREFERENCE_KEYS.scheduledState
  * Cada namespace tem META KEY própria (LWW independente por namespace).
  */
+
+const LEGACY_WEEK_ALIAS = 'week'
+const PENDING_LEGACY_MEDIA_KEY = 'pianolouvorja:sync:media:pending-legacy'
+
+/** Paths absolutos de estado legado aplicado — mídia pendente (RF-007). */
+export function pendingLegacyMediaPaths(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(PENDING_LEGACY_MEDIA_KEY) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+
+function markLegacyMediaPending(paths: string[]): void {
+  if (paths.length === 0) return
+  const known = new Set(pendingLegacyMediaPaths())
+  for (const p of paths) known.add(p)
+  try {
+    localStorage.setItem(PENDING_LEGACY_MEDIA_KEY, JSON.stringify([...known]))
+  } catch {
+    // quota — pendências continuam no estado aplicado (item preservado)
+  }
+}
 
 function liturgyMetaKey(prefix = getCurrentApiPrefix()): string {
   return `pianolouvorja:sync:liturgy:${prefix}:updatedAt`
@@ -98,21 +130,50 @@ function isValidScheduledState(value: unknown): value is Record<string, unknown>
 /**
  * Aplica os itens do servidor. Retorna true quando pelo menos um item
  * foi aplicado (e o estado local re-persistido).
+ *
+ * Tombstone (§8.2 A3/RF-015): item com deleted_at mais novo que o meta
+ * local vence (LWW) ⇒ o estado correspondente SOME localmente; write
+ * velho posterior NÃO revive (meta avança para o deleted_at). A exclusão
+ * NÃO re-enfileira (§4.6) — removeUserPreference não roda hooks de sync.
  */
 export function applyOperatorState(items: OperatorStateItem[]): boolean {
   let applied = false
 
   for (const item of items) {
+    const isLiturgyKey =
+      item.namespace === 'liturgy' &&
+      (item.key === activeLiturgySyncKey() ||
+        (item.key === LEGACY_WEEK_ALIAS && activeLiturgySyncKey() === 'pt'))
+    const isScheduledKey = item.namespace === 'scheduled' && item.key === 'items'
+    const isPrefsKey = item.namespace === 'prefs' && item.key === 'values'
+
+    // Tombstone LWW: exclusão mais nova que o meta local ⇒ item some
+    if (item.deleted_at != null && (isLiturgyKey || isScheduledKey || isPrefsKey)) {
+      const metaKey = isLiturgyKey ? liturgyMetaKey() : isScheduledKey ? SCHEDULED_META_KEY : PREFS_META_KEY
+      const localUpdatedAt = Number(localStorage.getItem(metaKey) ?? '0')
+      if (item.deleted_at > localUpdatedAt) {
+        if (isLiturgyKey) removeUserPreference(activeLiturgyStateKey())
+        else if (isScheduledKey) removeUserPreference(USER_PREFERENCE_KEYS.scheduledState)
+        else {
+          for (const key of SYNCABLE_PREF_KEYS) removeUserPreference(key)
+        }
+        localStorage.setItem(metaKey, String(item.deleted_at))
+        applied = true
+      }
+      continue
+    }
     if (item.deleted_at != null) continue
 
-    let value: unknown
+    let parsed: unknown
     try {
-      value = JSON.parse(item.value_json)
+      parsed = JSON.parse(item.value_json)
     } catch {
       continue
     }
+    // RF-003: leitura tolerante — envelope v2 {"v","data"} ou bare v1
+    const { data: value } = unwrapEnvelope(parsed)
 
-    if (item.namespace === 'liturgy' && item.key === activeLiturgySyncKey()) {
+    if (isLiturgyKey) {
       if (!isValidLiturgyState(value)) continue
 
       const metaKey = liturgyMetaKey()
@@ -121,6 +182,8 @@ export function applyOperatorState(items: OperatorStateItem[]): boolean {
 
       setUserPreference(activeLiturgyStateKey(), value)
       localStorage.setItem(metaKey, String(item.updated_at_ms))
+      // RF-007: estado legado com path absoluto ⇒ mídia pendente, item preservado
+      markLegacyMediaPending(legacyAbsoluteMediaPaths(value))
       applied = true
       continue
     }
@@ -168,9 +231,9 @@ export function applyOperatorState(items: OperatorStateItem[]): boolean {
   return applied
 }
 
-/** Registra o instante do push local (base do LWW no próximo pull). */
-export function markLocalLiturgyPushed(atMs: number = Date.now()): void {
-  localStorage.setItem(liturgyMetaKey(), String(atMs))
+/** Registra o instante do push local (base do LWW no próximo pull). Prefix = key de liturgia enviada. */
+export function markLocalLiturgyPushed(atMs: number = Date.now(), prefix?: string): void {
+  localStorage.setItem(liturgyMetaKey(prefix), String(atMs))
 }
 
 /** Registra o instante do push local das preferências (LWW da namespace prefs). */
