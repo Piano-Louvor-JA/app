@@ -520,3 +520,41 @@ describe('apps (probe read-only da coleção clássica)', () => {
     });
   });
 });
+
+describe('fallback do GET individual via coleção (padrão StoreBroker #153)', () => {
+  test('status: GET individual 500 → coleção devolve o mesmo resource', async () => {
+    const fetchMock = mockFetch({
+      [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
+      [API('')]: jsonResponse({ message: 'Internal server error', code: 'InternalServerError' }, 500),
+      'https://manage.devcenter.microsoft.com/v1.0/my/applications': jsonResponse({ value: [APP_RESOURCE] }),
+    });
+    const out = await runCommand('status', [], { env: ENV, fetchImpl: fetchMock, log });
+    assert.deepEqual(out, {
+      applicationId: '9N1WPDQKFLR9',
+      primaryName: 'LouvorJA - PIANO',
+      lastPublishedSubmissionId: '1152921504621086517',
+      pendingSubmissionId: null,
+    });
+    assert.ok(logs.some((l) => l.includes('WARN: GET individual 5xx')));
+  });
+
+  test('fallback não mascara erros 4xx (404 segue sendo erro)', async () => {
+    const fetchMock = mockFetch({
+      [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
+      [API('')]: jsonResponse({ message: 'not found' }, 404),
+    });
+    await assert.rejects(() => runCommand('status', [], { env: ENV, fetchImpl: fetchMock, log }), (e) => e.extra.http_status === 404);
+  });
+
+  test('app ausente na coleção → app_not_in_collection', async () => {
+    const fetchMock = mockFetch({
+      [TOKEN_URL]: jsonResponse({ access_token: 'tok', expires_in: 3600 }),
+      [API('')]: jsonResponse({ message: 'erro' }, 500),
+      'https://manage.devcenter.microsoft.com/v1.0/my/applications': jsonResponse({ value: [] }),
+    });
+    await assert.rejects(() => runCommand('status', [], { env: ENV, fetchImpl: fetchMock, log }), (e) => {
+      assert.equal(e.code, 'app_not_in_collection');
+      return true;
+    });
+  });
+});
