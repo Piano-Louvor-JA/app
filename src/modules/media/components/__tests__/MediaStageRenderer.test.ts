@@ -219,3 +219,58 @@ describe('SPEC-voz-label-personalizavel T2/T5 — voz no renderer (paridade)', (
     )
   })
 })
+
+// Caso real de usuário (hinário 234): a primeira estrofe entrava enquanto o
+// título ainda saía, e os dois ficavam empilhados na tela. Título e estrofe
+// precisam ser ramos da MESMA Transition out-in: o próximo só entra depois
+// que o anterior saiu.
+describe('MediaStageRenderer — troca capa → estrofe sem sobrepor', () => {
+  it('a estrofe não aparece enquanto o título ainda está na tela', async () => {
+    const wrapper = mount(MediaStageRenderer, {
+      props: { variant: 'operator', title: 'Somos a Igreja', isCover: true },
+      global: { stubs: { transition: false } },
+    })
+    expect(wrapper.find('.media-projection__titlecard').exists()).toBe(true)
+
+    await wrapper.setProps({ isCover: false, lyric: 'Você e eu' })
+
+    const titleOnScreen = wrapper.find('.media-projection__titlecard').exists()
+    const lyricOnScreen = wrapper.find('.media-projection__lyric').exists()
+    expect(titleOnScreen && lyricOnScreen).toBe(false)
+    expect(wrapper.findAllComponents({ name: 'Transition' })).toHaveLength(1)
+    wrapper.unmount()
+  })
+})
+
+describe('MediaStageRenderer — transição com tempo limitado', () => {
+  it('passa tempo explícito à Transition e respeita o teto no lento', () => {
+    vi.mocked(readEffectiveStageSettings).mockReturnValueOnce({
+      ...SETTINGS,
+      lyricTransitionEnabled: true,
+      lyricTransition: 'zoom',
+      lyricTransitionSpeed: 'slow',
+    } as never)
+    const wrapper = mount(MediaStageRenderer, {
+      props: { title: 'Somos a Igreja', isCover: true },
+    })
+    const transition = wrapper.findComponent({ name: 'Transition' })
+    expect(transition.props('duration')).toBe(300)
+    expect(transition.props('name')).toBe('scr-zoom')
+    expect(wrapper.get('.media-projection').attributes('style')).toContain('--scr-transition-ms: 300ms')
+    wrapper.unmount()
+  })
+
+  it('transição desligada troca na hora (duração 0)', () => {
+    const wrapper = mount(MediaStageRenderer, {
+      props: { title: 'Somos a Igreja', isCover: true },
+    })
+    expect(wrapper.findComponent({ name: 'Transition' }).props('duration')).toBe(0)
+    wrapper.unmount()
+  })
+
+  it('a animação de entrada do título não segura a saída', async () => {
+    const { readFileSync } = await import('node:fs')
+    const source = readFileSync('src/modules/media/components/MediaStageRenderer.vue', 'utf8')
+    expect(source).toMatch(/&\[class\*='-leave-active'\] \{\s*animation: none;/)
+  })
+})

@@ -5,8 +5,9 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { stripHtmlBreaks } from '../services/media-slides'
 import { coverTitleTextShadow } from '../services/media-cover-style'
 import { readEffectiveStageSettings, subscribeStageSettings } from '../../settings/services/stage-settings-runtime'
-import { bibleTransitionMs, effectiveLyricTransition, resolveBackgroundImage, stageFlexAlign,
+import { effectiveLyricTransition, resolveBackgroundImage, stageFlexAlign,
   stageBgCss } from '../../settings/types/stage-settings'
+import { lyricTransitionDuration, lyricTransitionMs } from '../services/lyric-transition'
 import type { StageSettings } from '../../settings/types/stage-settings'
 import '@styles/screen-transitions.css'
 
@@ -65,10 +66,14 @@ const showTitle = computed(() => props.isCover)
 
 const stageStyle = computed(() => ({
   backgroundColor: stageBgCss(stage.value.backgroundColor),
-  '--scr-transition-ms': `${bibleTransitionMs(stage.value.lyricTransitionSpeed)}ms`,
+  '--scr-transition-ms': `${lyricTransitionMs(stage.value.lyricTransitionSpeed)}ms`,
 }))
 
 const transitionName = computed(() => `scr-${effectiveLyricTransition(stage.value)}`)
+// Tempo explícito: a troca segue o relógio, não o fim da animação CSS.
+const transitionDuration = computed(() =>
+  lyricTransitionDuration(effectiveLyricTransition(stage.value), stage.value.lyricTransitionSpeed),
+)
 // Padrão estável (c563f834/d5a16cbb): Transition SEM :css=false — nome sem
 // regras CSS (scr-none) resolve instantaneamente, sem deadlock out-in.
 
@@ -205,6 +210,7 @@ const projectionFontStyle = useProjectionFont('hymns')
     >
       <Transition
         :name="transitionName"
+        :duration="transitionDuration"
         mode="out-in"
       >
         <div
@@ -239,13 +245,13 @@ const projectionFontStyle = useProjectionFont('hymns')
             {{ title }}
           </p>
         </div>
-      </Transition>
-      <Transition
-        :name="transitionName"
-        mode="out-in"
-      >
+        <!-- Título e estrofe são ramos da MESMA Transition out-in: a estrofe
+             só entra depois que o título saiu. Com duas Transitions irmãs
+             (06/12/2026) os dois ficavam empilhados na troca (hinário 234).
+             Mesma tag (div) nos ramos + keys distintas: padrão estável contra
+             o crash de out-in com troca de tag (b0d9f3d0). -->
         <div
-          v-if="lyric && !isCover"
+          v-else-if="lyric"
           :key="`lyric|${lyric}`"
           class="media-projection__lyric-wrap"
         >
@@ -405,6 +411,12 @@ const projectionFontStyle = useProjectionFont('hymns')
   padding: 3.6cqw 5cqw 3.8cqw;
   text-align: center;
   animation: media-projection-titlecard-in 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  /* Na saída a animação de entrada (780 ms) não pode segurar o título na
+     tela: quem manda é a transição escolhida pelo usuário. */
+  &[class*='-leave-active'] {
+    animation: none;
+  }
 
   &::before {
     content: '';
