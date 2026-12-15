@@ -185,17 +185,21 @@ const itemFilePaths = computed(() => {
   return single ? [single] : []
 })
 
-/** Só o caminho completo na linha (nome do arquivo já fica no fim do path). */
+/** Nome do arquivo (último segmento de / ou \); o caminho fica no title. */
+const basenameOf = (path: string): string =>
+  path.split(/[\\/]/).filter(Boolean).pop() ?? path
+
+/** Basename visível; caminho completo no tooltip (SPEC liturgia v1 C1/C2). */
 const fileOnDisk = computed(() => {
   const paths = itemFilePaths.value
   if (paths.length === 0) return null
   if (paths.length === 1) {
     const path = paths[0]!
-    return { path, title: path }
+    return { path: basenameOf(path), title: path }
   }
   return {
     path: t('liturgy.fields.timelineFilesCount', { count: paths.length }),
-    title: paths.join('\n'),
+    title: paths.map(basenameOf).join('\n'),
   }
 })
 
@@ -205,7 +209,7 @@ const displayName = computed(() =>
     ? props.item.complementaryTitle.trim()
     : props.item.name,
 )
-/** Música com complementar: nome da música em linha abaixo (SPEC v1 A1/A2). */
+/** Música com título complementar: nome da música em linha própria (SPEC v1 C5). */
 const musicNameLine = computed(() => {
   if (props.item.type !== 'music') return null
   const name = props.item.name?.trim()
@@ -1460,6 +1464,9 @@ const projectActionTitle = computed(() => {
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
+  // Grid item (coluna 1fr): min-width auto faz o min-content do texto nowrap
+  // estourar o container e clipar as actions. min-width:0 libera o truncamento.
+  min-width: 0;
   box-sizing: border-box;
   padding: 0.65rem 0.85rem;
   border-radius: 0.6rem 0 0.6rem 0;
@@ -2104,6 +2111,9 @@ const projectActionTitle = computed(() => {
 
 .liturgy-item__actions {
   display: flex;
+  flex: none;
+  min-width: 7.5rem;
+  justify-content: flex-end;
   gap: 0.15rem;
   opacity: 1;
 
