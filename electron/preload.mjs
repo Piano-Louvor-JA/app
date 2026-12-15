@@ -80,7 +80,7 @@ contextBridge.exposeInMainWorld('louvorja', {
   isElectron: true,
   // Consulta pós-aceite do EULA (dialog read-only versionado no main).
   eula: {
-    open: () => ipcRenderer.invoke('eula:open'),
+    open: (locale) => ipcRenderer.invoke('eula:open', typeof locale === 'string' && locale ? locale : null),
   },
   // Telemetria de dispositivos: SO legível (o preload em sandbox não tem `os`).
   systemInfo: () => ipcRenderer.invoke('system:info'),

@@ -389,4 +389,18 @@ describe("GeneralView — item Termos de Uso (EULA) pós-aceite (CDC/LGPD)", () 
     await view.find('[data-testid="eula-open-btn"]').trigger("click");
     expect(eulaOpen).toHaveBeenCalledTimes(1);
   });
+
+  it("openEula envia o locale ativo da interface (en), não o do SO", async () => {
+    mockLocale.value = "en";
+    const view = mountEulaView();
+    await view.find('[data-testid="eula-open-btn"]').trigger("click");
+    expect(eulaOpen).toHaveBeenCalledWith("en");
+  });
+
+  it("openEula envia o locale ativo da interface (es)", async () => {
+    mockLocale.value = "es";
+    const view = mountEulaView();
+    await view.find('[data-testid="eula-open-btn"]').trigger("click");
+    expect(eulaOpen).toHaveBeenCalledWith("es");
+  });
 });
