@@ -66,6 +66,12 @@ if (!isProjectionPopupLocation()) {
 
 app.mount('#app')
 
+// Fases de boot → main.log via preload (sem payload livre; allowlist no main).
+const bootPhase = (window as Window & { louvorja?: { reportBootPhase?: (p: string, d?: object) => void } }).louvorja?.reportBootPhase
+bootPhase?.('vue-mount', { t: Math.round(performance.now()) })
+requestAnimationFrame(() => bootPhase?.('first-paint', { t: Math.round(performance.now()) }))
+bootPhase?.('renderer', { t: Math.round(performance.now()) })
+
 // S6 (boot/heap): serviços não-críticos sobem DEPOIS da primeira pintura,
 // via requestIdleCallback — não competem com parse/mount/render do boot.
 function deferNonCritical(fn: () => void): void {

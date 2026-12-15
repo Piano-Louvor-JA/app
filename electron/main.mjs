@@ -20,6 +20,7 @@ import { registerWorkspaceIpc } from "./ipc/register.mjs";
 import { registerDownloadBatchIpc } from "./ipc/download-batch-ipc.mjs";
 import { registerDiagnosticsIpc, setClockSkewProvider, setDiagnosticsToken } from "./diagnostics.mjs";
 import { createMainLogger } from "./main-log.mjs";
+import { createBootPhaseReporter } from "./boot-phase-log.mjs";
 import { watchRendererRevive } from "./renderer-revive.mjs";
 import { createRendererRecovery } from "./renderer-recovery.mjs";
 import { attachHistoryAppCommand, attachWindowStateEvents, mainWindowChromeOptions, registerWindowIpc } from "./ipc/window.mjs";
@@ -92,6 +93,9 @@ const isDev = Boolean(VITE_DEV_SERVER_URL);
 const PRELOAD_PATH = path.join(__dirname, "preload.mjs");
 const bootT0 = Date.now();
 const mainLog = createMainLogger(() => app.getPath('userData'));
+const reportBootPhase = createBootPhaseReporter(mainLog);
+// Canal fire-and-forget: preload/renderer reportam fases (allowlist em boot-phase-log.mjs).
+ipcMain.on('log:phase', (_event, phase, detail) => reportBootPhase(phase, detail));
 // Renderers mortos (crash/OOM) voltam sozinhos com guarda anti crash-loop;
 // sem isto a janela congela até reiniciar o app (caso 06/12). Precisa ficar
 // no top-level: web-contents-created não retroage para janelas já criadas.
