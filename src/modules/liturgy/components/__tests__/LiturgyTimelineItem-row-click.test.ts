@@ -155,9 +155,9 @@ describe('LiturgyTimelineItem — clicar na linha abre como o ícone', () => {
     const auto = mountItem({ ...base, subtitle: '8 HABITA EM MIM ADORADORES 4_h8OcOlhlL00.mp4' })
     // subtítulo automático (nome do arquivo) continua oculto
     expect(auto.find('.liturgy-item__subtitle').exists()).toBe(false)
-    // linha dedicada mostra só o caminho completo
+    // linha dedicada mostra só o nome do arquivo (SPEC liturgia v1 C1)
     expect(auto.get('[data-testid="liturgy-item-file"]').text()).toBe(
-      '/v/8 HABITA EM MIM ADORADORES 4_h8OcOlhlL00.mp4',
+      '8 HABITA EM MIM ADORADORES 4_h8OcOlhlL00.mp4',
     )
     const note = mountItem({ ...base, subtitle: 'Passar só até 3:00' })
     expect(note.text()).toContain('Passar só até 3:00')
@@ -177,16 +177,16 @@ describe('LiturgyTimelineItem — clicar na linha abre como o ícone', () => {
   it('áudio, imagens e PDF: subtítulo automático some; caminho completo na linha dedicada', () => {
     const audio = mountItem({ id: 'a-9', type: 'audio', name: 'sorteio-efeito SORTEIO', durationMs: 0, accentColor: '#D500F9', done: false, filePath: '/m/sorteio-efeito.mp3', subtitle: 'sorteio-efeito.mp3' })
     expect(audio.find('.liturgy-item__subtitle').exists()).toBe(false)
-    expect(audio.get('[data-testid="liturgy-item-file"]').text()).toBe('/m/sorteio-efeito.mp3')
+    expect(audio.get('[data-testid="liturgy-item-file"]').text()).toBe('sorteio-efeito.mp3')
     const images = mountItem({ id: 'i-9', type: 'images', name: '2 imagens selecionadas', durationMs: 0, accentColor: '#6D4C41', done: false, filePaths: ['/a.png', '/b.png'], subtitle: '2 imagens' })
     expect(images.find('.liturgy-item__subtitle').exists()).toBe(false)
     expect(images.find('[data-testid="liturgy-item-file"]').exists()).toBe(true)
     const pdf = mountItem({ id: 'p-9', type: 'pdf', name: 'CNH', durationMs: 0, accentColor: '#1A237E', done: false, filePath: '/d/CNH - Habilitação Atualizada.pdf', subtitle: 'CNH - Habilitação Atualizada.pdf' })
     expect(pdf.find('.liturgy-item__subtitle').exists()).toBe(false)
-    expect(pdf.get('[data-testid="liturgy-item-file"]').text()).toBe('/d/CNH - Habilitação Atualizada.pdf')
+    expect(pdf.get('[data-testid="liturgy-item-file"]').text()).toBe('CNH - Habilitação Atualizada.pdf')
     const noted = mountItem({ id: 'p-10', type: 'pdf', name: 'CNH', durationMs: 0, accentColor: '#1A237E', done: false, filePath: '/d/x.pdf', subtitle: 'Mostrar página 2' })
     expect(noted.text()).toContain('Mostrar página 2')
-    expect(noted.get('[data-testid="liturgy-item-file"]').text()).toBe('/d/x.pdf')
+    expect(noted.get('[data-testid="liturgy-item-file"]').text()).toBe('x.pdf')
   })
   it('YouTube/vídeo online sem anotação não mostra a URL', () => {
     const url = 'https://www.youtube.com/watch?v=B4kXnads4eU&list=RDB4kXnads4eU&start_radio=1'
