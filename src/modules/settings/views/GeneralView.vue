@@ -130,7 +130,7 @@ async function handleCheckUpdate() {
 
 /** Consulta pós-aceite do EULA (CDC/LGPD): dialog read-only versionado no main. */
 function openEula() {
-  getDesktopBridge()?.eula?.open();
+  getDesktopBridge()?.eula?.open(locale.value);
 }
 </script>
 

@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, dialog, ipcMain, screen } from "electron";
 import { readWorkspaceRecord, writeWorkspaceRecord } from "./workspace.mjs";
+import { eulaLocale } from "./eula-locale.mjs";
 
 // Versão vigente do EULA (major.minor). Comparação semântica: registros
 // antigos gravavam apenas o major (2 = v2.0); 2.1 > 2 dispara re-aceite.
@@ -531,16 +532,28 @@ let eulaIpcRegistered = false;
 
 /**
  * Registra o IPC `eula:open` no main: abre o dialog read-only do EULA.
- * Renderer invoca via preload (louvorja.eula.open()).
- * @param {() => string} getLocale - resolve o locale ativo (resolveAppLocale(app.getLocale()))
+ * Renderer invoca via preload (louvorja.eula.open(locale)).
+ * O locale da interface tem prioridade (validado contra EULA_SUPPORTED via
+ * eulaLocale — locale sem EULA próprio cai em en, nunca pt-BR); sem locale
+ * do renderer, cai no fallback getLocale() (eulaLocale(app.getLocale())).
+ * @param {() => string} getLocale - resolve o locale do SO (resolveAppLocale não é alterado)
  */
 export function registerEulaIpc(getLocale) {
 	if (eulaIpcRegistered) return;
 	eulaIpcRegistered = true;
-	ipcMain.handle("eula:open", async () => {
-		await openEulaReadOnly(getLocale());
+	ipcMain.handle("eula:open", async (_event, requestedLocale) => {
+		const locale =
+			typeof requestedLocale === "string" && requestedLocale.trim()
+				? eulaLocale(requestedLocale)
+				: getLocale();
+		await openEulaReadOnly(locale);
 		return true;
 	});
+}
+
+/** Hook de testes: permite re-registrar o IPC eula:open entre testes. */
+export function __resetEulaIpcForTests() {
+	eulaIpcRegistered = false;
 }
 
 /**

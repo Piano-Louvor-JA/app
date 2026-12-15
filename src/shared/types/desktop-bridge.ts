@@ -988,7 +988,8 @@ export type SystemInfo = {
 
 /** Consulta do EULA pós-aceite (IPC `eula:open` — dialog read-only versionado). */
 export type EulaApi = {
-  open: () => Promise<boolean>
+  /** Abre o EULA read-only no locale da interface (fallback: locale do SO). */
+  open: (locale?: string) => Promise<boolean>
 }
 
 export type LouvorJaBridge = {
