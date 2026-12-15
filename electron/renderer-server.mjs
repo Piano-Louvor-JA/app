@@ -11,11 +11,11 @@
  * 3. O popup do Google abre e é imediatamente encerrado com
  *    `auth/unauthorized-domain` → o modal de login "fecha rapidinho" e não
  *    autentica. Em dev (`http://127.0.0.1:5173`) o mesmo problema existe:
- *    `authorizedDomains` tem `localhost`, mas NÃO `127.0.0.1`.
+ *    `authorizedDomains` tem `localhost` (host canônico do loopback).
  *
  * Solução (mesma família do web): servir o `dist/` por loopback
- * `http://127.0.0.1:<porta>` no processo main e carregar a janela por lá —
- * origem http válida e autorizável no console do Firebase (127.0.0.1).
+ * `http://localhost:<porta>` no processo main e carregar a janela por lá —
+ * origem http válida e autorizável no console do Firebase (localhost).
  */
 import http from "node:http";
 import { promises as fsPromises } from "node:fs";
@@ -56,7 +56,7 @@ function resolveDistFile(distDir, urlPath) {
 
 /**
  * Sobe o server loopback. Resolve com { url, server } ou rejeita.
- * A porta é efêmera (0) — o SO escolhe uma livre; 127.0.0.1 nunca expõe rede.
+ * Porta preferida 43000; se ocupada, efêmera (0). Host localhost = loopback, nunca expõe rede.
  */
 export function startRendererServer(distDir, logger = console) {
   return new Promise((resolve, reject) => {
