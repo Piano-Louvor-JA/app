@@ -171,9 +171,55 @@ async function uploadZip(sasUrl, zipPath, { fetchImpl, log, timeoutMs = 15 * 60_
 
 // ---- comandos ----
 
-async function cmdStatus(c, ctx) {
+// Coleção GET /applications (sem id). Retorna o array cru de Application.
+async function collectionEntries(c, ctx) {
+  const { fetchImpl, log } = ctx;
+  const token = await makeApi(c, ctx).token();
+  const resp = await fetchImpl(`${API_BASE}/applications`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const text = await resp.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
+  if (!resp.ok) {
+    fail('store_api_error', String(data.message ?? data.errorMessage ?? `HTTP ${resp.status}`), {
+      http_status: resp.status,
+      ...(data.code ? { error_code: data.code } : {}),
+    });
+  }
+  const value = Array.isArray(data.value) ? data.value : (Array.isArray(data) ? data : []);
+  log(`INFO: ${value.length} app(s) listados pela API clássica`);
+  return value;
+}
+
+// App resource com fallback: o GET individual (/applications/{id}) devolve
+// 500 determinístico quando a última submission publicada contém campos que
+// a API não serializa (padrão StoreBroker #153). A coleção devolve o MESMO
+// resource Application sem estourar — usamos ela quando o individual falha
+// com 5xx.
+async function fetchAppResource(c, ctx) {
   const { api } = makeApi(c, ctx);
-  const data = await api('GET', '');
+  const { log } = ctx;
+  try {
+    return await api('GET', '');
+  } catch (e) {
+    if (!(e instanceof CliError) || e.code !== 'store_api_error' || (e.extra?.http_status ?? 0) < 500) throw e;
+    log('WARN: GET individual 5xx — fallback para a coleção /applications');
+    const entries = await collectionEntries(c, ctx);
+    const found = entries.find((a) => String(a.id) === String(c.MSSTORE_PRODUCT_ID));
+    if (!found) {
+      fail('app_not_in_collection', 'app não aparece na coleção da API clássica', {
+        applicationId: c.MSSTORE_PRODUCT_ID,
+        collectionSize: entries.length,
+      });
+    }
+    return found;
+  }
+}
+
+async function cmdStatus(c, ctx) {
+  const data = await fetchAppResource(c, ctx);
   return {
     applicationId: data.id ?? null,
     primaryName: data.primaryName ?? null,
@@ -218,7 +264,7 @@ async function cmdApps(c, ctx) {
 async function cmdCreateSubmission(c, ctx, args) {
   const { api } = makeApi(c, ctx);
   const deletePending = args.includes('--delete-pending');
-  const app = await api('GET', '');
+  const app = await fetchAppResource(c, ctx);
   const pendingId = app.pendingApplicationSubmission?.id;
   let deleted = null;
   if (pendingId) {
@@ -275,7 +321,7 @@ async function cmdSubmit(c, ctx, [expectedSubmissionId]) {
   if (!expectedSubmissionId) fail('invalid_input', 'Uso: submit <expected_submission_id>');
   const { api } = makeApi(c, ctx);
   // 1-2. Guard: pending existe, id igual, status PendingCommit.
-  const app = await api('GET', '');
+  const app = await fetchAppResource(c, ctx);
   const guardStatus = await api('GET', `/submissions/${expectedSubmissionId}/status`);
   // SPEC §5.3: aborta com code submit_refused + esperado/atual no extra.
   try {
@@ -337,7 +383,7 @@ async function cmdSyncDraft(c, ctx, [tag, assetSuffix = '-x64.appx']) {
   const version = await mapErr(() => Promise.resolve(assertTagMatchesVersion(tag, JSON.parse(readFileSync(packageJsonPath, 'utf8')).version)));
 
   // 0. status read-only; 1. deleta pending; 2. cria draft (cópia da publicada).
-  const app = await api('GET', '');
+  const app = await fetchAppResource(c, ctx);
   const pendingId = app.pendingApplicationSubmission?.id;
   let deleted = null;
   if (pendingId) {
