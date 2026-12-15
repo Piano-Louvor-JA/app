@@ -4,8 +4,16 @@ import { getBrowserItem, setBrowserItem } from '@shared/services/browser-storage
 import { getDesktopBridge, isDesktopApp } from '@shared/services/desktop-bridge'
 import { cacheGet, cacheSet, purgeLegacySessionCache } from './workspace-cache'
 
+/**
+ * Versão do cache de catálogo. Bump força rebuild limpo no próximo boot:
+ * o IndexedDB é por origin e nunca expira, então catálogo/letra velhos
+ * ficavam para sempre (caso Ezequias: "Somos a Igreja" sem letra).
+ * Cache antigo (`db:<arq>`) é órfão e é purgado pelo legado.
+ */
+export const CATALOG_CACHE_VERSION = 'v2'
+
 function sessionCacheKey(filename: string): string {
-  return `${BROWSER_STORAGE_KEYS.catalogSessionPrefix}${filename}`
+  return `${BROWSER_STORAGE_KEYS.catalogSessionPrefix}${CATALOG_CACHE_VERSION}:${filename}`
 }
 
 /**
