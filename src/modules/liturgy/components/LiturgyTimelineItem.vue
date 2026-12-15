@@ -205,6 +205,14 @@ const displayName = computed(() =>
     ? props.item.complementaryTitle.trim()
     : props.item.name,
 )
+/** Música com complementar: nome da música em linha abaixo (SPEC v1 A1/A2). */
+const musicNameLine = computed(() => {
+  if (props.item.type !== 'music') return null
+  const name = props.item.name?.trim()
+  if (!name) return null
+  if (!props.item.complementaryTitle?.trim()) return null
+  return name
+})
 const showCategoryTime = computed(() => !isCategory.value || look.value.category.showTime)
 const showSubtitle = computed(() => !isCategory.value || look.value.category.showSubtitle)
 
@@ -794,6 +802,13 @@ const projectActionTitle = computed(() => {
             class="liturgy-item__subtitle"
           >
             {{ displaySubtitle }}
+          </p>
+          <p
+            v-if="musicNameLine"
+            class="liturgy-item__file"
+            data-testid="liturgy-item-music-name"
+          >
+            {{ musicNameLine }}
           </p>
           <p
             v-if="fileOnDisk"
