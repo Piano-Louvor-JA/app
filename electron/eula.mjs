@@ -142,28 +142,88 @@ export function getEulaText(locale) {
 	);
 }
 
+const CHANGE_SUMMARY_TEXT = {
+	"pt-BR": { heading: "Nossos termos foram atualizados", subheading: "Veja o que mudou:" },
+	en: { heading: "Our terms have been updated", subheading: "Here is what changed:" },
+	es: { heading: "Nuestros términos fueron actualizados", subheading: "Esto es lo que cambió:" },
+	ru: { heading: "Наши условия были обновлены", subheading: "Вот что изменилось:" },
+	uk: { heading: "Наші умови було оновлено", subheading: "Ось що змінилося:" },
+	fr: { heading: "Nos conditions ont été mises à jour", subheading: "Voici ce qui a changé :" },
+	it: { heading: "I nostri termini sono stati aggiornati", subheading: "Ecco cosa è cambiato:" },
+	nl: { heading: "Onze voorwaarden zijn bijgewerkt", subheading: "Dit is wat er is veranderd:" },
+	pl: { heading: "Nasze warunki zostały zaktualizowane", subheading: "Oto, co się zmieniło:" },
+	tr: { heading: "Şartlarımız güncellendi", subheading: "Değişenler:" },
+	ar: { heading: "تم تحديث شروطنا", subheading: "إليك ما تغيّر:" },
+	hi: { heading: "हमारी शर्तें अपडेट की गई हैं", subheading: "क्या बदला है:" },
+	ja: { heading: "利用規約が更新されました", subheading: "変更点:" },
+	ko: { heading: "이용 약관이 업데이트되었습니다", subheading: "변경 사항:" },
+	zh: { heading: "我们的条款已更新", subheading: "变更内容如下：" },
+};
+
 function getEulaDialogLabels(locale) {
 	const labels = {
+		"pt-BR": { title: "EULA — LouvorJA", subtitle: "EULA — End User License Agreement", accept: "Aceitar", decline: "Recusar" },
+		en: { title: "EULA — LouvorJA", subtitle: "End User License Agreement", accept: "Accept", decline: "Decline" },
+		es: { title: "EULA — LouvorJA", subtitle: "Acuerdo de licencia de usuario final", accept: "Aceptar", decline: "Rechazar" },
+		ru: { title: "EULA — LouvorJA", subtitle: "Лицензионное соглашение с конечным пользователем", accept: "Принять", decline: "Отклонить" },
+		uk: { title: "EULA — LouvorJA", subtitle: "Ліцензійна угода з кінцевим користувачем", accept: "Прийняти", decline: "Відхилити" },
+		fr: { title: "EULA — LouvorJA", subtitle: "Contrat de licence utilisateur final", accept: "Accepter", decline: "Refuser" },
+		it: { title: "EULA — LouvorJA", subtitle: "Contratto di licenza per l'utente finale", accept: "Accetta", decline: "Rifiuta" },
+		nl: { title: "EULA — LouvorJA", subtitle: "Licentieovereenkomst voor eindgebruikers", accept: "Accepteren", decline: "Weigeren" },
+		pl: { title: "EULA — LouvorJA", subtitle: "Umowa licencyjna użytkownika końcowego", accept: "Akceptuj", decline: "Odrzuć" },
+		tr: { title: "EULA — LouvorJA", subtitle: "Son Kullanıcı Lisans Sözleşmesi", accept: "Kabul et", decline: "Reddet" },
+		ar: { title: "EULA — LouvorJA", subtitle: "اتفاقية ترخيص المستخدم النهائي", accept: "قبول", decline: "رفض" },
+		hi: { title: "EULA — LouvorJA", subtitle: "अंतिम उपयोगकर्ता लाइसेंस समझौता", accept: "स्वीकार करें", decline: "अस्वीकार करें" },
+		ja: { title: "EULA — LouvorJA", subtitle: "エンドユーザー使用許諾契約書", accept: "同意する", decline: "拒否" },
+		ko: { title: "EULA — LouvorJA", subtitle: "최종 사용자 라이선스 계약", accept: "동의", decline: "거부" },
+		zh: { title: "EULA — LouvorJA", subtitle: "最终用户许可协议", accept: "接受", decline: "拒绝" },
+	};
+	return labels[locale] || labels.en;
+}
+
+/**
+ * Rótulos do modo read-only (consulta pós-aceite — CDC contrato de adesão +
+ * LGPD transparência). Título carrega a versão vigente.
+ * @param {string} locale
+ * @returns {{ title: string, close: string }}
+ */
+function getEulaReadOnlyLabels(locale) {
+	const version = `v${CURRENT_EULA_VERSION}`;
+	const labels = {
 		"pt-BR": {
-			title: "EULA — LouvorJA",
-			subtitle: "EULA — End User License Agreement",
-			accept: "Aceitar",
-			decline: "Recusar",
+			title: `Termos de Uso — ${version}`,
+			close: "Fechar",
 		},
 		en: {
-			title: "EULA — LouvorJA",
-			subtitle: "End User License Agreement",
-			accept: "Accept",
-			decline: "Decline",
+			title: `Terms of Use — ${version}`,
+			close: "Close",
 		},
 		es: {
-			title: "EULA — LouvorJA",
-			subtitle: "Acuerdo de licencia de usuario final",
-			accept: "Aceptar",
-			decline: "Rechazar",
+			title: `Términos de uso — ${version}`,
+			close: "Cerrar",
 		},
+		ru: { title: `Условия использования — ${version}`, close: "Закрыть" },
+		uk: { title: `Умови використання — ${version}`, close: "Закрити" },
+		fr: { title: `Conditions d'utilisation — ${version}`, close: "Fermer" },
+		it: { title: `Termini di utilizzo — ${version}`, close: "Chiudi" },
+		nl: { title: `Gebruiksvoorwaarden — ${version}`, close: "Sluiten" },
+		pl: { title: `Warunki użytkowania — ${version}`, close: "Zamknij" },
+		tr: { title: `Kullanım Şartları — ${version}`, close: "Kapat" },
+		ar: { title: `شروط الاستخدام — ${version}`, close: "إغلاق" },
+		hi: { title: `उपयोग की शर्तें — ${version}`, close: "बंद करें" },
+		ja: { title: `利用規約 — ${version}`, close: "閉じる" },
+		ko: { title: `이용 약관 — ${version}`, close: "닫기" },
+		zh: { title: `使用条款 — ${version}`, close: "关闭" },
 	};
-	return labels[locale] || labels["pt-BR"];
+	return labels[locale] || labels.en;
+}
+
+/**
+ * Versão vigente do EULA (usada no título do modo read-only e em testes).
+ * @returns {number}
+ */
+export function getCurrentEulaVersion() {
+	return CURRENT_EULA_VERSION;
 }
 
 function escapeHtml(value) {
@@ -341,6 +401,149 @@ export async function showEulaDialog(locale) {
 }
 
 /**
+ * Janela HTML segura (macOS) em modo consulta read-only: texto integral do
+ * EULA com título versionado e botão único "Fechar". Sem aceitar/recusar —
+ * nunca grava nem re-dispara aceite.
+ * @param {string} locale
+ * @returns {Promise<boolean>} true quando fechada
+ */
+function presentMacosEulaReadOnlyWindow(locale) {
+	const eulaText = getEulaText(locale);
+	const labels = getEulaReadOnlyLabels(locale);
+
+	return new Promise((resolve) => {
+		const workArea = screen.getPrimaryDisplay().workAreaSize;
+		const win = new BrowserWindow({
+			width: Math.min(760, Math.max(420, workArea.width - 32)),
+			height: Math.min(680, Math.max(360, workArea.height - 32)),
+			minWidth: 400,
+			minHeight: 320,
+			center: true,
+			show: false,
+			resizable: true,
+			maximizable: true,
+			fullscreenable: false,
+			autoHideMenuBar: true,
+			backgroundColor: "#12121c",
+			title: labels.title,
+			webPreferences: {
+				nodeIntegration: false,
+				contextIsolation: true,
+				sandbox: true,
+				webSecurity: true,
+				allowRunningInsecureContent: false,
+				webviewTag: false,
+				devTools: false,
+			},
+		});
+		let settled = false;
+		const finish = () => {
+			if (settled) return;
+			settled = true;
+			resolve(true);
+			if (!win.isDestroyed()) win.destroy();
+		};
+		win.webContents.on("will-navigate", (event, targetUrl) => {
+			event.preventDefault();
+			try {
+				const target = new URL(targetUrl);
+				if (target.protocol !== "louvorja-eula:") return;
+				if (target.hostname === "close") finish();
+			} catch {
+				// Bloqueia qualquer navegação fora das ações locais.
+			}
+		});
+		win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+		win.webContents.on("will-attach-webview", (event) => event.preventDefault());
+		win.on("closed", () => finish());
+		win.once("ready-to-show", () => {
+			win.show();
+			win.focus();
+		});
+		const html = `<!doctype html><html lang="${escapeHtml(locale)}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'"><style>html,body{height:100%;margin:0}body{display:flex;flex-direction:column;color:#f5f5f7;background:#12121c;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{padding:24px 28px 14px;border-bottom:1px solid #343440}h1{margin:0 0 6px;color:#ffd200;font-size:22px}main{flex:1;min-height:0;overflow:auto;padding:22px 28px}pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 inherit}footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 28px;border-top:1px solid #343440;background:#181822}a{padding:9px 18px;border-radius:7px;color:#f5f5f7;text-decoration:none;background:#3a3a46}.primary{color:#111;background:#ffd200;font-weight:600}</style></head><body><header><h1>${escapeHtml(labels.title)}</h1><p>${escapeHtml(labels.title)}</p></header><main><pre>${escapeHtml(eulaText)}</pre></main><footer><a class="primary" href="louvorja-eula://close">${escapeHtml(labels.close)}</a></footer></body></html>`;
+		void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`).catch(() => finish());
+	});
+}
+
+/**
+ * Abre o EULA em modo consulta read-only (Configurações › Geral).
+ * Mesma janela/CSS do fluxo de aceite, mas SEM botões aceitar/recusar:
+ * título com a versão atual e botão único "Fechar". JAMAIS grava aceite.
+ * @param {string} locale
+ * @returns {Promise<boolean>} true quando o usuário fecha a janela
+ */
+export async function openEulaReadOnly(locale) {
+	if (getPlatform() === "darwin") {
+		return presentMacosEulaReadOnlyWindow(locale);
+	}
+
+	const eulaText = getEulaText(locale);
+	const labels = getEulaReadOnlyLabels(locale);
+
+	return new Promise((resolve) => {
+		const workArea = screen.getPrimaryDisplay().workAreaSize;
+		const width = Math.min(720, Math.max(420, Math.floor(workArea.width * 0.85)));
+		const height = Math.min(560, Math.max(360, Math.floor(workArea.height * 0.8)));
+
+		const win = new BrowserWindow({
+			width,
+			height,
+			minWidth: 400,
+			minHeight: 320,
+			center: true,
+			show: false,
+			resizable: true,
+			maximizable: true,
+			autoHideMenuBar: true,
+			backgroundColor: "#12121c",
+			title: labels.title,
+			webPreferences: {
+				nodeIntegration: true,
+				contextIsolation: false,
+				sandbox: false,
+			},
+		});
+
+		win.on("closed", () => {
+			resolve(true);
+		});
+
+		win.webContents.on("did-finish-load", () => {
+			win.webContents.send("eula:init", {
+				text: eulaText,
+				labels,
+				channel: null,
+				readOnly: true,
+				version: CURRENT_EULA_VERSION,
+			});
+			if (!win.isDestroyed()) {
+				win.show();
+				win.focus();
+			}
+		});
+
+		void win.loadFile(path.join(__dirname, "eula-dialog.html"));
+	});
+}
+
+/** IPC registrado uma única vez por processo (guard contra re-registro no HMR/dev). */
+let eulaIpcRegistered = false;
+
+/**
+ * Registra o IPC `eula:open` no main: abre o dialog read-only do EULA.
+ * Renderer invoca via preload (louvorja.eula.open()).
+ * @param {() => string} getLocale - resolve o locale ativo (resolveAppLocale(app.getLocale()))
+ */
+export function registerEulaIpc(getLocale) {
+	if (eulaIpcRegistered) return;
+	eulaIpcRegistered = true;
+	ipcMain.handle("eula:open", async () => {
+		await openEulaReadOnly(getLocale());
+		return true;
+	});
+}
+
+/**
  * Retorna o resumo "o que mudou" desde a versão aceita pelo usuário.
  * Usado no re-aceite: em vez de reapresentar o texto inteiro sem contexto,
  * o usuário vê primeiro um resumo das mudanças (LGPD: novo aceite informado).
@@ -381,18 +584,8 @@ export function getEulaChangeSummary(acceptedVersion) {
 function presentChangeSummaryWindow(locale, summaryMarkdown) {
 	return new Promise((resolve) => {
 		const labels = getEulaDialogLabels(locale);
-		const heading =
-			locale === "en"
-				? "Our terms have been updated"
-				: locale === "es"
-					? "Nuestros términos fueron actualizados"
-					: "Nossos termos foram atualizados";
-		const subheading =
-			locale === "en"
-				? "Here is what changed:"
-				: locale === "es"
-					? "Esto es lo que cambió:"
-					: "Veja o que mudou:";
+		const heading = CHANGE_SUMMARY_TEXT[locale]?.heading ?? CHANGE_SUMMARY_TEXT.en.heading;
+		const subheading = CHANGE_SUMMARY_TEXT[locale]?.subheading ?? CHANGE_SUMMARY_TEXT.en.subheading;
 
 		const win = new BrowserWindow({
 			width: 620,

@@ -151,6 +151,8 @@ export default {
     "general": {
       "checkUpdate": "Перевірити оновлення",
       "checking": "Перевірка…",
+      "eulaHint": "Переглянути прийняту ліцензійну угоду (EULA)",
+      "eulaTitle": "Умови використання (EULA)",
       "updateAvailable": "Доступне оновлення",
       "updateDesktopOnly": "Лише для комп'ютера",
       "updateError": "Помилка оновлення",

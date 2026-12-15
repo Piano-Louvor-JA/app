@@ -145,6 +145,8 @@ export default {
       "addMenuSingle": "New single",
       "addMenuOfficial": "Official hymn",
       "singlesTitle": "Singles",
+
+      "createCollectionTitle": "Creates a collection (grouping of singles)",
       "singleNamePlaceholder": "Single name",
       "createSingleTitle": "Creates a single (standalone song)",
       "kebabActions": "Actions for {name}",
@@ -166,6 +168,9 @@ export default {
       "musicCoverTitle": "Cover of this song (appears in projection and lists)",
       "emptyPreviewHint": "Add the 1st stanza to see the slide here",
       "noAudioHint": "This song has no linked audio.",
+      "searchCollections": "Search collection…",
+      "searchMusics": "Search song…",
+      "shortcutsHint": "Keyboard: Space play · Enter mark start · Shift+Enter end · ↓/↑ line · ←/→ seek (Shift = fine) · +/− volume · M mute · K player · J panels · Backspace back",
       "addAudio": "Add audio",
       "removeAudioBtn": "Remove audio",
       "suggestTitle": "Suggest correction — {name}",

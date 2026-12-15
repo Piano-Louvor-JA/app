@@ -72,7 +72,7 @@ vi.mock("@shared/composables/useUpdateChecker", () => ({
 }));
 
 import GeneralView from "../GeneralView.vue";
-import { isDesktopApp } from "@shared/services/desktop-bridge";
+import { isDesktopApp, getDesktopBridge } from "@shared/services/desktop-bridge";
 import { clearWorkspace } from "@shared/services/workspace-api";
 
 // Minimal i18n mock
@@ -330,5 +330,63 @@ describe("GeneralView.vue", () => {
     updateCheckerState.isChecking.value = false;
     w.unmount();
   });
+  });
+});
+
+describe("GeneralView — item Termos de Uso (EULA) pós-aceite (CDC/LGPD)", () => {
+  const eulaOpen = vi.fn(async () => true);
+  const fakeBridge = {
+    isElectron: true,
+    platform: "linux",
+    eula: { open: eulaOpen },
+  };
+
+  /** Mount local (o helper do describe pai não é visível aqui). */
+  function mountEulaView() {
+    return mount(GeneralView, {
+      attachTo: document.body,
+      global: {
+        stubs: {
+          "v-btn": true,
+          Teleport: true,
+          LegacyMediaImportCard: true,
+          MediaFolderCard: true,
+          AppBackupCard: true,
+        },
+      },
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(isDesktopApp).mockReturnValue(true);
+    vi.mocked(getDesktopBridge).mockReturnValue(fakeBridge as never);
+    mockLocale.value = "pt-BR";
+  });
+
+  afterEach(() => {
+    vi.mocked(isDesktopApp).mockReturnValue(false);
+    vi.mocked(getDesktopBridge).mockReturnValue(null);
+    vi.unstubAllGlobals();
+  });
+
+  it("renderiza botão de consulta do EULA com ícone e tooltip (desktop)", () => {
+    const view = mountEulaView();
+    const btn = view.find('[data-testid="eula-open-btn"]');
+    expect(btn.exists()).toBe(true);
+    expect(btn.attributes("title")).toBe("settings.general.eulaHint");
+    expect(btn.find("i.ti-file-text").exists()).toBe(true);
+  });
+
+  it("oculta o item do EULA fora do desktop (sem bridge)", () => {
+    vi.mocked(isDesktopApp).mockReturnValue(false);
+    const view = mountEulaView();
+    expect(view.find('[data-testid="eula-open-btn"]').exists()).toBe(false);
+  });
+
+  it("clique invoca bridge eula.open (IPC eula:open) sem gravar aceite", async () => {
+    const view = mountEulaView();
+    await view.find('[data-testid="eula-open-btn"]').trigger("click");
+    expect(eulaOpen).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,0 +1,7 @@
+{
+  "client_uuid": "fix-prefs-values-0001",
+  "namespace": "prefs",
+  "key": "values",
+  "value_json": "{\"v\":1,\"data\":{\"theme\":\"dark\",\"blur\":35,\"accent\":\"#0288d1\",\"accentCustom\":\"\",\"interaction\":\"dynamic\",\"autoBrightness\":false,\"bibleSelectedVersion\":\"acf\",\"projectionSettings\":{\"showVerseNumber\":true,\"transition\":\"fade\"},\"homeLocation\":\"top\",\"uiZoom\":1,\"clockConfig\":{\"format\":\"24h\"},\"language\":\"pt\"}}",
+  "updated_at": 1765604000000
+}

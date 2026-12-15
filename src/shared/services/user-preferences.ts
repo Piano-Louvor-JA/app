@@ -63,3 +63,17 @@ export function getUserPreference<T = unknown>(
   if (!(key in current)) return fallback;
   return current[key] as T;
 }
+
+/**
+ * Remove uma preferência (sync v2 §8.2 A3: tombstone — "item some").
+ * NÃO roda os hooks de sync: a exclusão veio do servidor e re-enfileirar
+ * o estado local violaria §4.6 (tombstone não re-enfileira).
+ */
+export function removeUserPreference(key: string): UserPreferences {
+  const current = loadUserPreferences();
+  if (!(key in current)) return current;
+  const next = { ...current };
+  delete next[key];
+  saveUserPreferences(next);
+  return next;
+}

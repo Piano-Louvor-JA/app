@@ -10,6 +10,7 @@ import { appConfirm } from "@shared/composables/useAppConfirm";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { buildCocUrl } from "@shared/constants/site";
 import { useRouter } from "vue-router";
 
 import {
@@ -40,7 +41,10 @@ import { useCommunityBrowseStore } from "../stores/useCommunityBrowseStore";
 import PageBackStack from "@shared/components/PageBackStack.vue";
 import { useMinimizablePage } from "@shared/composables/useMinimizablePage";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+
+/** UX Rafael 13/12: CDC direcionado pelo idioma da interface (nunca fixo). */
+const cocLink = computed(() => buildCocUrl(locale.value));
 const router = useRouter();
 
 const collections = ref<CommunityCollectionSummary[]>([]);
@@ -468,7 +472,7 @@ onMounted(() => {
           <i class="ti ti-trophy" aria-hidden="true" />
         </button>
         <a
-          href="https://pianolouvorja.com.br/conduta"
+          :href="cocLink"
           target="_blank"
           rel="noopener noreferrer"
           class="community-view__icon-btn"

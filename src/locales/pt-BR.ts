@@ -225,6 +225,8 @@ export default {
       general: {
         checkUpdate: 'Buscar atualizações',
         checking: 'Comprobando…',
+        eulaHint: 'Consultar os Termos de Uso (EULA) aceitos',
+        eulaTitle: 'Termos de Uso (EULA)',
         updateAvailable: 'Atualização disponível',
         updateDesktopOnly: 'Somente desktop',
         updateError: 'Erro de atualização',

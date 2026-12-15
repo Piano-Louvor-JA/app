@@ -285,6 +285,8 @@ export default {
     "general": {
       "checkUpdate": "Check for updates",
       "checking": "Checking…",
+      "eulaHint": "View the accepted End User License Agreement (EULA)",
+      "eulaTitle": "Terms of Use (EULA)",
       "updateAvailable": "Update available",
       "updateDesktopOnly": "Desktop only",
       "updateError": "Update error",

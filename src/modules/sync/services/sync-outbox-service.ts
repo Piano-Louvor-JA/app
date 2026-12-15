@@ -8,6 +8,9 @@ import {
   SYNCABLE_PREF_KEYS,
   syncablePreferenceValue,
 } from './operator-state-apply'
+import { ensureEnvelopeV2Json, wrapEnvelopeV2 } from './sync-v2-envelope'
+import { collectMediaRefs, stateForV2Write, type MediaRef } from './media-ref'
+import { enqueueMediaDownload } from './media-download-queue'
 
 /**
  * sync v2 fase 2 (app#336): outbox do estado do operador.
@@ -21,9 +24,18 @@ import {
  * - coalescing por namespace+key (última escrita vence na fila)
  * - flush sem sessão real (placeholder id_user=0) NÃO envia — fica na fila
  * - falha de rede devolve os itens pra fila (nada se perde)
+ *
+ * sync v2 PG-054 (SPEC FROZEN v2.1.0):
+ * - escrita SEMPRE envelopada v2 {"v":1,"data":…} (RF-003);
+ * - path absoluto de máquina NUNCA entra em value_json (RF-007);
+ * - fila pendente legada é reenviada como v2 SEM re-stamp (RF-014);
+ * - flush envia `since` (cursor persistido) quando disponível (RF-010);
+ * - resposta parcial aplicada idempotente; cursor novo persistido;
+ * - media_refs do pull alimentam a fila de download verificável (RF-008).
  */
 
 const OUTBOX_KEY = 'pianolouvorja:sync:outbox'
+const CURSOR_KEY = 'pianolouvorja:sync:cursor'
 
 export interface OutboxEntry {
   client_uuid: string
@@ -81,15 +93,18 @@ export function enqueueOperatorState(
   namespace: string,
   key: string,
   value: unknown,
+  options: { mediaResolver?: (path: string) => MediaRef | null } = {},
 ): void {
   const box = readOutbox()
   const k = coalesceKey(namespace, key)
   const existing = box[k]
+  // RF-003 (envelope v2) + RF-007 (path absoluto nunca entra no value_json)
+  const wire = wrapEnvelopeV2(stateForV2Write(value, options.mediaResolver))
   box[k] = {
     client_uuid: existing?.client_uuid ?? uuid(),
     namespace,
     key,
-    value_json: JSON.stringify(value),
+    value_json: JSON.stringify(wire),
     updated_at: Date.now(),
     deleted_at: null,
   }
@@ -141,6 +156,16 @@ export async function flushOutbox(): Promise<OperatorStateItem[] | null> {
     import.meta.env.VITE_URL_DATABASE as string | undefined
   )?.replace(/\/+$/, '').replace(/\/json_db$/, '') ?? ''
 
+  // RF-014: fila pendente legada (bare v1) é reenviada como v2 SEM re-stamp
+  // de client_uuid/updated_at — a ordem LWW fica preservada.
+  const wireEntries = entries.map((e) => ({
+    ...e,
+    value_json: ensureEnvelopeV2Json(e.value_json),
+  }))
+
+  // RF-010: diff incremental — `since` quando há cursor persistido
+  const since = localStorage.getItem(CURSOR_KEY)
+
   let response: Response
   try {
     response = await fetch(`${base}/v1/custom/sync`, {
@@ -152,7 +177,8 @@ export async function flushOutbox(): Promise<OperatorStateItem[] | null> {
       },
       body: JSON.stringify({
         collections: [],
-        operator_state: entries,
+        operator_state: wireEntries,
+        ...(since ? { since } : {}),
       }),
     })
   } catch {
@@ -161,6 +187,9 @@ export async function flushOutbox(): Promise<OperatorStateItem[] | null> {
 
   if (!response.ok) {
     // 401 = sessão inválida (placeholder) → fica pra re-login; outros erros idem
+    // C-04 (cursor inválido/expirado): diff é otimização, nunca fonte de
+    // verdade — descartamos o cursor e o próximo flush volta a full pull.
+    if (since) localStorage.removeItem(CURSOR_KEY)
     return null
   }
 
@@ -173,6 +202,12 @@ export async function flushOutbox(): Promise<OperatorStateItem[] | null> {
       updated_at_ms: number
       deleted_at: number | null
     }>
+    cursor?: string
+  }
+
+  // RF-010: persiste o cursor novo (diff incremental da próxima chamada)
+  if (typeof json.cursor === 'string' && json.cursor.length > 0) {
+    localStorage.setItem(CURSOR_KEY, json.cursor)
   }
 
   // enviado com sucesso: limpa SOMENTE os itens que foram no batch
@@ -188,15 +223,52 @@ export async function flushOutbox(): Promise<OperatorStateItem[] | null> {
     (max, e) => Math.max(max, e.updated_at),
     Date.now(),
   )
-  // LWW por namespace: cada produtor marca o SEU relógio (se veio no batch)
+  // LWW por namespace: cada produtor marca o SEU relógio (se veio no batch).
   const names = new Set(entries.map((e) => `${e.namespace}::${e.key}`))
-  if (names.has('liturgy::week')) markLocalLiturgyPushed(newestLocal)
+  // F1 (t_fa05e62a): liturgia é stampada POR KEY REAL (liturgy::<idioma>) —
+  // 'liturgy::week' nunca casa e o echo do próprio push re-aplicava o
+  // value sanitizado, destruindo as bindings de mídia do estado local.
   if (names.has('scheduled::items')) markLocalScheduledPushed(newestLocal)
   if (names.has('prefs::values')) markLocalPrefsPushed(newestLocal)
+  for (const e of entries) {
+    if (e.namespace === 'liturgy') markLocalLiturgyPushed(newestLocal, e.key)
+  }
   const serverItems = json.operator_state ?? []
   applyOperatorState(serverItems)
+  // RF-007/RF-008: media_refs vindos do pull alimentam a fila de download
+  // verificável (sha256 obrigatório; falha não corrompe o item).
+  registerMediaDownloadsFromPull(serverItems, base)
 
   return serverItems
+}
+
+/**
+ * URL de download de um media_ref — injetável (o blob anexo à conta vive
+ * no storage de mídia; o endpoint real é resolvido pelo consumidor).
+ */
+let mediaRefUrlResolver: ((ref: MediaRef, base: string) => string | null) | null = null
+
+export function setMediaRefUrlResolver(
+  resolver: ((ref: MediaRef, base: string) => string | null) | null,
+): void {
+  mediaRefUrlResolver = resolver
+}
+
+function registerMediaDownloadsFromPull(items: OperatorStateItem[], base: string): void {
+  for (const item of items) {
+    if (item.deleted_at != null) continue
+    if (item.namespace !== 'liturgy') continue
+    let value: unknown
+    try {
+      value = JSON.parse(item.value_json)
+    } catch {
+      continue
+    }
+    for (const ref of collectMediaRefs(value)) {
+      const url = mediaRefUrlResolver?.(ref, base)
+      if (url) enqueueMediaDownload(ref, url)
+    }
+  }
 }
 
 /** app#336 fase 2: flush quando a rede volta (offline-first — nada fica pra trás). */
@@ -253,6 +325,14 @@ export function shouldPullForSession(
   const uid = session.user.id_user
   if (session.token === lastSeenToken && uid === lastSeenUid) return false
   const uidChanged = lastSeenUid !== null && uid !== lastSeenUid
+  if (uidChanged) {
+    // F2 (t_fa05e62a, RF-006/C-11): o cursor global é da CONTA anterior —
+    // com ele, o diff `seq > since` da conta nova devolve vazio e o app
+    // adotaria o head da nova conta sem receber estado (estado de A
+    // permaneceria sob sessão de B). Trocou uid ⇒ cursor descartado,
+    // próximo flush é full pull (sem since).
+    localStorage.removeItem(CURSOR_KEY)
+  }
   const inWindow = now - lastPullAt < WATCH_MIN_INTERVAL_MS
   if (!uidChanged && inWindow) {
     // renovação de token na mesma conta: segura agora; o pendingToken garante
