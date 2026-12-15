@@ -75,6 +75,7 @@ import { registerYoutubeSearchIpc } from "./youtube-search.mjs";
 import { registerSiteInfoIpc } from "./site-info.mjs";
 import { enableAdblocker } from "./youtube-adblock.mjs";
 import { registerTunnelCorpBypass } from "./tunnel-corp-bypass.mjs";
+import { createBootWatchdog } from "./boot-watchdog.mjs";
 import {
   initProjectionHotkey,
   addProjectionWindowProvider,
@@ -1163,24 +1164,28 @@ function createWindow(locale = 'pt-BR') {
 	// Timeout de segurança: se ready-to-show não disparar, mostra erro.
 	// Dev: 90s (cold-optimize do Vite pode levar minutos neste disco);
 	// release mantém 15s (build pronto, sem depender de dev server).
-	const bootTimeoutMs = isDev ? 90_000 : 15_000;
-	const loadTimeout = setTimeout(() => {
-		if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-			console.error(`[main] timeout: janela principal não carregou em ${bootTimeoutMs / 1000}s`);
-			closeSplash();
-			dialog.showMessageBoxSync(mainWindow, {
-				type: "error",
-				title: "Erro ao iniciar",
-				message: "O aplicativo demorou muito para iniciar.\n\nIsso pode indicar um problema de carregamento.\nCódigo do erro: TIMEOUT_15S",
-				buttons: ["OK"],
-			});
-			mainWindow.destroy();
-			mainWindow = null;
-		}
-	}, bootTimeoutMs);
+	// Watchdog com progresso: lentidão nunca destrói a janela nem dados do usuário.
+	// Só recarrega o renderer (limitado) quando trava sem nenhum progresso.
+	const bootWatchdog = createBootWatchdog({
+		now: Date.now,
+		setTimeout,
+		clearTimeout,
+		stallMs: isDev ? 90_000 : 30_000,
+		progressMs: 15_000,
+		maxReloads: 2,
+		onSlow: () => console.warn("[main] boot lento: renderer ainda carregando (janela mantida)"),
+		onStalled: () => console.error("[main] boot travado: sem progresso do renderer"),
+		onReload: (n) => {
+			console.error(`[main] recarregando renderer (tentativa ${n})`);
+			if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.reloadIgnoringCache();
+		},
+		onFatal: () => console.error("[main] boot falhou após recargas; janela mantida, log em main.log"),
+	});
+	bootWatchdog.start();
+	mainWindow.webContents.on("did-finish-load", () => bootWatchdog.progress());
 
 	mainWindow.once("ready-to-show", () => {
-		clearTimeout(loadTimeout);
+		bootWatchdog.ready();
 		if (isDev) {
 			const origin = globalThis.__rendererBaseUrl ?? (isDev ? VITE_DEV_SERVER_URL : "file://");
 			console.log("[main] renderer carregado via origem:", origin);
