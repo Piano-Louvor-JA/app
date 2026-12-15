@@ -139,6 +139,7 @@ describe('MonitorArrangementCard', () => {
     expect(tile.exists()).toBe(true)
     tile.element.dispatchEvent(new PointerEvent('pointerdown', {
       button: 0,
+      pointerId: 1,
       clientX: 0,
       clientY: 0,
       bubbles: true,

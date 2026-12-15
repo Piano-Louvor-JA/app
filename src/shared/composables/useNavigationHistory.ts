@@ -61,7 +61,9 @@ export function installNavigationHistory({ router }: { router: Router }): () => 
     if (failure || to.meta.projection) return
 
     const entry = toEntry(to)
-    const state = router.options.history.state as { position?: unknown; replaced?: unknown }
+    // vue-router ≥5.7 tipa `options.history` como EXPERIMENTAL_RouterHistory
+    // (sem `state`); em runtime o history HTML5/hash ainda expõe position/replaced.
+    const state = (router.options.history as unknown as { state: { position?: unknown; replaced?: unknown } }).state
     const position = typeof state.position === 'number' ? state.position : null
 
     if (popDelta !== null) {
