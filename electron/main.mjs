@@ -21,6 +21,7 @@ import { registerDownloadBatchIpc } from "./ipc/download-batch-ipc.mjs";
 import { registerDiagnosticsIpc, setClockSkewProvider, setDiagnosticsToken } from "./diagnostics.mjs";
 import { createMainLogger } from "./main-log.mjs";
 import { watchRendererRevive } from "./renderer-revive.mjs";
+import { createRendererRecovery } from "./renderer-recovery.mjs";
 import { attachHistoryAppCommand, attachWindowStateEvents, mainWindowChromeOptions, registerWindowIpc } from "./ipc/window.mjs";
 import { registerScreenContextIpc } from "./ipc/screen-context.mjs";
 import { registerSystemInfoIpc } from "./ipc/system-info.mjs";
@@ -1194,6 +1195,21 @@ function createWindow(locale = 'pt-BR') {
 
 	// Fallback: se a janela principal falhar ao carregar, mostra erro e fecha o splash
 	let abortedRetries = 0;
+	const rendererRecovery = createRendererRecovery({
+		maxReloads: 2,
+		onReload: (n) => {
+			console.error(`[main] recarga ${n}/2 após falha real do renderer`);
+			if (mainWindow && !mainWindow.isDestroyed()) mainWindow.reload();
+		},
+		onSafeMode: (info) => {
+			console.error(`[main] modo seguro: ${JSON.stringify(info)}`);
+			if (!app.commandLine.hasSwitch("disable-gpu")) {
+				// Relança com GPU desligada; dados em userData permanecem intactos.
+				app.relaunch({ args: [...process.argv.slice(1), "--disable-gpu"] });
+				app.exit(0);
+			}
+		},
+	});
 	mainWindow.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
 		console.error(`[main] falha ao carregar: code=${errorCode} desc=${errorDescription}`);
 		// -3 (ABORTED) é transitório — Vite recompilando durante o load.
@@ -1222,13 +1238,9 @@ function createWindow(locale = 'pt-BR') {
 		}
 		closeSplash();
 		if (!mainWindow || mainWindow.isDestroyed()) return;
-		dialog.showMessageBoxSync(mainWindow, {
-			type: "error",
-			title: "Erro ao iniciar",
-			message: `Não foi possível carregar o aplicativo.\n\nCódigo: ${errorCode}\n${errorDescription || ""}`.trim(),
-			buttons: ["OK"],
-		});
-		mainWindow.destroy();
+		// Falha real: recarrega limitado; esgotado → modo seguro (relança com --disable-gpu).
+		// Nunca destrói a janela nem apaga dados (catálogo/mídia/configuração preservados).
+		rendererRecovery.onFailLoad({ errorCode, errorDescription });
 	});
 
 	mainWindow.on("closed", () => {
