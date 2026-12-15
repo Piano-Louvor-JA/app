@@ -22,9 +22,6 @@ vi.mock('vue-i18n', () => ({
 }))
 
 vi.mock('@assets/brand/logo-louvor-ja.svg', () => ({ default: 'logo.svg' }))
-vi.mock('@assets/brand/CodenameLogo.vue', () => ({
-  default: { name: 'CodenameLogo', template: '<span class="codename-mock" />' },
-}))
 
 // ---- stores mockados (flag por módulo) ----
 const flags = {
