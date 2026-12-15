@@ -13,6 +13,7 @@ import {
 import { APP_PRODUCT_NAME } from "./constants.mjs";
 import { startRendererServer, rendererUrl } from "./renderer-server.mjs";
 import { configureUserDataPath } from "./user-data-path.mjs";
+import { applyPendingCleanup } from "./cache-cleanup.mjs";
 import { checkEulaAcceptance, registerEulaIpc } from "./eula.mjs";
 import { eulaLocale } from "./eula-locale.mjs";
 import { resolveAppLocale } from "./locale.mjs";
@@ -215,6 +216,16 @@ if (gotLock && !relaunchingForX11 && !shouldBypassGlobalLock()) {
   } else {
     globalInstanceLock = lock;
     lock.onFocus(() => focusMainWindow());
+  }
+}
+
+// Limpeza de cache agendada em Configurações > Dados & Mídia: roda antes do
+// app ficar pronto, quando o processo de GPU ainda não abriu os caches.
+if (gotLock && !relaunchingForX11) {
+  try {
+    applyPendingCleanup(app.getPath("userData"));
+  } catch (error) {
+    console.warn("[cache-cleanup] limpeza pendente falhou", error);
   }
 }
 

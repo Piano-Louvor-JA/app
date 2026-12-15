@@ -410,6 +410,40 @@ export type StorageApi = {
   clear: (id: string) => Promise<StorageClearResult>
 }
 
+export type CacheGroupId =
+  | 'app-cache'
+  | 'gpu-cache'
+  | 'presentations'
+  | 'video-compat'
+  | 'temp'
+
+export type CacheGroupUsage = {
+  id: CacheGroupId
+  bytes: number
+  /** Só é apagado na próxima abertura do app (arquivo em uso agora). */
+  nextStart: boolean
+}
+
+export type CacheUsage = {
+  groups: CacheGroupUsage[]
+  totalBytes: number
+  /** Já existe limpeza agendada para a próxima abertura. */
+  pendingNextStart: boolean
+}
+
+export type CacheCleanupResult = {
+  ok: boolean
+  freedBytes: number
+  /** Bytes que só saem na próxima abertura do app. */
+  scheduledBytes: number
+  cleared: CacheGroupId[]
+}
+
+export type CacheCleanupApi = {
+  usage: () => Promise<CacheUsage | null>
+  run: (ids?: CacheGroupId[]) => Promise<CacheCleanupResult>
+}
+
 export type MediaDownloadFailure = {
   ok: false
   url: string
@@ -1016,6 +1050,7 @@ export type LouvorJaBridge = {
   mediaFolder?: MediaFolderApi
   backup?: BackupApi
   storage?: StorageApi
+  cacheCleanup?: CacheCleanupApi
   media: MediaApi
   displays: DisplaysApi
   dialog: DialogApi

@@ -189,6 +189,11 @@ contextBridge.exposeInMainWorld('louvorja', {
     clear: (id) => ipcRenderer.invoke('storage:clear', { id }),
   },
 
+  cacheCleanup: {
+    usage: () => ipcRenderer.invoke('cache-cleanup:usage'),
+    run: (ids) => ipcRenderer.invoke('cache-cleanup:run', { ids }),
+  },
+
   // Download em background (Provai e Vede): fila no MAIN, eventos de progresso.
   downloadBatch: {
     enqueue: (items) => ipcRenderer.invoke('download-batch:enqueue', items),

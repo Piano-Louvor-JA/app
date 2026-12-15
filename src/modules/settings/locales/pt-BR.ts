@@ -432,7 +432,7 @@ export default {
       languageRussian: "Russo",
       storageTitle: "Armazenamento",
       storageHint:
-        "Veja quanto espaço cada tipo de mídia e cache ocupa. Você pode apagar por tipo. Caches são regenerados quando precisar; apagar mídia remove arquivos baixados.",
+        "Veja quanto espaço cada tipo de mídia ocupa. Você pode apagar por tipo; apagar mídia remove arquivos baixados. Para limpar o cache, use Limpar cache.",
       storageRefresh: "Atualizar",
       storageGrandTotal: "Total",
       storageMediaSection: "Mídias",
@@ -476,6 +476,46 @@ export default {
         "pptx-png-cache": "Cache de apresentações (PNG)",
         "video-compat": "Conversão de vídeo",
         "chromium-cache": "Cache do aplicativo",
+      },
+      cacheCleanup: {
+        eyebrow: "Manutenção",
+        title: "Limpar cache",
+        hint: "Apaga arquivos temporários que podem fazer o app travar, ficar lento ou mostrar telas erradas, restaurando o comportamento normal. O app recria esses arquivos sozinho quando precisar.",
+        total: "Cache em disco",
+        refresh: "Atualizar",
+        action: "Limpar cache",
+        actionWithSize: "Limpar cache ({size})",
+        confirmTitle: "Limpar o cache?",
+        confirmMessage: "Isso libera cerca de {size}. Suas músicas, mídias baixadas, vídeos do YouTube, Bíblias, liturgias e preferências não são apagados. Algumas telas podem demorar um pouco mais para abrir na primeira vez.",
+        safeNote: "Não apaga suas músicas, mídias baixadas, vídeos do YouTube, Bíblias, liturgias, login nem preferências.",
+        nextStartNote: "Fica em uso enquanto o app está aberto: é apagado na próxima vez que você abrir o app.",
+        done: "Cache limpo: {size} liberados.",
+        doneNextStart: "Mais {size} serão liberados na próxima vez que o app abrir.",
+        pending: "Há uma limpeza agendada para a próxima vez que o app abrir.",
+        readError: "Não foi possível medir o cache. Tente atualizar.",
+        runError: "Não foi possível limpar o cache. Tente novamente.",
+        group: {
+          "app-cache": {
+            label: "Cache do aplicativo",
+            desc: "Páginas, imagens e scripts guardados pelo navegador interno. Resolve telas que não atualizam ou carregam pela metade.",
+          },
+          "gpu-cache": {
+            label: "Cache de vídeo e gráficos",
+            desc: "Dados da placa de vídeo. Resolve tela preta, imagem travada e falhas na projeção.",
+          },
+          presentations: {
+            label: "Apresentações convertidas",
+            desc: "PowerPoint e PDF já convertidos. São convertidos de novo quando você abrir a apresentação.",
+          },
+          "video-compat": {
+            label: "Vídeos convertidos",
+            desc: "Cópias convertidas para tocar no app. O vídeo original não é apagado; a conversão é refeita quando precisar.",
+          },
+          temp: {
+            label: "Arquivos temporários",
+            desc: "Sobras de downloads e conversões interrompidos e relatórios de falha.",
+          },
+        },
       },
       dataTitle: "Dados locais",
       dataHint:

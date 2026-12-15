@@ -435,7 +435,7 @@ export default {
       languageRussian: "Ruso",
       storageTitle: "Storage",
       storageHint:
-        "See how much space each media type and cache uses. You can delete by type. Caches are rebuilt when needed; deleting media removes downloaded files.",
+        "Mira cuánto espacio ocupa cada tipo de medio. Puedes borrar por tipo; borrar medios elimina los archivos descargados. Para limpiar la caché, usa Limpiar caché.",
       storageRefresh: "Refresh",
       storageGrandTotal: "Total",
       storageMediaSection: "Media",
@@ -478,6 +478,46 @@ export default {
         "chromium-cache": "App cache",
         "fundos-system": "Fundos do sistema",
         "fundos-user": "Fundos do usuário"
+      },
+      cacheCleanup: {
+        eyebrow: "Mantenimiento",
+        title: "Limpiar caché",
+        hint: "Borra archivos temporales que pueden hacer que la app se trabe, se vuelva lenta o muestre pantallas incorrectas, restaurando el comportamiento normal. La app vuelve a crear estos archivos cuando los necesita.",
+        total: "Caché en disco",
+        refresh: "Actualizar",
+        action: "Limpiar caché",
+        actionWithSize: "Limpiar caché ({size})",
+        confirmTitle: "¿Limpiar la caché?",
+        confirmMessage: "Esto libera cerca de {size}. Tus canciones, medios descargados, videos de YouTube, Biblias, liturgias y preferencias no se borran. Algunas pantallas pueden tardar un poco más en abrir la primera vez.",
+        safeNote: "No borra tus canciones, medios descargados, videos de YouTube, Biblias, liturgias, inicio de sesión ni preferencias.",
+        nextStartNote: "Está en uso mientras la app está abierta: se borra la próxima vez que abras la app.",
+        done: "Caché limpiada: {size} liberados.",
+        doneNextStart: "Otros {size} se liberarán la próxima vez que se abra la app.",
+        pending: "Hay una limpieza programada para la próxima vez que se abra la app.",
+        readError: "No se pudo medir la caché. Intenta actualizar.",
+        runError: "No se pudo limpiar la caché. Inténtalo de nuevo.",
+        group: {
+          "app-cache": {
+            label: "Caché de la app",
+            desc: "Páginas, imágenes y scripts guardados por el navegador interno. Resuelve pantallas que no se actualizan o cargan a medias.",
+          },
+          "gpu-cache": {
+            label: "Caché de video y gráficos",
+            desc: "Datos de la tarjeta de video. Resuelve pantalla negra, imagen congelada y fallas en la proyección.",
+          },
+          presentations: {
+            label: "Presentaciones convertidas",
+            desc: "PowerPoint y PDF ya convertidos. Se vuelven a convertir cuando abres la presentación.",
+          },
+          "video-compat": {
+            label: "Videos convertidos",
+            desc: "Copias convertidas para reproducir en la app. El video original no se borra; la conversión se rehace cuando hace falta.",
+          },
+          temp: {
+            label: "Archivos temporales",
+            desc: "Restos de descargas y conversiones interrumpidas, e informes de fallos.",
+          },
+        },
       },
       dataTitle: "Datos locales",
       dataHint:

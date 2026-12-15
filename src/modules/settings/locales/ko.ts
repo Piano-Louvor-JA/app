@@ -387,7 +387,7 @@ export default {
       "languageRussian": "러시아어",
       "storageTitle": "Storage",
       "storageHint":
-        "See how much space each media type and cache uses. You can delete by type. Caches are rebuilt when needed; deleting media removes downloaded files.",
+        "See how much space each media type uses. You can delete by type; deleting media removes downloaded files. To clear the cache, use Clear cache.",
       "storageRefresh": "Refresh",
       "storageGrandTotal": "Total",
       "storageMediaSection": "Media",
@@ -430,6 +430,46 @@ export default {
         "chromium-cache": "App cache",
         "fundos-system": "Fundos do sistema",
         "fundos-user": "Fundos do usuário"
+      },
+      cacheCleanup: {
+        eyebrow: "Maintenance",
+        title: "Clear cache",
+        hint: "Deletes temporary files that can make the app freeze, slow down or show wrong screens, restoring normal behavior. The app recreates these files on its own when needed.",
+        total: "Cache on disk",
+        refresh: "Refresh",
+        action: "Clear cache",
+        actionWithSize: "Clear cache ({size})",
+        confirmTitle: "Clear the cache?",
+        confirmMessage: "This frees about {size}. Your songs, downloaded media, YouTube videos, Bibles, liturgies and preferences are not deleted. Some screens may take a little longer to open the first time.",
+        safeNote: "Does not delete your songs, downloaded media, YouTube videos, Bibles, liturgies, sign-in or preferences.",
+        nextStartNote: "In use while the app is open: it is deleted the next time you open the app.",
+        done: "Cache cleared: {size} freed.",
+        doneNextStart: "Another {size} will be freed the next time the app opens.",
+        pending: "A cleanup is scheduled for the next time the app opens.",
+        readError: "Could not measure the cache. Try refreshing.",
+        runError: "Could not clear the cache. Try again.",
+        group: {
+          "app-cache": {
+            label: "App cache",
+            desc: "Pages, images and scripts stored by the built-in browser. Fixes screens that don't update or load halfway.",
+          },
+          "gpu-cache": {
+            label: "Video and graphics cache",
+            desc: "Graphics card data. Fixes black screens, frozen images and projection glitches.",
+          },
+          presentations: {
+            label: "Converted presentations",
+            desc: "PowerPoint and PDF files already converted. They are converted again when you open the presentation.",
+          },
+          "video-compat": {
+            label: "Converted videos",
+            desc: "Copies converted to play in the app. The original video is not deleted; the conversion is redone when needed.",
+          },
+          temp: {
+            label: "Temporary files",
+            desc: "Leftovers from interrupted downloads and conversions, and crash reports.",
+          },
+        },
       },
       "dataTitle": "로컬 데이터",
       "dataHint": "앱 데이터 폴더(Windows: C:\\ProgramData\\LouvorJA-PIANO, Linux: /var/lib/LouvorJA-PIANO, macOS: /Users/Shared/LouvorJA-PIANO — 사용자 간 공유)에서 카탈로그, 다운로드한 미디어, 설정을 삭제합니다. 다음 실행 시 초기 설정이 다시 시작됩니다.",

@@ -21,6 +21,7 @@ import {
 } from '../media-pack-download.mjs'
 import { resolveProvaiEVedeDir } from '../scheduled-media-paths.mjs'
 import { clearStorageEntry, collectStorageUsage } from '../storage-usage.mjs'
+import { collectCacheUsage, runCacheCleanup } from '../cache-cleanup.mjs'
 import {
   getWindowsMediaFolderStatus,
   migrateWindowsMediaFolder,
@@ -982,6 +983,25 @@ export function registerWorkspaceIpc() {
     } catch (error) {
       console.error('[ipc] storage:clear', error)
       return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('cache-cleanup:usage', () => {
+    try {
+      return collectCacheUsage(getWorkspacePaths().root)
+    } catch (error) {
+      console.error('[ipc] cache-cleanup:usage', error)
+      return null
+    }
+  })
+
+  ipcMain.handle('cache-cleanup:run', async (_event, payload) => {
+    try {
+      const ids = Array.isArray(payload?.ids) ? payload.ids.map(String) : undefined
+      return await runCacheCleanup(getWorkspacePaths().root, { ids })
+    } catch (error) {
+      console.error('[ipc] cache-cleanup:run', error)
+      return { ok: false, freedBytes: 0, scheduledBytes: 0, cleared: [] }
     }
   })
 
