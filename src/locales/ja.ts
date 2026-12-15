@@ -286,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "更新を確認",
       "checking": "確認中…",
+      "eulaHint": "同意済みの利用規約（EULA）を確認する",
+      "eulaTitle": "利用規約（EULA）",
       "updateAvailable": "更新が利用可能",
       "updateDesktopOnly": "デスクトップのみ",
       "updateError": "更新エラー",

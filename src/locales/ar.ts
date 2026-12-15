@@ -286,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "التحقق من التحديثات",
       "checking": "جارٍ التحقق…",
+      "eulaHint": "عرض اتفاقية ترخيص المستخدم النهائي المقبولة (EULA)",
+      "eulaTitle": "شروط الاستخدام (EULA)",
       "updateAvailable": "يتوفر تحديث",
       "updateDesktopOnly": "سطح المكتب فقط",
       "updateError": "خطأ في التحديث",

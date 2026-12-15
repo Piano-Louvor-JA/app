@@ -140,6 +140,8 @@ export default {
       "addMenuSingle": "Nieuwe single",
       "addMenuOfficial": "Officiële gezang",
       "singlesTitle": "Singles",
+
+      "createCollectionTitle": "Maak een collectie (groepering van singles)",
       "singleNamePlaceholder": "Naam van de single",
       "createSingleTitle": "Maakt een single (los nummer)",
       "kebabActions": "Acties voor {name}",
@@ -161,6 +163,9 @@ export default {
       "musicCoverTitle": "Hoofdfoto van dit nummer (verschijnt in projectie en lijsten)",
       "emptyPreviewHint": "Voeg de 1e strofe toe om de dia hier te zien",
       "noAudioHint": "Dit nummer heeft geen gekoppelde audio.",
+      "searchCollections": "Zoek verzameling…",
+      "searchMusics": "Zoek lied…",
+      "shortcutsHint": "Toetsen: Spatie afspelen · Enter begin · Shift+Enter einde · ↓/↑ regel · ←/→ zoeken (Shift = fijn) · +/− volume · M dempen · K speler · J panelen · Backspace terug",
       "addAudio": "Audio toevoegen",
       "removeAudioBtn": "Audio verwijderen",
       "suggestTitle": "Correctie voorstellen — {name}",

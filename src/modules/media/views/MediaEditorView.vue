@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n'
 
 import MediaStageRenderer from '../components/MediaStageRenderer.vue'
 import AppConfirm from '@shared/components/AppConfirm.vue'
+import { FLOATING_STACK_ORDER, useFloatingDrag } from '@shared/composables/useFloatingDrag'
+import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
 import { getAuthSession } from '../services/auth-client'
 import { authSession } from '@modules/auth/services/auth-session-ref'
 import { getAuthReadiness } from '@modules/auth/services/firebase-client'
@@ -275,6 +277,48 @@ const hasSelection = computed(() => selectedMusicId.value != null || editOfficia
 /* ---------- Aside de coletâneas colapsável ---------- */
 const asideCollapsed = ref(false)
 
+/* ── Barra de seleção v3.2 (UX Rafael 13/12) ────────────────────────────────
+ * Coletâneas e músicas viram comboboxes pesquisáveis no topo: painéis
+ * laterais saem, área de trabalho máxima. Filtro live por nome (case
+ * insensitive). Menus fecham ao selecionar (e um fecha o outro). */
+const collectionMenuOpen = ref(false)
+const musicMenuOpen = ref(false)
+const collectionFilter = ref('')
+const musicFilter = ref('')
+/** Coletâneas REAIS (agrupamentos). O backing "Singles" não é
+ * agrupamento — fica fora de toda a UI de coletâneas (Rafael 13/12). */
+const realCollections = computed(() =>
+  collections.value.filter((c) => c.name !== SINGLES_COLLECTION_NAME),
+)
+const filteredCollections = computed(() => {
+  const q = collectionFilter.value.trim().toLowerCase()
+  if (!q) return realCollections.value
+  return realCollections.value.filter((c) => c.name.toLowerCase().includes(q))
+})
+const filteredMusics = computed(() => {
+  const q = musicFilter.value.trim().toLowerCase()
+  if (!q) return musics.value
+  return musics.value.filter((m) => m.name.toLowerCase().includes(q))
+})
+
+/** Dropdown de músicas/singles sempre disponível: sem coletânea selecionada,
+ * abrir nele cai direto na coletânea fixa "Singles" (o diferencial do fluxo
+ * de single: uma música, sem passar por coletânea — UX Rafael 13/12). */
+async function onMusicMenuToggle(): Promise<void> {
+  musicMenuOpen.value = !musicMenuOpen.value
+  collectionMenuOpen.value = false
+  if (musicMenuOpen.value && selectedCollectionId.value == null) {
+    // Reaproveita o backing "Singles" já carregado antes de criar um novo —
+    // nunca gera duplicata (bug reportado: dois "Singles" nenhum funcional).
+    const existing = collections.value.find((c) => c.name === SINGLES_COLLECTION_NAME)
+    const singlesId = existing?.id ?? (await resolveSinglesCollection())
+    if (singlesId != null && singlesId !== selectedCollectionId.value) {
+      selectedCollectionId.value = singlesId
+      await onCollectionChange()
+    }
+  }
+}
+
 /* ---------- Painel "Letra" (estilo playlist da /media) ---------- */
 const lyricPaneOpen = ref(true)
 
@@ -354,6 +398,15 @@ function onAddMenuAction(kind: 'collection' | 'single' | 'official'): void {
 
 function onKebabAction(kind: 'cover' | 'rename' | 'delete', collectionId: number): void {
   kebabOpenId.value = null
+  // O ⋮ age SEMPRE na coletânea da linha clicada: se não é a selecionada,
+  // seleciona-a antes (bug fix 13/12 — antes delete/capa aplicavam na
+  // selecionada atual, que podia ser OUTRA linha).
+  if (kind === 'cover' || kind === 'delete') {
+    if (collectionId !== selectedCollectionId.value) {
+      selectedCollectionId.value = collectionId
+      void onCollectionChange()
+    }
+  }
   if (kind === 'cover') coverInput.value?.click()
   else if (kind === 'rename') {
     const c = collections.value.find((x) => x.id === collectionId)
@@ -401,6 +454,19 @@ async function onCollectionChange(): Promise<void> {
   musicName.value = ''
   if (selectedCollectionId.value == null) {
     musics.value = []
+    return
+  }
+  // Backing "Singles" = TODAS as músicas (coletânea é só agrupamento:
+  // Rafael 13/12 — dropdown de singles nunca fica vazio quando há
+  // músicas em outros agrupamentos).
+  const col = collections.value.find((c) => c.id === selectedCollectionId.value)
+  if (col != null && col.name === SINGLES_COLLECTION_NAME) {
+    loading.value = true
+    try {
+      musics.value = await listAllCustomMusics()
+    } finally {
+      loading.value = false
+    }
     return
   }
   loading.value = true
@@ -1115,6 +1181,8 @@ async function onSaveStanza(index: number): Promise<void> {
 
 async function onSelectMusic(id: number): Promise<void> {
   selectedMusicId.value = id
+  // Combobox v3.2: selecionou no dropdown → fecha o menu.
+  musicMenuOpen.value = false
   loading.value = true
   notify('')
   // Música LOCAL (id negativo, sem auth): carrega do localStorage, sem fetch.
@@ -1712,8 +1780,237 @@ const audioSrc = ref<string | null>(null)
 const isPlaying = ref(false)
 const currentTimeMs = ref(0)
 const activeStanzaIndex = ref(-1)
-/** Miniatura: prévia compacta por padrão (não esconde as frases); expandir = palco 16:9. */
-const previewExpanded = ref(false)
+/** Miniatura/prévia: nasce SEMPRE expandida (UX Rafael 13/12 — o botão de
+ * expandir/prévia compacta saiu; quem minimiza é o player embutido). */
+const previewExpanded = ref(true)
+
+/* ---------- UX Rafael 13/12: player flutuante ao rolar (padrão media-chrome) ----------
+ * Player EMBUTIDO em tamanho normal no painel de prévia; quando o preview rola
+ * para fora da vista (.editor__main é quem rola), o player vira MINI e FLUTUANTE
+ * (teleporte para o body, arrastável, posição persistida) com botão RESTAURAR
+ * que devolve o player ao painel. Nunca fullscreen. */
+const playerFloating = ref(false)
+const previewEl = ref<HTMLElement | null>(null)
+const playerRoot = ref<HTMLElement | null>(null)
+/** Minimização MANUAL (UX Rafael 13/12): usuário ocultou o player do painel
+ * para trabalhar só com o flutuante. Soma à flutuação automática (scroll). */
+const playerManualFloat = ref(false)
+let previewVisibilityObserver: IntersectionObserver | null = null
+
+/** Flutuante = saiu da vista ao rolar OU o usuário minimizou por vontade. */
+const playerIsFloating = computed(() => playerFloating.value || playerManualFloat.value)
+
+/** Volume do player do editor (UX Rafael 13/12): aplica no <audio> e persiste. */
+function loadPlayerVolume(): number {
+  try {
+    const raw = localStorage.getItem(USER_PREFERENCE_KEYS.editorPlayerVolume)
+    if (raw == null) return 1
+    const v = Number(raw)
+    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1
+  } catch {
+    return 1
+  }
+}
+const playerVolume = ref(loadPlayerVolume())
+
+function onPlayerVolumeInput(event: Event) {
+  const target = event.target as HTMLInputElement
+  playerVolume.value = Number(target.value) / 100
+}
+
+/** Mudo com memória: clicar no ícone silencia; clicar de novo volta ao
+ * último volume usado (nunca volta pra 0 — volta pro valor anterior). */
+let lastNonZeroVolume = 1
+function togglePlayerMute() {
+  if (playerVolume.value > 0) {
+    lastNonZeroVolume = playerVolume.value
+    playerVolume.value = 0
+  } else {
+    playerVolume.value = lastNonZeroVolume > 0 ? lastNonZeroVolume : 1
+  }
+}
+
+watch(playerVolume, (v) => {
+  try {
+    localStorage.setItem(USER_PREFERENCE_KEYS.editorPlayerVolume, String(v))
+  } catch {
+    // storage bloqueado: volume da sessão segue funcionando
+  }
+  if (audioEl.value) audioEl.value.volume = v
+})
+
+// Áudio (re)carregado herda o volume escolhido
+watch(audioSrc, () => {
+  if (audioEl.value) audioEl.value.volume = playerVolume.value
+})
+
+const { positionStyle: playerDragStyle, dragging: playerDragging, onPointerDown: onPlayerPointerDown } =
+  useFloatingDrag(playerRoot, USER_PREFERENCE_KEYS.editorPlayerPosition, {
+    stackOrder: FLOATING_STACK_ORDER.media,
+  })
+
+function observePreviewVisibility() {
+  previewVisibilityObserver?.disconnect()
+  previewVisibilityObserver = null
+  const target = previewEl.value
+  if (!target) return
+  const scrollRoot = document.querySelector('.editor__main') as HTMLElement | null
+  previewVisibilityObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        // Fora da vista = player flutua (só faz sentido com áudio carregado;
+        // sem áudio o player nem renderiza — v-if do template).
+        playerFloating.value = !entry.isIntersecting
+      }
+    },
+    { root: scrollRoot, threshold: 0.35 },
+  )
+  previewVisibilityObserver.observe(target)
+}
+
+watch(previewEl, () => {
+  observePreviewVisibility()
+})
+
+/** Restaurar: player volta ao painel (encaixe imediato) e o preview é trazido
+ * de volta à vista — o usuário decide quando, a qualquer momento. */
+function restorePlayer() {
+  playerFloating.value = false
+  playerManualFloat.value = false
+  previewEl.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
+
+onUnmounted(() => {
+  previewVisibilityObserver?.disconnect()
+  previewVisibilityObserver = null
+  window.removeEventListener('keydown', onEditorShortcutKeydown)
+})
+
+/* ── Atalhos de produtividade do editor (UX Rafael 13/12) ──────────────────
+ * Teclas LIVRES no mapa v2.0.0 do Ezequias (Ctrl+letra é do registry global):
+ * Espaço play/pause · Enter início · Shift+Enter fim · ↓/↑ estrofes ·
+ * ←/→ seek ±2s (Shift = ±100ms, acerto fino em milissegundos) ·
+ * K alterna player flutuante ↔ painel · J oculta/mostra painéis ·
+ * Backspace = Voltar. Guardas (padrão HK-1): nunca com foco em campo de
+ * texto; combos com Ctrl/Cmd/Alt pertencem ao registry, nunca interceptados. */
+const EDITOR_SEEK_COARSE_MS = 2000
+const EDITOR_SEEK_FINE_MS = 100
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el || typeof el.closest !== 'function') return false
+  return !!el.closest(
+    'input, textarea, select, [contenteditable="true"], [contenteditable=""]',
+  )
+}
+
+function seekByMs(deltaMs: number): void {
+  const el = audioEl.value
+  if (!el) return
+  const dur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : Infinity
+  el.currentTime = Math.min(Math.max(0, el.currentTime + deltaMs / 1000), dur)
+  currentTimeMs.value = el.currentTime * 1000
+  syncStanzaHighlight()
+}
+
+function onEditorShortcutKeydown(event: KeyboardEvent): void {
+  if (event.ctrlKey || event.metaKey || event.altKey) return
+  if (isTypingTarget(event.target)) return
+  // O ref só é atualizado por syncStanzaHighlight (timeupdate/rAF); teclas
+  // podem chegar antes de qualquer tick — resolve o índice na hora.
+  syncStanzaHighlight()
+  switch (event.code) {
+    case 'Space': {
+      if (!audioSrc.value) return
+      event.preventDefault()
+      onTogglePlay()
+      break
+    }
+    case 'Enter': {
+      let index = activeStanzaIndex.value
+      // Fim (Shift) grava na ÚLTIMA frase válida — após marcar início o
+      // destaque avança e pode apontar além do fim da lista.
+      if (index < 0 || !lyrics.value[index]) {
+        if (event.shiftKey && lyrics.value.length) index = lyrics.value.length - 1
+        else return
+      }
+      event.preventDefault()
+      if (event.shiftKey) void onMarkStanzaEnd(index)
+      else void onMarkStanzaTime(index)
+      break
+    }
+    case 'ArrowDown': {
+      if (!lyrics.value.length) return
+      event.preventDefault()
+      activeStanzaIndexOverride.value = Math.min(
+        activeStanzaIndex.value + 1,
+        lyrics.value.length - 1,
+      )
+      break
+    }
+    case 'ArrowUp': {
+      if (!lyrics.value.length) return
+      event.preventDefault()
+      activeStanzaIndexOverride.value = Math.max(activeStanzaIndex.value - 1, 0)
+      break
+    }
+    case 'ArrowRight': {
+      event.preventDefault()
+      seekByMs(event.shiftKey ? EDITOR_SEEK_FINE_MS : EDITOR_SEEK_COARSE_MS)
+      break
+    }
+    case 'ArrowLeft': {
+      event.preventDefault()
+      seekByMs(event.shiftKey ? -EDITOR_SEEK_FINE_MS : -EDITOR_SEEK_COARSE_MS)
+      break
+    }
+    case 'KeyK': {
+      if (!audioSrc.value) return
+      event.preventDefault()
+      if (playerIsFloating.value) restorePlayer()
+      else playerManualFloat.value = true
+      break
+    }
+    case 'KeyJ': {
+      event.preventDefault()
+      asideCollapsed.value = !asideCollapsed.value
+      break
+    }
+    case 'Equal':
+    case 'NumpadAdd': {
+      // Volume +10% (clamp 1): tecla universal +, também no teclado numérico.
+      if (!audioSrc.value) return
+      event.preventDefault()
+      playerVolume.value = Math.min(1, Math.round((playerVolume.value + 0.1) * 100) / 100)
+      break
+    }
+    case 'Minus':
+    case 'NumpadSubtract': {
+      // Volume −10% (clamp 0).
+      if (!audioSrc.value) return
+      event.preventDefault()
+      playerVolume.value = Math.max(0, Math.round((playerVolume.value - 0.1) * 100) / 100)
+      break
+    }
+    case 'KeyM': {
+      // Mudo (mnemônico universal de player): mesma lógica com memória do
+      // clique no ícone — silencia e volta ao último volume não-zero.
+      if (!audioSrc.value) return
+      event.preventDefault()
+      togglePlayerMute()
+      break
+    }
+    case 'Backspace': {
+      // Voltar (botão Back do header): metáfora universal do navegador;
+      // guarda anti-digitação acima impede disparo dentro de campos.
+      event.preventDefault()
+      onBack()
+      break
+    }
+    default:
+      break
+  }
+}
 
 /** Índice da estrofe ativa no tempo atual (última com time <= currentTime). */
 const computedActiveIndex = computed(() => {
@@ -2028,6 +2325,9 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 onMounted(async () => {
+  // Atalhos de produtividade (Espaço/Enter/setas/K/J/Backspace) — mapa no
+  // bloco de onEditorShortcutKeydown; removidos no onUnmounted.
+  window.addEventListener('keydown', onEditorShortcutKeydown)
   // Outbox: sincroniza operações offline pendentes (login/boot) e liga o loop.
   startOutboxLoop()
   // Query params vindos da Central de Mídia (?collection=ID&new=1|import=1)
@@ -2068,6 +2368,7 @@ onMounted(async () => {
       <button
         type="button"
         class="editor__btn"
+        :title="t('media.editor.back') + ' (Backspace)'"
         @click="onBack"
       >
         <i
@@ -2133,146 +2434,72 @@ onMounted(async () => {
     </v-snackbar>
 
     <div class="editor__body" :class="{ 'editor__body--aside-collapsed': asideCollapsed }">
-      <button
-        type="button"
-        class="editor__aside-toggle"
-        :title="asideCollapsed ? t('media.editor.showPanels') : t('media.editor.hidePanels')"
-        @click="asideCollapsed = !asideCollapsed"
-      >
-        <i
-          class="ti"
-          :class="asideCollapsed ? 'ti-chevron-right' : 'ti-chevron-left'"
-          aria-hidden="true"
-        />
-      </button>
-      <aside
-        class="editor__aside editor__aside--collections"
-        :class="{ 'editor__aside--collapsed': asideCollapsed }"
+
+      <!-- Barra de seleção v3.2 (UX Rafael 13/12): coletâneas e músicas
+           viram comboboxes pesquisáveis no topo — os painéis laterais saem
+           e a área de trabalho fica máxima. J oculta/mostra a barra. -->
+      <div
         v-show="!asideCollapsed"
+        class="editor__selectbar"
       >
-        <div class="editor__aside-head">
-          <h2 class="editor__section-title">
-            Coletâneas
-          </h2>
-          <!-- SPEC AC3: ÚNICO "+" do editor — menu com 3 ações nomeadas -->
-          <div class="editor__add-wrap">
-            <button
-              type="button"
-              class="editor__btn editor__btn--icon"
-              data-testid="add-menu-btn"
-              :title="t('media.editor.addMenu')"
-              @click="addMenuOpen = !addMenuOpen"
-            >
-              <i
-                class="ti ti-plus"
-                aria-hidden="true"
-              />
-            </button>
-            <div
-              v-if="addMenuOpen"
-              class="editor__menu"
-              data-testid="add-menu"
-            >
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-collection"
-                @click="onAddMenuAction('collection')"
-              >
-                <i
-                  class="ti ti-disc"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuCollection') }}
-              </button>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-single"
-                @click="onAddMenuAction('single')"
-              >
-                <i
-                  class="ti ti-music"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuSingle') }}
-              </button>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-official"
-                @click="onAddMenuAction('official')"
-              >
-                <i
-                  class="ti ti-book"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuOfficial') }}
-              </button>
-            </div>
-          </div>
-        </div>
-        <!-- SPEC AC1: zero UI de rede/login deslogado. MediaAccountBar removida
-             do editor (login unificado só no avatar do header global). -->
-        <!-- Form de nova coletânea (aberto pelo menu "+") -->
-        <div class="editor__row">
-          <input
-            v-model="newCollectionName"
-            type="text"
-            class="editor__input"
-            data-testid="new-collection-input"
-            :placeholder="t('media.editor.newCollection')"
-            @keyup.enter="onCreateCollection"
-          >
+        <!-- Sem coletâneas reais o dropdown de Coletâneas é espaço morto
+             (Rafael 13/12): só o de Singles fica, largura total. A criação
+             da 1ª coletânea mora no rodapé do popover de singles. -->
+        <div
+          v-if="realCollections.length > 0 || (selectedCollectionId != null && !isSinglesView)"
+          class="editor__combobox"
+        >
           <button
             type="button"
-            class="editor__btn"
-            data-testid="new-collection-btn"
-            :disabled="saving || !newCollectionName.trim()"
-            @click="onCreateCollection"
+            class="editor__combobox__btn"
+            data-testid="collection-select"
+            :title="t('media.editor.collectionsTitle')"
+            @click="collectionMenuOpen = !collectionMenuOpen; musicMenuOpen = false"
           >
             <i
-              class="ti ti-plus"
+              class="ti ti-disc"
+              aria-hidden="true"
+            />
+            <!-- Backing "Singles" não é agrupamento: NÃO vira seleção do
+                 dropdown de coletâneas (UX: clicar em singles não muda o
+                 rótulo da coletânea — fica "Coletâneas"). -->
+            <span
+              class="editor__combobox__label"
+            >{{ selectedCollection && !isSinglesView ? selectedCollection.name : t('media.editor.collectionsTitle') }}</span>
+            <i
+              :class="collectionMenuOpen ? 'ti ti-chevron-down' : 'ti ti-chevron-right'"
               aria-hidden="true"
             />
           </button>
-        </div>
-        <!-- Form de novo single (SPEC: single sempre disponível) -->
-        <div class="editor__row">
-          <input
-            v-model="newSingleName"
-            type="text"
-            class="editor__input"
-            data-testid="new-single-input"
-            :placeholder="t('media.editor.singleNamePlaceholder')"
-            @keyup.enter="onCreateSingle"
+          <div
+            v-if="collectionMenuOpen"
+            class="editor__menu editor__combobox__popover"
+            data-testid="collection-popover"
           >
-          <button
-            type="button"
-            class="editor__btn"
-            data-testid="new-single-btn"
-            :disabled="saving || !newSingleName.trim()"
-            :title="t('media.editor.createSingleTitle')"
-            @click="onCreateSingle"
-          >
-            <i
-              class="ti ti-music-plus"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+            <input
+              v-model="collectionFilter"
+              type="text"
+              class="editor__input"
+              data-testid="collection-filter"
+              :placeholder="t('media.editor.searchCollections')"
+              @input="kebabOpenId = null"
+            >
         <ul class="editor__list">
           <li
-            v-for="collection in collections"
+            v-for="collection in filteredCollections"
             :key="collection.id"
           >
             <button
               type="button"
               class="editor__list-item"
               :class="{ 'editor__list-item--active': collection.id === selectedCollectionId }"
-              @click="selectedCollectionId = collection.id; onCollectionChange()"
+              @click="selectedCollectionId = collection.id; collectionMenuOpen = false; onCollectionChange()"
             >
               {{ collection.name }}
               <span class="editor__count">{{ collection.musicsCount }}</span>
             </button>
             <button
+              v-if="collection.name !== SINGLES_COLLECTION_NAME"
               type="button"
               class="editor__btn editor__btn--icon editor__kebab"
               data-testid="collection-kebab"
@@ -2388,7 +2615,84 @@ onMounted(async () => {
             </div>
           </li>
         </ul>
-        <!-- Input de capa do KEbab "Editar capa" (hidden, acionado via coverInput) -->
+                      <!-- SPEC AC3: ÚNICO "+" do editor — menu com 3 ações nomeadas -->
+          <div class="editor__add-wrap">
+            <button
+              type="button"
+              class="editor__btn editor__btn--icon"
+              data-testid="add-menu-btn"
+              :title="t('media.editor.addMenu')"
+              @click="addMenuOpen = !addMenuOpen"
+            >
+              <i
+                class="ti ti-plus"
+                aria-hidden="true"
+              />
+            </button>
+            <div
+              v-if="addMenuOpen"
+              class="editor__menu"
+              data-testid="add-menu"
+            >
+              <button
+                type="button"
+                class="editor__menu-item"
+                data-testid="add-menu-collection"
+                @click="onAddMenuAction('collection')"
+              >
+                <i
+                  class="ti ti-disc"
+                  aria-hidden="true"
+                />{{ t('media.editor.addMenuCollection') }}
+              </button>
+              <button
+                type="button"
+                class="editor__menu-item"
+                data-testid="add-menu-single"
+                @click="onAddMenuAction('single')"
+              >
+                <i
+                  class="ti ti-music"
+                  aria-hidden="true"
+                />{{ t('media.editor.addMenuSingle') }}
+              </button>
+              <button
+                type="button"
+                class="editor__menu-item"
+                data-testid="add-menu-official"
+                @click="onAddMenuAction('official')"
+              >
+                <i
+                  class="ti ti-book"
+                  aria-hidden="true"
+                />{{ t('media.editor.addMenuOfficial') }}
+              </button>
+            </div>
+          </div>
+                    <!-- Form de nova coletânea (aberto pelo menu "+") -->
+        <div class="editor__row">
+          <input
+            v-model="newCollectionName"
+            type="text"
+            class="editor__input"
+            data-testid="new-collection-input"
+            :placeholder="t('media.editor.newCollection')"
+            @keyup.enter="onCreateCollection"
+          >
+          <button
+            type="button"
+            class="editor__btn"
+            data-testid="new-collection-btn"
+            :disabled="saving || !newCollectionName.trim()"
+            @click="onCreateCollection"
+          >
+            <i
+              class="ti ti-plus"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+        <!-- Input de capa do kebab "Editar capa" (hidden, acionado via coverInput) -->
         <input
           ref="coverInput"
           type="file"
@@ -2397,24 +2701,134 @@ onMounted(async () => {
           :aria-label="t('media.editor.changeCover')"
           @change="onCoverFile"
         >
-      </aside>
+          </div>
+        </div>
+        <div
+          class="editor__combobox"
+        >
+          <button
+            type="button"
+            class="editor__combobox__btn"
+            data-testid="music-select"
+            :title="t('media.editor.musicsTitle')"
+            @click="onMusicMenuToggle"
+          >
+            <i
+              class="ti ti-music"
+              aria-hidden="true"
+            />
+            <span class="editor__combobox__label">{{ musics.find((m) => m.id === selectedMusicId)?.name ?? (selectedCollectionId == null ? t('media.editor.singlesTitle') : (isSinglesView ? t('media.editor.singlesTitle') : t('media.editor.musicsTitle'))) }}</span>
+            <i
+              :class="musicMenuOpen ? 'ti ti-chevron-down' : 'ti ti-chevron-right'"
+              aria-hidden="true"
+            />
+          </button>
+          <div
+            v-if="musicMenuOpen"
+            class="editor__menu editor__combobox__popover"
+            data-testid="music-popover"
+          >
+            <input
+              v-if="musics.length > 0"
+              v-model="musicFilter"
+              type="text"
+              class="editor__input"
+              data-testid="music-filter"
+              :placeholder="t('media.editor.searchMusics')"
+            >
 
-      <!-- v3.1: coluna oculta quando não tem NADA a renderizar —
-           sem coletânea selecionada, ou view Singles vazia (sem
-           composição por ser single + sem músicas para listar). -->
-      <aside
-        v-if="selectedCollectionId != null && (!isSinglesView || musics.length > 0)"
-        class="editor__aside editor__aside--musics"
-        :class="{ 'editor__aside--collapsed': asideCollapsed }"
-        v-show="!asideCollapsed"
-      >
-        <!-- SPEC v3.1: view de singles (backing "Singles" oculto) = sem
+            <!-- SPEC v3.1: view de singles (backing "Singles" oculto) = sem
              ferramentas de COMPOSIÇÃO (novo/reutilizar/hino oficial) —
              single já É a música completa. Lista permanece (seleção p/ edição). -->
         <template v-if="selectedCollectionId != null">
-          <h2 class="editor__section-title">
-            {{ isSinglesView ? t('media.editor.singlesTitle') : t('media.editor.musicsTitle') }}
-          </h2>
+                      <ul class="editor__list editor__list--musics">
+            <li
+              v-for="music in filteredMusics"
+              :key="music.id"
+            >
+              <button
+                type="button"
+                class="editor__list-item"
+                :class="{ 'editor__list-item--active': music.id === selectedMusicId }"
+                @click="onSelectMusic(music.id)"
+              >
+                <i
+                  v-if="music.officialMusicId"
+                  class="ti ti-book editor__official-badge"
+                  :title="t('media.editor.officialHymn')"
+                  aria-hidden="true"
+                />
+                {{ music.name }}
+                <span
+                  v-if="music.status === 'draft'"
+                  class="editor__draft-badge"
+                  :title="t('media.editor.draftMusicBadge')"
+                >{{ t('media.editor.draft') }}</span>
+              </button>
+            </li>
+          </ul>
+          <p
+            v-if="!loading && musics.length === 0"
+            class="editor__hint"
+          >
+            {{ t('media.editor.noMusicHint') }}
+          </p>
+              <div
+          v-if="isSinglesView || selectedCollectionId == null"
+            >
+          <!-- Form de novo single (SPEC: single sempre disponível) -->
+          <div class="editor__row">
+            <input
+          v-model="newSingleName"
+          type="text"
+          class="editor__input"
+          data-testid="new-single-input"
+          :placeholder="t('media.editor.singleNamePlaceholder')"
+          @keyup.enter="onCreateSingle"
+            >
+            <button
+          type="button"
+          class="editor__btn"
+          data-testid="new-single-btn"
+          :disabled="saving || !newSingleName.trim()"
+          :title="t('media.editor.createSingleTitle')"
+          @click="onCreateSingle"
+            >
+          <i
+            class="ti ti-music-plus"
+            aria-hidden="true"
+          />
+            </button>
+          </div>
+          </div>
+          <!-- 1ª coletânea quando não existe nenhuma (dropdown de coletâneas
+               escondido): criação mora aqui até existir agrupamento real. -->
+          <div
+            v-if="realCollections.length === 0"
+            class="editor__row"
+          >
+            <input
+              v-model="newCollectionName"
+              type="text"
+              class="editor__input"
+              data-testid="popover-new-collection-input"
+              :placeholder="t('media.editor.newCollection')"
+              @keyup.enter="onCreateCollection"
+            >
+            <button
+              type="button"
+              class="editor__btn"
+              data-testid="popover-new-collection-btn"
+              :disabled="saving || !newCollectionName.trim()"
+              :title="t('media.editor.createCollectionTitle')"
+              @click="onCreateCollection"
+            >
+              <i
+                class="ti ti-disc"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
           <div
             v-if="!isSinglesView"
             class="editor__row"
@@ -2445,9 +2859,7 @@ onMounted(async () => {
               />
             </button>
           </div>
-
-          <!-- Reutilizar música custom já criada/importada (copia com letra e áudio) -->
-          <div
+                      <div
             v-if="!isSinglesView"
             class="editor__add-official"
           >
@@ -2495,8 +2907,6 @@ onMounted(async () => {
               </li>
             </ul>
           </div>
-
-          <!-- Adicionar hino OFICIAL da API à coletânea (busca no catálogo) -->
           <div
             v-if="!isSinglesView"
             class="editor__add-official"
@@ -2549,57 +2959,11 @@ onMounted(async () => {
               </li>
             </ul>
           </div>
+                    </template>
+          </div>
+        </div>
+      </div>
 
-          <ul class="editor__list editor__list--musics">
-            <li
-              v-for="music in musics"
-              :key="music.id"
-            >
-              <button
-                type="button"
-                class="editor__list-item"
-                :class="{ 'editor__list-item--active': music.id === selectedMusicId }"
-                @click="onSelectMusic(music.id)"
-              >
-                <i
-                  v-if="music.officialMusicId"
-                  class="ti ti-book editor__official-badge"
-                  :title="t('media.editor.officialHymn')"
-                  aria-hidden="true"
-                />
-                {{ music.name }}
-                <span
-                  v-if="music.status === 'draft'"
-                  class="editor__draft-badge"
-                  :title="t('media.editor.draftMusicBadge')"
-                >{{ t('media.editor.draft') }}</span>
-              </button>
-            </li>
-          </ul>
-          <!-- v3.1: Publicar fica na coluna; Excluir música REALOCADO para o
-               cabeçalho da edição (funciona p/ single e música de coletânea). -->
-          <button
-            v-if="isSignedIn && selectedMusicId != null && musicStatus === 'draft'"
-            type="button"
-            class="editor__btn editor__btn--publish"
-            :disabled="saving"
-            :title="t('media.editor.publishTitle')"
-            @click="onPublishMusic"
-          >
-            <i
-              class="ti ti-upload"
-              aria-hidden="true"
-            />
-            {{ t('media.editor.publish') }}
-          </button>
-          <p
-            v-if="!loading && musics.length === 0"
-            class="editor__hint"
-          >
-            {{ t('media.editor.noMusicHint') }}
-          </p>
-        </template>
-      </aside>
 
       <div class="editor__main">
         <template v-if="hasSelection">
@@ -2634,6 +2998,22 @@ onMounted(async () => {
                   aria-hidden="true"
                 />
               </button>
+              <!-- Publicar (draft) junto das ações da música (movido do
+                   popover v3.2): quem trabalha vê sem abrir dropdown. -->
+            <button
+              v-if="isSignedIn && selectedMusicId != null && musicStatus === 'draft'"
+              type="button"
+              class="editor__btn editor__btn--publish"
+              :disabled="saving"
+              :title="t('media.editor.publishTitle')"
+              @click="onPublishMusic"
+            >
+              <i
+                class="ti ti-upload"
+                aria-hidden="true"
+              />
+              {{ t('media.editor.publish') }}
+            </button>
               <button
                 v-if="selectedMusicId != null"
                 type="button"
@@ -2682,10 +3062,12 @@ onMounted(async () => {
               <!-- Preview WYSIWYG: MediaStageRenderer (o MESMO da projeção, escala por container) -->
               <div
                 v-if="activeStanza"
+                ref="previewEl"
                 class="editor__preview editor__preview--with-player"
                 :class="{
                   'is-playing': isPlaying,
                   'editor__preview--compact': !previewExpanded,
+                  'editor__preview--hidden': playerManualFloat,
                 }"
                 data-testid="editor-preview"
               >
@@ -2699,22 +3081,10 @@ onMounted(async () => {
                   :image-url="activeStanza.imageUrl ? customFileUrl(activeStanza.imageUrl) : null"
                   :is-cover="false"
                 />
-                <!-- Miniatura/expandir: a prévia não pode ocupar a tela toda e
-                     esconder as frases que o usuário está sincronizando. -->
-                <button
-                  type="button"
-                  class="editor__preview-expand"
-                  data-testid="editor-preview-expand"
-                  :title="previewExpanded ? 'Minimizar prévia' : 'Expandir prévia'"
-                  :aria-label="previewExpanded ? 'Minimizar prévia' : 'Expandir prévia'"
-                  @click="previewExpanded = !previewExpanded"
-                >
-                  <i
-                    :class="previewExpanded ? 'ti ti-minimize-2' : 'ti ti-maximize-2'"
-                    aria-hidden="true"
-                  />
-                </button>
-                <!-- Player embutido: só o <audio> nativo, posicionado sobre a base do slide -->
+                <!-- UX 13/12: botão de expandir prévia REMOVIDO a pedido do
+                     Rafael — a prévia nasce expandida; quem minimiza é o
+                     player embutido (vira flutuante com mini-palco próprio). -->
+                <!-- <audio> nativo: motor do player (oculto). -->
                 <audio
                   v-if="audioSrc"
                   ref="audioEl"
@@ -2727,44 +3097,208 @@ onMounted(async () => {
                   @loadedmetadata="onAudioLoadedMetadata"
                 />
                 <!-- Player próprio com MM:SS.mmm na barra (o nativo só mostra MM:SS).
-                     <audio> fica oculto como motor; UI = play/pause + seek + tempo. -->
-                <div
-                  v-if="audioSrc"
-                  class="editor__player"
-                  data-testid="editor-player"
+                     <audio> fica oculto como motor; UI = play/pause + seek + tempo.
+                     UX 13/12: embutido no painel; ao rolar para fora da vista,
+                     teleporta para o body em modo flutuante (arrastável, padrão
+                     media-chrome), com botão de restaurar. NUNCA fullscreen. -->
+                <Teleport
+                  to="body"
+                  :disabled="!playerIsFloating"
                 >
-                  <button
-                    type="button"
-                    class="editor__player-btn"
-                    data-testid="editor-player-toggle"
-                    :title="isPlaying ? 'Pausar' : 'Tocar'"
-                    @click="onTogglePlay"
+                  <div
+                    v-if="audioSrc"
+                    ref="playerRoot"
+                    class="editor__player"
+                    :class="{
+                      'editor__player--floating': playerIsFloating,
+                      'editor__player--dragging': playerDragging,
+                    }"
+                    :style="playerIsFloating ? playerDragStyle : undefined"
+                    data-testid="editor-player"
+                    @pointerdown="playerIsFloating ? onPlayerPointerDown($event) : undefined"
                   >
-                    <i
-                      :class="isPlaying ? 'ti ti-player-pause' : 'ti ti-player-play'"
-                      aria-hidden="true"
-                    />
-                  </button>
-                  <span
-                    class="editor__player-time"
-                    data-testid="editor-clock-current"
-                  >{{ timeLabelOf(currentTimeMs) }}</span>
-                  <input
-                    class="editor__player-seek"
-                    type="range"
-                    min="0"
-                    :max="audioDurationMs || 0"
-                    step="1"
-                    :value="Math.round(currentTimeMs)"
-                    data-testid="editor-player-seek"
-                    aria-label="Posição do áudio"
-                    @input="onSeekInput"
-                  >
-                  <span
-                    class="editor__player-time editor__player-time--total"
-                    data-testid="editor-clock-total"
-                  >{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
-                </div>
+                    <!-- MINI-PALCO (só no flutuante): bg + letra atual minificados,
+                         mesma árvore do MediaStageRenderer (RF-2.1 — a escala vem
+                         do container 16:9, estética idêntica à projeção). -->
+                    <!-- ═══ FLOATING (UX 13/12 v3): card estilo YouTube-mini +
+                         media-chrome — cabeçalho c/ alça + restaurar, palco
+                         16:9 com seek sobreposto e tempos em overlay, linha
+                         de controles (play redondo + volume c/ mute). ═══ -->
+                    <template v-if="playerIsFloating">
+                      <div class="editor__player__head">
+                        <i
+                          class="ti ti-grip-horizontal"
+                          aria-hidden="true"
+                        />
+                        <span class="editor__player__head-label">Player</span>
+                        <button
+                          type="button"
+                          class="editor__player-btn editor__player-restore"
+                          data-testid="editor-player-restore"
+                          title="Restaurar player no painel (duplo clique na alça também)"
+                          aria-label="Restaurar player no painel"
+                          @click="restorePlayer"
+                          @dblclick.stop="restorePlayer"
+                        >
+                          <i
+                            class="ti ti-arrows-minimize"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                      <div
+                        class="editor__player__stage"
+                        data-testid="editor-player-stage"
+                      >
+                        <MediaStageRenderer
+                          variant="operator"
+                          :lyric="activeStanza.lyric"
+                          :aux-lyric="activeStanza.auxLyric || ''"
+                          :title="musicName || ''"
+                          :image-url="activeStanza.imageUrl ? customFileUrl(activeStanza.imageUrl) : null"
+                          :is-cover="false"
+                        />
+                        <!-- Seek sobre a borda inferior do palco (padrão YouTube mini) -->
+                        <input
+                          class="editor__player-seek editor__player-seek--overlay"
+                          type="range"
+                          min="0"
+                          :max="audioDurationMs || 0"
+                          step="1"
+                          :value="Math.round(currentTimeMs)"
+                          data-testid="editor-player-seek"
+                          aria-label="Posição do áudio"
+                          @input="onSeekInput"
+                        >
+                        <!-- Tempos em overlay, canto inferior direito -->
+                        <span class="editor__player__overlay">
+                          <span data-testid="editor-clock-current">{{ timeLabelOf(currentTimeMs) }}</span>
+                          <span class="editor__player__overlay-sep">/</span>
+                          <span data-testid="editor-clock-total">{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
+                        </span>
+                      </div>
+                      <div class="editor__player__row">
+                        <button
+                          type="button"
+                          class="editor__player-btn editor__player-toggle"
+                          data-testid="editor-player-toggle"
+                          :title="isPlaying ? 'Pausar' : 'Tocar'"
+                          @click="onTogglePlay"
+                        >
+                          <i
+                            :class="isPlaying ? 'ti ti-player-pause' : 'ti ti-player-play'"
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          class="editor__player-btn editor__player-mute"
+                          data-testid="editor-player-mute"
+                          :title="playerVolume === 0 ? 'Desativar mudo' : 'Mudo'"
+                          :aria-label="playerVolume === 0 ? 'Desativar mudo' : 'Mudo'"
+                          @click="togglePlayerMute"
+                        >
+                          <i
+                            class="ti"
+                            :class="playerVolume === 0 ? 'ti-volume-off' : 'ti-volume'"
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <input
+                          class="editor__player-volume-range"
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="1"
+                          :value="Math.round(playerVolume * 100)"
+                          data-testid="editor-player-volume-range"
+                          aria-label="Volume"
+                          @input="onPlayerVolumeInput"
+                        >
+                      </div>
+                    </template>
+
+                    <!-- ═══ INLINE (painel de prévia): controles clássicos. ═══ -->
+                    <template v-else>
+                      <button
+                        type="button"
+                        class="editor__player-btn editor__player-minimize"
+                        data-testid="editor-player-minimize"
+                        title="Ocultar player (deixar só o flutuante) · K"
+                        aria-label="Ocultar player (deixar só o flutuante)"
+                        @click="playerManualFloat = true"
+                      >
+                        <i
+                          class="ti ti-picture-in-picture"
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        class="editor__player-btn"
+                        data-testid="editor-player-toggle"
+                        :title="isPlaying ? 'Pausar' : 'Tocar'"
+                        @click="onTogglePlay"
+                      >
+                        <i
+                          :class="isPlaying ? 'ti ti-player-pause' : 'ti ti-player-play'"
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <span
+                        class="editor__player-time"
+                        data-testid="editor-clock-current"
+                      >{{ timeLabelOf(currentTimeMs) }}</span>
+                      <input
+                        class="editor__player-seek"
+                        type="range"
+                        min="0"
+                        :max="audioDurationMs || 0"
+                        step="1"
+                        :value="Math.round(currentTimeMs)"
+                        data-testid="editor-player-seek"
+                        aria-label="Posição do áudio"
+                        @input="onSeekInput"
+                      >
+                      <span
+                        class="editor__player-time editor__player-time--total"
+                        data-testid="editor-clock-total"
+                      >{{ audioDurationMs > 0 ? timeLabelOf(audioDurationMs) : '--:--.---' }}</span>
+                      <!-- Volume (UX Rafael 13/12): ícone + slider, aplica no
+                           <audio> e persiste entre sessões. -->
+                      <div
+                        class="editor__player-volume"
+                        data-testid="editor-player-volume"
+                      >
+                        <button
+                          type="button"
+                          class="editor__player-btn editor__player-mute"
+                          data-testid="editor-player-mute"
+                          :title="playerVolume === 0 ? 'Desativar mudo' : 'Mudo'"
+                          :aria-label="playerVolume === 0 ? 'Desativar mudo' : 'Mudo'"
+                          @click="togglePlayerMute"
+                        >
+                          <i
+                            class="ti"
+                            :class="playerVolume === 0 ? 'ti-volume-off' : 'ti-volume'"
+                            aria-hidden="true"
+                          />
+                        </button>
+                        <input
+                          class="editor__player-volume-range"
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="1"
+                          :value="Math.round(playerVolume * 100)"
+                          data-testid="editor-player-volume-range"
+                          aria-label="Volume"
+                          @input="onPlayerVolumeInput"
+                        >
+                      </div>
+                    </template>
+                  </div>
+                </Teleport>
               </div>
               <div
                 v-else
@@ -2782,6 +3316,20 @@ onMounted(async () => {
                 class="editor__hint editor__hint--compact"
               >
                 {{ t('media.editor.noAudioHint') }}
+              </p>
+
+              <!-- Descobribilidade dos atalhos (UX Rafael 13/12): o usuário
+                   leigo não descobre tecla invisível — uma linha discreta
+                   sempre visível no rodapé do editor, i18n 15 locales. -->
+              <p
+                class="editor__shortcuts-hint"
+                data-testid="editor-shortcuts-hint"
+              >
+                <i
+                  class="ti ti-keyboard"
+                  aria-hidden="true"
+                />
+                {{ t('media.editor.shortcutsHint') }}
               </p>
 
               <!-- MP3 avulso: adicionar/remover (logado = API, deslogado = local) -->
@@ -3979,6 +4527,81 @@ onMounted(async () => {
   gap: 0.375rem;
 }
 
+/* ── Barra de seleção v3.2: comboboxes no lugar dos painéis laterais ─── */
+.editor__selectbar {
+  display: flex;
+  gap: 0.5rem;
+  flex: none;
+  flex-wrap: wrap;
+  padding-bottom: 0.4rem;
+}
+
+.editor__combobox {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 200px;
+  /* Coluna larga demais (Rafael 13/12): dropdown não estica a view
+     inteira — capped, o resto da barra vira respiro. */
+  max-width: 340px;
+}
+
+.editor__combobox__btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--ds-color-outline-strong);
+  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
+  background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
+  color: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.editor__combobox__btn:hover {
+  border-color: var(--ds-color-primary, #f59e0b);
+}
+
+.editor__combobox__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.editor__combobox__btn .ti-chevron-down {
+  flex: none;
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.editor__combobox__popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 130;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 0.55rem;
+  border: 1px solid var(--ds-color-outline-strong);
+  border-radius: 10px;
+  background: var(--ds-color-surface, #1c1c1e);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Lista de singles/músicas em cima (protagonista), criação no rodapé:
+   menos altura que os painéis antigos, sem roubar a view. */
+.editor__combobox__popover .editor__list {
+  flex: none;
+}
+
 .editor__input {
   flex: 1;
   min-width: 0;
@@ -4544,6 +5167,24 @@ onMounted(async () => {
   overflow: hidden;
 }
 
+/* Descobribilidade dos atalhos: linha discreta sempre visível, sem roubar
+   espaço (1 linha, texto pequeno e opacidade baixa; ícone ti-keyboard). */
+.editor__shortcuts-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0.5rem 0 0;
+  font-size: 0.72rem;
+  opacity: 0.55;
+  line-height: 1.35;
+  color: inherit;
+}
+
+.editor__shortcuts-hint i {
+  font-size: 0.85rem;
+  flex: none;
+}
+
 /* Faixa topo: slide + player embutido em coluna (como /media) */
 .editor__hint--compact {
   font-size: 0.8rem;
@@ -4557,18 +5198,9 @@ onMounted(async () => {
   flex-direction: column;
   gap: 0.6rem;
   min-width: 0;
-  /* O player (dentro do preview) NÃO pode sumir ao rolar a lista de frases:
-     a faixa do preview gruda no topo do .editor__main (que é quem rola). */
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: color-mix(
-    in srgb,
-    var(--ds-color-surface-card) var(--ds-glass-fill, 72%),
-    transparent
-  );
-  backdrop-filter: blur(var(--ds-blur-active, 16px)) saturate(140%);
-  padding-top: 0.25rem;
+  /* UX 13/12: a faixa NÃO é mais sticky — a página rola livre e, quando o
+     preview sai da vista, o PLAYER vira flutuante (editor__player--floating,
+     teleporte para o body). Sticky devorava altura útil do editor. */
 }
 
 .editor__stage-left {
@@ -4613,6 +5245,158 @@ onMounted(async () => {
   border-radius: 12px;
   background: rgb(0 0 0 / 62%);
   backdrop-filter: blur(6px);
+}
+
+/* UX 13/12 — modo flutuante (teleportado para o body): mini player estilo
+   media-chrome: fixo no canto, arrastável, posição persistida; restaurável. */
+/* Distribuição do flutuante (13/12 v3, feedback Rafael): CARD em coluna —
+   cabeçalho c/ alça + restaurar, palco 16:9 com seek sobreposto e tempos
+   em overlay, linha de controles (play redondo + mute + volume). */
+.editor__player--floating {
+  position: fixed;
+  right: 2rem;
+  bottom: calc(var(--ds-dock-height, 5.5rem) + 1.25rem);
+  left: auto;
+  z-index: 111;
+  width: min(360px, calc(100vw - 3rem));
+  border-radius: 16px;
+  padding: 8px 10px 10px;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 45%);
+  border: 1px solid color-mix(in srgb, #fff 16%, transparent);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+/* Cabeçalho do card: alça de arraste + rótulo + restaurar (media-chrome). */
+.editor__player__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(255 255 255 / 55%);
+  font-size: 12px;
+  padding: 0 2px;
+}
+
+.editor__player__head-label {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.editor__player__head .editor__player-restore {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+/* MINI-PALCO do flutuante: bg + letra atual minificados (mesma árvore do
+   MediaStageRenderer — escala do container, estética da projeção). */
+.editor__player__stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #000;
+  flex: none;
+}
+
+.editor__player__stage :deep(.media-slide-stage) {
+  width: 100%;
+  height: 100%;
+}
+
+/* Seek sobre a borda inferior do palco (padrão YouTube mini). */
+.editor__player__seek--overlay {
+  position: absolute;
+  bottom: 4px;
+  left: 8px;
+  width: calc(100% - 16px);
+  height: 4px;
+  margin: 0;
+  z-index: 2;
+}
+
+/* Tempos em overlay (canto inferior direito do palco). */
+.editor__player__overlay {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 55%);
+  backdrop-filter: blur(4px);
+  color: rgb(255 255 255 / 92%);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Linha de controles: play redondo laranja em destaque + mute + volume. */
+.editor__player__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.editor__player--floating .editor__player-toggle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ds-color-primary, #f59e0b);
+  color: rgb(20 20 20 / 92%);
+  font-size: 20px;
+  border: none;
+  flex: none;
+}
+
+.editor__player--floating .editor__player-mute {
+  width: 30px;
+  height: 30px;
+  font-size: 16px;
+  flex: none;
+}
+
+.editor__player--floating .editor__player-volume-range {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* (seek do flutuante é o overlay absoluto sobre o palco — sem regra flex) */
+
+.editor__player--dragging,
+.editor__player--dragging * {
+  cursor: grabbing;
+}
+
+.editor__player--floating .editor__player-seek {
+  flex: 1 1 90px;
+  min-width: 0;
+}
+
+/* Volume (UX 13/12): ícone + slider compactos, no embutido e no flutuante. */
+.editor__player-volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 15px;
+}
+
+.editor__player-volume-range {
+  width: 64px;
+  accent-color: var(--ds-color-primary, #f59e0b);
+  cursor: pointer;
 }
 
 .editor__player-btn {
@@ -4720,6 +5504,14 @@ onMounted(async () => {
 
 .editor__preview--compact .editor__preview-expand {
   position: absolute;
+}
+
+/* Minimização manual (UX 13/12): painel de prévia se recolhe por completo e
+   libera o espaço na view para as frases — o <audio> segue tocando
+   (display:none não pausa mídia); só o flutuante permanece. No flutuante
+   por SCROLL o painel fica visível (o usuário volta a vê-lo ao subir). */
+.editor__preview--hidden {
+  display: none;
 }
 
 /* Busca de hino oficial */

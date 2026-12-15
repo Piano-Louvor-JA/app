@@ -1,0 +1,8 @@
+{
+  "client_uuid": "fix-scheduled-items-0001",
+  "namespace": "scheduled",
+  "key": "items",
+  "value_json": "{\"v\":1,\"data\":{\"categories\":[],\"items\":[]}}",
+  "updated_at": 1765605000000,
+  "deleted_at": 1765605000000
+}

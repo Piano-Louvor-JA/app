@@ -286,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "अद्यतन जाँचें",
       "checking": "जाँच हो रही है…",
+      "eulaHint": "स्वीकृत एंड यूज़र लाइसेंस अनुबंध (EULA) देखें",
+      "eulaTitle": "उपयोग की शर्तें (EULA)",
       "updateAvailable": "अद्यतन उपलब्ध",
       "updateDesktopOnly": "केवल डेस्कटॉप",
       "updateError": "अद्यतन त्रुटि",

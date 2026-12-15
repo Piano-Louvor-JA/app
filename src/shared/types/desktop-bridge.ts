@@ -986,9 +986,15 @@ export type SystemInfo = {
   arch: string
 }
 
+/** Consulta do EULA pós-aceite (IPC `eula:open` — dialog read-only versionado). */
+export type EulaApi = {
+  open: () => Promise<boolean>
+}
+
 export type LouvorJaBridge = {
   platform: string
   isElectron: boolean
+  eula?: EulaApi
   systemInfo?: () => Promise<SystemInfo>
   fonts?: FontsApi
   diagnostics?: DiagnosticsApi

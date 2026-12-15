@@ -210,6 +210,8 @@ export default {
       "addMenuSingle": "Новий сингл",
       "addMenuOfficial": "Офіційний гімн",
       "singlesTitle": "Сингли",
+
+      "createCollectionTitle": "Створити збірку (групування синглів)",
       "singleNamePlaceholder": "Назва синглу",
       "createSingleTitle": "Створює сингл (окрема пісня)",
       "kebabActions": "Дії для {name}",
@@ -231,6 +233,9 @@ export default {
       "musicCoverTitle": "Обкладинка цієї пісні (відображається в проекції та списках)",
       "emptyPreviewHint": "Додайте 1-й куплет, щоб побачити слайд тут",
       "noAudioHint": "У цієї пісні немає прив'язаного аудіо.",
+      "searchCollections": "Пошук збірки…",
+      "searchMusics": "Пошук пісні…",
+      "shortcutsHint": "Клавіші: Пробіл відтворення · Enter початок · Shift+Enter кінець · ↓/↑ рядок · ←/→ пошук (Shift = точно) · +/− гучність · M без звуку · K плеєр · J панелі · Backspace назад",
       "addAudio": "Додати аудіо",
       "removeAudioBtn": "Прибрати аудіо",
       "suggestTitle": "Запропонувати виправлення — {name}",

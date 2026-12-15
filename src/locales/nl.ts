@@ -286,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "Controleren op updates",
       "checking": "Controleren…",
+      "eulaHint": "Geaccepteerde eindgebruikerslicentie (EULA) bekijken",
+      "eulaTitle": "Gebruiksvoorwaarden (EULA)",
       "updateAvailable": "Update beschikbaar",
       "updateDesktopOnly": "Alleen desktop",
       "updateError": "Updatefout",
