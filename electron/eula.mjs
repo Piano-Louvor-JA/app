@@ -142,28 +142,43 @@ export function getEulaText(locale) {
 	);
 }
 
+const CHANGE_SUMMARY_TEXT = {
+	"pt-BR": { heading: "Nossos termos foram atualizados", subheading: "Veja o que mudou:" },
+	en: { heading: "Our terms have been updated", subheading: "Here is what changed:" },
+	es: { heading: "Nuestros términos fueron actualizados", subheading: "Esto es lo que cambió:" },
+	ru: { heading: "Наши условия были обновлены", subheading: "Вот что изменилось:" },
+	uk: { heading: "Наші умови було оновлено", subheading: "Ось що змінилося:" },
+	fr: { heading: "Nos conditions ont été mises à jour", subheading: "Voici ce qui a changé :" },
+	it: { heading: "I nostri termini sono stati aggiornati", subheading: "Ecco cosa è cambiato:" },
+	nl: { heading: "Onze voorwaarden zijn bijgewerkt", subheading: "Dit is wat er is veranderd:" },
+	pl: { heading: "Nasze warunki zostały zaktualizowane", subheading: "Oto, co się zmieniło:" },
+	tr: { heading: "Şartlarımız güncellendi", subheading: "Değişenler:" },
+	ar: { heading: "تم تحديث شروطنا", subheading: "إليك ما تغيّر:" },
+	hi: { heading: "हमारी शर्तें अपडेट की गई हैं", subheading: "क्या बदला है:" },
+	ja: { heading: "利用規約が更新されました", subheading: "変更点:" },
+	ko: { heading: "이용 약관이 업데이트되었습니다", subheading: "변경 사항:" },
+	zh: { heading: "我们的条款已更新", subheading: "变更内容如下：" },
+};
+
 function getEulaDialogLabels(locale) {
 	const labels = {
-		"pt-BR": {
-			title: "EULA — LouvorJA",
-			subtitle: "EULA — End User License Agreement",
-			accept: "Aceitar",
-			decline: "Recusar",
-		},
-		en: {
-			title: "EULA — LouvorJA",
-			subtitle: "End User License Agreement",
-			accept: "Accept",
-			decline: "Decline",
-		},
-		es: {
-			title: "EULA — LouvorJA",
-			subtitle: "Acuerdo de licencia de usuario final",
-			accept: "Aceptar",
-			decline: "Rechazar",
-		},
+		"pt-BR": { title: "EULA — LouvorJA", subtitle: "EULA — End User License Agreement", accept: "Aceitar", decline: "Recusar" },
+		en: { title: "EULA — LouvorJA", subtitle: "End User License Agreement", accept: "Accept", decline: "Decline" },
+		es: { title: "EULA — LouvorJA", subtitle: "Acuerdo de licencia de usuario final", accept: "Aceptar", decline: "Rechazar" },
+		ru: { title: "EULA — LouvorJA", subtitle: "Лицензионное соглашение с конечным пользователем", accept: "Принять", decline: "Отклонить" },
+		uk: { title: "EULA — LouvorJA", subtitle: "Ліцензійна угода з кінцевим користувачем", accept: "Прийняти", decline: "Відхилити" },
+		fr: { title: "EULA — LouvorJA", subtitle: "Contrat de licence utilisateur final", accept: "Accepter", decline: "Refuser" },
+		it: { title: "EULA — LouvorJA", subtitle: "Contratto di licenza per l'utente finale", accept: "Accetta", decline: "Rifiuta" },
+		nl: { title: "EULA — LouvorJA", subtitle: "Licentieovereenkomst voor eindgebruikers", accept: "Accepteren", decline: "Weigeren" },
+		pl: { title: "EULA — LouvorJA", subtitle: "Umowa licencyjna użytkownika końcowego", accept: "Akceptuj", decline: "Odrzuć" },
+		tr: { title: "EULA — LouvorJA", subtitle: "Son Kullanıcı Lisans Sözleşmesi", accept: "Kabul et", decline: "Reddet" },
+		ar: { title: "EULA — LouvorJA", subtitle: "اتفاقية ترخيص المستخدم النهائي", accept: "قبول", decline: "رفض" },
+		hi: { title: "EULA — LouvorJA", subtitle: "अंतिम उपयोगकर्ता लाइसेंस समझौता", accept: "स्वीकार करें", decline: "अस्वीकार करें" },
+		ja: { title: "EULA — LouvorJA", subtitle: "エンドユーザー使用許諾契約書", accept: "同意する", decline: "拒否" },
+		ko: { title: "EULA — LouvorJA", subtitle: "최종 사용자 라이선스 계약", accept: "동의", decline: "거부" },
+		zh: { title: "EULA — LouvorJA", subtitle: "最终用户许可协议", accept: "接受", decline: "拒绝" },
 	};
-	return labels[locale] || labels["pt-BR"];
+	return labels[locale] || labels.en;
 }
 
 /**
@@ -187,8 +202,20 @@ function getEulaReadOnlyLabels(locale) {
 			title: `Términos de uso — ${version}`,
 			close: "Cerrar",
 		},
+		ru: { title: `Условия использования — ${version}`, close: "Закрыть" },
+		uk: { title: `Умови використання — ${version}`, close: "Закрити" },
+		fr: { title: `Conditions d'utilisation — ${version}`, close: "Fermer" },
+		it: { title: `Termini di utilizzo — ${version}`, close: "Chiudi" },
+		nl: { title: `Gebruiksvoorwaarden — ${version}`, close: "Sluiten" },
+		pl: { title: `Warunki użytkowania — ${version}`, close: "Zamknij" },
+		tr: { title: `Kullanım Şartları — ${version}`, close: "Kapat" },
+		ar: { title: `شروط الاستخدام — ${version}`, close: "إغلاق" },
+		hi: { title: `उपयोग की शर्तें — ${version}`, close: "बंद करें" },
+		ja: { title: `利用規約 — ${version}`, close: "閉じる" },
+		ko: { title: `이용 약관 — ${version}`, close: "닫기" },
+		zh: { title: `使用条款 — ${version}`, close: "关闭" },
 	};
-	return labels[locale] || labels["pt-BR"];
+	return labels[locale] || labels.en;
 }
 
 /**
@@ -557,18 +584,8 @@ export function getEulaChangeSummary(acceptedVersion) {
 function presentChangeSummaryWindow(locale, summaryMarkdown) {
 	return new Promise((resolve) => {
 		const labels = getEulaDialogLabels(locale);
-		const heading =
-			locale === "en"
-				? "Our terms have been updated"
-				: locale === "es"
-					? "Nuestros términos fueron actualizados"
-					: "Nossos termos foram atualizados";
-		const subheading =
-			locale === "en"
-				? "Here is what changed:"
-				: locale === "es"
-					? "Esto es lo que cambió:"
-					: "Veja o que mudou:";
+		const heading = CHANGE_SUMMARY_TEXT[locale]?.heading ?? CHANGE_SUMMARY_TEXT.en.heading;
+		const subheading = CHANGE_SUMMARY_TEXT[locale]?.subheading ?? CHANGE_SUMMARY_TEXT.en.subheading;
 
 		const win = new BrowserWindow({
 			width: 620,
