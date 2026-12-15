@@ -1464,6 +1464,9 @@ const projectActionTitle = computed(() => {
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
+  // Grid item (coluna 1fr): min-width auto faz o min-content do texto nowrap
+  // estourar o container e clipar as actions. min-width:0 libera o truncamento.
+  min-width: 0;
   box-sizing: border-box;
   padding: 0.65rem 0.85rem;
   border-radius: 0.6rem 0 0.6rem 0;

@@ -122,6 +122,12 @@ describe('LiturgyTimelineItem — SPEC liturgia v1 (A1–A5)', () => {
     const fileBlock = source.slice(source.indexOf('.liturgy-item__file {'))
     expect(fileBlock.slice(0, 400)).toMatch(/text-overflow:\s*ellipsis/)
     expect(fileBlock.slice(0, 400)).toMatch(/white-space:\s*nowrap/)
+    // A3 (rework QA 15/12): .liturgy-item__card e grid item (coluna 1fr) com
+    // min-width:auto por padrao -> o min-content do texto nowrap propaga e o
+    // card estoura o container, clipando as actions (overflow-x hidden do
+    // timeline). min-width:0 e o que faz o truncamento do __file acionar.
+    const cardBlock = source.slice(source.indexOf('\n.liturgy-item__card {'))
+    expect(cardBlock.slice(0, 400)).toMatch(/min-width:\s*0/)
   })
 
   it('A4: descrição (subtitle) preenchida aparece; vazia não gera linha', () => {
