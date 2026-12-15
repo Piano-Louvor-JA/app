@@ -54,6 +54,7 @@ import {
   addBaseProjectionWindow,
   isBaseProjectionUrl,
   isBaseProjectionWindow,
+  raiseAudienceAboveBase,
   raiseContentAboveBase,
 } from "./projection-base.mjs";
 import {
@@ -606,7 +607,8 @@ function applyProjectionDisplayMode(childWindow, fullscreen, options = {}) {
   if (process.platform === 'darwin') {
     childWindow.setSimpleFullScreen(true)
   }
-  childWindow.setAlwaysOnTop(true, 'screen-saver', 1)
+  // Base no 0 (como no Win/Linux): o Player fica no 0 por cima dela e os módulos no 1.
+  childWindow.setAlwaysOnTop(true, 'screen-saver', options.base === true ? 0 : 1)
   try {
     childWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
   } catch {
@@ -849,7 +851,18 @@ function attachProjectionWindowHandlers(parentWindow) {
     const baseLayer = isProjection && isBaseProjectionUrl(childUrl)
     const transparentLayer = isProjection && isTransparentProjectionUrl(childUrl)
     if (independent) independentPopups.add(childWindow)
-    if (baseLayer) addBaseProjectionWindow(childWindow)
+    if (baseLayer) {
+      addBaseProjectionWindow(childWindow)
+      // O papel (re)apareceu por cima de tudo: devolve o Player (YouTube,
+      // vídeo, PDF…) e depois os módulos/overlays para a frente dele.
+      childWindow.on('show', () => {
+        setTimeout(() => {
+          raiseAudienceAboveBase()
+          moduleOverlayPopups.raiseSoon()
+          independentPopups.raiseSoon()
+        }, 0)
+      })
+    }
     const sharedProjection = independent && isSharedProjectionUrl(childUrl)
     const sharedProjectionLayout = sharedProjection ? shareLayoutFromUrl(childUrl) : 'split'
     if (sharedProjection) {

@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { registerAudienceRaiser, showAudienceAboveBase } from '../projection-base.mjs'
 
 /**
  * Slideshow do LibreOffice espelhado nos monitores da plateia.
@@ -147,8 +148,7 @@ function syncAudienceWindowVisibility(win) {
       if (win.isVisible()) win.hide()
       return
     }
-    win.setAlwaysOnTop(true, 'floating')
-    if (!win.isVisible()) win.showInactive()
+    showAudienceAboveBase(win)
   } catch {
     /* ignore */
   }
@@ -167,6 +167,11 @@ export function promoteLibreOfficeAudienceLayers() {
   for (const win of mirrorWindows) syncAudienceWindowVisibility(win)
   restoreLibreOfficeShowWindows()
 }
+
+registerAudienceRaiser(() => {
+  if (audienceLayersSuppressed) return
+  for (const win of mirrorWindows) syncAudienceWindowVisibility(win)
+})
 
 function minimizeLibreOfficeShowWindows() {
   const pid = currentChild?.pid
