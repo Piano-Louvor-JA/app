@@ -530,6 +530,8 @@ contextBridge.exposeInMainWorld('louvorja', {
     check: () => ipcRenderer.invoke('updater:check'),
     download: () => ipcRenderer.invoke('updater:download'),
     install: () => ipcRenderer.invoke('updater:install'),
+    previous: () => ipcRenderer.invoke('updater:previous'),
+    downgrade: () => ipcRenderer.invoke('updater:downgrade'),
     onAvailable: (cb) => {
       const listener = (_event, data) => cb(_event, data)
       ipcRenderer.on('updater:available', listener)
