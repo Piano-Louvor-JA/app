@@ -255,9 +255,58 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  flatpak-sources:
+    name: Flatpak source assets
+    needs: decide
+    if: needs.decide.result == 'success' && needs.decide.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Fetch Bible bundles
+        env:
+          PIANO_BUILD_PROFILE: release
+          PIANO_RELEASE_AUTHORIZED: 'true'
+          GITHUB_REF_TYPE: tag
+        run: node scripts/fetch-bible-bundles.mjs
+
+      - name: Pack Bible bundles
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          mkdir -p flatpak-assets
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='UTC 1970-01-01' \
+            -C resources/bible -cf - . | gzip -n -9 > "flatpak-assets/piano-bible-bundles-${version}.tar.gz"
+          (cd flatpak-assets && sha256sum "piano-bible-bundles-${version}.tar.gz" > "piano-bible-bundles-${version}.tar.gz.sha256")
+
+      - name: Generate Flatpak npm sources
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv-fnm
+          .venv-fnm/bin/pip install --quiet 'flatpak-node-generator @ git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node'
+          .venv-fnm/bin/flatpak-node-generator npm package-lock.json -o flatpak-assets/generated-sources.json -s
+          ls flatpak-assets
+
+      - name: Upload Flatpak source assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: flatpak-sources
+          path: flatpak-assets/
+          if-no-files-found: error
+          retention-days: 7
+
   release:
     name: Publish GitHub Release
-    needs: [decide, package]
+    needs: [decide, package, flatpak-sources]
     if: >-
       always() &&
       needs.decide.result == 'success' &&
@@ -293,6 +342,13 @@ jobs:
           name: linux-arm64
           path: dist-electron
 
+      - name: Download Flatpak source assets
+        if: needs.decide.outputs.publish == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: flatpak-sources
+          path: dist-electron
+
       - name: Resolve tag
         id: tag
         if: needs.decide.outputs.publish == 'true'
@@ -313,6 +369,8 @@ jobs:
             -name '*.rpm' -o \
             -name '*.pacman' -o \
             -name '*.tar.gz' -o \
+            -name 'piano-bible-bundles-*.sha256' -o \
+            -name 'generated-sources*.json' -o \
             -name 'latest*.yml' -o \
             -name 'SHA256SUMS-*' \
           \) -print)
@@ -381,6 +439,8 @@ jobs:
           test "$(grep -cE '\.(AppImage|deb|rpm|pacman|tar\.gz)$' /tmp/assets)" -ge 10
           # Linux exige x64+arm64; Windows/macOS também sobem SHA256SUMS-* na mesma release.
           test "$(grep -cE '^SHA256SUMS-(x64|arm64)$' /tmp/assets)" -eq 2
+          test "$(grep -cE '^piano-bible-bundles-.*\.tar\.gz$' /tmp/assets)" -eq 1
+          test "$(grep -cE '^generated-sources.*\.json$' /tmp/assets)" -ge 1
           test "$(grep -cE '^latest-linux\.yml$' /tmp/assets)" -eq 1
           test "$(grep -cE '^latest-linux-arm64\.yml$' /tmp/assets)" -eq 1
           echo "Release $TAG valid: x64 + arm64 Linux assets + updater YAML present."

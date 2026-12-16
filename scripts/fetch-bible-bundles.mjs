@@ -15,6 +15,8 @@
  * - BIBLE_BUNDLE_API_URL: base da API (padrão: primária do perfil de build;
  *   produção só em perfil release).
  * - BIBLE_BUNDLES_REQUIRED=1|0: falhar se faltar versão (padrão: só release).
+ * - BIBLE_BUNDLES_OFFLINE=1: não acessa a rede; usa `resources/bible` já
+ *   provisionado (build Flatpak, fontes pinadas por hash). Falha sem manifesto.
  */
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -192,9 +194,31 @@ function packageVersion() {
   }
 }
 
+export function isBibleBundleOffline(env = process.env) {
+  const flag = env.BIBLE_BUNDLES_OFFLINE?.trim()
+  return flag === '1' || flag === 'true'
+}
+
+/** Valida bundles pré-provisionados sem rede (BIBLE_BUNDLES_OFFLINE=1). */
+export function useProvisionedBibleBundles({ outDir = DEFAULT_OUT_DIR, logger = console } = {}) {
+  const versions = readLocalManifest(outDir)
+  const present = versions.filter(({ versionId }) => existsSync(path.join(outDir, `${versionId}.json.gz`)))
+  const missing = versions.length - present.length
+  const corrupt = present.filter(({ versionId, sha256: expected }) => localBundleSha(outDir, versionId) !== expected).length
+  if (versions.length === 0 || missing > 0 || corrupt > 0) {
+    throw new Error(
+      `[bible-bundles] BIBLE_BUNDLES_OFFLINE=1 exige ${outDir} com manifest.json e bundles íntegros ` +
+        `(versões: ${versions.length}, ausentes: ${missing}, sha256 divergente: ${corrupt}).`,
+    )
+  }
+  logger.log(`[bible-bundles] ${versions.length} versão(ões) provisionadas, sem acesso à rede`)
+  return { versions: versions.length, downloaded: 0, reused: versions.length, skipped: [] }
+}
+
 /** Uma execução por processo: beforePack roda uma vez por arch/target. */
 let pending = null
 export function prepareBibleBundles(env = process.env) {
+  if (isBibleBundleOffline(env)) return (pending ??= Promise.resolve(useProvisionedBibleBundles()))
   pending ??= fetchBibleBundles({
     apiBase: resolveBibleBundleApi(env),
     required: isBibleBundleRequired(env),
