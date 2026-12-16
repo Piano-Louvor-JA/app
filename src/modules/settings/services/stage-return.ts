@@ -70,7 +70,8 @@ const DEFAULT_BAR_COLOR = '#FCCE02'
 /** Retorno de palco (/retorno): o que a tela de retorno do app mostra, com a aparência de palco de hinos. */
 export function buildStageReturn(runtime: MediaProjectionRuntime, stage: StageSettings, background?: string): StageReturnMessage {
   const current = returnPhrase(runtime)
-  if (!runtime.active || !current) return { v: 1, type: 'stageReturn', active: false }
+  // Slide vazio: sem texto atual, mas o "Próximo" continua no retorno.
+  if (!runtime.active || (!current && !returnNextPhrase(runtime))) return { v: 1, type: 'stageReturn', active: false }
   const shadow = stage.lyricTextShadow ?? stage.textShadow
   // Personalização própria do retorno; campo vazio = igual aos slides.
   const ret = resolveReturnScreen(stage)
