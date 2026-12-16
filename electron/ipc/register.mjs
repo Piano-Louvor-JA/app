@@ -22,6 +22,7 @@ import {
 import { resolveProvaiEVedeDir } from '../scheduled-media-paths.mjs'
 import { clearStorageEntry, collectStorageUsage } from '../storage-usage.mjs'
 import { collectCacheUsage, runCacheCleanup } from '../cache-cleanup.mjs'
+import { sharedFundosLoudness } from '../fundos-loudness.mjs'
 import {
   getWindowsMediaFolderStatus,
   migrateWindowsMediaFolder,
@@ -992,6 +993,17 @@ export function registerWorkspaceIpc() {
     } catch (error) {
       console.error('[ipc] cache-cleanup:usage', error)
       return null
+    }
+  })
+
+  ipcMain.handle('fundos-loudness:measure', async (_event, relativePath) => {
+    const loudness = sharedFundosLoudness()
+    if (!loudness) return { ok: false, reason: 'unavailable' }
+    try {
+      return await loudness.measure(String(relativePath ?? ''))
+    } catch (error) {
+      console.error('[ipc] fundos-loudness:measure', error)
+      return { ok: false, reason: 'error' }
     }
   })
 

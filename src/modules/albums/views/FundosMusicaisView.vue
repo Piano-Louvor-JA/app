@@ -19,8 +19,17 @@ import {
 } from '../services/fundos-musicais-labels'
 import {
   useFundosMusicaisPlayerStore,
+  type FundoEntry,
   type FundoScope,
 } from '../stores/useFundosMusicaisPlayerStore'
+import FundosPlayModeBar from '../components/FundosPlayModeBar.vue'
+import { prefetchLoudness } from '../services/fundos-loudness'
+import {
+  loadFundoPlayModes,
+  saveFundoPlayModes,
+  type FundoPlayMode,
+  type FundoPlayModes,
+} from '../services/fundos-play-mode'
 
 type ListedFile = { fileName: string; bytes: number; modifiedAt: number }
 
@@ -30,11 +39,11 @@ const {
   playingKey,
   playing,
   playlistScope,
-  playlistShuffled,
   currentTime,
   duration,
   volume,
   muted,
+  equalize,
   hasSession,
   volumePercent,
   progressMax,
@@ -203,7 +212,11 @@ async function togglePlayerPause() {
 }
 
 async function togglePreview(scope: FundoScope, fileName: string) {
-  await player.toggleTrack({ scope, fileName, title: labelOf(fileName) })
+  const mode = playModes.value[scope]
+  await player.toggleTrack(
+    { scope, fileName, title: labelOf(fileName) },
+    mode.continuous ? { entries: entriesFor(scope), shuffled: mode.order === 'shuffle' } : undefined,
+  )
 }
 
 function onSeekInput(event: Event) {
@@ -218,6 +231,23 @@ function onSeekCommit(event: Event) {
 
 function onVolumeInput(event: Event) {
   player.setVolumePercent(Number((event.target as HTMLInputElement).value))
+}
+
+/**
+ * Equalizar volume: mede todos os fundos em segundo plano (uma vez por
+ * arquivo, fica em cache) para que já toquem no nível certo.
+ */
+function prefetchAllLoudness() {
+  if (!equalize.value) return
+  prefetchLoudness([
+    ...systemFiles.value.map((file) => relativePathFor('system', file.fileName)),
+    ...userFiles.value.map((file) => relativePathFor('user', file.fileName)),
+  ])
+}
+
+function toggleEqualize() {
+  player.setEqualize(!equalize.value)
+  prefetchAllLoudness()
 }
 
 function toggleMute() {
@@ -308,30 +338,31 @@ const userDrag = useDragReorder('fundos-user', (fromId, toId) => {
   void persistOrder()
 })
 
-async function playAll(scope: FundoScope, shuffled = false) {
-  const entries =
-    scope === 'system'
-      ? orderedSystemDefaults.value
-          .filter((item) => systemSet.value.has(item.fileName))
-          .map((item) => ({ scope, fileName: item.fileName, title: labelOf(item.fileName) }))
-      : orderedUserFiles.value.map((file) => ({
-          scope,
-          fileName: file.fileName,
-          title: labelOf(file.fileName),
-        }))
+function entriesFor(scope: FundoScope): FundoEntry[] {
+  return scope === 'system'
+    ? orderedSystemDefaults.value
+        .filter((item) => systemSet.value.has(item.fileName))
+        .map((item) => ({ scope, fileName: item.fileName, title: labelOf(item.fileName) }))
+    : orderedUserFiles.value.map((file) => ({
+        scope,
+        fileName: file.fileName,
+        title: labelOf(file.fileName),
+      }))
+}
 
-  if (entries.length === 0) {
-    message.value =
-      scope === 'system'
-        ? 'Baixe ao menos um fundo padrão para tocar todos.'
-        : 'Adicione um fundo do usuário para tocar todos.'
-    return
+// Reprodução contínua por painel (Sequencial/Aleatório sempre com um ativo).
+const playModes = ref<FundoPlayModes>(loadFundoPlayModes())
+
+function updatePlayMode(scope: FundoScope, next: FundoPlayMode) {
+  playModes.value = { ...playModes.value, [scope]: next }
+  saveFundoPlayModes(playModes.value)
+  if (next.continuous) {
+    // Se uma faixa deste painel já está tocando, as próximas seguem o modo.
+    player.continueFrom(entriesFor(scope), scope, next.order === 'shuffle')
+  } else if (playlistScope.value === scope) {
+    // Desligou: a faixa atual toca até o fim e para.
+    player.endContinuous()
   }
-
-  message.value = shuffled
-    ? `Tocando aleatório (${entries.length})`
-    : `Tocando todos (${entries.length})`
-  await player.playAll(entries, scope, shuffled)
 }
 
 function isPreviewPlaying(scope: FundoScope, fileName: string): boolean {
@@ -341,20 +372,6 @@ function isPreviewPlaying(scope: FundoScope, fileName: string): boolean {
 const systemPlayableCount = computed(
   () => FUNDOS_MUSICAIS_DEFAULTS.filter((item) => systemSet.value.has(item.fileName)).length,
 )
-const hasActivePlaylist = computed(() => Boolean(playingKey.value && playlistScope.value))
-const isPlayingAllSystem = computed(
-  () => hasActivePlaylist.value && playlistScope.value === 'system' && !playlistShuffled.value,
-)
-const isPlayingAllUser = computed(
-  () => hasActivePlaylist.value && playlistScope.value === 'user' && !playlistShuffled.value,
-)
-const isPlayingShuffleSystem = computed(
-  () => hasActivePlaylist.value && playlistScope.value === 'system' && playlistShuffled.value,
-)
-const isPlayingShuffleUser = computed(
-  () => hasActivePlaylist.value && playlistScope.value === 'user' && playlistShuffled.value,
-)
-
 function formatBytes(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0 B'
   if (value < 1024) return `${value} B`
@@ -395,6 +412,7 @@ async function reload() {
     if (result?.ok) {
       systemFiles.value = result.systemFiles ?? []
       userFiles.value = result.userFiles ?? []
+      prefetchAllLoudness()
     }
     systemOrder.value = applyOrder(
       FUNDOS_MUSICAIS_DEFAULTS.map((item) => item.fileName),
@@ -635,6 +653,20 @@ onMounted(() => {
               aria-hidden="true"
             />
           </button>
+          <button
+            type="button"
+            class="fundos-view__icon-btn"
+            :class="{ 'fundos-view__icon-btn--active': equalize }"
+            :title="equalize
+              ? 'Equalizar volume: ligado (todos os fundos tocam na mesma altura)'
+              : 'Equalizar volume: desligado (cada fundo na altura original)'"
+            aria-label="Equalizar volume"
+            :aria-pressed="equalize"
+            data-testid="fundos-equalize"
+            @click="toggleEqualize"
+          >
+            <i class="ti ti-adjustments-horizontal" aria-hidden="true" />
+          </button>
           <label class="fundos-view__volume">
             <span class="fundos-view__sr-only">Volume</span>
             <input
@@ -725,29 +757,12 @@ onMounted(() => {
               <i class="ti ti-cloud-download" aria-hidden="true" />
               Baixar todos os defaults
             </button>
-            <button
-              type="button"
-              class="fundos-view__btn"
-              :class="{ 'fundos-view__btn--mode-on': isPlayingAllSystem }"
-              :disabled="busyId !== null || systemPlayableCount === 0"
-              :aria-pressed="isPlayingAllSystem"
-              @click="playAll('system', false)"
-            >
-              <i class="ti ti-player-play" aria-hidden="true" />
-              Tocar todos
-            </button>
-            <button
-              type="button"
-              class="fundos-view__btn"
-              :class="{ 'fundos-view__btn--mode-on': isPlayingShuffleSystem }"
-              :disabled="busyId !== null || systemPlayableCount === 0"
-              title="Tocar em ordem aleatória"
-              :aria-pressed="isPlayingShuffleSystem"
-              @click="playAll('system', true)"
-            >
-              <i class="ti ti-arrows-shuffle" aria-hidden="true" />
-              Aleatório
-            </button>
+            <FundosPlayModeBar
+              :mode="playModes.system"
+              :disabled="systemPlayableCount === 0"
+              testid="fundos-play-mode-system"
+              @update:mode="updatePlayMode('system', $event)"
+            />
           </div>
         </div>
         <ul class="fundos-view__list">
@@ -919,29 +934,12 @@ onMounted(() => {
             </span>
           </h2>
           <div class="fundos-view__card-actions">
-            <button
-              type="button"
-              class="fundos-view__btn"
-              :class="{ 'fundos-view__btn--mode-on': isPlayingAllUser }"
-              :disabled="busyId !== null || userFiles.length === 0"
-              :aria-pressed="isPlayingAllUser"
-              @click="playAll('user', false)"
-            >
-              <i class="ti ti-player-play" aria-hidden="true" />
-              Tocar todos
-            </button>
-            <button
-              type="button"
-              class="fundos-view__btn"
-              :class="{ 'fundos-view__btn--mode-on': isPlayingShuffleUser }"
-              :disabled="busyId !== null || userFiles.length === 0"
-              title="Tocar em ordem aleatória"
-              :aria-pressed="isPlayingShuffleUser"
-              @click="playAll('user', true)"
-            >
-              <i class="ti ti-arrows-shuffle" aria-hidden="true" />
-              Aleatório
-            </button>
+            <FundosPlayModeBar
+              :mode="playModes.user"
+              :disabled="userFiles.length === 0"
+              testid="fundos-play-mode-user"
+              @update:mode="updatePlayMode('user', $event)"
+            />
           </div>
         </div>
         <div class="fundos-view__user-actions">

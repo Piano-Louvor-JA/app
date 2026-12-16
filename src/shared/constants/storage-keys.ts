@@ -81,6 +81,13 @@ export const USER_PREFERENCE_KEYS = {
   randomChromePosition: 'random.chromePosition',
   /** Posição (left/top em px) do miniplayer flutuante de Fundos Musicais. */
   fundosMusicaisChromePosition: 'fundosMusicais.chromePosition',
+  /** Volume dos Fundos Musicais (0–1) e mudo; vale para todas as faixas. */
+  fundosMusicaisVolume: 'fundosMusicais.volume',
+  fundosMusicaisMuted: 'fundosMusicais.muted',
+  /** Equalizar volume dos Fundos (todos na mesma altura, EBU R128). Padrão: ligado. */
+  fundosMusicaisEqualize: 'fundosMusicais.equalize',
+  /** Reprodução contínua (liga/desliga) e ordem (sequencial/aleatório) por painel. */
+  fundosMusicaisPlayMode: 'fundosMusicais.playMode',
   /** Prefixo das personalizações do Palco por escopo (stage.settings.global|hymns|bible|...). */
   stageSettingsPrefix: 'stage.settings.',
   /** Atalhos de módulos/recursos (Ctrl+letra/número), mapa id → { key }. */

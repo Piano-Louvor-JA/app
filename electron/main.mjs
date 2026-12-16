@@ -47,6 +47,8 @@ import {
 } from "./ipc/web-projection.mjs";
 import { OnlineVideoService, registerOnlineVideoIpc, setSharedOnlineVideoService } from "./online-video/ipc.mjs";
 import { VideoCompat, createFfmpegResolver, setSharedVideoCompat } from "./video-compat.mjs";
+import { FundosLoudness, LOUDNESS_CACHE_FILE, setSharedFundosLoudness } from "./fundos-loudness.mjs";
+import { resolveMediaRoot } from "./windows-media-root.mjs";
 import { readWorkspaceRecord, writeWorkspaceRecord } from "./workspace.mjs";
 import { buildProjectionWindowBounds } from "./projection-display.mjs";
 import { createIndependentProjectionRegistry, isIndependentProjectionUrl } from "./independent-projection.mjs";
@@ -1116,6 +1118,28 @@ function startVideoCompat(service) {
 	});
 	setSharedVideoCompat(compat);
 	void compat.prune().catch(() => {});
+	startFundosLoudness(service);
+}
+
+/**
+ * Fundos Musicais na mesma altura: mede o loudness (EBU R128) de cada arquivo
+ * uma vez, com o mesmo FFmpeg do vídeo, e guarda em cache.
+ * @param {OnlineVideoService} service dono do FFmpeg gerenciado.
+ */
+function startFundosLoudness(service) {
+	const userData = app.getPath("userData");
+	setSharedFundosLoudness(
+		new FundosLoudness({
+			cacheFile: path.join(userData, LOUDNESS_CACHE_FILE),
+			mediaRoot: () => resolveMediaRoot(userData),
+			getFfmpeg: createFfmpegResolver({
+				tools: service.tools,
+				canInstall: !service.hidden,
+				log: (message) => mainLog.warn(`fundos-loudness ${message}`),
+			}),
+			log: (message) => mainLog.info(`fundos-loudness ${message}`),
+		}),
+	);
 }
 
 function createWindow(locale = 'pt-BR') {

@@ -195,4 +195,23 @@ describe('local offline fonts', () => {
     } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 
+  it('serve Fundos Musicais com CORS (Web Audio da equalização) e com Range', async () => {
+    const { app, protocol } = await import('electron')
+    const { registerLocalFileProtocol } = await import('../protocol.mjs')
+    const dir = mkdtempSync(path.join(tmpdir(), 'fundos-protocol-'))
+    app.getPath.mockReturnValueOnce(dir)
+    const url = 'local://media/modulos/fundos-musicais/apelo.mp3'
+    const file = resolveLocalProtocolPath(url, dir).filePath
+    mkdirSync(path.dirname(file), { recursive: true })
+    writeFileSync(file, 'ID3fundo', { flag: 'wx', mode: 0o600 })
+    try {
+      registerLocalFileProtocol()
+      const handler = protocol.handle.mock.calls.at(-1)[1]
+      const response = await handler(new Request(url, { headers: { range: 'bytes=0-2' } }))
+      expect(response.status).toBe(206)
+      expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*')
+      expect(await response.text()).toBe('ID3')
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
 })

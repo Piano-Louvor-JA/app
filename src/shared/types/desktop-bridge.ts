@@ -439,6 +439,15 @@ export type CacheCleanupResult = {
   cleared: CacheGroupId[]
 }
 
+/** Loudness integrado (LUFS) e pico real (dBFS) de um arquivo dos Fundos Musicais. */
+export type FundosLoudnessResult =
+  | { ok: true; lufs: number; peak: number | null }
+  | { ok: false; reason: string }
+
+export type FundosLoudnessApi = {
+  measure: (relativePath: string) => Promise<FundosLoudnessResult>
+}
+
 export type CacheCleanupApi = {
   usage: () => Promise<CacheUsage | null>
   run: (ids?: CacheGroupId[]) => Promise<CacheCleanupResult>
@@ -1051,6 +1060,7 @@ export type LouvorJaBridge = {
   backup?: BackupApi
   storage?: StorageApi
   cacheCleanup?: CacheCleanupApi
+  fundosLoudness?: FundosLoudnessApi
   media: MediaApi
   displays: DisplaysApi
   dialog: DialogApi

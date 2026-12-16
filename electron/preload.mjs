@@ -194,6 +194,11 @@ contextBridge.exposeInMainWorld('louvorja', {
     run: (ids) => ipcRenderer.invoke('cache-cleanup:run', { ids }),
   },
 
+  // Fundos Musicais: loudness (EBU R128) medido no main, para equalizar o volume.
+  fundosLoudness: {
+    measure: (relativePath) => ipcRenderer.invoke('fundos-loudness:measure', relativePath),
+  },
+
   // Download em background (Provai e Vede): fila no MAIN, eventos de progresso.
   downloadBatch: {
     enqueue: (items) => ipcRenderer.invoke('download-batch:enqueue', items),

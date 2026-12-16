@@ -252,7 +252,9 @@ export function registerLocalFileProtocol() {
       }
     }
 
-    if (resolved.mediaRelative.startsWith('fontes/')) {
+    // Fundos Musicais tocam via Web Audio (equalização de volume): o
+    // <audio crossOrigin="anonymous"> exige CORS, senão o Chromium entrega silêncio.
+    if (resolved.mediaRelative.startsWith('fontes/') || resolved.mediaRelative.startsWith('modulos/fundos-musicais/')) {
       return serveDiskFile(resolved.filePath, request, { 'Access-Control-Allow-Origin': '*' })
     }
 
