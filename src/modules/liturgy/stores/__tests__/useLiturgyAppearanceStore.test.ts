@@ -38,4 +38,22 @@ describe('useLiturgyAppearanceStore', () => {
     setActivePinia(createPinia())
     expect(useLiturgyAppearanceStore().appearance).toEqual(DEFAULT_LITURGY_APPEARANCE)
   })
+
+  it('espaço entre os itens: + e − dentro dos limites, salvo e zerado pelo reset', () => {
+    const store = useLiturgyAppearanceStore()
+    expect(store.appearance.itemSpacing).toBe(0)
+    store.adjustItemSpacing(-1)
+    expect(store.appearance.itemSpacing).toBe(0)
+    store.adjustItemSpacing(1)
+    store.adjustItemSpacing(1)
+    for (let i = 0; i < 20; i += 1) store.adjustItemSpacing(1)
+    expect(store.appearance.itemSpacing).toBe(8)
+    store.adjustItemSpacing(-1)
+
+    setActivePinia(createPinia())
+    const reopened = useLiturgyAppearanceStore()
+    expect(reopened.appearance.itemSpacing).toBe(7)
+    reopened.reset()
+    expect(reopened.appearance.itemSpacing).toBe(0)
+  })
 })

@@ -5,9 +5,12 @@ import { ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 
 import liturgyLocale from '../../locales/pt-BR'
+import { DEFAULT_LITURGY_APPEARANCE } from '../../services/liturgy-appearance'
+import { addPlaylistItem, createPlaylist, savePlaylists } from '@modules/albums/services/playlist-storage'
 
 vi.mock('@shared/services/desktop-bridge', () => ({
   isElectronShell: vi.fn(() => false),
+  isDesktopApp: vi.fn(() => true),
   getDesktopBridge: vi.fn(() => null),
 }))
 
@@ -42,6 +45,14 @@ const annotation = vi.hoisted(() => ({
 const projectingItemId = ref<string | null>(null)
 const independentItemId = ref<string | null>(null)
 
+vi.mock('../../../settings/components/StageCustomizationDialog.vue', () => ({
+  default: {
+    name: 'StageCustomizationDialog',
+    props: { open: Boolean, scope: String, title: String },
+    emits: ['close'],
+    template: '<div v-if="open" :data-dialog="title"><slot /></div>',
+  },
+}))
 vi.mock('../../services/annotation-projection', () => ({
   ANNOTATION_PROJECTION_MODULE: 'annotation',
   prepareAnnotationIndependent: annotation.prepareAnnotationIndependent,
@@ -63,9 +74,9 @@ const music = {
   musicId: 42,
 }
 
-function mountItem(item: Record<string, unknown>) {
+function mountItem(item: Record<string, unknown>, extra: Record<string, unknown> = {}) {
   return mount(LiturgyTimelineItem, {
-    props: { item, index: 0, selected: false, startLabel: '10:00', durationLabel: '0:00' },
+    props: { item, index: 0, selected: false, startLabel: '10:00', durationLabel: '0:00', ...extra },
     global: { plugins: [i18n] },
   })
 }
@@ -157,7 +168,7 @@ describe('LiturgyTimelineItem — clicar na linha abre como o ícone', () => {
     expect(auto.find('.liturgy-item__subtitle').exists()).toBe(false)
     // linha dedicada mostra só o nome do arquivo (SPEC liturgia v1 C1)
     expect(auto.get('[data-testid="liturgy-item-file"]').text()).toBe(
-      '8 HABITA EM MIM ADORADORES 4_h8OcOlhlL00.mp4',
+      'Arquivo: 8 HABITA EM MIM ADORADORES 4_h8OcOlhlL00.mp4',
     )
     const note = mountItem({ ...base, subtitle: 'Passar só até 3:00' })
     expect(note.text()).toContain('Passar só até 3:00')
@@ -166,38 +177,135 @@ describe('LiturgyTimelineItem — clicar na linha abre como o ícone', () => {
 
   it('música: a lista mostra só o título complementar (sem repetir o do catálogo)', () => {
     const w = mountItem({ ...music, name: '571 - Tu És Digno', complementaryTitle: '571 - Tu És Digno' })
-    expect(w.get('.liturgy-item__name').text()).toBe('571 - Tu És Digno')
+    expect(w.get('.liturgy-item__name').text()).toBe('Título: 571 - Tu És Digno')
     expect(w.find('.liturgy-item__complementary').exists()).toBe(false)
     const custom = mountItem({ ...music, name: '571 - Tu És Digno', complementaryTitle: 'Louvor da abertura' })
-    expect(custom.get('.liturgy-item__name').text()).toBe('Louvor da abertura')
+    expect(custom.get('.liturgy-item__name').text()).toBe('Título: Louvor da abertura')
     const plain = mountItem({ ...music, name: '571 - Tu És Digno' })
-    expect(plain.get('.liturgy-item__name').text()).toBe('571 - Tu És Digno')
+    expect(plain.get('.liturgy-item__name').text()).toBe('Título: 571 - Tu És Digno')
   })
 
   it('áudio, imagens e PDF: subtítulo automático some; caminho completo na linha dedicada', () => {
     const audio = mountItem({ id: 'a-9', type: 'audio', name: 'sorteio-efeito SORTEIO', durationMs: 0, accentColor: '#D500F9', done: false, filePath: '/m/sorteio-efeito.mp3', subtitle: 'sorteio-efeito.mp3' })
     expect(audio.find('.liturgy-item__subtitle').exists()).toBe(false)
-    expect(audio.get('[data-testid="liturgy-item-file"]').text()).toBe('sorteio-efeito.mp3')
+    expect(audio.get('[data-testid="liturgy-item-file"]').text()).toBe('Arquivo: sorteio-efeito.mp3')
     const images = mountItem({ id: 'i-9', type: 'images', name: '2 imagens selecionadas', durationMs: 0, accentColor: '#6D4C41', done: false, filePaths: ['/a.png', '/b.png'], subtitle: '2 imagens' })
     expect(images.find('.liturgy-item__subtitle').exists()).toBe(false)
     expect(images.find('[data-testid="liturgy-item-file"]').exists()).toBe(true)
     const pdf = mountItem({ id: 'p-9', type: 'pdf', name: 'CNH', durationMs: 0, accentColor: '#1A237E', done: false, filePath: '/d/CNH - Habilitação Atualizada.pdf', subtitle: 'CNH - Habilitação Atualizada.pdf' })
     expect(pdf.find('.liturgy-item__subtitle').exists()).toBe(false)
-    expect(pdf.get('[data-testid="liturgy-item-file"]').text()).toBe('CNH - Habilitação Atualizada.pdf')
+    expect(pdf.get('[data-testid="liturgy-item-file"]').text()).toBe('Arquivo: CNH - Habilitação Atualizada.pdf')
     const noted = mountItem({ id: 'p-10', type: 'pdf', name: 'CNH', durationMs: 0, accentColor: '#1A237E', done: false, filePath: '/d/x.pdf', subtitle: 'Mostrar página 2' })
     expect(noted.text()).toContain('Mostrar página 2')
-    expect(noted.get('[data-testid="liturgy-item-file"]').text()).toBe('x.pdf')
+    expect(noted.get('[data-testid="liturgy-item-file"]').text()).toBe('Arquivo: x.pdf')
   })
-  it('YouTube/vídeo online sem anotação não mostra a URL', () => {
+  it('YouTube/vídeo online: URL só na linha própria com etiqueta, não como anotação', () => {
     const url = 'https://www.youtube.com/watch?v=B4kXnads4eU&list=RDB4kXnads4eU&start_radio=1'
     const yt = mountItem({ id: 'y-9', type: 'online_video', name: 'INSTRUMENTAL Acoustic Worship', durationMs: 0, accentColor: '#2979FF', done: false, url, subtitle: url })
-    expect(yt.text()).not.toContain('youtube.com')
+    expect(yt.find('.liturgy-item__subtitle').exists()).toBe(false)
+    expect(yt.get('[data-testid="liturgy-item-url"]').text()).toBe(`URL: ${url}`)
+    expect(yt.get('.liturgy-item__name').text()).toBe('Título: INSTRUMENTAL Acoustic Worship')
   })
 
-  it('site sem anotação não mostra o endereço', () => {
+  it('playlist: linha "Músicas" com a quantidade e os nomes no tooltip', () => {
+    savePlaylists([])
+    const list = createPlaylist('Culto jovem')
+    addPlaylistItem(list.id, { musicId: 1, albumId: null, title: 'Tu És Digno' })
+    addPlaylistItem(list.id, { musicId: 2, albumId: null, title: 'Jubilosos Te Adoramos' })
+    const pl = mountItem({ id: 'pl-0', type: 'playlist', name: 'Culto jovem', durationMs: 0, accentColor: '#00BFA5', done: false, playlistId: list.id })
+    const songs = pl.get('[data-testid="liturgy-item-playlist-songs"]')
+    expect(songs.text()).toBe('Músicas: 2')
+    expect(songs.attributes('title')).toBe('Tu És Digno\nJubilosos Te Adoramos')
+    const none = mountItem({ id: 'pl-1', type: 'playlist', name: 'Culto jovem', durationMs: 0, accentColor: '#00BFA5', done: false, playlistId: 'nao-existe' })
+    expect(none.find('[data-testid="liturgy-item-playlist-songs"]').exists()).toBe(false)
+    expect(none.get('.liturgy-item__name').text()).toBe('Título: Culto jovem')
+  })
+
+  it('site: endereço só na linha "URL", não como anotação', () => {
     const url = 'https://vejariviera.com.br'
     const site = mountItem({ id: 's-9', type: 'site', name: 'Veja Consultoria Imobiliaria', durationMs: 0, accentColor: '#AEEA00', done: false, url, subtitle: url })
-    expect(site.text()).not.toContain('vejariviera')
+    expect(site.find('.liturgy-item__subtitle').exists()).toBe(false)
+    expect(site.get('[data-testid="liturgy-item-url"]').text()).toBe(`URL: ${url}`)
+  })
+
+  it('categoria antiga: segue a global de antes, mas nunca em maiúsculas', () => {
+    const appearance = { ...DEFAULT_LITURGY_APPEARANCE, category: { ...DEFAULT_LITURGY_APPEARANCE.category, uppercase: true, titleAlign: 'center' as const } }
+    const old = mountItem({ id: 'c-0', type: 'category', name: 'Regência', durationMs: 0, accentColor: '#000', done: false }, { appearance })
+    expect(old.get('.liturgy-item').classes()).toContain('liturgy-item--cat-center')
+    expect(old.get('.liturgy-item').classes()).not.toContain('liturgy-item--cat-upper')
+  })
+
+  it('categoria: botão de paleta abre a personalização da própria linha; item herda fundo e título', async () => {
+    const cat = mountItem({ id: 'c-1', type: 'category', name: 'Regência', durationMs: 0, accentColor: '#000', done: false })
+    await cat.get('[data-testid="liturgy-category-look"]').trigger('click')
+    expect(cat.emitted('select')).toBeUndefined()
+    // Categoria antiga (sem configuração própria) usa a global; ligar a herança grava a cópia.
+    await cat.get('[data-testid="appearance-inherit"]').setValue(true)
+    expect(cat.emitted('setCategoryLook')?.[0]?.[0]).toMatchObject({ inherit: true, look: { titleAlign: 'left', uppercase: false } })
+    await cat.get('[data-testid="appearance-align-center"]').trigger('click')
+    expect(cat.emitted('setCategoryLook')?.[1]?.[0]).toMatchObject({ look: { titleAlign: 'center' } })
+
+    const own = mountItem({ id: 'c-2', type: 'category', name: 'Louvor', durationMs: 0, accentColor: '#000', done: false,
+      categoryLook: { background: '#1e3a5f', titleAlign: 'center', titleSize: 'xl', bold: true, uppercase: true, titleColor: '#ffd600', showTime: false, showSubtitle: true },
+      inheritColor: true })
+    expect(own.get('.liturgy-item').classes()).toContain('liturgy-item--cat-center')
+    expect(own.get('.liturgy-item').classes()).toContain('liturgy-item--cat-upper')
+    await own.get('[data-testid="liturgy-category-look"]').trigger('click')
+    await own.get('[data-testid="appearance-inherit"]').setValue(false)
+    expect(own.emitted('setCategoryLook')?.[0]?.[0]).toEqual({ inherit: false })
+
+    const base = { id: 'a-1', type: 'audio', name: 'Efeito', durationMs: 0, accentColor: '#d500f9', done: false }
+    const child = mountItem(base, { inheritedLook: { background: '#1e3a5f', titleColor: '#ffd600' } })
+    expect(child.find('[data-testid="liturgy-category-look"]').exists()).toBe(false)
+    expect(child.get('.liturgy-item').classes()).toEqual(expect.arrayContaining(['liturgy-item--item-bg', 'liturgy-item--item-text']))
+    const childStyle = child.get('.liturgy-item').attributes('style')
+    expect(childStyle).toContain('color-mix(in srgb, #1e3a5f 38%')
+    expect(childStyle).toContain('--liturgy-item-text: #ffd600')
+    expect(mountItem(base).get('.liturgy-item').classes()).not.toContain('liturgy-item--item-bg')
+  })
+
+  it('categoria: logo do departamento no lugar do ícone; falhou a imagem, volta o ícone', async () => {
+    const base = { id: 'c-9', type: 'category', name: 'Escola Sabatina', durationMs: 0, accentColor: '#000', done: false }
+    expect(mountItem(base).find('[data-testid="liturgy-category-logo"]').exists()).toBe(false)
+    const cat = mountItem({ ...base, categoryLogo: 'escola-sabatina' })
+    const img = cat.get('[data-testid="liturgy-category-logo"] img')
+    expect(img.attributes('src')).toContain('modulos/liturgia/logos/logo-escola-sabatina.png')
+    expect(img.attributes('alt')).toBe('Escola Sabatina')
+    expect(cat.find('.liturgy-item__icon').exists()).toBe(false)
+    await img.trigger('error')
+    expect(cat.find('[data-testid="liturgy-category-logo"]').exists()).toBe(false)
+    expect(cat.find('.liturgy-item__icon').exists()).toBe(true)
+
+    await cat.get('[data-testid="liturgy-category-look"]').trigger('click')
+    await cat.get('[data-testid="appearance-logo-choose"]').trigger('click')
+    await cat.get('[data-testid="appearance-logo-adra"]').trigger('click')
+    expect(cat.emitted('setCategoryLook')?.at(-1)).toEqual([{ logo: 'adra' }])
+
+    // Item comum ignora categoryLogo.
+    const item = mountItem({ ...base, id: 'a-9', type: 'audio', categoryLogo: 'adra' })
+    expect(item.find('[data-testid="liturgy-category-logo"]').exists()).toBe(false)
+  })
+
+  it('item: cores próprias têm prioridade sobre as herdadas; botão abre o editor só de cores', async () => {
+    const base = { id: 'a-2', type: 'audio', name: 'Efeito', durationMs: 0, accentColor: '#d500f9', done: false }
+    const own = mountItem({ ...base, itemLook: { background: '#4a1f24', titleColor: '' } }, { inheritedLook: { background: '#1e3a5f', titleColor: '#ffd600' } })
+    const style = own.get('.liturgy-item').attributes('style')
+    expect(style).toContain('--liturgy-item-bg: #4a1f24')
+    // Sem cor de texto própria, usa a herdada.
+    expect(style).toContain('--liturgy-item-text: #ffd600')
+
+    await own.get('[data-testid="liturgy-item-look"]').trigger('click')
+    expect(own.emitted('select')).toBeUndefined()
+    expect(own.find('[data-dialog="Personalizar item: Efeito"]').exists()).toBe(true)
+    // Só cores: sem alinhamento, tamanho nem herança.
+    expect(own.find('[data-testid="appearance-align-center"]').exists()).toBe(false)
+    expect(own.find('[data-testid="appearance-inherit"]').exists()).toBe(false)
+    expect(own.text()).toContain('Cores do item')
+    await own.get('[data-testid="appearance-title-color"]').setValue('#66bb6a')
+    expect(own.emitted('setItemLook')?.[0]).toEqual([{ background: '#4a1f24', titleColor: '#66bb6a' }])
+    await own.get('[data-testid="appearance-category-reset"]').trigger('click')
+    expect(own.emitted('setItemLook')?.[1]).toEqual([{ background: '', titleColor: '' }])
+
+    expect(mountItem({ ...base, type: 'category', name: 'Cat' }).find('[data-testid="liturgy-item-look"]').exists()).toBe(false)
   })
 })
-

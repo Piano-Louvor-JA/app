@@ -1,5 +1,17 @@
 export default {
   "liturgy": {
+    "itemLabels": {
+      "title": "Título",
+      "album": "Álbum",
+      "music": "Canción",
+      "media": "Medio",
+      "file": "Archivo",
+      "text": "Texto",
+      "files": "Archivos",
+      "url": "URL",
+      "songs": "Canciones",
+      "notes": "Anotaciones"
+    },
     "transfer": {
       "group": "Exportar e importar liturgia",
       "export": "Exportar liturgia",
@@ -16,6 +28,29 @@ export default {
       "append": "Agregar"
     },
     "appearance": {
+      "logoNone": "Sin logo",
+      "logoUpload": "Subir mi logo",
+      "logoUploadError": "No se pudo usar este archivo. Usa PNG, JPG, WEBP o GIF.",
+      "logoMine": "Mis logos",
+      "logoDepartments": "Departamentos",
+      "logoDelete": "Eliminar",
+      "logoDeleteTitle": "¿Eliminar el logo \"{name}\"?",
+      "logoDeleteMessage": "El archivo se borrará de esta computadora. Las categorías que usan este logo vuelven al ícono predeterminado.",
+      "logoCancel": "Cancelar",
+      "logo": "Logo",
+      "logoChoose": "Elegir logo",
+      "logoChange": "Cambiar",
+      "logoRemove": "Quitar",
+      "logoSearch": "Buscar logo (ej.: Escuela Sabática)",
+      "logoEmpty": "Ningún logo encontrado entre los {total}.",
+      "itemButton": "Personalizar ítem",
+      "itemTitle": "Personalizar ítem: {name}",
+      "itemSection": "Colores del ítem",
+      "custom": "Personalizado",
+      "categoryButton": "Personalizar categoría",
+      "categoryTitle": "Personalizar categoría: {name}",
+      "inherit": "Los ítems heredan el fondo y el color del título",
+      "inheritHint": "Los ítems de esta categoría reciben el tono de fondo y el color del título elegidos arriba.",
       "button": "Personalizar liturgia",
       "title": "Personalizar liturgia",
       "categorySection": "Fila de las categorías",
@@ -351,6 +386,9 @@ export default {
       "collapseCategory": "Minimizar categoría",
       "expandCategory": "Expandir categoría",
       "addSubItem": "Añadir sub-elemento",
+      "itemSpacing": "Espacio entre los elementos",
+      "itemSpacingLess": "Menos espacio entre los elementos",
+      "itemSpacingMore": "Más espacio entre los elementos",
       "reorder": "Arrastrar para reordenar"
     },
     "messages": {

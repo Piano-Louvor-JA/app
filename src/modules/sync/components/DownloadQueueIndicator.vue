@@ -18,17 +18,36 @@ import {
 const { t } = useI18n()
 
 const items = ref<DownloadQueueItem[]>([])
+const expanded = ref(false)
 let unsubscribe: (() => void) | null = null
+
+const rootEl = ref<HTMLElement | null>(null)
+
+/** Clique fora do botão e do painel fecha o painel. */
+function onDocumentPointerDown(event: PointerEvent) {
+  if (!expanded.value) return
+  const target = event.target
+  if (target instanceof Node && rootEl.value?.contains(target)) return
+  expanded.value = false
+}
+
+function onDocumentKeydown(event: KeyboardEvent) {
+  if (expanded.value && event.key === 'Escape') expanded.value = false
+}
 
 onMounted(() => {
   unsubscribe = subscribeDownloadQueue((snapshot) => {
     items.value = snapshot
   })
+  document.addEventListener('pointerdown', onDocumentPointerDown, true)
+  document.addEventListener('keydown', onDocumentKeydown)
 })
 
 onBeforeUnmount(() => {
   unsubscribe?.()
   unsubscribe = null
+  document.removeEventListener('pointerdown', onDocumentPointerDown, true)
+  document.removeEventListener('keydown', onDocumentKeydown)
 })
 
 const activeCount = computed(
@@ -42,7 +61,6 @@ const failedCount = computed(
   () => items.value.filter((item) => item.status === 'failed').length,
 )
 
-const expanded = ref(false)
 
 const visibleItems = computed(() =>
   [...items.value]
@@ -68,7 +86,7 @@ function onCancel(item: DownloadQueueItem) {
 </script>
 
 <template>
-  <div v-if="items.length > 0" class="download-queue-indicator">
+  <div v-if="items.length > 0" ref="rootEl" class="download-queue-indicator">
     <button
       type="button"
       class="download-queue-indicator__button"

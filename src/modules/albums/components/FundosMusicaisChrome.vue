@@ -7,14 +7,18 @@ import FloatingPreviewTitle from '@shared/components/FloatingPreviewTitle.vue'
 import MiniPlayerCloseButton from '@shared/components/MiniPlayerCloseButton.vue'
 import { FLOATING_STACK_ORDER, useFloatingDrag } from '@shared/composables/useFloatingDrag'
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
+import { isDesktopApp } from '@shared/services/desktop-bridge'
 
 import { useFundosMusicaisPlayerStore } from '../stores/useFundosMusicaisPlayerStore'
+import { useFundosVideoStore } from '../stores/useFundosVideoStore'
 
 const FUNDOS_ROUTE = 'albums-fundos-musicais'
 
 const route = useRoute()
 const router = useRouter()
 const store = useFundosMusicaisPlayerStore()
+// Sempre montado: o "Vídeo automático" acompanha o fundo musical em qualquer tela.
+if (isDesktopApp()) void useFundosVideoStore().reload()
 const { hasSession, playing, playingTitle, currentTime, duration } = storeToRefs(store)
 
 const onFundosRoute = computed(() => route.name === FUNDOS_ROUTE)

@@ -43,7 +43,16 @@ describe('buildStageReturn', () => {
 
   it('sem música no ar, só avisa que o retorno saiu', () => {
     expect(buildStageReturn(runtime({ active: false }), stage())).toEqual({ v: 1, type: 'stageReturn', active: false })
-    expect(buildStageReturn(runtime({ lyric: '', title: '', isCover: false }), stage())).toEqual({ v: 1, type: 'stageReturn', active: false })
+    expect(buildStageReturn(runtime({ lyric: '', nextLyric: '', isCover: false }), stage())).toEqual({ v: 1, type: 'stageReturn', active: false })
+  })
+
+  it('slide vazio: sem nome da música no texto atual, mas com o próximo', () => {
+    expect(buildStageReturn(runtime({ lyric: '', isCover: false, nextLyric: 'Eterno rei' }), stage())).toMatchObject({
+      active: true,
+      current: '',
+      isCover: false,
+      next: 'Eterno rei',
+    })
   })
 
   it('com transições de slides ligadas, envia transition/transitionMs para o retorno', () => {

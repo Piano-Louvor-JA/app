@@ -401,7 +401,8 @@ describe('IndependentProjectionButton', () => {
   })
 
   it('modo compartilhar projeta com share e muda ícone e tooltip', async () => {
-    const wrapper = mountButton({ moduleId: 'bible' })
+    // Sorteio não tem seletor de palco: compartilhar é sempre dividir tela.
+    const wrapper = mountButton({ moduleId: 'random' })
     await wrapper.get('[data-testid="independent-projection-trigger"]').trigger('click')
     const overlay = panel()!.querySelector('[data-mode="overlay"]')!
     const share = panel()!.querySelector('[data-mode="share"]') as HTMLButtonElement

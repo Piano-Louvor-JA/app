@@ -9,7 +9,7 @@ const timeline = readFileSync(
 
 describe('agendado dentro de categoria', () => {
   it('repassa a resolução para filho, não só para item raiz', () => {
-    const childLoop = timeline.slice(timeline.indexOf('v-for="child in segment.children"'))
+    const childLoop = timeline.slice(timeline.indexOf('v-for="child in group.branch.children"'))
     expect(childLoop).toContain(':resolved-schedule="scheduledResolvedByItemId?.[child.item.id] ?? null"')
   })
 })

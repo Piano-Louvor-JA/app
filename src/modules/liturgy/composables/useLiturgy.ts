@@ -487,6 +487,8 @@ export function useLiturgy() {
     closeItemDialog: store.closeItemDialog,
     saveItemDraft: store.saveItemDraft,
     setItemPlayer: store.setItemPlayer,
+    setCategoryLook: store.setCategoryLook,
+    setItemLook: store.setItemLook,
     setItemDraft: store.setItemDraft,
     setMusicSearchQuery: store.setMusicSearchQuery,
     confirmRemoveItem,

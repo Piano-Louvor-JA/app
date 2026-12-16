@@ -1,5 +1,17 @@
 export default {
   "liturgy": {
+    "itemLabels": {
+      "title": "Titolo",
+      "album": "Album",
+      "music": "Canto",
+      "media": "Media",
+      "file": "File",
+      "text": "Testo",
+      "files": "File",
+      "url": "URL",
+      "songs": "Canti",
+      "notes": "Note"
+    },
     "transfer": {
       "group": "Esporta e importa liturgia",
       "export": "Esporta liturgia",
@@ -16,6 +28,29 @@ export default {
       "append": "Aggiungi"
     },
     "appearance": {
+      "logoNone": "Nessun logo",
+      "logoUpload": "Carica il mio logo",
+      "logoUploadError": "Impossibile usare questo file. Usa PNG, JPG, WEBP o GIF.",
+      "logoMine": "I miei loghi",
+      "logoDepartments": "Dipartimenti",
+      "logoDelete": "Elimina",
+      "logoDeleteTitle": "Eliminare il logo \"{name}\"?",
+      "logoDeleteMessage": "Il file verrà eliminato da questo computer. Le categorie che lo usano tornano all'icona predefinita.",
+      "logoCancel": "Annulla",
+      "logo": "Logo",
+      "logoChoose": "Scegli logo",
+      "logoChange": "Cambia",
+      "logoRemove": "Rimuovi",
+      "logoSearch": "Cerca logo (es.: Scuola del Sabato)",
+      "logoEmpty": "Nessun logo trovato tra i {total}.",
+      "itemButton": "Personalizza elemento",
+      "itemTitle": "Personalizza elemento: {name}",
+      "itemSection": "Colori dell'elemento",
+      "custom": "Personalizzato",
+      "categoryButton": "Personalizza categoria",
+      "categoryTitle": "Personalizza categoria: {name}",
+      "inherit": "Gli elementi ereditano sfondo e colore del titolo",
+      "inheritHint": "Gli elementi di questa categoria prendono lo sfondo e il colore del titolo scelti sopra.",
       "button": "Personalizza liturgia",
       "title": "Personalizza liturgia",
       "categorySection": "Riga delle categorie",
@@ -351,6 +386,9 @@ export default {
       "collapseCategory": "Comprimi categoria",
       "expandCategory": "Espandi categoria",
       "addSubItem": "Aggiungi sotto-elemento",
+      "itemSpacing": "Spacing between items",
+      "itemSpacingLess": "Less space between items",
+      "itemSpacingMore": "More space between items",
       "reorder": "Trascina per riordinare"
     },
     "messages": {

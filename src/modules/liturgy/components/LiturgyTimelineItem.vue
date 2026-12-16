@@ -25,10 +25,20 @@ import { categoryTimeRangeWithEstimate, notesFromSubtitle } from '../services/li
 import { getItemTypeIcon, isExecutableItem } from '../services/liturgy-item-helpers'
 import { probeMediaDurationMs } from '../services/media-probe'
 import { normalizeTitleColor, sanitizeNotesHtml } from '../services/rich-notes'
+import LiturgyCategoryLookEditor from './LiturgyCategoryLookEditor.vue'
+import { findLiturgyLogo, liturgyLogoUrl } from '../services/liturgy-logos'
+import StageCustomizationDialog from '../../settings/components/StageCustomizationDialog.vue'
+import { listPlaylists } from '@modules/albums/services/playlist-storage'
 import {
   DEFAULT_LITURGY_APPEARANCE,
+  LITURGY_ITEM_SPACING_MAX,
+  defaultCategoryAppearance,
+  legacyCategoryAppearance,
   liturgyTypeColor,
+  resolveItemColors,
   type LiturgyAppearance,
+  type LiturgyCategoryAppearance,
+  type LiturgyItemLook,
   type LiturgyTitleSize,
 } from '../services/liturgy-appearance'
 import { INTERNAL_FILE_TYPES, type LiturgyItem } from '../types/liturgy'
@@ -41,6 +51,8 @@ const props = defineProps<{
   selected: boolean
   /** Aparência da lista (painel de personalização da liturgia). */
   appearance?: LiturgyAppearance
+  /** Fundo e cor do título herdados da categoria (null = aparência normal). */
+  inheritedLook?: { background: string; titleColor: string } | null
   siteProjecting?: boolean
   videoProjecting?: boolean
   startLabel: string
@@ -85,6 +97,7 @@ const emit = defineEmits<{
   toggleDone: []
   toggleCollapse: []
   addSubItem: []
+  adjustSpacing: [delta: number]
   musicSung: []
   musicInstrumental: []
   musicSlides: []
@@ -94,6 +107,8 @@ const emit = defineEmits<{
   playlistNoAudio: []
   playlistShuffle: []
   setPlayer: [playerId: string]
+  setCategoryLook: [patch: { look?: LiturgyCategoryAppearance; inherit?: boolean; logo?: string }]
+  setItemLook: [look: LiturgyItemLook]
   videoFileSelected: [durationSec: number]
   dragStart: [index: number]
   dragEnd: []
@@ -133,6 +148,7 @@ let dragGhostEl: HTMLElement | null = null
 
 const isCategory = computed(() => props.item.type === 'category')
 const look = computed(() => props.appearance ?? DEFAULT_LITURGY_APPEARANCE)
+const spacingLevel = computed(() => look.value.itemSpacing ?? 0)
 /**
  * Categoria usa a cor de realce do tema; os itens mantêm a cor do tipo.
  * Cor escolhida para o tipo (personalização da liturgia) vale para os dois.
@@ -142,6 +158,56 @@ const categoryOrItemAccent = computed(() =>
     ? look.value.typeColors.category || 'var(--ds-color-primary)'
     : liturgyTypeColor(look.value, props.item.type, props.item.accentColor),
 )
+/**
+ * Linha desta categoria: a configuração própria; categoria antiga (sem ela)
+ * segue a global de antes, para não mudar o visual.
+ */
+const catLook = computed(() =>
+  // Categoria antiga: formato da global de antes; cores no padrão e sem maiúsculas.
+  props.item.categoryLook ?? legacyCategoryAppearance(look.value.category),
+)
+const categoryLookOpen = ref(false)
+function onCategoryLook(lookPatch: LiturgyCategoryAppearance) {
+  emit('setCategoryLook', { look: lookPatch })
+}
+/** Logo do departamento na categoria; se a imagem falhar, volta o ícone. */
+const categoryLogoFailed = ref(false)
+watch(() => props.item.categoryLogo, () => { categoryLogoFailed.value = false })
+const categoryLogoUrl = computed(() =>
+  isCategory.value && !categoryLogoFailed.value ? liturgyLogoUrl(props.item.categoryLogo) : null,
+)
+const categoryLogoTitle = computed(() =>
+  findLiturgyLogo(props.item.categoryLogo)?.title ?? props.item.categoryLogo ?? '',
+)
+function onCategoryLogo(logo: string) {
+  emit('setCategoryLook', { logo })
+}
+function onCategoryInherit(inherit: boolean) {
+  // Categoria antiga ganha a própria configuração junto (fica igual à de hoje).
+  emit('setCategoryLook', { inherit, ...(props.item.categoryLook ? {} : { look: { ...catLook.value } }) })
+}
+/** Cores do item: as próprias têm prioridade; sem elas, as herdadas da categoria. */
+const itemColors = computed(() =>
+  isCategory.value ? null : resolveItemColors(props.item.itemLook, props.inheritedLook),
+)
+const itemColorStyle = computed(() => {
+  const colors = itemColors.value
+  if (!colors) return undefined
+  return {
+    ...(colors.background ? { '--liturgy-item-bg': colors.background } : {}),
+    ...(colors.titleColor ? { '--liturgy-item-text': colors.titleColor } : {}),
+  }
+})
+const itemLookOpen = ref(false)
+/** O editor trabalha com o formato da categoria; o item guarda só as cores. */
+const itemEditorLook = computed(() => ({
+  ...defaultCategoryAppearance(),
+  background: props.item.itemLook?.background ?? '',
+  titleColor: props.item.itemLook?.titleColor ?? '',
+}))
+function onItemLook(next: LiturgyCategoryAppearance) {
+  emit('setItemLook', { background: next.background, titleColor: next.titleColor })
+}
 
 const TITLE_SIZES: Record<LiturgyTitleSize, string> = {
   sm: '0.9rem',
@@ -152,17 +218,18 @@ const TITLE_SIZES: Record<LiturgyTitleSize, string> = {
 /** Linha da categoria personalizada: classes e variáveis de CSS. */
 const categoryLookClasses = computed(() => {
   if (!isCategory.value) return {}
-  const cat = look.value.category
+  const cat = catLook.value
   return {
     'liturgy-item--cat-center': cat.titleAlign === 'center',
     'liturgy-item--cat-upper': cat.uppercase,
     'liturgy-item--cat-light': !cat.bold,
     'liturgy-item--cat-bg': Boolean(cat.background),
+    'liturgy-item--cat-text': Boolean(cat.titleColor),
   }
 })
 const categoryLookStyle = computed(() => {
   if (!isCategory.value) return undefined
-  const cat = look.value.category
+  const cat = catLook.value
   return {
     '--liturgy-category-accent-color': categoryOrItemAccent.value,
     '--liturgy-category-title-size': TITLE_SIZES[cat.titleSize],
@@ -195,9 +262,10 @@ const fileOnDisk = computed(() => {
   if (paths.length === 0) return null
   if (paths.length === 1) {
     const path = paths[0]!
-    return { path: basenameOf(path), title: path }
+    return { path: basenameOf(path), title: path, count: 1 }
   }
   return {
+    count: paths.length,
     path: t('liturgy.fields.timelineFilesCount', { count: paths.length }),
     title: paths.map(basenameOf).join('\n'),
   }
@@ -210,6 +278,41 @@ const displayName = computed(() =>
     : props.item.name,
 )
 /** Música com título complementar: nome da música em linha própria (SPEC v1 C5). */
+/** Música: cada linha do item leva etiqueta (Título, Álbum, Mídia, Anotações). */
+const isMusic = computed(() => props.item.type === 'music')
+/** Tipos com etiquetas nas linhas (os demais entram aos poucos). */
+const LABELED_TYPES = new Set([
+  'music',
+  'playlist',
+  'video',
+  'audio',
+  'images',
+  'pdf',
+  'presentation',
+  'annotation',
+  'online_video',
+  'site',
+])
+/** YouTube e site: o link fica numa linha própria, com etiqueta. */
+const onlineVideoUrl = computed(() =>
+  props.item.type === 'online_video' || props.item.type === 'site' ? (props.item.url ?? '').trim() : '',
+)
+/** Playlist: quantidade de músicas (nomes no tooltip). */
+const playlistSongs = computed(() => {
+  if (props.item.type !== 'playlist') return null
+  const id = props.item.playlistId?.trim()
+  if (!id) return null
+  const playlist = listPlaylists().find((entry) => entry.id === id)
+  if (!playlist) return null
+  return { count: playlist.items.length, titles: playlist.items.map((entry) => entry.title).join('\n') }
+})
+const showLabels = computed(() => LABELED_TYPES.has(props.item.type))
+/** Linha de subtítulo: álbum na música, texto na anotação, anotações nos arquivos. */
+const subtitleLabelKey = computed(() => {
+  if (isMusic.value) return 'liturgy.itemLabels.album'
+  if (isAnnotation.value) return 'liturgy.itemLabels.text'
+  return 'liturgy.itemLabels.notes'
+})
 const musicNameLine = computed(() => {
   if (props.item.type !== 'music') return null
   const name = props.item.name?.trim()
@@ -217,8 +320,8 @@ const musicNameLine = computed(() => {
   if (!props.item.complementaryTitle?.trim()) return null
   return name
 })
-const showCategoryTime = computed(() => !isCategory.value || look.value.category.showTime)
-const showSubtitle = computed(() => !isCategory.value || look.value.category.showSubtitle)
+const showCategoryTime = computed(() => !isCategory.value || catLook.value.showTime)
+const showSubtitle = computed(() => !isCategory.value || catLook.value.showSubtitle)
 
 const OFFLINE_ICONS: Record<Exclude<OnlineVideoItemStatus['state'], 'none'>, string> = {
   queued: 'ti-clock',
@@ -634,8 +737,10 @@ const projectActionTitle = computed(() => {
       'liturgy-item--drag-source': isDragSource,
       ...categoryLookClasses,
       'liturgy-item--row-play': rowPlays,
+      'liturgy-item--item-bg': Boolean(itemColors?.background),
+      'liturgy-item--item-text': Boolean(itemColors?.titleColor),
     }"
-    :style="categoryLookStyle"
+    :style="categoryLookStyle ?? itemColorStyle"
     @mouseenter="rowHovered = true"
     @mouseleave="rowHovered = false"
     @dragover.prevent
@@ -724,7 +829,20 @@ const projectActionTitle = computed(() => {
           />
         </span>
 
+        <span
+          v-if="categoryLogoUrl"
+          class="liturgy-item__logo"
+          :title="categoryLogoTitle"
+          data-testid="liturgy-category-logo"
+        >
+          <img
+            :src="categoryLogoUrl"
+            :alt="categoryLogoTitle"
+            @error="categoryLogoFailed = true"
+          >
+        </span>
         <div
+          v-else
           class="liturgy-item__icon"
           :class="{ 'liturgy-item__icon--active': showInProgress }"
           :style="
@@ -762,6 +880,10 @@ const projectActionTitle = computed(() => {
               class="liturgy-item__name"
               :style="annotationTitleColor ? { color: annotationTitleColor } : undefined"
             >
+              <span
+                v-if="showLabels"
+                class="liturgy-item__label"
+              >{{ t('liturgy.itemLabels.title') }}:</span>
               {{ displayName }}
             </h3>
             <span
@@ -794,17 +916,29 @@ const projectActionTitle = computed(() => {
           >
             —
           </p>
-          <!-- eslint-disable-next-line vue/no-v-html -- HTML passa por sanitizeNotesHtml -->
           <div
             v-if="richNotesHtml && showSubtitle"
-            class="liturgy-item__subtitle liturgy-item__rich-notes rich-notes"
-            data-testid="liturgy-item-rich-notes"
-            v-html="richNotesHtml"
-          />
+            class="liturgy-item__labeled"
+          >
+            <span
+              v-if="showLabels"
+              class="liturgy-item__label liturgy-item__label--block"
+            >{{ t('liturgy.itemLabels.text') }}:</span>
+            <!-- eslint-disable-next-line vue/no-v-html -- HTML passa por sanitizeNotesHtml -->
+            <div
+              class="liturgy-item__subtitle liturgy-item__rich-notes rich-notes"
+              data-testid="liturgy-item-rich-notes"
+              v-html="richNotesHtml"
+            />
+          </div>
           <p
             v-else-if="displaySubtitle && showSubtitle"
             class="liturgy-item__subtitle"
           >
+            <span
+              v-if="showLabels"
+              class="liturgy-item__label"
+            >{{ t(subtitleLabelKey) }}:</span>
             {{ displaySubtitle }}
           </p>
           <p
@@ -812,6 +946,7 @@ const projectActionTitle = computed(() => {
             class="liturgy-item__file"
             data-testid="liturgy-item-music-name"
           >
+            <span class="liturgy-item__label">{{ t('liturgy.itemLabels.music') }}:</span>
             {{ musicNameLine }}
           </p>
           <p
@@ -820,12 +955,39 @@ const projectActionTitle = computed(() => {
             data-testid="liturgy-item-file"
             :title="fileOnDisk.title"
           >
-            {{ fileOnDisk.path }}
+            <span
+              v-if="showLabels"
+              class="liturgy-item__label"
+            >{{ t(fileOnDisk.count > 1 ? 'liturgy.itemLabels.files' : 'liturgy.itemLabels.file') }}:</span>
+            <!-- Com etiqueta "Arquivos:", só o número (sem repetir "arquivos"). -->
+            {{ showLabels && fileOnDisk.count > 1 ? fileOnDisk.count : fileOnDisk.path }}
+          </p>
+          <p
+            v-if="onlineVideoUrl"
+            class="liturgy-item__file"
+            data-testid="liturgy-item-url"
+            :title="onlineVideoUrl"
+          >
+            <span class="liturgy-item__label">{{ t('liturgy.itemLabels.url') }}:</span>
+            {{ onlineVideoUrl }}
+          </p>
+          <p
+            v-if="playlistSongs"
+            class="liturgy-item__file"
+            data-testid="liturgy-item-playlist-songs"
+            :title="playlistSongs.titles"
+          >
+            <span class="liturgy-item__label">{{ t('liturgy.itemLabels.songs') }}:</span>
+            {{ playlistSongs.count }}
           </p>
           <p
             v-if="item.notes"
             class="liturgy-item__notes"
           >
+            <span
+              v-if="showLabels"
+              class="liturgy-item__label"
+            >{{ t('liturgy.itemLabels.notes') }}:</span>
             {{ item.notes }}
           </p>
         </div>
@@ -897,6 +1059,38 @@ const projectActionTitle = computed(() => {
           >
             {{ videoFileName || t('liturgy.videoSelectFile') }}
           </button>
+          <div
+            v-if="isCategory"
+            class="liturgy-item__spacing"
+            role="group"
+            :aria-label="t('liturgy.actions.itemSpacing')"
+            :title="t('liturgy.actions.itemSpacing')"
+            data-testid="liturgy-spacing"
+          >
+            <button
+              type="button"
+              class="liturgy-item__spacing-btn"
+              :aria-label="t('liturgy.actions.itemSpacingLess')"
+              :title="t('liturgy.actions.itemSpacingLess')"
+              :disabled="spacingLevel <= 0"
+              data-testid="liturgy-spacing-less"
+              @click.stop="emit('adjustSpacing', -1)"
+            >
+              <i class="ti ti-minus" aria-hidden="true" />
+            </button>
+            <i class="ti ti-line-height liturgy-item__spacing-icon" aria-hidden="true" />
+            <button
+              type="button"
+              class="liturgy-item__spacing-btn"
+              :aria-label="t('liturgy.actions.itemSpacingMore')"
+              :title="t('liturgy.actions.itemSpacingMore')"
+              :disabled="spacingLevel >= LITURGY_ITEM_SPACING_MAX"
+              data-testid="liturgy-spacing-more"
+              @click.stop="emit('adjustSpacing', 1)"
+            >
+              <i class="ti ti-plus" aria-hidden="true" />
+            </button>
+          </div>
           <button
             v-if="isCategory"
             type="button"
@@ -1180,6 +1374,20 @@ const projectActionTitle = computed(() => {
             v-if="!deletionLocked && !isCategory"
             type="button"
             class="liturgy-item__action"
+            :title="t('liturgy.appearance.itemButton')"
+            :aria-label="t('liturgy.appearance.itemButton')"
+            data-testid="liturgy-item-look"
+            @click.stop="itemLookOpen = true"
+          >
+            <i
+              class="ti ti-palette"
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            v-if="!deletionLocked && !isCategory"
+            type="button"
+            class="liturgy-item__action"
             :title="t('liturgy.actions.duplicate')"
             :aria-label="t('liturgy.actions.duplicate')"
             :disabled="item.done"
@@ -1188,6 +1396,20 @@ const projectActionTitle = computed(() => {
           >
             <i
               class="ti ti-copy"
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            v-if="isCategory && !deletionLocked"
+            type="button"
+            class="liturgy-item__action"
+            :title="t('liturgy.appearance.categoryButton')"
+            :aria-label="t('liturgy.appearance.categoryButton')"
+            data-testid="liturgy-category-look"
+            @click.stop="categoryLookOpen = true"
+          >
+            <i
+              class="ti ti-palette"
               aria-hidden="true"
             />
           </button>
@@ -1230,6 +1452,35 @@ const projectActionTitle = computed(() => {
         </div>
       </div>
     </div>
+    <StageCustomizationDialog
+      v-if="isCategory && categoryLookOpen"
+      :open="categoryLookOpen"
+      scope="liturgy"
+      :title="t('liturgy.appearance.categoryTitle', { name: item.name })"
+      @close="categoryLookOpen = false"
+    >
+      <LiturgyCategoryLookEditor
+        :look="catLook"
+        :inherit="Boolean(item.inheritColor)"
+        :logo="item.categoryLogo ?? ''"
+        @update:look="onCategoryLook"
+        @update:inherit="onCategoryInherit"
+        @update:logo="onCategoryLogo"
+      />
+    </StageCustomizationDialog>
+    <StageCustomizationDialog
+      v-if="!isCategory && itemLookOpen"
+      :open="itemLookOpen"
+      scope="liturgy"
+      :title="t('liturgy.appearance.itemTitle', { name: displayName })"
+      @close="itemLookOpen = false"
+    >
+      <LiturgyCategoryLookEditor
+        variant="item"
+        :look="itemEditorLook"
+        @update:look="onItemLook"
+      />
+    </StageCustomizationDialog>
   </div>
 </template>
 
@@ -1237,13 +1488,14 @@ const projectActionTitle = computed(() => {
 .liturgy-item {
   position: relative;
   display: grid;
-  grid-template-columns: 1.25rem 1fr;
+  /* minmax(0, 1fr): texto longo não alarga a coluna nem empurra os controles. */
+  grid-template-columns: 1.25rem minmax(0, 1fr);
   gap: 0.65rem;
   width: 100%;
   cursor: default;
 
   &--linked {
-    grid-template-columns: 1rem 1fr;
+    grid-template-columns: 1rem minmax(0, 1fr);
     gap: 0.55rem;
     width: 100%;
   }
@@ -1597,17 +1849,35 @@ const projectActionTitle = computed(() => {
     font-weight: 500;
   }
 
+  // Cor do título escolhida: vale para todos os textos e botões da linha.
+  &.liturgy-item--cat-text:not(.liturgy-item--done) {
+    .liturgy-item__type--range,
+    .liturgy-item__subtitle,
+    .liturgy-item__badge,
+    .liturgy-item__spacing,
+    .liturgy-item__spacing-btn,
+    .liturgy-item__add-sub,
+    .liturgy-item__card .liturgy-item__action,
+    .liturgy-item__icon .ti {
+      color: var(--liturgy-category-title-color);
+    }
+
+    .liturgy-item__badge,
+    .liturgy-item__spacing,
+    .liturgy-item__add-sub {
+      border-color: color-mix(in srgb, var(--liturgy-category-title-color) 45%, transparent);
+      background: color-mix(in srgb, var(--liturgy-category-title-color) 10%, transparent);
+    }
+  }
+
   &.liturgy-item--cat-bg:not(.liturgy-item--done) .liturgy-item__card {
     background: var(--liturgy-category-bg);
   }
 
-  // Em andamento: o realce continua, misturado ao fundo escolhido.
+  // Em andamento com fundo escolhido: cor sólida (sem degradê); o realce
+  // fica na borda e no selo "Em andamento".
   &.liturgy-item--cat-bg.liturgy-item--selected .liturgy-item__card {
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--ds-color-primary) 30%, var(--liturgy-category-bg)) 0%,
-      var(--liturgy-category-bg) 100%
-    );
+    background: var(--liturgy-category-bg);
   }
 }
 
@@ -1666,6 +1936,8 @@ const projectActionTitle = computed(() => {
   gap: 0.65rem;
   min-width: 0;
   flex: 1;
+  /* Conteúdo grande é cortado aqui; os controles à direita ficam fixos. */
+  overflow: hidden;
 }
 
 .liturgy-item__drag {
@@ -1719,6 +1991,29 @@ const projectActionTitle = computed(() => {
   }
 }
 
+.liturgy-item__logo {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.4rem;
+  height: 2.5rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.45rem;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .liturgy-item--done & {
+    opacity: 0.55;
+  }
+}
+
 .liturgy-item__icon {
   flex: 0 0 auto;
   width: 2.15rem;
@@ -1768,7 +2063,9 @@ const projectActionTitle = computed(() => {
 }
 
 .liturgy-item__body {
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 .liturgy-item__type.liturgy-item__type--badge {
@@ -1844,6 +2141,10 @@ const projectActionTitle = computed(() => {
 }
 
 .liturgy-item__name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
@@ -1902,6 +2203,59 @@ const projectActionTitle = computed(() => {
     opacity: 1;
     color: var(--ds-color-secondary, #78d6d2);
   }
+}
+
+.liturgy-item--item-bg .liturgy-item__card {
+  background: var(--liturgy-item-bg);
+}
+
+/* Cor do título do item: vale para todos os textos e botões do item. */
+.liturgy-item--item-text:not(.liturgy-item--done) {
+  .liturgy-item__name,
+  .liturgy-item__label,
+  .liturgy-item__subtitle,
+  .liturgy-item__file,
+  .liturgy-item__notes,
+  .liturgy-item__time,
+  .liturgy-item__clock,
+  .liturgy-item__duration,
+  .liturgy-item__card .liturgy-item__action,
+  .liturgy-item__icon .ti {
+    color: var(--liturgy-item-text);
+  }
+
+  .liturgy-item__label {
+    opacity: 0.75;
+  }
+}
+
+.liturgy-item__label {
+  /* Destaque suave: cor de acento do tema, sem competir com o valor. */
+  margin-right: 0.3rem;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--ds-color-primary, #e8875a) 78%, var(--ds-color-on-surface));
+  opacity: 0.85;
+
+  .liturgy-item--done & {
+    color: inherit;
+    opacity: 0.6;
+  }
+}
+
+.liturgy-item__labeled {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+
+  .liturgy-item__rich-notes {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.liturgy-item__label--block {
+  flex: none;
+  font-size: 0.78rem;
 }
 
 .liturgy-item__subtitle {
@@ -2137,6 +2491,52 @@ const projectActionTitle = computed(() => {
   font-weight: 700;
   color: color-mix(in srgb, var(--ds-color-on-surface) 55%, transparent);
   background: color-mix(in srgb, var(--ds-color-on-surface) 8%, transparent);
+}
+
+/* Espaço entre os itens (liturgia toda): − ícone + */
+.liturgy-item__spacing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  height: 1.7rem;
+  margin-right: 0.35rem;
+  padding: 0 0.15rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--ds-color-primary) 12%, transparent);
+  color: var(--ds-color-primary);
+}
+
+.liturgy-item__spacing-icon {
+  font-size: 0.95rem;
+  opacity: 0.8;
+}
+
+.liturgy-item__spacing-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+
+  i {
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ds-color-primary) 22%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
 }
 
 .liturgy-item__add-sub {

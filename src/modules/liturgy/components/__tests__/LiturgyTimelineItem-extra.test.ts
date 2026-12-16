@@ -231,10 +231,10 @@ describe('LiturgyTimelineItem — cobertura extra', () => {
           complementaryTitle: 'Intro em piano',
         }),
       })
-      expect(wrapper.find('.liturgy-item__subtitle').text()).toBe('Álbum Ao Vivo')
-      expect(wrapper.find('.liturgy-item__notes').text()).toBe('Tom: G')
+      expect(wrapper.find('.liturgy-item__subtitle').text()).toBe('Álbum: Álbum Ao Vivo')
+      expect(wrapper.find('.liturgy-item__notes').text()).toBe('Anotações: Tom: G')
       // Música: a lista mostra só o título complementar no lugar do título.
-      expect(wrapper.find('.liturgy-item__name').text()).toBe('Intro em piano')
+      expect(wrapper.find('.liturgy-item__name').text()).toBe('Título: Intro em piano')
       expect(wrapper.find('.liturgy-item__complementary').exists()).toBe(false)
     })
 
