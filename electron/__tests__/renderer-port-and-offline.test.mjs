@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, beforeAll, afterAll } from 'vitest'
 import net from 'node:net'
 import { join } from 'node:path'
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
@@ -12,10 +12,30 @@ import { startRendererServer } from '../renderer-server.mjs'
  *    via loopback sem depender de rede, e não apaga nada do userData.
  */
 
-const PREFERRED = 43000
 
 let dist
 let openServers = []
+
+// T4 (Emenda 4): porta ISOLADA por arquivo — o vitest roda arquivos em paralelo;
+// o default 43000 pertence só a renderer-server.test.mjs.
+async function freePort() {
+  const probe = net.createServer()
+  const port = await new Promise((res, rej) => {
+    probe.once('error', rej)
+    probe.listen(0, '127.0.0.1', () => res(probe.address().port))
+  })
+  await new Promise((r) => probe.close(() => r()))
+  return port
+}
+let prevPort
+beforeAll(async () => {
+  prevPort = process.env.LOUVORJA_RENDERER_PORT
+  process.env.LOUVORJA_RENDERER_PORT = String(await freePort())
+})
+afterAll(() => {
+  if (prevPort === undefined) delete process.env.LOUVORJA_RENDERER_PORT
+  else process.env.LOUVORJA_RENDERER_PORT = prevPort
+})
 
 async function makeDist() {
   const d = await mkdtemp(join(tmpdir(), 'renderer-port-test-'))
@@ -43,9 +63,8 @@ describe('renderer-server — porta preferida ocupada', () => {
     const blocker = net.createServer()
     await new Promise((res, rej) => {
       blocker.once('error', rej)
-      // MESMO host que a produção (listen('localhost')) — em runners onde localhost
-      // resolve ::1, ocupar 127.0.0.1 não colide e o fallback in-process nunca dispara.
-      blocker.listen(0, 'localhost', res)
+      // G16: endereço EXPLÍCITO (nunca hostname) — independe da ordem de resolução de localhost.
+      blocker.listen(0, '127.0.0.1', res)
     })
     openServers.push(blocker)
     const busy = blocker.address().port

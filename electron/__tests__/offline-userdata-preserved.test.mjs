@@ -1,4 +1,5 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, beforeAll, afterAll } from 'vitest'
+import net from 'node:net'
 import { join, relative } from 'node:path'
 import { mkdtemp, mkdir, writeFile, rm, readdir, open } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -11,6 +12,27 @@ import { startRendererServer } from '../renderer-server.mjs'
  */
 
 const silent = { error() {}, log() {} }
+
+// T4 (Emenda 4): porta ISOLADA por arquivo — o vitest roda arquivos em paralelo;
+// o default 43000 pertence só a renderer-server.test.mjs.
+async function freePort() {
+  const probe = net.createServer()
+  const port = await new Promise((res, rej) => {
+    probe.once('error', rej)
+    probe.listen(0, '127.0.0.1', () => res(probe.address().port))
+  })
+  await new Promise((r) => probe.close(() => r()))
+  return port
+}
+let prevPort
+beforeAll(async () => {
+  prevPort = process.env.LOUVORJA_RENDERER_PORT
+  process.env.LOUVORJA_RENDERER_PORT = String(await freePort())
+})
+afterAll(() => {
+  if (prevPort === undefined) delete process.env.LOUVORJA_RENDERER_PORT
+  else process.env.LOUVORJA_RENDERER_PORT = prevPort
+})
 let roots = []
 let servers = []
 
