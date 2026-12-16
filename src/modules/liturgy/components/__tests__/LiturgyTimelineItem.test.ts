@@ -131,7 +131,7 @@ describe('LiturgyTimelineItem', () => {
   it('anotação sem formatação e outros tipos seguem com o texto puro', () => {
     const plain = createWrapper({ item: createItem({ type: 'annotation', subtitle: 'Só texto' }) })
     expect(plain.find('[data-testid="liturgy-item-rich-notes"]').exists()).toBe(false)
-    expect(plain.get('.liturgy-item__subtitle').text()).toBe('Só texto')
+    expect(plain.get('.liturgy-item__subtitle').text()).toBe('Texto: Só texto')
     const site = createWrapper({
       item: createItem({ type: 'site', subtitle: 'https://x.org', notesHtml: '<b>ignorado</b>' }),
     })

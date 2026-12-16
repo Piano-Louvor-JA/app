@@ -1,5 +1,17 @@
 export default {
   "liturgy": {
+    "itemLabels": {
+      "title": "Title",
+      "album": "Album",
+      "music": "Song",
+      "media": "Media",
+      "file": "File",
+      "text": "Text",
+      "files": "Files",
+      "url": "URL",
+      "songs": "Songs",
+      "notes": "Notes"
+    },
     "transfer": {
       "group": "Export and import liturgy",
       "export": "Export liturgy",
@@ -16,6 +28,29 @@ export default {
       "append": "Append"
     },
     "appearance": {
+      "logoNone": "No logo",
+      "logoUpload": "Upload my logo",
+      "logoUploadError": "This file couldn't be used. Use PNG, JPG, WEBP or GIF.",
+      "logoMine": "My logos",
+      "logoDepartments": "Departments",
+      "logoDelete": "Delete",
+      "logoDeleteTitle": "Delete the logo \"{name}\"?",
+      "logoDeleteMessage": "The file will be deleted from this computer. Categories using this logo go back to the default icon.",
+      "logoCancel": "Cancel",
+      "logo": "Logo",
+      "logoChoose": "Choose logo",
+      "logoChange": "Change",
+      "logoRemove": "Remove",
+      "logoSearch": "Search logo (e.g. Sabbath School)",
+      "logoEmpty": "No logo found among the {total}.",
+      "itemButton": "Customize item",
+      "itemTitle": "Customize item: {name}",
+      "itemSection": "Item colors",
+      "custom": "Custom",
+      "categoryButton": "Customize category",
+      "categoryTitle": "Customize category: {name}",
+      "inherit": "Items inherit the background and title color",
+      "inheritHint": "Items in this category get the background tone and title color chosen above.",
       "button": "Customize liturgy",
       "title": "Customize liturgy",
       "categorySection": "Category rows",

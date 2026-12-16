@@ -57,22 +57,22 @@ describe('LiturgyTimelineItem — nome da música abaixo do título (SPEC v1)', 
     const wrapper = mountItem(
       createItem({ name: 'Hinário Adventista', complementaryTitle: 'Hino de abertura' }),
     )
-    expect(wrapper.find('h3.liturgy-item__name').text()).toBe('Hino de abertura')
+    expect(wrapper.find('h3.liturgy-item__name').text()).toBe('Título: Hino de abertura')
     const line = wrapper.find('[data-testid="liturgy-item-music-name"]')
     expect(line.exists()).toBe(true)
-    expect(line.text()).toBe('Hinário Adventista')
+    expect(line.text()).toBe('Música: Hinário Adventista')
     expect(line.classes()).toContain('liturgy-item__file')
   })
 
   it('T2: sem complementaryTitle o título é o name e a linha abaixo não repete', () => {
     const wrapper = mountItem(createItem({ name: 'Hinário Adventista' }))
-    expect(wrapper.find('h3.liturgy-item__name').text()).toBe('Hinário Adventista')
+    expect(wrapper.find('h3.liturgy-item__name').text()).toBe('Título: Hinário Adventista')
     expect(wrapper.find('[data-testid="liturgy-item-music-name"]').exists()).toBe(false)
   })
 
   it('T2b: complementaryTitle só com espaços é tratado como ausente (sem linha repetida)', () => {
     const wrapper = mountItem(createItem({ name: 'Hinário', complementaryTitle: '   ' }))
-    expect(wrapper.find('h3.liturgy-item__name').text()).toBe('Hinário')
+    expect(wrapper.find('h3.liturgy-item__name').text()).toBe('Título: Hinário')
     expect(wrapper.find('[data-testid="liturgy-item-music-name"]').exists()).toBe(false)
   })
 
@@ -86,7 +86,7 @@ describe('LiturgyTimelineItem — nome da música abaixo do título (SPEC v1)', 
       createItem({ type: 'video', name: 'Vídeo X', complementaryTitle: 'Comp' } as Partial<LiturgyItem>),
     )
     // Comportamento atual preservado: displayName só usa complementar para music.
-    expect(wrapper.find('h3.liturgy-item__name').text()).toBe('Vídeo X')
+    expect(wrapper.find('h3.liturgy-item__name').text()).toBe('Título: Vídeo X')
     expect(wrapper.find('[data-testid="liturgy-item-music-name"]').exists()).toBe(false)
   })
 })

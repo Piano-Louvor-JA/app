@@ -989,6 +989,13 @@ export type PapelDeParedeFileInfo = {
   relativePath: string
 }
 
+/** Logos próprios do usuário (Media/modulos/liturgia/logos/usuario/). */
+export type LiturgiaLogosApi = {
+  list: () => Promise<{ ok: boolean; files: { fileName: string; modifiedAt: number }[] }>
+  importUser: () => Promise<{ ok: true; fileName: string } | { ok: false; reason: string }>
+  deleteUser: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
+}
+
 export type PapelDeParedeApi = {
   list: () => Promise<{
     ok: boolean
@@ -1104,6 +1111,7 @@ export type LouvorJaBridge = {
   fundosMusicais?: FundosMusicaisApi
   fundosVideo?: FundosVideoApi
   papelDeParede?: PapelDeParedeApi
+  liturgiaLogos?: LiturgiaLogosApi
   random?: RandomAudioApi
   sabbathSchool?: SabbathSchoolVideoApi
   announcements?: AnnouncementsFilesApi

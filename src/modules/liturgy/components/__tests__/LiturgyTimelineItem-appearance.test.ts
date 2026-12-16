@@ -102,7 +102,7 @@ describe('LiturgyTimelineItem — aparência personalizada', () => {
     expect(wrapper.classes()).not.toContain('liturgy-item--cat-center')
   })
 
-  it('categoria: centraliza, aumenta, maiúsculas, sem negrito, cores e fundo próprios', () => {
+  it('categoria antiga: formato da global de antes; cores e maiúsculas no padrão', () => {
     const wrapper = mountItem(category, {
       category: {
         titleAlign: 'center',
@@ -114,16 +114,29 @@ describe('LiturgyTimelineItem — aparência personalizada', () => {
       },
     })
     const classes = wrapper.classes()
-    expect(classes).toEqual(expect.arrayContaining([
-      'liturgy-item--cat-center',
-      'liturgy-item--cat-upper',
-      'liturgy-item--cat-light',
-      'liturgy-item--cat-bg',
+    expect(classes).toEqual(expect.arrayContaining(['liturgy-item--cat-center', 'liturgy-item--cat-light']))
+    expect(classes).not.toContain('liturgy-item--cat-upper')
+    expect(classes).not.toContain('liturgy-item--cat-bg')
+    const style = wrapper.attributes('style') ?? ''
+    expect(style).not.toContain('--liturgy-category-bg')
+    expect(style).not.toContain('--liturgy-category-title-color')
+    expect(style).toContain('--liturgy-category-title-size: 1.45rem')
+  })
+
+  it('categoria com configuração própria: cores, fundo e maiúsculas valem', () => {
+    const wrapper = mountItem({
+      ...category,
+      categoryLook: {
+        background: '#1e3a5f', titleAlign: 'center', titleSize: 'xl', bold: false,
+        uppercase: true, titleColor: '#ffd600', showTime: true, showSubtitle: true,
+      },
+    })
+    expect(wrapper.classes()).toEqual(expect.arrayContaining([
+      'liturgy-item--cat-center', 'liturgy-item--cat-upper', 'liturgy-item--cat-light', 'liturgy-item--cat-bg',
     ]))
     const style = wrapper.attributes('style') ?? ''
     expect(style).toContain('--liturgy-category-bg: #1e3a5f')
     expect(style).toContain('--liturgy-category-title-color: #ffd600')
-    expect(style).toContain('--liturgy-category-title-size: 1.45rem')
   })
 
   it('categoria: esconder horário e subtítulo', () => {

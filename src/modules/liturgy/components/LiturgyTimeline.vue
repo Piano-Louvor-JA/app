@@ -3,8 +3,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import {
+  categoryLookForChildren,
+  DEFAULT_LITURGY_APPEARANCE,
   LITURGY_ITEM_SPACING_STEP_REM,
   type LiturgyAppearance,
+  type LiturgyCategoryAppearance,
+  type LiturgyItemLook,
 } from '../services/liturgy-appearance'
 import type { LiturgyItem } from '../types/liturgy'
 import type { OnlineVideoItemStatus } from '@/shared/types/desktop-bridge'
@@ -56,6 +60,8 @@ const emit = defineEmits<{
   playlistNoAudio: [index: number]
   playlistShuffle: [index: number]
   setPlayer: [index: number, playerId: string]
+  setCategoryLook: [index: number, patch: { look?: LiturgyCategoryAppearance; inherit?: boolean; logo?: string }]
+  setItemLook: [index: number, look: LiturgyItemLook]
 }>()
 
 function musicHasInstrumental(item: LiturgyItem): boolean {
@@ -170,6 +176,12 @@ const groups = computed((): TimelineGroup[] => {
   }
   return result
 })
+
+/** Fundo e cor do título que a categoria repassa aos itens (null = nada). */
+function inheritedLookFor(category: LiturgyItem) {
+  const look = props.appearance ?? DEFAULT_LITURGY_APPEARANCE
+  return categoryLookForChildren(category, look.category, look.typeColors.category || 'var(--ds-color-primary)')
+}
 
 function isCategoryCollapsed(categoryId: string): boolean {
   return collapsedCategoryIds.value.has(categoryId)
@@ -385,6 +397,8 @@ function isCategorySectionInProgress(categoryId: string): boolean {
           @playlist-no-audio="emit('playlistNoAudio', group.head.entry.index)"
           @playlist-shuffle="emit('playlistShuffle', group.head.entry.index)"
           @set-player="emit('setPlayer', group.head.entry.index, $event)"
+          @set-category-look="emit('setCategoryLook', group.head.entry.index, $event)"
+          @set-item-look="emit('setItemLook', group.head.entry.index, $event)"
           @drag-start="onDragStart"
           @drag-end="onDragEnd"
           @drop="onDrop"
@@ -404,6 +418,7 @@ function isCategorySectionInProgress(categoryId: string): boolean {
             :key="child.item.id"
             :item="child.item"
             :appearance="appearance"
+            :inherited-look="inheritedLookFor(group.head.entry.item)"
             :index="child.index"
             :selected="selectedIndex === child.index"
             :site-projecting="siteProjectionItemId === child.item.id"
@@ -433,6 +448,8 @@ function isCategorySectionInProgress(categoryId: string): boolean {
             @playlist-no-audio="emit('playlistNoAudio', child.index)"
             @playlist-shuffle="emit('playlistShuffle', child.index)"
             @set-player="emit('setPlayer', child.index, $event)"
+            @set-item-look="emit('setItemLook', child.index, $event)"
+
             @drag-start="onDragStart"
             @drag-end="onDragEnd"
             @drop="onDrop"

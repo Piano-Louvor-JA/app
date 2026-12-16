@@ -1368,6 +1368,36 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  ipcMain.handle('liturgia-logos:list', async () => {
+    try {
+      const { listUserLiturgiaLogos } = await import('../liturgia-logos.mjs')
+      return { ok: true, files: listUserLiturgiaLogos() }
+    } catch (error) {
+      console.error('[ipc] liturgia-logos:list', error)
+      return { ok: false, files: [] }
+    }
+  })
+
+  ipcMain.handle('liturgia-logos:import', async (event) => {
+    try {
+      const { importUserLiturgiaLogo } = await import('../liturgia-logos.mjs')
+      return await importUserLiturgiaLogo(BrowserWindow.fromWebContents(event.sender))
+    } catch (error) {
+      console.error('[ipc] liturgia-logos:import', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('liturgia-logos:delete', async (_event, fileName) => {
+    try {
+      const { deleteUserLiturgiaLogo } = await import('../liturgia-logos.mjs')
+      return deleteUserLiturgiaLogo(String(fileName ?? ''))
+    } catch (error) {
+      console.error('[ipc] liturgia-logos:delete', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
   ipcMain.handle('papel-de-parede:import-logo', async (event) => {
     try {
       const { importLogoWallpaper } = await import('../papel-de-parede.mjs')

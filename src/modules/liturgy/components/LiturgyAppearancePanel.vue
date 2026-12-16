@@ -2,14 +2,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { LITURGY_TITLE_SIZES, type LiturgyCategoryAppearance } from '../services/liturgy-appearance'
 import { useLiturgyAppearanceStore } from '../stores/useLiturgyAppearanceStore'
 import { LITURGY_TYPE_GROUPS, type LiturgyItemType } from '../types/liturgy'
 
 /**
- * Personalização da lista da liturgia na tela do operador: a linha das
- * categorias e a cor de cada tipo de item. O palco (o que vai para as
- * telas) continua no atalho próprio.
+ * Personalização da lista da liturgia na tela do operador: a cor de cada
+ * tipo de item. A linha de cada categoria se personaliza no botão de paleta
+ * da própria categoria. O palco (o que vai para as telas) continua no atalho.
  */
 
 const emit = defineEmits<{
@@ -18,20 +17,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const store = useLiturgyAppearanceStore()
-const category = computed(() => store.appearance.category)
 const types = computed(() => LITURGY_TYPE_GROUPS.flatMap((group) => group.types))
-
-type CategoryToggle = 'bold' | 'uppercase' | 'showTime' | 'showSubtitle'
-const toggles: { key: CategoryToggle; testId: string; label: string }[] = [
-  { key: 'bold', testId: 'appearance-bold', label: 'liturgy.appearance.bold' },
-  { key: 'uppercase', testId: 'appearance-uppercase', label: 'liturgy.appearance.uppercase' },
-  { key: 'showTime', testId: 'appearance-show-time', label: 'liturgy.appearance.showTime' },
-  { key: 'showSubtitle', testId: 'appearance-show-subtitle', label: 'liturgy.appearance.showSubtitle' },
-]
-
-function update(patch: Partial<LiturgyCategoryAppearance>) {
-  store.updateCategory(patch)
-}
 
 function inputValue(event: Event): string {
   return (event.target as HTMLInputElement).value
@@ -44,123 +30,6 @@ function typeColor(type: LiturgyItemType, fallback: string): string {
 
 <template>
   <div class="liturgy-appearance">
-    <section class="liturgy-appearance__section">
-      <h3 class="liturgy-appearance__title">
-        <i
-          class="ti ti-category"
-          aria-hidden="true"
-        />
-        {{ t('liturgy.appearance.categorySection') }}
-      </h3>
-
-      <div class="liturgy-appearance__row">
-        <span class="liturgy-appearance__label">{{ t('liturgy.appearance.background') }}</span>
-        <div class="liturgy-appearance__color">
-          <input
-            type="color"
-            data-testid="appearance-background"
-            :value="category.background || '#3a2a1e'"
-            :aria-label="t('liturgy.appearance.background')"
-            @input="update({ background: inputValue($event) })"
-          >
-          <button
-            type="button"
-            class="liturgy-appearance__link"
-            data-testid="appearance-background-reset"
-            :disabled="!category.background"
-            @click="update({ background: '' })"
-          >
-            {{ t('liturgy.appearance.default') }}
-          </button>
-        </div>
-      </div>
-
-      <div class="liturgy-appearance__row">
-        <span class="liturgy-appearance__label">{{ t('liturgy.appearance.titleColor') }}</span>
-        <div class="liturgy-appearance__color">
-          <input
-            type="color"
-            data-testid="appearance-title-color"
-            :value="category.titleColor || '#ffffff'"
-            :aria-label="t('liturgy.appearance.titleColor')"
-            @input="update({ titleColor: inputValue($event) })"
-          >
-          <button
-            type="button"
-            class="liturgy-appearance__link"
-            data-testid="appearance-title-color-reset"
-            :disabled="!category.titleColor"
-            @click="update({ titleColor: '' })"
-          >
-            {{ t('liturgy.appearance.default') }}
-          </button>
-        </div>
-      </div>
-
-      <div class="liturgy-appearance__row">
-        <span class="liturgy-appearance__label">{{ t('liturgy.appearance.align') }}</span>
-        <div
-          class="liturgy-appearance__segmented"
-          role="group"
-          :aria-label="t('liturgy.appearance.align')"
-        >
-          <button
-            v-for="align in (['left', 'center'] as const)"
-            :key="align"
-            type="button"
-            :data-testid="`appearance-align-${align}`"
-            :aria-pressed="category.titleAlign === align"
-            :class="{ 'is-active': category.titleAlign === align }"
-            @click="update({ titleAlign: align })"
-          >
-            <i
-              class="ti"
-              :class="align === 'left' ? 'ti-align-left' : 'ti-align-center'"
-              aria-hidden="true"
-            />
-            {{ t(`liturgy.appearance.align_${align}`) }}
-          </button>
-        </div>
-      </div>
-
-      <div class="liturgy-appearance__row">
-        <span class="liturgy-appearance__label">{{ t('liturgy.appearance.size') }}</span>
-        <div
-          class="liturgy-appearance__segmented"
-          role="group"
-          :aria-label="t('liturgy.appearance.size')"
-        >
-          <button
-            v-for="size in LITURGY_TITLE_SIZES"
-            :key="size"
-            type="button"
-            :data-testid="`appearance-size-${size}`"
-            :aria-pressed="category.titleSize === size"
-            :class="{ 'is-active': category.titleSize === size }"
-            @click="update({ titleSize: size })"
-          >
-            {{ t(`liturgy.appearance.size_${size}`) }}
-          </button>
-        </div>
-      </div>
-
-      <div class="liturgy-appearance__toggles">
-        <label
-          v-for="toggle in toggles"
-          :key="toggle.key"
-          class="liturgy-appearance__toggle"
-        >
-          <input
-            type="checkbox"
-            :data-testid="toggle.testId"
-            :checked="category[toggle.key]"
-            @change="update({ [toggle.key]: ($event.target as HTMLInputElement).checked })"
-          >
-          {{ t(toggle.label) }}
-        </label>
-      </div>
-    </section>
-
     <section class="liturgy-appearance__section">
       <h3 class="liturgy-appearance__title">
         <i

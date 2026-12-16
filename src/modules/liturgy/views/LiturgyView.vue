@@ -131,6 +131,8 @@ const {
   closeItemDialog,
   saveItemDraft,
   setItemPlayer,
+  setCategoryLook,
+  setItemLook,
   confirmRemoveItem,
   duplicateItem,
   confirmClearLiturgy,
@@ -471,6 +473,8 @@ async function onSljaImported(): Promise<void> {
           @playlist-no-audio="onPlaylistNoAudio"
           @playlist-shuffle="onPlaylistShuffle"
           @set-player="setItemPlayer"
+          @set-category-look="setCategoryLook"
+          @set-item-look="setItemLook"
         />
       </div>
     </div>

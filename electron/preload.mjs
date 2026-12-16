@@ -259,6 +259,12 @@ contextBridge.exposeInMainWorld('louvorja', {
     deleteSystem: (fileName) => ipcRenderer.invoke('fundos-video:delete-system', fileName),
   },
 
+  liturgiaLogos: {
+    list: () => ipcRenderer.invoke('liturgia-logos:list'),
+    importUser: () => ipcRenderer.invoke('liturgia-logos:import'),
+    deleteUser: (fileName) => ipcRenderer.invoke('liturgia-logos:delete', fileName),
+  },
+
   papelDeParede: {
     list: () => ipcRenderer.invoke('papel-de-parede:list'),
     importUser: () => ipcRenderer.invoke('papel-de-parede:import-user'),

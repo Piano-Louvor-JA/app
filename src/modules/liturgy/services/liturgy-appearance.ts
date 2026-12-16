@@ -71,12 +71,85 @@ function bool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback
 }
 
+/** Linha de uma categoria (global antigo ou a própria da categoria). */
+export function normalizeCategoryAppearance(raw: unknown): LiturgyCategoryAppearance {
+  const cat = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  const base = DEFAULT_LITURGY_APPEARANCE.category
+  return {
+    background: color(cat.background),
+    titleAlign: cat.titleAlign === 'center' ? 'center' : base.titleAlign,
+    titleSize: LITURGY_TITLE_SIZES.includes(cat.titleSize as LiturgyTitleSize)
+      ? (cat.titleSize as LiturgyTitleSize)
+      : base.titleSize,
+    bold: bool(cat.bold, base.bold),
+    uppercase: bool(cat.uppercase, base.uppercase),
+    titleColor: color(cat.titleColor),
+    showTime: bool(cat.showTime, base.showTime),
+    showSubtitle: bool(cat.showSubtitle, base.showSubtitle),
+  }
+}
+
+/**
+ * Categoria antiga (sem configuração própria): herda da global de antes só o
+ * formato do título; cores ficam no padrão (cor de realce do tema) e o
+ * título não vem em maiúsculas.
+ */
+export function legacyCategoryAppearance(global: LiturgyCategoryAppearance): LiturgyCategoryAppearance {
+  return { ...global, background: '', titleColor: '', uppercase: false }
+}
+
+/** Cores próprias de um item (não categoria); '' = padrão / herdada. */
+export interface LiturgyItemLook {
+  background: string
+  titleColor: string
+}
+
+export function normalizeItemLook(raw: unknown): LiturgyItemLook | null {
+  const source = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+  const look = { background: color(source.background), titleColor: color(source.titleColor) }
+  return look.background || look.titleColor ? look : null
+}
+
+/**
+ * Cores finais de um item: a própria tem prioridade; sem ela, a herdada da
+ * categoria (fundo herdado vira um tom); sem nada, null (aparência normal).
+ */
+export function resolveItemColors(
+  own: LiturgyItemLook | null | undefined,
+  inherited: { background: string; titleColor: string } | null | undefined,
+): { background: string; titleColor: string } | null {
+  const background = own?.background
+    || (inherited?.background
+      ? `color-mix(in srgb, ${inherited.background} 38%, var(--ds-color-surface-card, #242424))`
+      : '')
+  const titleColor = own?.titleColor || inherited?.titleColor || ''
+  return background || titleColor ? { background, titleColor } : null
+}
+
+/** Configuração padrão da linha da categoria (cópia nova a cada chamada). */
+export function defaultCategoryAppearance(): LiturgyCategoryAppearance {
+  return { ...DEFAULT_LITURGY_APPEARANCE.category }
+}
+
+/**
+ * O que os itens herdam da categoria (fundo e cor do título), só com
+ * "itens herdam" ligado. null = itens com a aparência normal. Fundo no
+ * padrão = a cor de realce da categoria (accent), como a linha dela.
+ */
+export function categoryLookForChildren(
+  category: { categoryLook?: LiturgyCategoryAppearance; inheritColor?: boolean } | null | undefined,
+  legacy: LiturgyCategoryAppearance,
+  accent: string,
+): { background: string; titleColor: string } | null {
+  if (!category?.inheritColor) return null
+  const look = category.categoryLook ?? legacyCategoryAppearance(legacy)
+  const background = look.background
+    || `color-mix(in srgb, ${accent} 45%, var(--ds-color-surface-card, #242424))`
+  return { background, titleColor: look.titleColor }
+}
+
 export function normalizeLiturgyAppearance(raw: unknown): LiturgyAppearance {
   const source = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  const cat = source.category && typeof source.category === 'object'
-    ? (source.category as Record<string, unknown>)
-    : {}
-  const base = DEFAULT_LITURGY_APPEARANCE.category
   const typeColors: Partial<Record<LiturgyItemType, string>> = {}
   if (source.typeColors && typeof source.typeColors === 'object') {
     for (const [type, value] of Object.entries(source.typeColors as Record<string, unknown>)) {
@@ -87,18 +160,7 @@ export function normalizeLiturgyAppearance(raw: unknown): LiturgyAppearance {
     }
   }
   return {
-    category: {
-      background: color(cat.background),
-      titleAlign: cat.titleAlign === 'center' ? 'center' : base.titleAlign,
-      titleSize: LITURGY_TITLE_SIZES.includes(cat.titleSize as LiturgyTitleSize)
-        ? (cat.titleSize as LiturgyTitleSize)
-        : base.titleSize,
-      bold: bool(cat.bold, base.bold),
-      uppercase: bool(cat.uppercase, base.uppercase),
-      titleColor: color(cat.titleColor),
-      showTime: bool(cat.showTime, base.showTime),
-      showSubtitle: bool(cat.showSubtitle, base.showSubtitle),
-    },
+    category: normalizeCategoryAppearance(source.category),
     typeColors,
     itemSpacing: clampItemSpacing(source.itemSpacing),
   }
