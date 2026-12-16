@@ -51,7 +51,7 @@ import { FundosLoudness, LOUDNESS_CACHE_FILE, setSharedFundosLoudness } from "./
 import { resolveMediaRoot } from "./windows-media-root.mjs";
 import { readWorkspaceRecord, writeWorkspaceRecord } from "./workspace.mjs";
 import { buildProjectionWindowBounds } from "./projection-display.mjs";
-import { createIndependentProjectionRegistry, isIndependentProjectionUrl } from "./independent-projection.mjs";
+import { createIndependentProjectionRegistry, isIndependentProjectionUrl, isUnderlayProjectionUrl } from "./independent-projection.mjs";
 import {
   addBaseProjectionWindow,
   isBaseProjectionUrl,
@@ -646,10 +646,31 @@ function attachProjectionWindowHandlers(parentWindow) {
   const standbyWindows = new WeakSet()
   /** @type {WeakSet<import('electron').BrowserWindow>} */
   const standbyReady = new WeakSet()
+  // Ordem das camadas (de baixo para cima): papel de parede → Player (YouTube,
+  // vídeo, PDF…) → fundo transparente dos avisos → módulos → independentes.
+  // Cada camada, ao subir, recoloca as de cima por cima dela.
   /** Projeções independentes: fora do fechar-tudo e sempre acima das demais. */
-  const independentPopups = createIndependentProjectionRegistry()
+  const independentPopups = createIndependentProjectionRegistry({
+    beforeRaise: () => {
+      underlayPopups.raiseOwn()
+      moduleOverlayPopups.raiseOwn()
+    },
+  })
   /** Qualquer módulo projetado (Bíblia, mídia, relógio…) — só z-order, fecha no close-all. */
-  const moduleOverlayPopups = createIndependentProjectionRegistry()
+  const moduleOverlayPopups = createIndependentProjectionRegistry({
+    beforeRaise: () => underlayPopups.raiseOwn(),
+    afterRaise: () => independentPopups.raiseOwn(),
+  })
+  /**
+   * Fundo transparente dos avisos: fora do fechar-tudo, acima do Player e
+   * abaixo dos módulos. Não conta como módulo no ar (não oculta o Player).
+   */
+  const underlayPopups = createIndependentProjectionRegistry({
+    afterRaise: () => {
+      moduleOverlayPopups.raiseOwn()
+      independentPopups.raiseOwn()
+    },
+  })
   // Qualquer janela nova (popups, vídeo/pdf/site da web-projection) que
   // aparecer ou mudar de nível devolve os overlays ao topo.
   /** Projeção compartilhada: divide o monitor com o que já está projetado nele. */
@@ -661,6 +682,7 @@ function attachProjectionWindowHandlers(parentWindow) {
     if (win === parentWindow) return
     independentPopups.watch(win)
     moduleOverlayPopups.watch(win)
+    underlayPopups.watch(win)
     sharedLayout.watch(win)
   })
   const promoteAudienceIfNoOverlay = () => {
@@ -698,6 +720,8 @@ function attachProjectionWindowHandlers(parentWindow) {
         demotePresentationAudienceLayers()
         moduleOverlayPopups.raiseSoon()
       }
+      // Fundo transparente volta para cima do Player (e os módulos acima dele).
+      underlayPopups.raiseSoon()
     },
   })
   // Overlay ativo (Bíblia etc.): passador não rouba foco de volta ao Player.
@@ -798,7 +822,7 @@ function attachProjectionWindowHandlers(parentWindow) {
     for (const win of popupProvider()) {
       // Trocar/fechar a projeção principal não derruba a independente
       // (player Sobrepor/Compartilhar nem overlay transparente de avisos).
-      if (independentPopups.has(win)) continue
+      if (independentPopups.has(win) || underlayPopups.has(win)) continue
       // Nem a camada base (papel de parede) — fica por baixo do conteúdo.
       if (isBaseProjectionWindow(win)) continue
       try {
@@ -852,7 +876,9 @@ function attachProjectionWindowHandlers(parentWindow) {
     const independent = isProjection && isIndependentProjectionUrl(childUrl)
     const baseLayer = isProjection && isBaseProjectionUrl(childUrl)
     const transparentLayer = isProjection && isTransparentProjectionUrl(childUrl)
-    if (independent) independentPopups.add(childWindow)
+    const underlay = isProjection && isUnderlayProjectionUrl(childUrl)
+    if (underlay) underlayPopups.add(childWindow)
+    else if (independent) independentPopups.add(childWindow)
     if (baseLayer) {
       addBaseProjectionWindow(childWindow)
       // O papel (re)apareceu por cima de tudo: devolve o Player (YouTube,
@@ -860,6 +886,7 @@ function attachProjectionWindowHandlers(parentWindow) {
       childWindow.on('show', () => {
         setTimeout(() => {
           raiseAudienceAboveBase()
+          underlayPopups.raiseSoon()
           moduleOverlayPopups.raiseSoon()
           independentPopups.raiseSoon()
         }, 0)
@@ -879,7 +906,7 @@ function attachProjectionWindowHandlers(parentWindow) {
     // A janela aquecida fica de fora até ser revelada no play.
     if (isProjection && !warm) {
       projectionPopups.add(childWindow)
-      if (!baseLayer) {
+      if (!baseLayer && !underlay) {
         moduleOverlayPopups.add(childWindow)
         childWindow.on('closed', promoteAudienceIfNoOverlay)
       }
@@ -999,10 +1026,13 @@ function attachProjectionWindowHandlers(parentWindow) {
         } catch { /* ignore */ }
       }
       // Papel de parede não suspende o PPTX nem conta como módulo em primeiro plano.
-      if (isProjection && !baseLayer && !warm) {
+      // Fundo transparente fica por cima do Player sem tirá-lo das telas.
+      if (isProjection && !baseLayer && !warm && !underlay) {
         demotePresentationAudienceLayers()
       }
-      if (independent) {
+      if (underlay) {
+        underlayPopups.raise()
+      } else if (independent) {
         independentPopups.raiseOne(childWindow)
       } else if (isProjection && !baseLayer && !warm) {
         moduleOverlayPopups.raiseOne(childWindow)
@@ -1012,7 +1042,10 @@ function attachProjectionWindowHandlers(parentWindow) {
       if (transparentLayer) {
         try { childWindow.setBackgroundColor('#00000000') } catch { /* ignore */ }
       }
-      if (isProjection && !baseLayer && !warm) {
+      if (underlay) {
+        raiseContentAboveBase(childWindow)
+        underlayPopups.raiseSoon()
+      } else if (isProjection && !baseLayer && !warm) {
         raiseContentAboveBase(childWindow)
         moduleOverlayPopups.raiseSoon()
       }
