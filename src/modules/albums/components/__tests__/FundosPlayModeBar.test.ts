@@ -6,7 +6,7 @@ import FundosPlayModeBar from '../FundosPlayModeBar.vue'
 
 function mountBar(continuous: boolean, order: 'sequential' | 'shuffle', disabled = false) {
   return mount(FundosPlayModeBar, {
-    props: { mode: { continuous, order }, disabled, testid: 'pm' },
+    props: { mode: { continuous, order, autoVideo: false }, disabled, testid: 'pm' },
   })
 }
 
@@ -25,9 +25,16 @@ describe('FundosPlayModeBar', () => {
     await w.get('[data-testid="pm-continuous"]').setValue(true)
     await w.get('[data-testid="pm-shuffle"]').trigger('click')
     expect(w.emitted('update:mode')).toEqual([
-      [{ continuous: true, order: 'sequential' }],
-      [{ continuous: false, order: 'shuffle' }],
+      [{ continuous: true, order: 'sequential', autoVideo: false }],
+      [{ continuous: false, order: 'shuffle', autoVideo: false }],
     ])
+  })
+
+  it('chave "Vídeo automático" ao lado da reprodução contínua', async () => {
+    const w = mountBar(true, 'shuffle')
+    expect(w.text()).toContain('Vídeo automático')
+    await w.get('[data-testid="pm-auto-video"]').setValue(true)
+    expect(w.emitted('update:mode')).toEqual([[{ continuous: true, order: 'shuffle', autoVideo: true }]])
   })
 
   it('clicar na ordem já ativa não emite (não dá para desmarcar)', async () => {

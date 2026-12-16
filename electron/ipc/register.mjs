@@ -48,6 +48,13 @@ import {
   downloadFundoMusical,
   pausedFundoMusicalBytes,
 } from '../fundos-musicais-download.mjs'
+import {
+  deleteFundoVideo,
+  importFundoVideo,
+  listVideosInDir,
+  validateSystemVideoPath,
+  FUNDOS_VIDEO_IMPORTABLE,
+} from '../fundos-video.mjs'
 import { API_BASE_URL, WORKSPACE_DIRS } from '../constants.mjs'
 import {
   ensureSorteioDefaultAudio,
@@ -177,6 +184,8 @@ function resolveFundosMusicaisDirs() {
     // Defaults no mesmo path da VPS: Media/modulos/fundos-musicais/
     sistema: paths.fundosMusicais,
     usuario: paths.fundosMusicaisUsuario,
+    // Vídeos de fundo padrão (VPS: modulos/fundos-musicais/sistemas/).
+    videosSistema: paths.fundosMusicaisSistemas,
   }
 }
 
@@ -1206,6 +1215,125 @@ export function registerWorkspaceIpc() {
       return await deleteFundosLocalMp3(sistema, fileName)
     } catch (error) {
       console.error('[ipc] fundos-musicais:delete-system', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  // ── Vídeos de fundo (Fundos Musicais) ────────────────────────────────
+  ipcMain.handle('fundos-video:list', async () => {
+    try {
+      const { videosSistema, usuario } = resolveFundosMusicaisDirs()
+      if (!existsSync(videosSistema)) mkdirSync(videosSistema, { recursive: true, mode: 0o700 })
+      const [systemFiles, userFiles] = await Promise.all([listVideosInDir(videosSistema), listVideosInDir(usuario)])
+      return { ok: true, systemFiles, userFiles }
+    } catch (error) {
+      console.error('[ipc] fundos-video:list', error)
+      return { ok: false, systemFiles: [], userFiles: [] }
+    }
+  })
+
+  ipcMain.handle('fundos-video:download-system', async (event, relativePath, fileName) => {
+    try {
+      const safeFile = validateSystemVideoPath(relativePath, fileName)
+      if (!safeFile) return { ok: false, reason: 'invalid_path' }
+      const { videosSistema } = resolveFundosMusicaisDirs()
+      if (!existsSync(videosSistema)) mkdirSync(videosSistema, { recursive: true, mode: 0o700 })
+      const url = `${API_BASE_URL.replace(/\/+$/, '')}/file/${String(relativePath).replace(/^\/+/, '')}`
+      return await downloadFundoMusical({
+        dir: videosSistema,
+        fileName: safeFile,
+        url,
+        fetchImpl: pianoNetFetch,
+        onProgress: (progress) => {
+          const sender = event?.sender
+          if (sender && !sender.isDestroyed?.()) sender.send('fundos-video:download-progress', progress)
+        },
+      })
+    } catch (error) {
+      console.error('[ipc] fundos-video:download-system', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('fundos-video:cancel-download', async (_event, fileName) => {
+    try {
+      const safeFile = validateSystemVideoPath(`modulos/fundos-musicais/sistemas/${fileName}`, fileName)
+      if (!safeFile) return { ok: false, reason: 'invalid_file' }
+      const { videosSistema } = resolveFundosMusicaisDirs()
+      return await cancelFundoMusicalDownload(videosSistema, safeFile, 'stop')
+    } catch (error) {
+      console.error('[ipc] fundos-video:cancel-download', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('fundos-video:import-user-file', async (event) => {
+    try {
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const result = await dialog.showOpenDialog(win ?? undefined, {
+        title: 'Escolher vídeo de fundo',
+        filters: [{ name: 'Vídeo', extensions: [...FUNDOS_VIDEO_IMPORTABLE].map((ext) => ext.slice(1)) }],
+        properties: ['openFile'],
+      })
+      if (result.canceled || !result.filePaths?.[0]) return { ok: false, reason: 'cancelled' }
+      const { usuario } = resolveFundosMusicaisDirs()
+      if (!existsSync(usuario)) mkdirSync(usuario, { recursive: true, mode: 0o700 })
+      return await importFundoVideo(result.filePaths[0], usuario, { ffmpeg: ffmpegPathOrNull(), run: runSpawn })
+    } catch (error) {
+      console.error('[ipc] fundos-video:import-user-file', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('fundos-video:import-user-youtube', async (_event, youtubeUrl) => {
+    try {
+      const videoId = extractYoutubeVideoId(String(youtubeUrl || '').trim())
+      if (!videoId) return { ok: false, reason: 'invalid_url' }
+      // Mesmo pipeline do módulo YouTube: baixa para o cache e copia o mp4.
+      const service = getSharedOnlineVideoService()
+      if (!service || service.hidden || !service.tools?.available) {
+        return { ok: false, reason: 'ytdlp_missing', details: 'serviço-youtube-indisponivel' }
+      }
+      const { usuario } = resolveFundosMusicaisDirs()
+      if (!existsSync(usuario)) mkdirSync(usuario, { recursive: true, mode: 0o700 })
+      const started = await service.download([videoId])
+      if (!started) return { ok: false, reason: 'ytdlp_missing', details: 'falha-ao-iniciar-download' }
+      const wait = await waitOnlineVideoReady(service, videoId)
+      if (!wait.ok) return wait
+      const mp4 = service.cache.videoPath(videoId)
+      if (!existsSync(mp4)) return { ok: false, reason: 'download_failed', details: 'video-ausente' }
+      const entry = service.cache.get(videoId)
+      const title = entry?.title || null
+      // Mesma importação do arquivo do computador: tira o áudio do vídeo.
+      const imported = await importFundoVideo(
+        mp4,
+        usuario,
+        { ffmpeg: ffmpegPathOrNull(), run: runSpawn },
+        videoFileBase(title || videoId, videoId),
+      )
+      return imported.ok ? { ...imported, title } : imported
+    } catch (error) {
+      console.error('[ipc] fundos-video:import-user-youtube', error)
+      return { ok: false, reason: 'error', details: error?.message || String(error) }
+    }
+  })
+
+  ipcMain.handle('fundos-video:delete-user', async (_event, fileName) => {
+    try {
+      const { usuario } = resolveFundosMusicaisDirs()
+      return await deleteFundoVideo(usuario, fileName)
+    } catch (error) {
+      console.error('[ipc] fundos-video:delete-user', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('fundos-video:delete-system', async (_event, fileName) => {
+    try {
+      const { videosSistema } = resolveFundosMusicaisDirs()
+      return await deleteFundoVideo(videosSistema, fileName)
+    } catch (error) {
+      console.error('[ipc] fundos-video:delete-system', error)
       return { ok: false, reason: 'error' }
     }
   })

@@ -23,6 +23,8 @@ import {
   type FundoScope,
 } from '../stores/useFundosMusicaisPlayerStore'
 import FundosPlayModeBar from '../components/FundosPlayModeBar.vue'
+import FundosVideoDialog from '../components/FundosVideoDialog.vue'
+import { useFundosVideoStore } from '../stores/useFundosVideoStore'
 import { prefetchLoudness } from '../services/fundos-loudness'
 import {
   loadFundoPlayModes,
@@ -356,6 +358,8 @@ const playModes = ref<FundoPlayModes>(loadFundoPlayModes())
 function updatePlayMode(scope: FundoScope, next: FundoPlayMode) {
   playModes.value = { ...playModes.value, [scope]: next }
   saveFundoPlayModes(playModes.value)
+  // O vídeo de fundo segue o mesmo modo (contínuo/ordem/automático).
+  void fundosVideo.applyModes()
   if (next.continuous) {
     // Se uma faixa deste painel já está tocando, as próximas seguem o modo.
     player.continueFrom(entriesFor(scope), scope, next.order === 'shuffle')
@@ -595,7 +599,16 @@ async function deleteSystemLocal(fileName: string) {
 const restored = takeRestoredState()
 if (restored?.youtubeUrl) youtubeUrl.value = restored.youtubeUrl
 
+const fundosVideo = useFundosVideoStore()
+const videoDialogOpen = ref(false)
+
+function openVideoDialog() {
+  videoDialogOpen.value = true
+  void fundosVideo.reload()
+}
+
 onMounted(() => {
+  void fundosVideo.reload()
   void reload()
 })
 </script>
@@ -612,7 +625,41 @@ onMounted(() => {
         <h1 class="fundos-view__title">Fundos Musicais</h1>
         <p class="fundos-view__subtitle">Defaults do sistema e fundos personalizados do usuário.</p>
       </div>
+      <div class="fundos-view__video-bar" data-testid="fundos-video-bar">
+        <span class="fundos-view__video-label">
+          <i class="ti ti-movie" aria-hidden="true" />
+          <template v-if="fundosVideo.isSequence">
+            <span class="fundos-view__video-live" aria-hidden="true" />
+            {{ fundosVideo.runtime.order === 'shuffle' ? 'Vídeos em ordem aleatória' : 'Vídeos em sequência' }}
+          </template>
+          <template v-else-if="fundosVideo.projectingItem">
+            <span class="fundos-view__video-live" aria-hidden="true" />
+            {{ fundosVideo.projectingItem.title }}
+          </template>
+          <template v-else>Vídeo de fundo</template>
+        </span>
+        <button
+          v-if="fundosVideo.isProjecting"
+          type="button"
+          class="fundos-view__btn"
+          data-testid="fundos-video-stop"
+          @click="fundosVideo.stop()"
+        >
+          <i class="ti ti-player-stop" aria-hidden="true" />
+          Parar vídeo
+        </button>
+        <button
+          type="button"
+          class="fundos-view__btn"
+          data-testid="fundos-video-open"
+          @click="openVideoDialog"
+        >
+          <i class="ti ti-photo-video" aria-hidden="true" />
+          {{ fundosVideo.isProjecting ? 'Trocar vídeo' : 'Escolher vídeo' }}
+        </button>
+      </div>
     </header>
+    <FundosVideoDialog :open="videoDialogOpen" @close="videoDialogOpen = false" />
 
     <p v-if="message" class="fundos-view__message">{{ message }}</p>
     <p v-if="loading" class="fundos-view__loading">Atualizando lista...</p>
@@ -757,13 +804,14 @@ onMounted(() => {
               <i class="ti ti-cloud-download" aria-hidden="true" />
               Baixar todos os defaults
             </button>
-            <FundosPlayModeBar
-              :mode="playModes.system"
-              :disabled="systemPlayableCount === 0"
-              testid="fundos-play-mode-system"
-              @update:mode="updatePlayMode('system', $event)"
-            />
           </div>
+          <FundosPlayModeBar
+            class="fundos-view__card-modes"
+            :mode="playModes.system"
+            :disabled="systemPlayableCount === 0"
+            testid="fundos-play-mode-system"
+            @update:mode="updatePlayMode('system', $event)"
+          />
         </div>
         <ul class="fundos-view__list">
           <li
@@ -933,14 +981,13 @@ onMounted(() => {
               <span class="fundos-view__card-title-tag">personalizados</span>
             </span>
           </h2>
-          <div class="fundos-view__card-actions">
-            <FundosPlayModeBar
-              :mode="playModes.user"
-              :disabled="userFiles.length === 0"
-              testid="fundos-play-mode-user"
-              @update:mode="updatePlayMode('user', $event)"
-            />
-          </div>
+          <FundosPlayModeBar
+            class="fundos-view__card-modes"
+            :mode="playModes.user"
+            :disabled="userFiles.length === 0"
+            testid="fundos-play-mode-user"
+            @update:mode="updatePlayMode('user', $event)"
+          />
         </div>
         <div class="fundos-view__user-actions">
           <button type="button" class="fundos-view__btn" :disabled="busyId !== null" @click="importUserFile">
@@ -1103,6 +1150,36 @@ onMounted(() => {
   gap: 0.75rem;
 }
 
+.fundos-view__video-bar {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.fundos-view__video-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--ds-color-on-surface-variant, #bdb6ae);
+
+  .ti {
+    color: var(--ds-color-primary);
+    font-size: 1.1rem;
+  }
+}
+
+.fundos-view__video-live {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #4caf50;
+  box-shadow: 0 0 0 3px rgb(76 175 80 / 0.25);
+}
+
 .fundos-view__title {
   margin: 0;
   font-size: 1.45rem;
@@ -1186,6 +1263,11 @@ onMounted(() => {
   margin-left: auto;
   justify-content: flex-end;
   align-items: center;
+}
+
+.fundos-view__card-modes {
+  /* Linha própria abaixo do título; tudo numa linha só. */
+  flex-basis: 100%;
 }
 
 .fundos-view__user-actions {

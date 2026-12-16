@@ -19,27 +19,27 @@ describe('modo de reprodução dos Fundos', () => {
 
   it('padrão: desligado e sequencial nos dois painéis', () => {
     expect(loadFundoPlayModes()).toEqual({
-      system: { continuous: false, order: 'sequential' },
-      user: { continuous: false, order: 'sequential' },
+      system: { continuous: false, order: 'sequential', autoVideo: false },
+      user: { continuous: false, order: 'sequential', autoVideo: false },
     })
   })
 
   it('salva e lê cada painel separado (sobrevive a reabrir)', () => {
     saveFundoPlayModes({
-      system: { continuous: true, order: 'shuffle' },
-      user: { continuous: false, order: 'sequential' },
+      system: { continuous: true, order: 'shuffle', autoVideo: true },
+      user: { continuous: false, order: 'sequential', autoVideo: false },
     })
     expect(loadFundoPlayModes()).toEqual({
-      system: { continuous: true, order: 'shuffle' },
-      user: { continuous: false, order: 'sequential' },
+      system: { continuous: true, order: 'shuffle', autoVideo: true },
+      user: { continuous: false, order: 'sequential', autoVideo: false },
     })
   })
 
   it('valor corrompido cai no padrão', () => {
     prefs.data['fundosMusicais.playMode'] = { system: { continuous: 'sim', order: 'zzz' }, user: 7 }
     expect(loadFundoPlayModes()).toEqual({
-      system: { continuous: false, order: 'sequential' },
-      user: { continuous: false, order: 'sequential' },
+      system: { continuous: false, order: 'sequential', autoVideo: false },
+      user: { continuous: false, order: 'sequential', autoVideo: false },
     })
     prefs.data['fundosMusicais.playMode'] = 'quebrado'
     expect(loadFundoPlayModes().system.order).toBe('sequential')

@@ -19,6 +19,10 @@ function setContinuous(continuous: boolean) {
   emit('update:mode', { ...props.mode, continuous })
 }
 
+function setAutoVideo(autoVideo: boolean) {
+  emit('update:mode', { ...props.mode, autoVideo })
+}
+
 function setOrder(order: FundoPlayOrder) {
   if (order === props.mode.order) return
   emit('update:mode', { ...props.mode, order })
@@ -75,24 +79,42 @@ function setOrder(order: FundoPlayOrder) {
         Aleatório
       </button>
     </div>
+    <label
+      class="fundos-play-mode__switch"
+      :class="{ 'is-on': mode.autoVideo }"
+      title="Ao tocar um fundo, projeta um vídeo de fundo sozinho. Desligado: escolha o vídeo no topo."
+    >
+      <input
+        type="checkbox"
+        role="switch"
+        :checked="mode.autoVideo"
+        :disabled="disabled"
+        :aria-checked="mode.autoVideo"
+        :data-testid="`${testid}-auto-video`"
+        @change="setAutoVideo(($event.target as HTMLInputElement).checked)"
+      >
+      <span class="fundos-play-mode__track" aria-hidden="true"><span class="fundos-play-mode__thumb" /></span>
+      <span>Vídeo automático</span>
+    </label>
   </div>
 </template>
 
 <style scoped lang="scss">
 .fundos-play-mode {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.4rem 0.7rem;
+  font-size: 0.86rem;
 }
 
 .fundos-play-mode__switch {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
   cursor: pointer;
   color: var(--ds-color-on-surface-variant);
-  font-size: 0.95rem;
+  white-space: nowrap;
   user-select: none;
 
   input {
@@ -147,8 +169,8 @@ function setOrder(order: FundoPlayOrder) {
 
 .fundos-play-mode__order {
   display: inline-flex;
-  padding: 0.2rem;
-  border-radius: 0.75rem;
+  padding: 0.15rem;
+  border-radius: 0.7rem;
   border: 1px solid color-mix(in srgb, var(--ds-color-on-surface) 12%, transparent);
   background: color-mix(in srgb, var(--ds-color-on-surface) 4%, transparent);
   transition: opacity 160ms ease;
@@ -162,8 +184,9 @@ function setOrder(order: FundoPlayOrder) {
 .fundos-play-mode__option {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.85rem;
+  gap: 0.3rem;
+  padding: 0.28rem 0.6rem;
+  white-space: nowrap;
   border: 0;
   border-radius: 0.55rem;
   background: transparent;

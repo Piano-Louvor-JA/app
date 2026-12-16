@@ -901,6 +901,39 @@ export type FundosMusicaisDownloadProgress = {
   total: number
 }
 
+/** Vídeos de fundo dos Fundos Musicais (projetados mudos, em loop, na camada do papel de parede). */
+export type FundosVideoApi = {
+  list: () => Promise<{
+    ok: boolean
+    systemFiles: FundosMusicaisFileInfo[]
+    userFiles: FundosMusicaisFileInfo[]
+  }>
+  downloadSystem: (
+    relativePath: string,
+    fileName: string,
+  ) => Promise<{ ok: boolean; fileName?: string; skipped?: boolean; reason?: string }>
+  cancelDownload?: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
+  onDownloadProgress?: (
+    callback: (progress: FundosMusicaisDownloadProgress) => void,
+  ) => () => void
+  importUserFile: () => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string | null
+    reason?: 'cancelled' | 'unsupported' | 'ffmpeg_missing' | 'convert_failed' | 'error'
+    details?: string
+  }>
+  importUserYoutube: (youtubeUrl: string) => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string | null
+    reason?: 'invalid_url' | 'ytdlp_missing' | 'download_failed' | 'error'
+    details?: string
+  }>
+  deleteUser: (fileName: string) => Promise<{ ok: boolean; missing?: boolean; reason?: string }>
+  deleteSystem: (fileName: string) => Promise<{ ok: boolean; missing?: boolean; reason?: string }>
+}
+
 export type FundosMusicaisApi = {
   list: () => Promise<{
     ok: boolean
@@ -1069,6 +1102,7 @@ export type LouvorJaBridge = {
   remote?: RemoteApi
   monitorShare?: MonitorShareApi
   fundosMusicais?: FundosMusicaisApi
+  fundosVideo?: FundosVideoApi
   papelDeParede?: PapelDeParedeApi
   random?: RandomAudioApi
   sabbathSchool?: SabbathSchoolVideoApi

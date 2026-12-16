@@ -5,11 +5,14 @@ import type { FundoScope } from '../stores/useFundosMusicaisPlayerStore'
 
 export type FundoPlayOrder = 'sequential' | 'shuffle'
 
-/** Modo de um painel: sempre há uma ordem ativa; `continuous` liga a sequência. */
-export type FundoPlayMode = { continuous: boolean; order: FundoPlayOrder }
+/**
+ * Modo de um painel: sempre há uma ordem ativa; `continuous` liga a sequência.
+ * `autoVideo`: ao tocar um fundo deste painel, projeta um vídeo de fundo sozinho.
+ */
+export type FundoPlayMode = { continuous: boolean; order: FundoPlayOrder; autoVideo: boolean }
 export type FundoPlayModes = Record<FundoScope, FundoPlayMode>
 
-const DEFAULT_MODE: FundoPlayMode = { continuous: false, order: 'sequential' }
+const DEFAULT_MODE: FundoPlayMode = { continuous: false, order: 'sequential', autoVideo: false }
 
 function parseMode(raw: unknown): FundoPlayMode {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_MODE }
@@ -17,6 +20,7 @@ function parseMode(raw: unknown): FundoPlayMode {
   return {
     continuous: value.continuous === true,
     order: value.order === 'shuffle' ? 'shuffle' : 'sequential',
+    autoVideo: value.autoVideo === true,
   }
 }
 

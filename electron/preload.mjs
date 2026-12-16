@@ -247,6 +247,18 @@ contextBridge.exposeInMainWorld('louvorja', {
     deleteSystem: (fileName) => ipcRenderer.invoke('fundos-musicais:delete-system', fileName),
   },
 
+  fundosVideo: {
+    list: () => ipcRenderer.invoke('fundos-video:list'),
+    downloadSystem: (relativePath, fileName) =>
+      ipcRenderer.invoke('fundos-video:download-system', relativePath, fileName),
+    cancelDownload: (fileName) => ipcRenderer.invoke('fundos-video:cancel-download', fileName),
+    onDownloadProgress: (callback) => subscribe('fundos-video:download-progress', callback),
+    importUserFile: () => ipcRenderer.invoke('fundos-video:import-user-file'),
+    importUserYoutube: (youtubeUrl) => ipcRenderer.invoke('fundos-video:import-user-youtube', youtubeUrl),
+    deleteUser: (fileName) => ipcRenderer.invoke('fundos-video:delete-user', fileName),
+    deleteSystem: (fileName) => ipcRenderer.invoke('fundos-video:delete-system', fileName),
+  },
+
   papelDeParede: {
     list: () => ipcRenderer.invoke('papel-de-parede:list'),
     importUser: () => ipcRenderer.invoke('papel-de-parede:import-user'),
