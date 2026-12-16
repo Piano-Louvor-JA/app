@@ -2,7 +2,10 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { LiturgyAppearance } from '../services/liturgy-appearance'
+import {
+  LITURGY_ITEM_SPACING_STEP_REM,
+  type LiturgyAppearance,
+} from '../services/liturgy-appearance'
 import type { LiturgyItem } from '../types/liturgy'
 import type { OnlineVideoItemStatus } from '@/shared/types/desktop-bridge'
 import { getCategoryBlockEnd } from '../services/liturgy-item-helpers'
@@ -43,6 +46,7 @@ const emit = defineEmits<{
   reorder: [fromIndex: number, toIndex: number]
   clone: []
   addSubItem: [categoryId: string]
+  adjustSpacing: [delta: number]
   musicSung: [index: number]
   musicInstrumental: [index: number]
   musicSlides: [index: number]
@@ -76,6 +80,14 @@ type TimelineSegment =
   | { kind: 'branch'; categoryId: string; children: TimelineEntry[] }
 
 /** SPEC t_50c9ac95: filhos por categoria p/ estimativa na timeline. */
+// Espaço extra entre os itens (aparência da liturgia, − / + nas categorias).
+const spacingStyle = computed(() => {
+  const level = props.appearance?.itemSpacing ?? 0
+  return level > 0
+    ? { '--liturgy-spacing-extra': `${+(level * LITURGY_ITEM_SPACING_STEP_REM).toFixed(2)}rem` }
+    : undefined
+})
+
 const childItemsByCategory = computed<Record<string, LiturgyItem[]>>(() => {
   const map: Record<string, LiturgyItem[]> = {}
   for (const item of props.items) {
@@ -132,6 +144,30 @@ const segments = computed((): TimelineSegment[] => {
     index += 1
   }
 
+  return result
+})
+
+/**
+ * Blocos da lista: a categoria + os seus itens ficam no MESMO bloco, para o
+ * cabeçalho da categoria grudar no topo enquanto os itens rolam e ser
+ * empurrado pela próxima categoria quando o bloco acaba (position: sticky).
+ */
+type TimelineGroup = {
+  key: string
+  head: Extract<TimelineSegment, { kind: 'item' }>
+  branch: Extract<TimelineSegment, { kind: 'branch' }> | null
+}
+
+const groups = computed((): TimelineGroup[] => {
+  const result: TimelineGroup[] = []
+  for (const segment of segments.value) {
+    if (segment.kind === 'branch') {
+      const last = result.at(-1)
+      if (last) last.branch = segment
+      continue
+    }
+    result.push({ key: segment.entry.item.id, head: segment, branch: null })
+  }
   return result
 })
 
@@ -261,90 +297,99 @@ function isCategorySectionInProgress(categoryId: string): boolean {
       v-else
       class="liturgy-timeline__list"
       :class="{ 'liturgy-timeline__list--reordering': dragFrom != null }"
+      :style="spacingStyle"
+      data-testid="liturgy-timeline-list"
     >
       <div
         class="liturgy-timeline__line"
         aria-hidden="true"
       />
 
-      <template
-        v-for="(segment, segmentIndex) in segments"
-        :key="`${segment.kind}-${segmentIndex}`"
+      <div
+        v-for="group in groups"
+        :key="group.key"
+        class="liturgy-timeline__group"
+        :class="{ 'liturgy-timeline__group--category': group.head.entry.item.type === 'category' }"
+        data-testid="liturgy-timeline-group"
       >
+        <div
+          :class="{ 'liturgy-timeline__sticky': group.head.entry.item.type === 'category' }"
+        >
         <LiturgyTimelineItem
-          v-if="segment.kind === 'item'"
-          :item="segment.entry.item"
+          :item="group.head.entry.item"
           :appearance="appearance"
-          :index="segment.entry.index"
-          :selected="selectedIndex === segment.entry.index"
-          :site-projecting="siteProjectionItemId === segment.entry.item.id"
-          :video-projecting="videoProjectionItemId === segment.entry.item.id"
-          :start-label="startLabels[segment.entry.index] ?? '—'"
-          :duration-label="durationLabels[segment.entry.index] ?? '—'"
-          :linked="segment.linked"
+          :index="group.head.entry.index"
+          :selected="selectedIndex === group.head.entry.index"
+          :site-projecting="siteProjectionItemId === group.head.entry.item.id"
+          :video-projecting="videoProjectionItemId === group.head.entry.item.id"
+          :start-label="startLabels[group.head.entry.index] ?? '—'"
+          :duration-label="durationLabels[group.head.entry.index] ?? '—'"
+          :linked="group.head.linked"
           :category-children="
-            segment.entry.item.type === 'category' && segment.childCount > 0
-              ? childItemsByCategory[segment.entry.item.id] ?? []
+            group.head.entry.item.type === 'category' && group.head.childCount > 0
+              ? childItemsByCategory[group.head.entry.item.id] ?? []
               : []
           "
           :indeterminate="
-            segment.entry.item.type === 'category'
-              ? isCategoryIndeterminate(segment.entry.item.id)
+            group.head.entry.item.type === 'category'
+              ? isCategoryIndeterminate(group.head.entry.item.id)
               : false
           "
           :section-in-progress="
-            segment.entry.item.type === 'category'
-              ? isCategorySectionInProgress(segment.entry.item.id)
+            group.head.entry.item.type === 'category'
+              ? isCategorySectionInProgress(group.head.entry.item.id)
               : false
           "
           :section-waiting="
-            segment.entry.item.type === 'category'
-              ? isCategorySectionWaiting(segment.entry.item.id)
+            group.head.entry.item.type === 'category'
+              ? isCategorySectionWaiting(group.head.entry.item.id)
               : false
           "
           :collapsible="
-            segment.entry.item.type === 'category' && segment.childCount > 0
+            group.head.entry.item.type === 'category' && group.head.childCount > 0
           "
           :collapsed="
-            segment.entry.item.type === 'category'
-              ? isCategoryCollapsed(segment.entry.item.id)
+            group.head.entry.item.type === 'category'
+              ? isCategoryCollapsed(group.head.entry.item.id)
               : false
           "
-          :child-count="segment.childCount"
+          :child-count="group.head.childCount"
           :reorder-active="dragFrom != null"
-          :is-drag-source="isDragBlockIndex(segment.entry.index)"
+          :is-drag-source="isDragBlockIndex(group.head.entry.index)"
           :deletion-locked="deletionLocked"
-          :has-instrumental="musicHasInstrumental(segment.entry.item)"
-          :music-busy="isMusicBusy(segment.entry.item)"
-          :resolved-schedule="scheduledResolvedByItemId?.[segment.entry.item.id] ?? null"
-          :offline-status="offlineStatusByItemId?.[segment.entry.item.id] ?? null"
-          @select="emit('select', segment.entry.index)"
+          :has-instrumental="musicHasInstrumental(group.head.entry.item)"
+          :music-busy="isMusicBusy(group.head.entry.item)"
+          :resolved-schedule="scheduledResolvedByItemId?.[group.head.entry.item.id] ?? null"
+          :offline-status="offlineStatusByItemId?.[group.head.entry.item.id] ?? null"
+          @select="emit('select', group.head.entry.index)"
           @video-file-selected="
-            emit('videoFileSelected', segment.entry.item.id, $event)
+            emit('videoFileSelected', group.head.entry.item.id, $event)
           "
-          @play-screens="emit('playScreens', segment.entry.index)"
-          @edit="emit('edit', segment.entry.index)"
-          @add-sub-item="emit('addSubItem', segment.entry.item.id)"
-          @duplicate="emit('duplicate', segment.entry.index)"
-          @remove="emit('remove', segment.entry.index)"
-          @toggle-done="emit('toggleDone', segment.entry.index)"
-          @toggle-collapse="toggleCategoryCollapse(segment.entry.item.id)"
-          @music-sung="emit('musicSung', segment.entry.index)"
-          @music-instrumental="emit('musicInstrumental', segment.entry.index)"
-          @music-slides="emit('musicSlides', segment.entry.index)"
-          @music-lyric="emit('musicLyric', segment.entry.index)"
-          @playlist-play="emit('playlistPlay', segment.entry.index)"
-          @playlist-instrumental="emit('playlistInstrumental', segment.entry.index)"
-          @playlist-no-audio="emit('playlistNoAudio', segment.entry.index)"
-          @playlist-shuffle="emit('playlistShuffle', segment.entry.index)"
-          @set-player="emit('setPlayer', segment.entry.index, $event)"
+          @play-screens="emit('playScreens', group.head.entry.index)"
+          @edit="emit('edit', group.head.entry.index)"
+          @add-sub-item="emit('addSubItem', group.head.entry.item.id)"
+          @adjust-spacing="emit('adjustSpacing', $event)"
+          @duplicate="emit('duplicate', group.head.entry.index)"
+          @remove="emit('remove', group.head.entry.index)"
+          @toggle-done="emit('toggleDone', group.head.entry.index)"
+          @toggle-collapse="toggleCategoryCollapse(group.head.entry.item.id)"
+          @music-sung="emit('musicSung', group.head.entry.index)"
+          @music-instrumental="emit('musicInstrumental', group.head.entry.index)"
+          @music-slides="emit('musicSlides', group.head.entry.index)"
+          @music-lyric="emit('musicLyric', group.head.entry.index)"
+          @playlist-play="emit('playlistPlay', group.head.entry.index)"
+          @playlist-instrumental="emit('playlistInstrumental', group.head.entry.index)"
+          @playlist-no-audio="emit('playlistNoAudio', group.head.entry.index)"
+          @playlist-shuffle="emit('playlistShuffle', group.head.entry.index)"
+          @set-player="emit('setPlayer', group.head.entry.index, $event)"
           @drag-start="onDragStart"
           @drag-end="onDragEnd"
           @drop="onDrop"
         />
 
+        </div>
         <div
-          v-else-if="!isCategoryCollapsed(segment.categoryId)"
+          v-if="group.branch && !isCategoryCollapsed(group.branch.categoryId)"
           class="liturgy-timeline__branch"
         >
           <div
@@ -352,7 +397,7 @@ function isCategorySectionInProgress(categoryId: string): boolean {
             aria-hidden="true"
           />
           <LiturgyTimelineItem
-            v-for="child in segment.children"
+            v-for="child in group.branch.children"
             :key="child.item.id"
             :item="child.item"
             :appearance="appearance"
@@ -390,7 +435,7 @@ function isCategorySectionInProgress(categoryId: string): boolean {
             @drop="onDrop"
           />
         </div>
-      </template>
+      </div>
     </div>
 
   </div>
@@ -491,7 +536,8 @@ function isCategorySectionInProgress(categoryId: string): boolean {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 0.7rem;
+  /* --liturgy-spacing-extra: espaço extra escolhido no − / + das categorias. */
+  gap: calc(0.7rem + var(--liturgy-spacing-extra, 0rem));
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -523,11 +569,27 @@ function isCategorySectionInProgress(categoryId: string): boolean {
   pointer-events: none;
 }
 
+.liturgy-timeline__group {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.7rem + var(--liturgy-spacing-extra, 0rem));
+}
+
+/* Cabeçalho da categoria fixo no topo enquanto os itens dela rolam. O limite
+   é o próprio bloco: quando a próxima categoria chega, empurra esta para cima. */
+.liturgy-timeline__sticky {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  /* Fundo opaco: os itens que passam por baixo não aparecem através do card. */
+  background: var(--ds-color-background);
+}
+
 .liturgy-timeline__branch {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: calc(0.5rem + var(--liturgy-spacing-extra, 0rem));
   /* Recuo: sob o conteúdo da categoria (marker + gap + ícone do card). */
   margin-left: calc(1.25rem + 0.65rem + 0.2rem);
   margin-top: -0.2rem;

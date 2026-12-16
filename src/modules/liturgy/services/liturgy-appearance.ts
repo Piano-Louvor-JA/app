@@ -13,6 +13,15 @@ export type LiturgyTitleSize = 'sm' | 'md' | 'lg' | 'xl'
 
 export const LITURGY_TITLE_SIZES: LiturgyTitleSize[] = ['sm', 'md', 'lg', 'xl']
 
+/** Espaço extra entre os itens: 0 = padrão; cada "+" soma um passo. */
+export const LITURGY_ITEM_SPACING_MAX = 8
+export const LITURGY_ITEM_SPACING_STEP_REM = 0.35
+
+export function clampItemSpacing(value: unknown): number {
+  const level = typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : 0
+  return Math.min(LITURGY_ITEM_SPACING_MAX, Math.max(0, level))
+}
+
 export interface LiturgyCategoryAppearance {
   /** Fundo da linha da categoria (#rrggbb); '' = o padrão do tema. */
   background: string
@@ -30,6 +39,8 @@ export interface LiturgyAppearance {
   category: LiturgyCategoryAppearance
   /** Cor escolhida por tipo; ausente = a cor do próprio item. */
   typeColors: Partial<Record<LiturgyItemType, string>>
+  /** Espaço extra entre os itens da liturgia toda (0…LITURGY_ITEM_SPACING_MAX). */
+  itemSpacing: number
 }
 
 export const DEFAULT_LITURGY_APPEARANCE: LiturgyAppearance = Object.freeze({
@@ -44,6 +55,7 @@ export const DEFAULT_LITURGY_APPEARANCE: LiturgyAppearance = Object.freeze({
     showSubtitle: true,
   }),
   typeColors: Object.freeze({}),
+  itemSpacing: 0,
 }) as LiturgyAppearance
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
@@ -88,6 +100,7 @@ export function normalizeLiturgyAppearance(raw: unknown): LiturgyAppearance {
       showSubtitle: bool(cat.showSubtitle, base.showSubtitle),
     },
     typeColors,
+    itemSpacing: clampItemSpacing(source.itemSpacing),
   }
 }
 

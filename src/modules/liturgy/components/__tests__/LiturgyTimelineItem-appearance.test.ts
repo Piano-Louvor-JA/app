@@ -147,4 +147,22 @@ describe('LiturgyTimelineItem — aparência personalizada', () => {
     expect(wrapper.classes()).not.toContain('liturgy-item--cat-center')
     expect(wrapper.text()).toContain('Adoradores 5')
   })
+
+  it('categoria: − / + do espaço entre os itens, com limites e sem selecionar a linha', async () => {
+    const wrapper = mountItem(category)
+    const less = wrapper.get('[data-testid="liturgy-spacing-less"]')
+    const more = wrapper.get('[data-testid="liturgy-spacing-more"]')
+    expect(less.attributes('disabled')).toBeDefined()
+    await more.trigger('click')
+    expect(wrapper.emitted('adjustSpacing')).toEqual([[1]])
+    expect(wrapper.emitted('select')).toBeUndefined()
+
+    const max = mountItem(category, { itemSpacing: 99 })
+    expect(max.get('[data-testid="liturgy-spacing-more"]').attributes('disabled')).toBeDefined()
+    expect(max.get('[data-testid="liturgy-spacing-less"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('item comum não tem o controle de espaço', () => {
+    expect(mountItem(music).find('[data-testid="liturgy-spacing"]').exists()).toBe(false)
+  })
 })

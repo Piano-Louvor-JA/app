@@ -351,6 +351,9 @@ export default {
       "collapseCategory": "Minimizar categoría",
       "expandCategory": "Expandir categoría",
       "addSubItem": "Añadir sub-elemento",
+      "itemSpacing": "Espacio entre los elementos",
+      "itemSpacingLess": "Menos espacio entre los elementos",
+      "itemSpacingMore": "Más espacio entre los elementos",
       "reorder": "Arrastrar para reordenar"
     },
     "messages": {

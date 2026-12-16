@@ -27,6 +27,7 @@ import { probeMediaDurationMs } from '../services/media-probe'
 import { normalizeTitleColor, sanitizeNotesHtml } from '../services/rich-notes'
 import {
   DEFAULT_LITURGY_APPEARANCE,
+  LITURGY_ITEM_SPACING_MAX,
   liturgyTypeColor,
   type LiturgyAppearance,
   type LiturgyTitleSize,
@@ -85,6 +86,7 @@ const emit = defineEmits<{
   toggleDone: []
   toggleCollapse: []
   addSubItem: []
+  adjustSpacing: [delta: number]
   musicSung: []
   musicInstrumental: []
   musicSlides: []
@@ -133,6 +135,7 @@ let dragGhostEl: HTMLElement | null = null
 
 const isCategory = computed(() => props.item.type === 'category')
 const look = computed(() => props.appearance ?? DEFAULT_LITURGY_APPEARANCE)
+const spacingLevel = computed(() => look.value.itemSpacing ?? 0)
 /**
  * Categoria usa a cor de realce do tema; os itens mantêm a cor do tipo.
  * Cor escolhida para o tipo (personalização da liturgia) vale para os dois.
@@ -897,6 +900,38 @@ const projectActionTitle = computed(() => {
           >
             {{ videoFileName || t('liturgy.videoSelectFile') }}
           </button>
+          <div
+            v-if="isCategory"
+            class="liturgy-item__spacing"
+            role="group"
+            :aria-label="t('liturgy.actions.itemSpacing')"
+            :title="t('liturgy.actions.itemSpacing')"
+            data-testid="liturgy-spacing"
+          >
+            <button
+              type="button"
+              class="liturgy-item__spacing-btn"
+              :aria-label="t('liturgy.actions.itemSpacingLess')"
+              :title="t('liturgy.actions.itemSpacingLess')"
+              :disabled="spacingLevel <= 0"
+              data-testid="liturgy-spacing-less"
+              @click.stop="emit('adjustSpacing', -1)"
+            >
+              <i class="ti ti-minus" aria-hidden="true" />
+            </button>
+            <i class="ti ti-line-height liturgy-item__spacing-icon" aria-hidden="true" />
+            <button
+              type="button"
+              class="liturgy-item__spacing-btn"
+              :aria-label="t('liturgy.actions.itemSpacingMore')"
+              :title="t('liturgy.actions.itemSpacingMore')"
+              :disabled="spacingLevel >= LITURGY_ITEM_SPACING_MAX"
+              data-testid="liturgy-spacing-more"
+              @click.stop="emit('adjustSpacing', 1)"
+            >
+              <i class="ti ti-plus" aria-hidden="true" />
+            </button>
+          </div>
           <button
             v-if="isCategory"
             type="button"
@@ -2137,6 +2172,52 @@ const projectActionTitle = computed(() => {
   font-weight: 700;
   color: color-mix(in srgb, var(--ds-color-on-surface) 55%, transparent);
   background: color-mix(in srgb, var(--ds-color-on-surface) 8%, transparent);
+}
+
+/* Espaço entre os itens (liturgia toda): − ícone + */
+.liturgy-item__spacing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  height: 1.7rem;
+  margin-right: 0.35rem;
+  padding: 0 0.15rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--ds-color-primary) 12%, transparent);
+  color: var(--ds-color-primary);
+}
+
+.liturgy-item__spacing-icon {
+  font-size: 0.95rem;
+  opacity: 0.8;
+}
+
+.liturgy-item__spacing-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+
+  i {
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ds-color-primary) 22%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
 }
 
 .liturgy-item__add-sub {

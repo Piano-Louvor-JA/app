@@ -351,6 +351,9 @@ export default {
       "collapseCategory": "Zwiń kategorię",
       "expandCategory": "Rozwiń kategorię",
       "addSubItem": "Dodaj podelement",
+      "itemSpacing": "Spacing between items",
+      "itemSpacingLess": "Less space between items",
+      "itemSpacingMore": "More space between items",
       "reorder": "Przeciągnij, aby zmienić kolejność"
     },
     "messages": {

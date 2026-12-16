@@ -351,6 +351,9 @@ export default {
       "collapseCategory": "Categorie samenvouwen",
       "expandCategory": "Categorie uitvouwen",
       "addSubItem": "Subitem toevoegen",
+      "itemSpacing": "Spacing between items",
+      "itemSpacingLess": "Less space between items",
+      "itemSpacingMore": "More space between items",
       "reorder": "Sleep om te herschikken"
     },
     "messages": {

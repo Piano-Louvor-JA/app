@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import LiturgyTimeline from '../LiturgyTimeline.vue'
 import liturgyLocale from '../../locales/pt-BR'
+import { normalizeLiturgyAppearance } from '../../services/liturgy-appearance'
 
 vi.mock('../services/liturgy-item-helpers', () => ({
   getCategoryBlockEnd: vi.fn((items: any[], index: number) => {
@@ -445,5 +446,63 @@ describe('LiturgyTimeline', () => {
     })
     expect(w2.exists()).toBe(true)
     w2.unmount()
+  })
+
+  describe('espaço entre os itens', () => {
+    it('sem ajuste: espaço padrão (sem variável extra)', () => {
+      const w = createWrapper({ items: [createCategory({ id: 'cat' })] })
+      expect(w.get('[data-testid="liturgy-timeline-list"]').attributes('style') ?? '').not.toContain('--liturgy-spacing-extra')
+      w.unmount()
+    })
+
+    it('cada passo soma espaço na lista toda e repassa o − / + das categorias', async () => {
+      const w = createWrapper({
+        items: [createCategory({ id: 'cat' }), createItem({ categoryId: 'cat' })],
+        appearance: normalizeLiturgyAppearance({ itemSpacing: 3 }),
+      })
+      expect(w.get('[data-testid="liturgy-timeline-list"]').attributes('style')).toContain('--liturgy-spacing-extra: 1.05rem')
+      const category = w.findAllComponents({ name: 'LiturgyTimelineItem' })[0]!
+      category.vm.$emit('adjustSpacing', 1)
+      category.vm.$emit('adjustSpacing', -1)
+      expect(w.emitted('adjustSpacing')).toEqual([[1], [-1]])
+      w.unmount()
+    })
+  })
+
+  describe('categoria fixa no topo', () => {
+    it('categoria e os seus itens ficam no mesmo bloco, com o cabeçalho fixo', () => {
+      const w = createWrapper({
+        items: [
+          createCategory({ id: 'a' }),
+          createItem({ categoryId: 'a' }),
+          createItem({ categoryId: 'a' }),
+          createCategory({ id: 'b' }),
+          createItem({ categoryId: 'b' }),
+          createItem({ categoryId: null }),
+        ],
+      })
+      const blocks = w.findAll('[data-testid="liturgy-timeline-group"]')
+      expect(blocks).toHaveLength(3)
+      // Bloco da categoria: cabeçalho fixo + os 2 itens dela.
+      expect(blocks[0]!.classes()).toContain('liturgy-timeline__group--category')
+      expect(blocks[0]!.find('.liturgy-timeline__sticky').exists()).toBe(true)
+      expect(blocks[0]!.findAll('.liturgy-timeline__branch [data-testid="timeline-item"]')).toHaveLength(2)
+      expect(blocks[1]!.findAll('.liturgy-timeline__branch [data-testid="timeline-item"]')).toHaveLength(1)
+      // Item solto (sem categoria) não fica fixo.
+      expect(blocks[2]!.find('.liturgy-timeline__sticky').exists()).toBe(false)
+      w.unmount()
+    })
+
+    it('categoria recolhida continua fixa, sem os itens', async () => {
+      const w = createWrapper({
+        items: [createCategory({ id: 'a' }), createItem({ categoryId: 'a' })],
+      })
+      w.findAllComponents({ name: 'LiturgyTimelineItem' })[0]!.vm.$emit('toggleCollapse')
+      await w.vm.$nextTick()
+      const block = w.get('[data-testid="liturgy-timeline-group"]')
+      expect(block.find('.liturgy-timeline__sticky').exists()).toBe(true)
+      expect(block.find('.liturgy-timeline__branch').exists()).toBe(false)
+      w.unmount()
+    })
   })
 })

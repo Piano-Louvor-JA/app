@@ -456,6 +456,7 @@ async function onSljaImported(): Promise<void> {
           @play-screens="playItemOnScreens"
           @edit="openEditDialog"
           @add-sub-item="openAddSubItemDialog"
+          @adjust-spacing="appearanceStore.adjustItemSpacing"
           @duplicate="duplicateItem"
           @remove="confirmRemoveItem"
           @toggle-done="toggleItemDone"
