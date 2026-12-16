@@ -213,6 +213,67 @@ describe('refreshCatalogIfStale — SPEC piano-catalog-refresh-musics', () => {
     expect(events.filter((e) => e.detail?.scope === 'musics')).toHaveLength(0)
   })
 
+  it('A3 (rework): payload MENOR → cache preservado E marker NÃO avança (retry no próximo boot)', async () => {
+    seedMusicsCache(musicsRows(5, OLD))
+    const staleMarker = { at: Date.now() - 25 * 3600_000, lang: 'es' }
+    store.set(WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt, staleMarker)
+    fetchRemoteCatalogJson.mockResolvedValue(musicsRows(2, NEW))
+
+    await refreshCatalogIfStale()
+
+    expect(store.get('es_musics') as MusicRow[]).toHaveLength(5)
+    expect((store.get('es_musics') as MusicRow[]).every((r) => r.lyric === OLD)).toBe(true)
+    expect(store.get(WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt)).toBe(staleMarker)
+  })
+
+  it('A3 (rework): payload vazio/inválido → cache preservado, sem write, sem evento E marker NÃO avança', async () => {
+    const good = musicsRows(3, OLD)
+    seedMusicsCache(good)
+    const staleMarker = { at: Date.now() - 25 * 3600_000, lang: 'es' }
+    store.set(WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt, staleMarker)
+    fetchRemoteCatalogJson.mockResolvedValue([])
+    const events: CustomEvent[] = []
+    window.addEventListener('louvorja:catalog-refreshed', (e) =>
+      events.push(e as CustomEvent),
+    )
+
+    await refreshCatalogIfStale()
+
+    expect(store.get('es_musics')).toBe(good)
+    expect(events.filter((e) => e.detail?.scope === 'musics')).toHaveLength(0)
+    expect(store.get(WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt)).toBe(staleMarker)
+  })
+
+  it('A3 (rework): payload válido mas write falha → sem evento E marker NÃO avança', async () => {
+    seedMusicsCache(musicsRows(2, OLD))
+    const staleMarker = { at: Date.now() - 25 * 3600_000, lang: 'es' }
+    store.set(WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt, staleMarker)
+    fetchRemoteCatalogJson.mockImplementation(async (key: string) =>
+      key === 'es_musics' ? musicsRows(2, NEW) : undefined,
+    )
+    const { writeCatalogRecord } = await import('@shared/services/workspace-api')
+    vi.mocked(writeCatalogRecord).mockImplementationOnce(async () => false)
+    const events: CustomEvent[] = []
+    window.addEventListener('louvorja:catalog-refreshed', (e) =>
+      events.push(e as CustomEvent),
+    )
+
+    await refreshCatalogIfStale()
+
+    expect(events.filter((e) => e.detail?.scope === 'musics')).toHaveLength(0)
+    expect(store.get(WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt)).toBe(staleMarker)
+  })
+
+  it('A3 (rework): payload menor e marker AUSENTE → nada gravado, marker continua ausente', async () => {
+    seedMusicsCache(musicsRows(4, OLD))
+    fetchRemoteCatalogJson.mockResolvedValue([])
+
+    await refreshCatalogIfStale()
+
+    expect(store.get('es_musics') as MusicRow[]).toHaveLength(4)
+    expect(store.has(WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt)).toBe(false)
+  })
+
   it('A5/contrato: sem cache de musics → nada gravado, nada buscado (bootstrap dono do first write)', async () => {
     seedStaleMusicsMarker()
 

@@ -120,7 +120,8 @@ async function refreshCategoriesIfStale(lang: string): Promise<void> {
  * Marker PRÓPRIO (catalog_musics_refresh_checked_at) — desacoplado do ciclo
  * de categories. Write-guard por contagem de rows; offline-first: cache
  * local preservado em qualquer falha. Sem cache local, o bootstrap é dono
- * do first write — não busca.
+ * do first write — não busca. O marker avança SOMENTE após um write
+ * bem-sucedido (payload rejeitado ou write falho = retry no próximo boot).
  */
 async function refreshMusicsIfStale(lang: string): Promise<void> {
   const musicsKey = `${lang}_musics`
@@ -145,23 +146,22 @@ async function refreshMusicsIfStale(lang: string): Promise<void> {
     const fetched = await fetchRemoteCatalogJson<unknown[]>(musicsKey)
 
     // Write-guard: só grava payload válido que não encolhe o índice.
+    // A3 (rework QA t_81e6e080): o marker só avança após um write
+    // BEM-SUCEDIDO — payload vazio/menor ou write falho deixam o marker
+    // intacto para o próximo boot tentar de novo.
     if (Array.isArray(fetched) && fetched.length > 0 && fetched.length >= cachedCount) {
       const ok = await writeCatalogRecord(musicsKey, fetched)
       if (ok) {
+        await writeCatalogRecord(WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt, {
+          at: Date.now(),
+          lang,
+        } satisfies RefreshMarker)
         window.dispatchEvent(
           new CustomEvent('louvorja:catalog-refreshed', {
             detail: { lang, scope: 'musics', totalRows: fetched.length },
           }),
         )
       }
-    }
-
-    // Marcador avança só após tentativa online com payload válido.
-    if (Array.isArray(fetched)) {
-      await writeCatalogRecord(WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt, {
-        at: Date.now(),
-        lang,
-      } satisfies RefreshMarker)
     }
   } catch (error) {
     console.warn('[starting] refresh de catálogo (musics) falhou', error)
