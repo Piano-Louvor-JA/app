@@ -342,7 +342,6 @@ export default {
       }
     },
     "general": {
-"general": {
       "eulaHint": "동의한 최종 사용자 라이선스 계약(EULA) 보기",
       "eulaTitle": "이용 약관(EULA)",
       "languageTitle": "언어",

@@ -342,7 +342,6 @@ export default {
       }
     },
     "general": {
-"general": {
       "eulaHint": "同意済みの利用規約（EULA）を確認する",
       "eulaTitle": "利用規約（EULA）",
       "languageTitle": "言語",

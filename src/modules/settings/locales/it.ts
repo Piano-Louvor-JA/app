@@ -342,7 +342,6 @@ export default {
       }
     },
     "general": {
-"general": {
       "eulaHint": "Consulta il contratto di licenza accettato (EULA)",
       "eulaTitle": "Termini di utilizzo (EULA)",
       "languageTitle": "Lingua",

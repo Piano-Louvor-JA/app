@@ -342,7 +342,6 @@ export default {
       }
     },
     "general": {
-"general": {
       "eulaHint": "Geaccepteerde eindgebruikerslicentie (EULA) bekijken",
       "eulaTitle": "Gebruiksvoorwaarden (EULA)",
       "languageTitle": "Taal",

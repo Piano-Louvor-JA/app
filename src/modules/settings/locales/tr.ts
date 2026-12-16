@@ -342,7 +342,6 @@ export default {
       }
     },
     "general": {
-"general": {
       "eulaHint": "Kabul edilen son kullanıcı lisans sözleşmesini (EULA) görüntüle",
       "eulaTitle": "Kullanım Koşulları (EULA)",
       "languageTitle": "Dil",
