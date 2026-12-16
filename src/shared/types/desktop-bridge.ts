@@ -858,6 +858,17 @@ export type FundosMusicaisDownloadProgress = {
   total: number
 }
 
+export type LiturgiaLogosApi = {
+  /** Nomes dos logos já baixados em Media/modulos/liturgia/logos. */
+  list: () => Promise<{ ok: boolean; files: string[] }>
+  download: (
+    relativePath: string,
+    fileName: string,
+  ) => Promise<{ ok: boolean; fileName?: string; skipped?: boolean; reason?: string }>
+  cancelDownload?: (fileName: string, mode: 'pause' | 'stop') => Promise<{ ok: boolean; reason?: string }>
+  onDownloadProgress?: (callback: (progress: FundosMusicaisDownloadProgress) => void) => () => void
+}
+
 export type FundosMusicaisApi = {
   list: () => Promise<{
     ok: boolean
@@ -1024,6 +1035,7 @@ export type LouvorJaBridge = {
   remote?: RemoteApi
   monitorShare?: MonitorShareApi
   fundosMusicais?: FundosMusicaisApi
+  liturgiaLogos?: LiturgiaLogosApi
   papelDeParede?: PapelDeParedeApi
   random?: RandomAudioApi
   sabbathSchool?: SabbathSchoolVideoApi

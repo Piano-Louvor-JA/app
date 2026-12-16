@@ -341,6 +341,9 @@ export function buildLiturgyItemFromDraft(
       type === 'category' ? normalizeLiturgyTimeHHmm(draft.endTime) : null,
   }
 
+  const logoId = type === 'category' ? draft.logoId?.trim() : ''
+  if (logoId) item.logoId = logoId
+
   if (type === 'playlist') {
     item.playlistId = draft.playlistId?.trim() || null
     // Nome e subtítulo já vêm do diálogo (nome da playlist + "N músicas").
@@ -508,6 +511,7 @@ export function draftFromLiturgyItem(item: LiturgyItem): LiturgyItemDraft {
     presentationEngine: item.presentationEngine ?? 'auto',
     notesHtml: item.type === 'annotation' ? (item.notesHtml ?? '') : '',
     titleColor: item.type === 'annotation' ? normalizeTitleColor(item.titleColor) : '',
+    logoId: item.type === 'category' ? (item.logoId ?? '') : '',
   }
 }
 

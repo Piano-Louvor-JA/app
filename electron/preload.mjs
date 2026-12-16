@@ -224,6 +224,13 @@ contextBridge.exposeInMainWorld('louvorja', {
     checkUpdates: () => ipcRenderer.invoke('bible:check-updates'),
   },
 
+  liturgiaLogos: {
+    list: () => ipcRenderer.invoke('liturgia-logos:list'),
+    download: (relativePath, fileName) => ipcRenderer.invoke('liturgia-logos:download', relativePath, fileName),
+    cancelDownload: (fileName, mode) => ipcRenderer.invoke('liturgia-logos:cancel-download', fileName, mode),
+    onDownloadProgress: (callback) => subscribe('liturgia-logos:download-progress', callback),
+  },
+
   fundosMusicais: {
     list: () => ipcRenderer.invoke('fundos-musicais:list'),
     downloadSystem: (relativePath, fileName) =>

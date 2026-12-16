@@ -98,6 +98,7 @@ import { useTimerStore } from '../../timer/stores/useTimerStore'
 import { useCountdownStore } from '../../countdown/stores/useCountdownStore'
 import { useClockStore } from '../../clock/stores/useClockStore'
 import { useRandomStore } from '../../random/stores/useRandomStore'
+import { findLiturgiaLogo, liturgiaLogoRemoteSrc } from '../../liturgy/services/liturgy-logos-manifest'
 
 /** Ações conhecidas (espelham RemoteAction do APK). */
 const PLAYER_ACTIONS = new Set([
@@ -208,6 +209,11 @@ async function routeSlideCommand(
 type RemoteVideoSnapshot = {
   tvs?: Array<{ id: string; label?: string }>
   independent?: { remotes?: Array<{ id: string; label?: string; enabled?: boolean }> } | null
+}
+
+/** Logo do manifesto só em separador; id desconhecido (manifesto antigo) = sem logo. */
+function categoryLogoOf(item: { type?: string; logoId?: string }) {
+  return item.type === 'category' ? findLiturgiaLogo(item.logoId?.trim()) : undefined
 }
 
 export function installRemoteLiturgyBridge({ router }: { router: Router }) {
@@ -830,6 +836,9 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
           subtitle: item.subtitle || null,
           isCategory: item.type === 'category',
           accentColor: item.accentColor || null,
+          // Logo do separador (SPEC liturgia v1.2.0): id + URL da API (o celular não tem Media local).
+          logoId: categoryLogoOf(item)?.id ?? null,
+          logoUrl: categoryLogoOf(item) ? liturgiaLogoRemoteSrc(categoryLogoOf(item)!) : null,
           done: item.done === true,
           // Site: o celular abre o link no navegador embutido dele.
           url: item.type === 'site' ? item.url?.trim() || null : null,

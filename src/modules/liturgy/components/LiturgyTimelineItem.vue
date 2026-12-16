@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { isElectronShell } from '@shared/services/desktop-bridge'
+import { isDesktopApp, isElectronShell } from '@shared/services/desktop-bridge'
 import { useExternalPlayerChoices } from '../composables/useExternalPlayerChoices'
 import {
   readAudioDuration,
@@ -22,6 +22,8 @@ import {
 import { parseLiturgyWebTarget } from '../services/liturgy-web-runtime'
 import { formatDurationLabel } from '../services/liturgy-format'
 import { categoryTimeRangeWithEstimate, notesFromSubtitle } from '../services/liturgy-item-helpers'
+import { findLiturgiaLogo, liturgiaLogoLocalSrc, liturgiaLogoRemoteSrc } from '../services/liturgy-logos-manifest'
+import { useLiturgyLogos } from '../composables/useLiturgyLogos'
 import { getItemTypeIcon, isExecutableItem } from '../services/liturgy-item-helpers'
 import { probeMediaDurationMs } from '../services/media-probe'
 import { normalizeTitleColor, sanitizeNotesHtml } from '../services/rich-notes'
@@ -132,6 +134,28 @@ const rootEl = ref<HTMLElement | null>(null)
 let dragGhostEl: HTMLElement | null = null
 
 const isCategory = computed(() => props.item.type === 'category')
+/**
+ * Logo do separador (SPEC v1.2.0): só category. Desktop: usa o arquivo local e baixa da API
+ * sob demanda se faltar (sem img quebrada enquanto isso). Web: direto da API. Falha de carga oculta.
+ */
+const logoFailed = ref(false)
+const logos = useLiturgyLogos()
+const logoDef = computed(() => (isCategory.value ? findLiturgiaLogo(props.item.logoId) : undefined))
+const categoryLogo = computed(() => {
+  const def = logoDef.value
+  if (!def || logoFailed.value) return ''
+  if (!isDesktopApp()) return liturgiaLogoRemoteSrc(def)
+  return logos.isLocal(def.id) ? liturgiaLogoLocalSrc(def) : ''
+})
+watch(
+  () => props.item.logoId,
+  () => { logoFailed.value = false },
+)
+watch(
+  logoDef,
+  (def) => { if (def && isDesktopApp()) logos.ensure(def.id) },
+  { immediate: true },
+)
 const look = computed(() => props.appearance ?? DEFAULT_LITURGY_APPEARANCE)
 /**
  * Categoria usa a cor de realce do tema; os itens mantêm a cor do tipo.
@@ -758,6 +782,14 @@ const projectActionTitle = computed(() => {
             {{ t(`liturgy.types.${item.type}`) }}
           </p>
           <div class="liturgy-item__heading">
+            <img
+              v-if="categoryLogo"
+              class="liturgy-item__logo"
+              data-testid="liturgy-category-logo"
+              :src="categoryLogo"
+              :alt="item.name"
+              @error="logoFailed = true"
+            >
             <h3
               class="liturgy-item__name"
               :style="annotationTitleColor ? { color: annotationTitleColor } : undefined"
@@ -1518,6 +1550,14 @@ const projectActionTitle = computed(() => {
 // sub-itens. Fundo tingido pela cor da categoria + barra lateral grossa.
 .liturgy-item--row-play .liturgy-item__card {
   cursor: pointer;
+}
+
+.liturgy-item__logo {
+  height: 1.5rem;
+  width: auto;
+  max-width: 4rem;
+  object-fit: contain;
+  flex: none;
 }
 
 .liturgy-item--category {

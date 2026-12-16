@@ -1585,6 +1585,27 @@ describe('installRemoteLiturgyBridge', () => {
     expect(st.player.canPrevious).toBe(false) // selectedIndex ?? -1 → -1 > 0 false
   })
 
+  it('separador leva logoId ao celular (só category); remoto resolve a imagem pela API', async () => {
+    hoisted.liturgyStore.currentItems = [
+      { type: 'category', name: 'ES', logoId: ' escola-sabatina ' },
+      { type: 'category', name: 'Sem' },
+      { type: 'category', name: 'Antigo', logoId: 'nao-existe' },
+      { type: 'music', name: 'Hino', logoId: 'escola-sabatina' },
+    ]
+    const { command } = await installBridge()
+    await command({ action: 'state.request', id: 197 })
+    await vi.waitFor(() => expect(hoisted.remoteApiStub.sendState).toHaveBeenCalled())
+    const st = hoisted.remoteApiStub.sendState.mock.calls.at(-1)?.[0]
+    expect(
+      st.liturgy.items.map((i: { logoId: string | null; logoUrl: string | null }) => [i.logoId, i.logoUrl]),
+    ).toEqual([
+      ['escola-sabatina', expect.stringMatching(/^https?:\/\/.+\/modulos\/liturgia\/logos\/escola-sabatina\.png$/)],
+      [null, null],
+      [null, null],
+      [null, null],
+    ])
+  })
+
   it('item de site leva o link para o celular abrir no navegador dele', async () => {
     hoisted.liturgyStore.currentItems = [
       { type: 'site', name: 'Site', url: ' https://www.adventistas.org ' },

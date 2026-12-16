@@ -54,6 +54,12 @@ export const WORKSPACE_DIRS = {
   papelDeParedeComposed: 'composed',
   /** Fundos extras selecionáveis no editor. */
   papelDeParedeGaleria: 'galeria',
+  /**
+   * Logos ministeriais do separador da liturgia (baixados da API sob demanda).
+   * Media/modulos/liturgia/logos/ — NUNCA no instalador.
+   */
+  liturgia: 'liturgia',
+  liturgiaLogos: 'logos',
 }
 
 /** Arquivo SQLite temporário (legado FTP — não usado no first-boot HTTP). */

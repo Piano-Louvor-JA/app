@@ -35,6 +35,7 @@ import { resolveMediaRoot } from './windows-media-root.mjs'
  * @property {string} papelDeParedeUsuario
  * @property {string} papelDeParedeComposed
  * @property {string} papelDeParedeGaleria
+ * @property {string} liturgiaLogos
  * @property {string} tempDatabase
  * @property {string} downloadCompleteFlag
  */
@@ -48,6 +49,7 @@ export function getWorkspacePaths() {
   const modulos = path.join(media, WORKSPACE_DIRS.modulos)
   const fundosMusicais = path.join(modulos, WORKSPACE_DIRS.fundosMusicais)
   const papelDeParede = path.join(modulos, WORKSPACE_DIRS.papelDeParede)
+  const liturgiaLogos = path.join(modulos, WORKSPACE_DIRS.liturgia, WORKSPACE_DIRS.liturgiaLogos)
 
   return {
     root,
@@ -64,6 +66,7 @@ export function getWorkspacePaths() {
     papelDeParedeUsuario: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeUsuario),
     papelDeParedeComposed: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeComposed),
     papelDeParedeGaleria: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeGaleria),
+    liturgiaLogos,
     tempDatabase: path.join(root, TEMP_DATABASE_FILE),
     downloadCompleteFlag: path.join(root, DB_DOWNLOAD_COMPLETE_FLAG),
   }
@@ -107,6 +110,7 @@ export function ensureWorkspaceDirectories() {
     paths.papelDeParedeUsuario,
     paths.papelDeParedeComposed,
     paths.papelDeParedeGaleria,
+    paths.liturgiaLogos,
   ].forEach(ensureDir)
 
   ensureSorteioDefaultAudio(paths.media)
