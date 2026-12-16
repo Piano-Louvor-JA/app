@@ -52,6 +52,8 @@ import type {
   CustomMusicSummary,
 } from '../services/custom-catalog'
 import PublicationRulesCard from '../components/PublicationRulesCard.vue'
+import CreateCollectionDialog from '../components/CreateCollectionDialog.vue'
+import type { PickableSingle } from '../components/SinglesPicker.vue'
 import { customApiUrl } from '../services/custom-catalog'
 import { flattenLyricStanzas, splitLyricText, splitVoicePrefix } from '../services/lyric-split'
 import type { LyricPhrase } from '../services/lyric-split'
@@ -376,18 +378,80 @@ const kebabOpenId = ref<number | null>(null)
 const renamingId = ref<number | null>(null)
 const renameCollectionDraft = ref('')
 
+/* ---------- F1 (SPEC-editor-colecoes-ux v1.1.0): modais de criação ---------- */
+const showCreateCollection = ref(false)
+const createCollectionBusy = ref(false)
+const pickableSingles = ref<PickableSingle[]>([])
+const showNewSingleModal = ref(false)
+const newSingleInputEl = ref<HTMLInputElement | null>(null)
+
+/** Abre o dialog já com os singles que existem (local + remoto) p/ reaproveitar. */
+async function openCreateCollection(): Promise<void> {
+  showCreateCollection.value = true
+  try {
+    const all = await listAllCustomMusics()
+    pickableSingles.value = all.map((m) => ({
+      id: m.id,
+      name: m.name,
+      collectionName: m.collectionName,
+      status: m.status,
+    }))
+  } catch {
+    pickableSingles.value = []
+  }
+}
+
+/**
+ * Cria a coleção e COPIA cada single escolhido (reuso = cópia, rotulado na UI).
+ * Falha ao criar → nada é copiado e o dialog fica aberto. Falha parcial → o que
+ * já foi copiado é MANTIDO, e o usuário é avisado de quantos falharam.
+ */
+async function onSubmitCreateCollection(payload: { name: string; singleIds: number[] }): Promise<void> {
+  if (createCollectionBusy.value) return
+  createCollectionBusy.value = true
+  try {
+    const localOnly = !getAuthSession()
+    const created = await createCustomCollection(payload.name, undefined, undefined, 'private')
+    if (!created) {
+      notify(t('media.editor.createCollectionFailed'), true)
+      return
+    }
+    let failed = 0
+    for (const sourceId of payload.singleIds) {
+      const copied = await copyCustomMusic(created.id, sourceId)
+      if (!copied) failed++
+    }
+    allCustomMusicsCache = null
+    await refreshCollections()
+    selectedCollectionId.value = created.id
+    await onCollectionChange()
+    if (failed > 0) {
+      notify(t('media.editor.createdWithFailures', { failed, total: payload.singleIds.length }), true)
+      if (failed === payload.singleIds.length) return
+    } else {
+      notify(localOnly ? t('media.editor.createdLocally') : t('media.editor.createdVisibility', { visibility: t('media.visibility.private') }))
+    }
+    showCreateCollection.value = false
+  } finally {
+    createCollectionBusy.value = false
+  }
+}
+
+/** Single via modal: reaproveita onCreateSingle e fecha só se deu certo. */
+async function onSubmitNewSingle(): Promise<void> {
+  await onCreateSingle()
+  if (!newSingleName.value) showNewSingleModal.value = false
+}
+
 function onAddMenuAction(kind: 'collection' | 'single' | 'official'): void {
   addMenuOpen.value = false
   if (kind === 'collection') {
     newCollectionName.value = ''
-    void nextTick(() =>
-      document.querySelector<HTMLInputElement>('[data-testid="new-collection-input"]')?.focus(),
-    )
+    void openCreateCollection()
   } else if (kind === 'single') {
     newSingleName.value = ''
-    void nextTick(() =>
-      document.querySelector<HTMLInputElement>('[data-testid="new-single-input"]')?.focus(),
-    )
+    showNewSingleModal.value = true
+    void nextTick(() => newSingleInputEl.value?.focus())
   } else {
     officialSearch.value = ''
     void nextTick(() =>
@@ -3884,6 +3948,73 @@ onMounted(async () => {
       @cancel="confirmOpen = false"
     />
 
+    <CreateCollectionDialog
+      :open="showCreateCollection"
+      :singles="pickableSingles"
+      :busy="createCollectionBusy"
+      @close="showCreateCollection = false"
+      @submit="onSubmitCreateCollection"
+    />
+
+    <Teleport to="body">
+      <div
+        v-if="showNewSingleModal"
+        class="rules-dialog"
+        role="dialog"
+        aria-modal="true"
+        data-testid="new-single-modal"
+        :aria-label="t('media.editor.addMenuSingle')"
+        @keydown.esc="showNewSingleModal = false"
+      >
+        <div
+          class="rules-dialog__backdrop"
+          aria-hidden="true"
+          @click="showNewSingleModal = false"
+        />
+        <form
+          class="rules-dialog__panel create-dialog"
+          @submit.prevent="onSubmitNewSingle"
+        >
+          <h2 class="create-dialog__title">
+            <i
+              class="ti ti-music"
+              aria-hidden="true"
+            />
+            {{ t('media.editor.addMenuSingle') }}
+          </h2>
+          <input
+            ref="newSingleInputEl"
+            v-model="newSingleName"
+            type="text"
+            class="editor__input"
+            data-testid="modal-new-single-input"
+            :placeholder="t('media.editor.singleNamePlaceholder')"
+          >
+          <div class="create-dialog__actions">
+            <button
+              type="button"
+              class="editor__btn"
+              @click="showNewSingleModal = false"
+            >
+              {{ t('media.editor.cancel') }}
+            </button>
+            <button
+              type="submit"
+              class="editor__btn editor__btn--save"
+              data-testid="modal-new-single-submit"
+              :disabled="saving || !newSingleName.trim()"
+            >
+              <i
+                class="ti ti-music-plus"
+                aria-hidden="true"
+              />
+              {{ t('media.editor.addMenuSingle') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </Teleport>
+
     <Teleport to="body">
       <div
         v-if="rulesOpen"
@@ -4428,6 +4559,29 @@ onMounted(async () => {
   gap: 0.4rem;
   flex: 1;
   min-height: 0;
+}
+
+/* Modal de criar single (reusa .rules-dialog) */
+.create-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.create-dialog__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.create-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 /* Toggle de colapso do aside (fina, lateral) */
