@@ -35,7 +35,7 @@ afterEach(async () => {
 })
 
 describe('renderer-server — porta preferida ocupada', () => {
-  it('RED→GREEN: porta preferida ocupada cai para efêmera e serve a UI', async () => {
+  it('RED→GREEN: porta preferida ocupada preserva a origem e serve a UI in-process', async () => {
     dist = await makeDist()
     // Não ocupamos 43000 real (pode pertencer a outra instância do PIANO do usuário).
     // Usamos LOUVORJA_RENDERER_PORT (lido em startRendererServer) apontando para uma
@@ -58,11 +58,12 @@ describe('renderer-server — porta preferida ocupada', () => {
     }
     openServers.push(handle.server)
 
-    const port = Number(new URL(handle.url).port)
-    expect(port).not.toBe(busy)
-    expect(port).toBeGreaterThan(0)
+    // Lane 1c: a origem é preservada (mesma porta preferida) e servida in-process —
+    // outra porta criaria IndexedDB/localStorage novos (dados invisíveis).
+    expect(handle.url).toBe(`http://localhost:${busy}`)
+    expect(handle.inProcess).toBe(true)
 
-    const res = await fetch(handle.url + '/')
+    const res = await handle.handle(new Request(handle.url + '/'))
     expect(res.status).toBe(200)
     expect(await res.text()).toContain('id="app"')
   })

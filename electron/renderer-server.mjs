@@ -18,6 +18,7 @@
  * origem http válida e autorizável no console do Firebase (localhost).
  */
 import http from "node:http";
+import { EventEmitter } from "node:events";
 import { promises as fsPromises } from "node:fs";
 import path from "node:path";
 
@@ -54,9 +55,51 @@ function resolveDistFile(distDir, urlPath) {
   return filePath;
 }
 
+/** Resolve o arquivo do dist (ou SPA fallback). Retorna { filePath } ou null (sem index). */
+async function locateDistFile(distDir, rawUrl) {
+  const urlPath = (rawUrl || "/").split("?")[0];
+  let filePath = resolveDistFile(distDir, urlPath === "/" ? "/index.html" : urlPath);
+  let stat = filePath ? await fsPromises.stat(filePath).catch(() => null) : null;
+  if (!stat || stat.isDirectory()) {
+    filePath = path.join(distDir, "index.html");
+    stat = await fsPromises.stat(filePath).catch(() => null);
+    if (!stat) return null;
+  }
+  return filePath;
+}
+
+const RESPONSE_HEADERS = { "cache-control": "no-cache", "x-content-type-options": "nosniff" };
+
 /**
- * Sobe o server loopback. Resolve com { url, server } ou rejeita.
- * Porta preferida 43000; se ocupada, efêmera (0). Host localhost = loopback, nunca expõe rede.
+ * Handler Fetch (Request → Response) p/ `session.protocol.handle('http', …)`.
+ * Usado quando a porta preferida está ocupada: a origem http://localhost:<preferida>
+ * é preservada SEM bind TCP — IndexedDB/localStorage seguem na mesma origem.
+ */
+export function createRendererHandler(distDir, logger = console) {
+  return async function handle(request) {
+    try {
+      const filePath = await locateDistFile(distDir, new URL(request.url).pathname);
+      if (!filePath) return new Response("dist/index.html não encontrado", { status: 404 });
+      const data = await fsPromises.readFile(filePath);
+      return new Response(data, {
+        status: 200,
+        headers: {
+          ...RESPONSE_HEADERS,
+          "content-type": MIME[path.extname(filePath).toLowerCase()] ?? "application/octet-stream",
+        },
+      });
+    } catch {
+      logger.error?.("[renderer-server] erro ao servir arquivo");
+      return new Response("erro interno", { status: 500 });
+    }
+  };
+}
+
+/**
+ * Sobe o server loopback. Resolve com { url, server, inProcess?, handle? } ou rejeita.
+ * Porta preferida 43000; se ocupada, mantém a MESMA origem servida in-process
+ * (`inProcess: true` + `handle`; o main registra via session.protocol.handle).
+ * Host localhost = loopback, nunca expõe rede.
  */
 export function startRendererServer(distDir, logger = console) {
   return new Promise((resolve, reject) => {
@@ -100,7 +143,23 @@ export function startRendererServer(distDir, logger = console) {
     const PREFERRED_PORT = Number(process.env.LOUVORJA_RENDERER_PORT ?? 43000);
     server.once("error", function onEaddr(err) {
       if (err.code === "EADDRINUSE") {
-        server.listen(0, LOOPBACK_HOST, onListening);
+        // Origem = esquema+host+porta. Outra porta = IndexedDB/localStorage novos
+        // (catálogo/prefs invisíveis). Mantém http://localhost:<preferida> servido
+        // in-process pelo main (session.protocol.handle) — sem bind TCP.
+        const origin = `http://${LOOPBACK_HOST}:${PREFERRED_PORT}`;
+        const stub = Object.assign(new EventEmitter(), {
+          close(cb) {
+            stub.emit("close");
+            cb?.();
+          },
+        });
+        logger.log?.(`[renderer-server] porta ${PREFERRED_PORT} ocupada — origem preservada in-process em ${origin}`);
+        resolve({
+          url: origin,
+          server: stub,
+          inProcess: true,
+          handle: createRendererHandler(distDir, logger),
+        });
       } else {
         logger.error?.("[renderer-server] falhou:", err.message);
         reject(err);

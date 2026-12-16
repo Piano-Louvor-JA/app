@@ -2,7 +2,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain, net, screen, shell } from "electron";
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, net, screen, session, shell } from "electron";
 
 import {
 	APP_DESKTOP_ID,
@@ -1289,6 +1289,15 @@ app.whenReady().then(async () => {
         path.join(__dirname, "../dist"),
       );
       globalThis.__rendererBaseUrl = renderer.url;
+      // Lane 1c: porta preferida ocupada → mesma origem http://localhost:43000 servida
+      // in-process (sem bind TCP), preservando IndexedDB/localStorage do usuário.
+      if (renderer.inProcess) {
+        session.defaultSession.protocol.handle("http", (request) => {
+          const { hostname, port } = new URL(request.url);
+          if (hostname === "localhost" && `http://localhost:${port}` === renderer.url) return renderer.handle(request);
+          return net.fetch(request, { bypassCustomProtocolHandlers: true });
+        });
+      }
       renderer.server.on("close", () => console.log("[renderer-server] fechado"));
     } catch (err) {
       console.error("[renderer-server] indisponível — cai no loadFile:", err.message);
