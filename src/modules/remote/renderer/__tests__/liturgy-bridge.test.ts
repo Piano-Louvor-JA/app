@@ -1585,6 +1585,25 @@ describe('installRemoteLiturgyBridge', () => {
     expect(st.player.canPrevious).toBe(false) // selectedIndex ?? -1 → -1 > 0 false
   })
 
+  it('separador leva logoUrl remoto (http/https) ao celular; caminho local e não-separador ficam null', async () => {
+    hoisted.liturgyStore.currentItems = [
+      { type: 'category', name: 'ES', logoUrl: ' https://x.test/es.png ' },
+      { type: 'category', name: 'Local', logoUrl: '/home/u/logo.png' },
+      { type: 'category', name: 'Sem' },
+      { type: 'music', name: 'Hino', logoUrl: 'https://x.test/nao.png' },
+    ]
+    const { command } = await installBridge()
+    await command({ action: 'state.request', id: 197 })
+    await vi.waitFor(() => expect(hoisted.remoteApiStub.sendState).toHaveBeenCalled())
+    const st = hoisted.remoteApiStub.sendState.mock.calls.at(-1)?.[0]
+    expect(st.liturgy.items.map((i: { logoUrl: string | null }) => i.logoUrl)).toEqual([
+      'https://x.test/es.png',
+      null,
+      null,
+      null,
+    ])
+  })
+
   it('item de site leva o link para o celular abrir no navegador dele', async () => {
     hoisted.liturgyStore.currentItems = [
       { type: 'site', name: 'Site', url: ' https://www.adventistas.org ' },

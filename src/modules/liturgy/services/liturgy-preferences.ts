@@ -70,6 +70,7 @@ function normalizeItem(raw: unknown): LiturgyItem | null {
   const durationRaw = asNumberOrNull(source.durationMs)
   const notesHtml = type === 'annotation' ? sanitizeNotesHtml(asString(source.notesHtml)) : ''
   const titleColor = type === 'annotation' ? normalizeTitleColor(source.titleColor) : ''
+  const logoUrl = type === 'category' ? asString(source.logoUrl).trim() : ''
   const durationMs =
     TYPES_WITHOUT_DURATION.includes(type)
       ? 0
@@ -127,6 +128,7 @@ function normalizeItem(raw: unknown): LiturgyItem | null {
     ...(['auto','powerpoint','libreoffice','onlyoffice','wps','keynote','calligra','custom'].includes(asString(source.presentationEngine)) ? { presentationEngine: source.presentationEngine as LiturgyItem['presentationEngine'] } : {}),
     ...(notesHtml ? { notesHtml } : {}),
     ...(titleColor ? { titleColor } : {}),
+    ...(logoUrl ? { logoUrl } : {}),
   }
 }
 

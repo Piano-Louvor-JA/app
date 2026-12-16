@@ -141,6 +141,8 @@ export interface LiturgyItem {
   startTime?: string | null
   /** Horário de término da categoria/separador (HH:MM). */
   endTime?: string | null
+  /** Logo/ícone do separador (só `category`): URL http(s)/data ou caminho local. */
+  logoUrl?: string
   /** Título opcional ao lado do nome da música na listagem. */
   complementaryTitle?: string
   /** Anotações livres (em música, exibidas abaixo do álbum). */
@@ -217,6 +219,8 @@ export interface LiturgyItemDraft {
   startTime: string
   /** Horário de término (HH:MM) — usado em categorias/separadores. */
   endTime: string
+  /** Logo do separador (só category); vazio/ausente = sem logo. */
+  logoUrl?: string
   musicId: number | null
   musicMode: LiturgyMusicMode
   verseBookId: number | null

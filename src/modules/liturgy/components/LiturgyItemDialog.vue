@@ -31,6 +31,7 @@ import {
   type SljaImportSource,
 } from '../services/import-slja-to-liturgy'
 import {
+  categoryLogoSrc,
   formatMomentDuration,
   isLiturgyItemDraftValid,
   isValidLiturgyUrl,
@@ -365,6 +366,27 @@ function patch(partial: Partial<LiturgyItemDraft>) {
   emit('update:draft', { ...props.draft, ...partial })
 }
 
+/** Logo do separador (SPEC v1.1.0): escolhe imagem local; nunca embute asset. */
+async function pickCategoryLogo() {
+  const bridge = getDesktopBridge()
+  if (!isDesktopApp() || !bridge?.dialog?.openFile) {
+    filePickerError.value = t('liturgy.fields.fileDesktopOnly')
+    return
+  }
+  const result = await bridge.dialog.openFile({
+    title: t('liturgy.dialog.categoryLogoPick'),
+    filters: [
+      {
+        name: t('liturgy.dialog.categoryLogoFilter'),
+        extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'],
+      },
+    ],
+    multiple: false,
+  })
+  const path = String(Array.isArray(result) ? (result[0] ?? '') : (result ?? '')).trim()
+  if (path) patch({ logoUrl: path })
+}
+
 function selectType(type: LiturgyItemType) {
   if (sljaImporting.value) return
   if (props.lockCategory && type === 'category') return
@@ -388,6 +410,7 @@ function selectType(type: LiturgyItemType) {
     next.categoryId = props.draft.categoryId ?? null
     next.startTime = ''
     next.endTime = ''
+    next.logoUrl = ''
   }
   if (type !== 'music') {
     next.musicId = null
@@ -1245,6 +1268,48 @@ function isLightDot(hex: string): boolean {
             </div>
 
             <div
+              v-if="isCategory"
+              class="moment-dialog__section moment-dialog__logo"
+            >
+              <span class="moment-dialog__label">
+                {{ t('liturgy.dialog.categoryLogo') }}
+              </span>
+              <div class="moment-dialog__logo-row">
+                <img
+                  v-if="draft.logoUrl"
+                  class="moment-dialog__logo-preview"
+                  :src="categoryLogoSrc(draft.logoUrl)"
+                  alt=""
+                >
+                <button
+                  type="button"
+                  class="moment-dialog__file-btn"
+                  data-testid="category-logo-pick"
+                  @click="pickCategoryLogo"
+                >
+                  <i
+                    class="ti ti-photo"
+                    aria-hidden="true"
+                  />
+                  {{ t('liturgy.dialog.categoryLogoPick') }}
+                </button>
+                <button
+                  v-if="draft.logoUrl"
+                  type="button"
+                  class="moment-dialog__file-btn"
+                  data-testid="category-logo-remove"
+                  @click="patch({ logoUrl: '' })"
+                >
+                  <i
+                    class="ti ti-trash"
+                    aria-hidden="true"
+                  />
+                  {{ t('liturgy.dialog.categoryLogoRemove') }}
+                </button>
+              </div>
+            </div>
+
+            <div
               v-if="draft.type === 'scheduled'"
               class="moment-dialog__section"
             >
@@ -1901,6 +1966,19 @@ function isLightDot(hex: string): boolean {
   letter-spacing: -0.01em;
   color: #fff;
   font-variant-numeric: tabular-nums;
+}
+
+.moment-dialog__logo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.moment-dialog__logo-preview {
+  height: 1.5rem;
+  max-width: 4rem;
+  object-fit: contain;
 }
 
 .moment-dialog__file-btn {

@@ -830,6 +830,11 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
           subtitle: item.subtitle || null,
           isCategory: item.type === 'category',
           accentColor: item.accentColor || null,
+          // Logo do separador (SPEC liturgia v1.1.0): só URL http(s) — caminho local não existe no celular.
+          logoUrl:
+            item.type === 'category' && /^https?:\/\//i.test(item.logoUrl?.trim() ?? '')
+              ? item.logoUrl!.trim()
+              : null,
           done: item.done === true,
           // Site: o celular abre o link no navegador embutido dele.
           url: item.type === 'site' ? item.url?.trim() || null : null,
