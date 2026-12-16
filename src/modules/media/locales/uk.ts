@@ -209,6 +209,7 @@ export default {
       "createWithSingles": "Створити з {n} піснями",
       "createdWithFailures": "Не вдалося скопіювати {failed} з {total} пісень",
       "reservedCollectionName": "Ця назва зарезервована. Виберіть іншу назву для збірника.",
+      "existedNotice": "{n} вже є в колекції — повторно не копіювалося.",
       "copyReuseTitle": "Скопіювати «{name}» (зі словами та аудіо) до цього збірника",
       "reuseIn": "у {name}",
       "editorTitle": "Редактор тексту",

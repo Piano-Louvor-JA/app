@@ -89,4 +89,15 @@ describe('SinglesPicker', () => {
     expect(rows(x)).toHaveLength(0)
     expect(x.find('[data-testid="singles-picker-none"]').exists()).toBe(true)
   })
+  it('mutante M4: "selecionar todos" NÃO marca desabilitados nem os emite', async () => {
+    const x = mountPicker({ disabledIds: [2] })
+    await x.find('[data-testid="singles-picker-all"]').trigger('click')
+    const ids = x.emitted('update:modelValue')!.at(-1)![0] as number[]
+    expect(ids.sort()).toEqual([1, 3])
+  })
+
+  it('"selecionar todos" é no-op desabilitado quando só há desabilitados visíveis', async () => {
+    const x = mountPicker({ disabledIds: [1, 2, 3] })
+    expect((x.find('[data-testid="singles-picker-all"]').element as HTMLButtonElement).disabled).toBe(true)
+  })
 })

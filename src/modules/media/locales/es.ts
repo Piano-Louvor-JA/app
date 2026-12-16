@@ -144,6 +144,7 @@ export default {
       "createWithSingles": "Crear con {n} canción(es)",
       "createdWithFailures": "{failed} de {total} canción(es) no se pudieron copiar",
       "reservedCollectionName": "Ese nombre está reservado. Elige otro nombre para la colección.",
+      "existedNotice": "{n} ya existía(n) en la colección — no se copió de nuevo.",
       "copyReuseTitle": "Copiar “{name}” (con letra y audio) a esta colección",
       "reuseIn": "en {name}",
       "editorTitle": "Editor de letras",

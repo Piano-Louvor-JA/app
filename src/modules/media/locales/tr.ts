@@ -144,6 +144,7 @@ export default {
       "createWithSingles": "{n} şarkıyla oluştur",
       "createdWithFailures": "{total} şarkıdan {failed} tanesi kopyalanamadı",
       "reservedCollectionName": "Bu ad ayrılmıştır. Koleksiyon için başka bir ad seç.",
+      "existedNotice": "{n} zaten koleksiyonda vardı — tekrar kopyalanmadı.",
       "copyReuseTitle": "«{name}» (söz ve sesle) bu koleksiyona kopyala",
       "reuseIn": "{name} içinde",
       "editorTitle": "Şarkı Sözü Düzenleyici",

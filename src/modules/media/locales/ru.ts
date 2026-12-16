@@ -209,6 +209,7 @@ export default {
       "createWithSingles": "Создать с {n} песнями",
       "createdWithFailures": "Не удалось скопировать {failed} из {total} песен",
       "reservedCollectionName": "Это имя зарезервировано. Выберите другое имя для сборника.",
+      "existedNotice": "{n} уже есть в коллекции — повторно не копировалось.",
       "copyReuseTitle": "Скопировать «{name}» (со словами и аудио) в этот сборник",
       "reuseIn": "в {name}",
       "editorTitle": "Редактор текста",

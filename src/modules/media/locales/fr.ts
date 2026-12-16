@@ -209,6 +209,7 @@ export default {
       "createWithSingles": "Créer avec {n} chant(s)",
       "createdWithFailures": "{failed} sur {total} chant(s) n'ont pas pu être copiés",
       "reservedCollectionName": "Ce nom est réservé. Choisissez un autre nom pour la collection.",
+      "existedNotice": "{n} existai(en)t déjà dans la collection — non recopié(s).",
       "copyReuseTitle": "Copier « {name} » (avec paroles et audio) vers cette collection",
       "reuseIn": "dans {name}",
       "editorTitle": "Éditeur de paroles",

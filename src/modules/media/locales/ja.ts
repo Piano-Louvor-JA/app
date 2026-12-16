@@ -144,6 +144,7 @@ export default {
       "createWithSingles": "{n} 曲で作成",
       "createdWithFailures": "{total} 曲中 {failed} 曲をコピーできませんでした",
       "reservedCollectionName": "この名前は予約されています。コレクションに別の名前を付けてください。",
+      "existedNotice": "{n} 曲は既にコレクションにあるため、再コピーしませんでした。",
       "copyReuseTitle": "「{name}」（歌詞・音声付き）をこのコレクションにコピー",
       "reuseIn": "{name} 内",
       "editorTitle": "歌詞エディター",

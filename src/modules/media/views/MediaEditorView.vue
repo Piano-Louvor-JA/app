@@ -385,12 +385,15 @@ const pickableSingles = ref<PickableSingle[]>([])
 const showNewSingleModal = ref(false)
 const newSingleInputEl = ref<HTMLInputElement | null>(null)
 
+/** Teto p/ listar singles no dialog: API pendurada não trava a criação (cai p/ locais). */
+const PICKER_LIST_TIMEOUT_MS = 4000
+
 /** Abre o dialog já com os singles que existem (local + remoto) p/ reaproveitar. */
 async function openCreateCollection(): Promise<void> {
   pendingCreatedCollection = null
   showCreateCollection.value = true
   try {
-    const all = await listAllCustomMusics()
+    const all = await listAllCustomMusics({ timeoutMs: PICKER_LIST_TIMEOUT_MS })
     pickableSingles.value = all.map((m) => ({
       id: m.id,
       name: m.name,
@@ -433,9 +436,11 @@ async function onSubmitCreateCollection(payload: { name: string; singleIds: numb
       pendingCreatedCollection = { id: created.id, name: payload.name }
     }
     let failed = 0
+    let existed = 0
     for (const sourceId of payload.singleIds) {
       const copied = await copyCustomMusic(created.id, sourceId)
       if (!copied) failed++
+      else if (copied.existed) existed++
     }
     allCustomMusicsCache = null
     await refreshCollections()
@@ -444,6 +449,9 @@ async function onSubmitCreateCollection(payload: { name: string; singleIds: numb
     if (failed > 0) {
       notify(t('media.editor.createdWithFailures', { failed, total: payload.singleIds.length }), true)
       if (failed === payload.singleIds.length) return
+    } else if (existed > 0) {
+      // AC3: dedupe é por NOME (custom-catalog): homônimos colapsam. Avisar, não calar.
+      notify(t('media.editor.existedNotice', { n: existed }))
     } else {
       notify(localOnly ? t('media.editor.createdLocally') : t('media.editor.createdVisibility', { visibility: t('media.visibility.private') }))
     }

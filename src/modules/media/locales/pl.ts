@@ -139,6 +139,7 @@ export default {
       "createWithSingles": "Utwórz z {n} utworami",
       "createdWithFailures": "Nie udało się skopiować {failed} z {total} utworów",
       "reservedCollectionName": "Ta nazwa jest zarezerwowana. Wybierz inną nazwę kolekcji.",
+      "existedNotice": "{n} już było w kolekcji — nie skopiowano ponownie.",
       "copyReuseTitle": "Kopiuj “{name}” (z tekstem i dźwiękiem) do tej kolekcji",
       "reuseIn": "w {name}",
       "editorTitle": "Edytor tekstu",

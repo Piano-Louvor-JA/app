@@ -144,6 +144,7 @@ export default {
       "createWithSingles": "إنشاء مع {n} أغنية",
       "createdWithFailures": "تعذّر نسخ {failed} من {total} أغنية",
       "reservedCollectionName": "هذا الاسم محجوز. اختر اسمًا آخر للمجموعة.",
+      "existedNotice": "{n} موجودة مسبقًا في المجموعة — لم تُنسخ مرة أخرى.",
       "copyReuseTitle": "نسخ «{name}» (مع الكلمات والصوت) إلى هذه المجموعة",
       "reuseIn": "في {name}",
       "editorTitle": "محرر الكلمات",

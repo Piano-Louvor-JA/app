@@ -139,6 +139,7 @@ export default {
       "createWithSingles": "Crea con {n} brano/i",
       "createdWithFailures": "{failed} di {total} brano/i non copiato/i",
       "reservedCollectionName": "Questo nome è riservato. Scegli un altro nome per la raccolta.",
+      "existedNotice": "{n} già presente/i nella raccolta — non copiato/i di nuovo.",
       "copyReuseTitle": "Copia “{name}” (con testo e audio) in questa raccolta",
       "reuseIn": "in {name}",
       "editorTitle": "Editor dei testi",

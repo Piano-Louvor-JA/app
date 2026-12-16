@@ -144,6 +144,7 @@ export default {
       "createWithSingles": "用 {n} 首歌创建",
       "createdWithFailures": "{total} 首中有 {failed} 首复制失败",
       "reservedCollectionName": "该名称为保留名称，请为合集选择其他名称。",
+      "existedNotice": "{n} 首已在合集中，未重复复制。",
       "copyReuseTitle": "复制「{name}」（含歌词和音频）到此合集",
       "reuseIn": "在 {name} 中",
       "editorTitle": "歌词编辑器",

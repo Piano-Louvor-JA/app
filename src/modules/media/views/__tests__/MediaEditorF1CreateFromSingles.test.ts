@@ -233,6 +233,17 @@ describe('F1 — review adversarial (regressões achadas na revisão)', () => {
   })
 })
 
+describe('F1 — achados do Architect (revisão independente §12b)', () => {
+  it('listagem de singles usa timeout (API pendurada não trava o dialog)', async () => {
+    const w = await mountEditor()
+    await w.find('[data-testid="onboarding-collection"]').trigger('click')
+    await flushPromises()
+    const calls = mocks.listAllCustomMusics.mock.calls as unknown as Array<[{ timeoutMs?: number }?]>
+    const opened = calls.at(-1)?.[0]
+    expect(opened?.timeoutMs).toBeGreaterThan(0)
+  })
+})
+
 describe('F1 — "Novo single" abre modal', () => {
   it('onboarding-single abre o modal e criar chama createCustomMusic', async () => {
     const w = await mountEditor()
@@ -244,5 +255,40 @@ describe('F1 — "Novo single" abre modal', () => {
     await flushPromises()
     expect(mocks.createCustomMusic).toHaveBeenCalled()
     expect(q('new-single-modal')).toBeNull()
+  })
+})
+
+describe('F1 — AC3 dedupe informado (existed:true)', () => {
+  async function submitWith(ids: number[]) {
+    const w = await mountEditor()
+    await w.find('[data-testid="onboarding-collection"]').trigger('click')
+    await flushPromises()
+    await type('create-collection-name', 'Dup')
+    for (const id of ids) q(`singles-picker-row-${id}`)!.click()
+    await flushPromises()
+    q('create-collection-submit')!.click()
+    await flushPromises()
+  }
+
+  it('todas já existiam: avisa "já existia" (não diz que copiou) e fecha o dialog', async () => {
+    mocks.copyCustomMusic.mockResolvedValue({ id: 5, existed: true })
+    await submitWith([11, 12])
+    expect(document.body.textContent).toContain('media.editor.existedNotice')
+    expect(document.body.textContent).toContain('"n":2')
+    expect(q('create-collection-dialog')).toBeNull()
+  })
+
+  it('mistura (1 nova + 1 existente): avisa só a contagem das existentes', async () => {
+    mocks.copyCustomMusic
+      .mockResolvedValueOnce({ id: 600 })
+      .mockResolvedValueOnce({ id: 5, existed: true })
+    await submitWith([11, 12])
+    expect(document.body.textContent).toContain('media.editor.existedNotice')
+    expect(document.body.textContent).toContain('"n":1')
+  })
+
+  it('nenhuma existente: NÃO mostra aviso de dedupe', async () => {
+    await submitWith([11])
+    expect(document.body.textContent).not.toContain('media.editor.existedNotice')
   })
 })

@@ -144,6 +144,7 @@ export default {
       "createWithSingles": "Create with {n} song(s)",
       "createdWithFailures": "{failed} of {total} song(s) could not be copied",
       "reservedCollectionName": "That name is reserved. Choose another name for the collection.",
+      "existedNotice": "{n} already existed in the collection — not copied again.",
       "copyReuseTitle": "Copy “{name}” (with lyrics and audio) to this collection",
       "reuseIn": "in {name}",
       "editorTitle": "Lyrics Editor",

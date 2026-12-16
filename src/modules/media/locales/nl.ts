@@ -139,6 +139,7 @@ export default {
       "createWithSingles": "Maken met {n} nummer(s)",
       "createdWithFailures": "{failed} van {total} nummer(s) kon(den) niet worden gekopieerd",
       "reservedCollectionName": "Die naam is gereserveerd. Kies een andere naam voor de collectie.",
+      "existedNotice": "{n} stond(en) al in de collectie — niet opnieuw gekopieerd.",
       "copyReuseTitle": "“{name}” kopiëren (met tekst en audio) naar deze collectie",
       "reuseIn": "in {name}",
       "editorTitle": "Teksteditor",
