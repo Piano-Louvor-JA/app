@@ -341,8 +341,8 @@ export function buildLiturgyItemFromDraft(
       type === 'category' ? normalizeLiturgyTimeHHmm(draft.endTime) : null,
   }
 
-  const logoUrl = type === 'category' ? draft.logoUrl?.trim() : ''
-  if (logoUrl) item.logoUrl = logoUrl
+  const logoId = type === 'category' ? draft.logoId?.trim() : ''
+  if (logoId) item.logoId = logoId
 
   if (type === 'playlist') {
     item.playlistId = draft.playlistId?.trim() || null
@@ -459,15 +459,6 @@ export function notesFromSubtitle(item: LiturgyItem): string {
   return auto.has(value) ? '' : subtitle
 }
 
-/** `src` do logo do separador: http(s)/data/file passam; caminho local vira file://. */
-export function categoryLogoSrc(logoUrl: string | undefined): string {
-  const raw = (logoUrl ?? '').trim()
-  if (!raw) return ''
-  if (/^(https?:|data:image\/|file:|blob:)/i.test(raw)) return raw
-  const path = raw.replace(/\\/g, '/')
-  return encodeURI(path.startsWith('/') ? `file://${path}` : `file:///${path}`)
-}
-
 export function draftFromLiturgyItem(item: LiturgyItem): LiturgyItemDraft {
   return {
     type: item.type,
@@ -520,7 +511,7 @@ export function draftFromLiturgyItem(item: LiturgyItem): LiturgyItemDraft {
     presentationEngine: item.presentationEngine ?? 'auto',
     notesHtml: item.type === 'annotation' ? (item.notesHtml ?? '') : '',
     titleColor: item.type === 'annotation' ? normalizeTitleColor(item.titleColor) : '',
-    logoUrl: item.type === 'category' ? (item.logoUrl ?? '') : '',
+    logoId: item.type === 'category' ? (item.logoId ?? '') : '',
   }
 }
 

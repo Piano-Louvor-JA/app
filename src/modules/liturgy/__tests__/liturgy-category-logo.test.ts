@@ -1,11 +1,24 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
 
+const logos = vi.hoisted(() => ({
+  local: new Set<string>(),
+  ensure: vi.fn(),
+  desktop: true,
+}))
 vi.mock('@shared/services/desktop-bridge', () => ({
   isElectronShell: vi.fn(() => false),
+  isDesktopApp: () => logos.desktop,
   getDesktopBridge: vi.fn(() => null),
+}))
+vi.mock('../composables/useLiturgyLogos', () => ({
+  useLiturgyLogos: () => ({
+    isLocal: (id: string) => logos.local.has(id),
+    ensure: logos.ensure,
+    refresh: vi.fn(async () => {}),
+  }),
 }))
 vi.mock('../composables/useExternalPlayerChoices', async () => {
   const { ref } = await import('vue')
@@ -57,85 +70,113 @@ function mountItem(item: Record<string, unknown>) {
   })
 }
 
-describe('logo do separador — L1/L2/L3 render', () => {
-  it('L1: separador com logoUrl renderiza img com alt = nome', () => {
-    const w = mountItem({ ...category, logoUrl: 'https://x.test/logo.png' })
+describe('logo do separador — L1/L2/L3 render (logoId)', () => {
+  beforeEach(() => {
+    logos.local = new Set()
+    logos.ensure.mockClear()
+    logos.desktop = true
+  })
+
+  it('L1: logoId com arquivo local renderiza img local:// com alt = nome', () => {
+    logos.local.add('escola-sabatina')
+    const w = mountItem({ ...category, logoId: 'escola-sabatina' })
     const img = w.find('[data-testid="liturgy-category-logo"]')
     expect(img.exists()).toBe(true)
-    expect(img.attributes('src')).toBe('https://x.test/logo.png')
+    expect(img.attributes('src')).toBe('local://media/modulos/liturgia/logos/escola-sabatina.png')
     expect(img.attributes('alt')).toBe('Escola Sabatina')
   })
 
-  it('L1: caminho local vira URL file://', () => {
-    const w = mountItem({ ...category, logoUrl: '/home/u/logo ES.png' })
-    expect(w.find('[data-testid="liturgy-category-logo"]').attributes('src')).toBe('file:///home/u/logo%20ES.png')
-  })
-
-  it('L1: sem logoUrl não renderiza nada', () => {
+  it('L1: sem logoId não renderiza nada nem baixa', () => {
     expect(mountItem(category).find('[data-testid="liturgy-category-logo"]').exists()).toBe(false)
+    expect(logos.ensure).not.toHaveBeenCalled()
   })
 
-  it('L2: item que não é category ignora logoUrl', () => {
-    const w = mountItem({ ...base, id: 'm1', type: 'music', name: 'Digno', logoUrl: 'https://x.test/logo.png' })
+  it('L2: item que não é category ignora logoId (sem img, sem download)', () => {
+    logos.local.add('escola-sabatina')
+    const w = mountItem({ ...base, id: 'm1', type: 'music', name: 'Digno', logoId: 'escola-sabatina' })
     expect(w.find('[data-testid="liturgy-category-logo"]').exists()).toBe(false)
+    expect(logos.ensure).not.toHaveBeenCalled()
+  })
+
+  it('L3: arquivo ausente: sem img quebrada, título/horário intactos e dispara download sob demanda', () => {
+    const w = mountItem({ ...category, logoId: 'escola-sabatina' })
+    expect(w.find('[data-testid="liturgy-category-logo"]').exists()).toBe(false)
+    expect(w.text()).toContain('Escola Sabatina')
+    expect(w.find('.liturgy-item__type--range').exists()).toBe(true)
+    expect(logos.ensure).toHaveBeenCalledWith('escola-sabatina')
+  })
+
+  it('L3: logoId desconhecido (manifesto antigo) não renderiza nem quebra', () => {
+    const w = mountItem({ ...category, logoId: 'nao-existe' })
+    expect(w.find('[data-testid="liturgy-category-logo"]').exists()).toBe(false)
+    expect(w.text()).toContain('Escola Sabatina')
   })
 
   it('L3: onerror oculta a imagem; título e horário seguem', async () => {
-    const w = mountItem({ ...category, logoUrl: 'https://x.test/quebrado.png' })
+    logos.local.add('escola-sabatina')
+    const w = mountItem({ ...category, logoId: 'escola-sabatina' })
     await w.find('[data-testid="liturgy-category-logo"]').trigger('error')
     expect(w.find('[data-testid="liturgy-category-logo"]').exists()).toBe(false)
     expect(w.text()).toContain('Escola Sabatina')
     expect(w.find('.liturgy-item__type--range').exists()).toBe(true)
   })
+
+  it('L8/D9: web (sem desktop) usa URL da API direto, sem baixar', () => {
+    logos.desktop = false
+    const w = mountItem({ ...category, logoId: 'escola-sabatina' })
+    const src = w.find('[data-testid="liturgy-category-logo"]').attributes('src')
+    expect(src).toMatch(/^https?:\/\/.+\/modulos\/liturgia\/logos\/escola-sabatina\.png$/)
+    expect(logos.ensure).not.toHaveBeenCalled()
+  })
 })
 
 describe('logo do separador — L4/L5 persistência', () => {
-  const draft = { ...DEFAULT_LITURGY_ITEM_DRAFT, type: 'category' as const, name: 'ES', startTime: '09:00', logoUrl: '/a/logo.png' }
+  const draft = { ...DEFAULT_LITURGY_ITEM_DRAFT, type: 'category' as const, name: 'ES', startTime: '09:00', logoId: 'escola-sabatina' }
 
-  it('L4: draft→item→draft preserva logoUrl (category)', () => {
+  it('L4: draft→item→draft preserva logoId (category)', () => {
     const item = buildLiturgyItemFromDraft(draft, ctx)
-    expect(item.logoUrl).toBe('/a/logo.png')
-    expect(draftFromLiturgyItem(item).logoUrl).toBe('/a/logo.png')
+    expect(item.logoId).toBe('escola-sabatina')
+    expect(draftFromLiturgyItem(item).logoId).toBe('escola-sabatina')
   })
 
-  it('L4: remover (vazio) não grava logoUrl', () => {
-    const item = buildLiturgyItemFromDraft({ ...draft, logoUrl: '  ' }, ctx)
-    expect('logoUrl' in item).toBe(false)
+  it('L4: remover (vazio) não grava logoId', () => {
+    const item = buildLiturgyItemFromDraft({ ...draft, logoId: '  ' }, ctx)
+    expect('logoId' in item).toBe(false)
   })
 
-  it('D1/L2: tipo != category descarta logoUrl ao construir', () => {
+  it('D1/L2: tipo != category descarta logoId ao construir', () => {
     const item = buildLiturgyItemFromDraft(
-      { ...DEFAULT_LITURGY_ITEM_DRAFT, type: 'annotation', name: 'N', categoryId: 'c1', logoUrl: '/a/logo.png' },
+      { ...DEFAULT_LITURGY_ITEM_DRAFT, type: 'annotation', name: 'N', categoryId: 'c1', logoId: 'escola-sabatina' },
       ctx,
     )
-    expect('logoUrl' in item).toBe(false)
+    expect('logoId' in item).toBe(false)
   })
 
-  it('L5: salvar/carregar (normalize) preserva logoUrl só em category', () => {
+  it('L5: salvar/carregar (normalize) preserva logoId só em category', () => {
     const state = normalizeLiturgyState({
       weekdays: {
         saturday: [
-          { ...category, logoUrl: '/a/logo.png' },
-          { ...base, id: 'm1', type: 'annotation', name: 'N', categoryId: 'c1', logoUrl: '/a/x.png' },
+          { ...category, logoId: 'escola-sabatina' },
+          { ...base, id: 'm1', type: 'annotation', name: 'N', categoryId: 'c1', logoId: 'escola-sabatina' },
         ],
       },
     })
-    expect(state.weekdays.saturday[0]!.logoUrl).toBe('/a/logo.png')
-    expect('logoUrl' in state.weekdays.saturday[1]!).toBe(false)
+    expect(state.weekdays.saturday[0]!.logoId).toBe('escola-sabatina')
+    expect('logoId' in state.weekdays.saturday[1]!).toBe(false)
   })
 
-  it('L5: export→import JSON preserva logoUrl', () => {
-    const state = normalizeLiturgyState({ weekdays: { saturday: [{ ...category, logoUrl: 'https://x.test/l.png' }] } })
+  it('L5: export→import JSON preserva logoId', () => {
+    const state = normalizeLiturgyState({ weekdays: { saturday: [{ ...category, logoId: 'escola-sabatina' }] } })
     const parsed = parseLiturgyImport(JSON.stringify(buildLiturgyExport(state)))
     expect(parsed.ok).toBe(true)
-    if (parsed.ok) expect(parsed.data.weekdays.saturday[0]!.logoUrl).toBe('https://x.test/l.png')
+    if (parsed.ok) expect(parsed.data.weekdays.saturday[0]!.logoId).toBe('escola-sabatina')
   })
 
-  it('L5: arquivo sem o campo importa sem erro e sem logoUrl', () => {
+  it('L5: arquivo sem o campo importa sem erro e sem logoId', () => {
     const state = normalizeLiturgyState({ weekdays: { saturday: [category] } })
     const parsed = parseLiturgyImport(JSON.stringify(buildLiturgyExport(state)))
     expect(parsed.ok).toBe(true)
-    if (parsed.ok) expect('logoUrl' in parsed.data.weekdays.saturday[0]!).toBe(false)
+    if (parsed.ok) expect('logoId' in parsed.data.weekdays.saturday[0]!).toBe(false)
   })
 
   it('L5: .ja do Delphi (sem campo de logo) importa sem erro', () => {

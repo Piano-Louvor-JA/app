@@ -1033,6 +1033,60 @@ export function registerWorkspaceIpc() {
     }
   })
 
+  // SPEC liturgia-logo-separador v1.2.0: logos baixados da API sob demanda (nunca no instalador).
+  const LOGO_REMOTE_PREFIX = `${WORKSPACE_DIRS.modulos}/${WORKSPACE_DIRS.liturgia}/${WORKSPACE_DIRS.liturgiaLogos}/`
+  const LOGO_EXT = /\.(png|jpe?g|webp)$/i
+  const isSafeLogoName = (name) => name === path.basename(name) && !name.endsWith('.part') && LOGO_EXT.test(name) && !/[\\/:*?"<>|]/.test(name) && !name.startsWith('.')
+
+  ipcMain.handle('liturgia-logos:list', async () => {
+    try {
+      const dir = getWorkspacePaths().liturgiaLogos
+      if (!existsSync(dir)) return { ok: true, files: [] }
+      const entries = await readdir(dir, { withFileTypes: true })
+      return { ok: true, files: entries.filter((e) => e.isFile() && isSafeLogoName(e.name)).map((e) => e.name) }
+    } catch (error) {
+      console.error('[ipc] liturgia-logos:list', error)
+      return { ok: false, files: [] }
+    }
+  })
+
+  ipcMain.handle('liturgia-logos:download', async (event, relativePath, fileName) => {
+    try {
+      const dir = getWorkspacePaths().liturgiaLogos
+      const safeRelative = String(relativePath || '').replace(/^\/+/, '')
+      const file = String(fileName || '')
+      if (!safeRelative.startsWith(LOGO_REMOTE_PREFIX) || safeRelative.slice(LOGO_REMOTE_PREFIX.length) !== file || safeRelative.includes('..')) {
+        return { ok: false, reason: 'invalid_path' }
+      }
+      if (!isSafeLogoName(file)) return { ok: false, reason: 'invalid_file' }
+      if (!existsSync(dir)) mkdirSync(dir, { recursive: true, mode: 0o700 })
+      return await downloadFundoMusical({
+        dir,
+        fileName: file,
+        url: `${API_BASE_URL.replace(/\/+$/, '')}/file/${safeRelative}`,
+        fetchImpl: pianoNetFetch,
+        onProgress: (progress) => {
+          const sender = event?.sender
+          if (sender && !sender.isDestroyed?.()) sender.send('liturgia-logos:download-progress', progress)
+        },
+      })
+    } catch (error) {
+      console.error('[ipc] liturgia-logos:download', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
+  ipcMain.handle('liturgia-logos:cancel-download', async (_event, fileName, mode) => {
+    try {
+      const file = String(fileName || '')
+      if (!isSafeLogoName(file)) return { ok: false, reason: 'invalid_file' }
+      return await cancelFundoMusicalDownload(getWorkspacePaths().liturgiaLogos, file, mode === 'pause' ? 'pause' : 'stop')
+    } catch (error) {
+      console.error('[ipc] liturgia-logos:cancel-download', error)
+      return { ok: false, reason: 'error' }
+    }
+  })
+
   ipcMain.handle('fundos-musicais:list', async () => {
     try {
       const { sistema, usuario } = resolveFundosMusicaisDirs()

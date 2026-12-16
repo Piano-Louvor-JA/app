@@ -773,7 +773,7 @@ export const useLiturgyStore = defineStore('liturgy', () => {
       categoryId: type === 'category' ? null : itemDraft.value.categoryId,
       startTime: type === 'category' ? itemDraft.value.startTime : '',
       endTime: type === 'category' ? itemDraft.value.endTime : '',
-      logoUrl: type === 'category' ? itemDraft.value.logoUrl : '',
+      logoId: type === 'category' ? itemDraft.value.logoId : '',
     }
   }
 
