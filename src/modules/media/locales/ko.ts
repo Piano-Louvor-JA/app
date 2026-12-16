@@ -143,6 +143,7 @@ export default {
       "pickerCopyNote": "곡은 컬렉션으로 복사되며 원본은 그대로 유지됩니다.",
       "createWithSingles": "{n}곡으로 만들기",
       "createdWithFailures": "{total}곡 중 {failed}곡을 복사하지 못했습니다",
+      "reservedCollectionName": "이 이름은 예약되어 있습니다. 컬렉션에 다른 이름을 사용하세요.",
       "copyReuseTitle": "「{name}」(가사·오디오 포함)을 이 컬렉션에 복사",
       "reuseIn": "{name} 안에",
       "editorTitle": "가사 편집기",

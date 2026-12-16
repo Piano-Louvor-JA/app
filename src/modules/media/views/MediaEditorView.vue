@@ -387,6 +387,7 @@ const newSingleInputEl = ref<HTMLInputElement | null>(null)
 
 /** Abre o dialog já com os singles que existem (local + remoto) p/ reaproveitar. */
 async function openCreateCollection(): Promise<void> {
+  pendingCreatedCollection = null
   showCreateCollection.value = true
   try {
     const all = await listAllCustomMusics()
@@ -404,17 +405,32 @@ async function openCreateCollection(): Promise<void> {
 /**
  * Cria a coleção e COPIA cada single escolhido (reuso = cópia, rotulado na UI).
  * Falha ao criar → nada é copiado e o dialog fica aberto. Falha parcial → o que
- * já foi copiado é MANTIDO, e o usuário é avisado de quantos falharam.
+ * já foi copiado é MANTIDO e avisa quantos falharam. Falha TOTAL → o dialog
+ * fica aberto e a coleção já criada é REUSADA no reenvio (nunca cria duplicata).
  */
+let pendingCreatedCollection: { id: number; name: string } | null = null
+const isReservedCollectionName = (name: string): boolean =>
+  name.trim().toLowerCase() === SINGLES_COLLECTION_NAME.toLowerCase()
+
 async function onSubmitCreateCollection(payload: { name: string; singleIds: number[] }): Promise<void> {
   if (createCollectionBusy.value) return
+  // "Singles" é o backing oculto: criar outra com esse nome duplicaria a view.
+  if (isReservedCollectionName(payload.name)) {
+    notify(t('media.editor.reservedCollectionName'), true)
+    return
+  }
   createCollectionBusy.value = true
   try {
     const localOnly = !getAuthSession()
-    const created = await createCustomCollection(payload.name, undefined, undefined, 'private')
+    let created: { id: number } | null =
+      pendingCreatedCollection?.name === payload.name ? pendingCreatedCollection : null
     if (!created) {
-      notify(t('media.editor.createCollectionFailed'), true)
-      return
+      created = await createCustomCollection(payload.name, undefined, undefined, 'private')
+      if (!created) {
+        notify(t('media.editor.createCollectionFailed'), true)
+        return
+      }
+      pendingCreatedCollection = { id: created.id, name: payload.name }
     }
     let failed = 0
     for (const sourceId of payload.singleIds) {
@@ -431,6 +447,7 @@ async function onSubmitCreateCollection(payload: { name: string; singleIds: numb
     } else {
       notify(localOnly ? t('media.editor.createdLocally') : t('media.editor.createdVisibility', { visibility: t('media.visibility.private') }))
     }
+    pendingCreatedCollection = null
     showCreateCollection.value = false
   } finally {
     createCollectionBusy.value = false

@@ -143,6 +143,7 @@ export default {
       "pickerCopyNote": "曲はコレクションにコピーされ、元の曲はそのまま残ります。",
       "createWithSingles": "{n} 曲で作成",
       "createdWithFailures": "{total} 曲中 {failed} 曲をコピーできませんでした",
+      "reservedCollectionName": "この名前は予約されています。コレクションに別の名前を付けてください。",
       "copyReuseTitle": "「{name}」（歌詞・音声付き）をこのコレクションにコピー",
       "reuseIn": "{name} 内",
       "editorTitle": "歌詞エディター",

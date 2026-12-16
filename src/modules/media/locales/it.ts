@@ -138,6 +138,7 @@ export default {
       "pickerCopyNote": "I brani vengono copiati nella raccolta; gli originali restano dove sono.",
       "createWithSingles": "Crea con {n} brano/i",
       "createdWithFailures": "{failed} di {total} brano/i non copiato/i",
+      "reservedCollectionName": "Questo nome è riservato. Scegli un altro nome per la raccolta.",
       "copyReuseTitle": "Copia “{name}” (con testo e audio) in questa raccolta",
       "reuseIn": "in {name}",
       "editorTitle": "Editor dei testi",

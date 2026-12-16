@@ -143,6 +143,7 @@ export default {
       "pickerCopyNote": "गीत संग्रह में कॉपी होते हैं; मूल गीत अपनी जगह रहते हैं।",
       "createWithSingles": "{n} गीतों के साथ बनाएँ",
       "createdWithFailures": "{total} में से {failed} गीत कॉपी नहीं हो सके",
+      "reservedCollectionName": "यह नाम आरक्षित है। संग्रह के लिए कोई दूसरा नाम चुनें।",
       "copyReuseTitle": "«{name}» (बोल और ऑडियो सहित) इस संग्रह में कॉपी करें",
       "reuseIn": "{name} में",
       "editorTitle": "गीत संपादक",

@@ -138,6 +138,7 @@ export default {
       "pickerCopyNote": "Nummers worden naar de collectie gekopieerd; de originelen blijven staan.",
       "createWithSingles": "Maken met {n} nummer(s)",
       "createdWithFailures": "{failed} van {total} nummer(s) kon(den) niet worden gekopieerd",
+      "reservedCollectionName": "Die naam is gereserveerd. Kies een andere naam voor de collectie.",
       "copyReuseTitle": "“{name}” kopiëren (met tekst en audio) naar deze collectie",
       "reuseIn": "in {name}",
       "editorTitle": "Teksteditor",

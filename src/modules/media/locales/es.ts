@@ -143,6 +143,7 @@ export default {
       "pickerCopyNote": "Las canciones se copian a la colección; las originales siguen donde están.",
       "createWithSingles": "Crear con {n} canción(es)",
       "createdWithFailures": "{failed} de {total} canción(es) no se pudieron copiar",
+      "reservedCollectionName": "Ese nombre está reservado. Elige otro nombre para la colección.",
       "copyReuseTitle": "Copiar “{name}” (con letra y audio) a esta colección",
       "reuseIn": "en {name}",
       "editorTitle": "Editor de letras",

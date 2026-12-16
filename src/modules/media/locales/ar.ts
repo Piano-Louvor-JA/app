@@ -143,6 +143,7 @@ export default {
       "pickerCopyNote": "تُنسخ الأغاني إلى المجموعة؛ وتبقى الأصلية في مكانها.",
       "createWithSingles": "إنشاء مع {n} أغنية",
       "createdWithFailures": "تعذّر نسخ {failed} من {total} أغنية",
+      "reservedCollectionName": "هذا الاسم محجوز. اختر اسمًا آخر للمجموعة.",
       "copyReuseTitle": "نسخ «{name}» (مع الكلمات والصوت) إلى هذه المجموعة",
       "reuseIn": "في {name}",
       "editorTitle": "محرر الكلمات",

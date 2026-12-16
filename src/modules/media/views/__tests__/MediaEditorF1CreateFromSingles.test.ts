@@ -189,6 +189,50 @@ describe('F1 — criar coleção a partir de singles existentes (onboarding)', (
   })
 })
 
+describe('F1 — review adversarial (regressões achadas na revisão)', () => {
+  it('falha TOTAL na cópia: reenviar NÃO cria 2ª coleção (reusa a já criada)', async () => {
+    mocks.copyCustomMusic.mockResolvedValue(null)
+    const w = await mountEditor()
+    await w.find('[data-testid="onboarding-collection"]').trigger('click')
+    await flushPromises()
+    await type('create-collection-name', 'Reenvio')
+    q('singles-picker-row-11')!.click()
+    await flushPromises()
+    q('create-collection-submit')!.click()
+    await flushPromises()
+    expect(mocks.createCustomCollection).toHaveBeenCalledTimes(1)
+    expect(q('create-collection-dialog')).not.toBeNull()
+
+    // usuário tenta de novo (agora a cópia funciona)
+    mocks.copyCustomMusic.mockResolvedValue({ id: 600 })
+    q('create-collection-submit')!.click()
+    await flushPromises()
+    expect(mocks.createCustomCollection).toHaveBeenCalledTimes(1) // NÃO criou outra
+    expect(mocks.copyCustomMusic).toHaveBeenCalledTimes(2)
+    expect(q('create-collection-dialog')).toBeNull()
+  })
+
+  it('nome reservado "Singles" é recusado (não duplica o backing oculto)', async () => {
+    const w = await mountEditor()
+    await w.find('[data-testid="onboarding-collection"]').trigger('click')
+    await flushPromises()
+    await type('create-collection-name', '  singles ')
+    q('create-collection-submit')!.click()
+    await flushPromises()
+    expect(mocks.createCustomCollection).not.toHaveBeenCalled()
+    expect(q('create-collection-dialog')).not.toBeNull()
+  })
+
+  it('erro ao listar singles: dialog abre mesmo assim (coleção vazia continua possível)', async () => {
+    mocks.listAllCustomMusics.mockRejectedValueOnce(new Error('offline'))
+    const w = await mountEditor()
+    await w.find('[data-testid="onboarding-collection"]').trigger('click')
+    await flushPromises()
+    expect(q('create-collection-dialog')).not.toBeNull()
+    expect(q('singles-picker-none')).not.toBeNull()
+  })
+})
+
 describe('F1 — "Novo single" abre modal', () => {
   it('onboarding-single abre o modal e criar chama createCustomMusic', async () => {
     const w = await mountEditor()

@@ -208,6 +208,7 @@ export default {
       "pickerCopyNote": "Les chants sont copiés dans la collection ; les originaux restent en place.",
       "createWithSingles": "Créer avec {n} chant(s)",
       "createdWithFailures": "{failed} sur {total} chant(s) n'ont pas pu être copiés",
+      "reservedCollectionName": "Ce nom est réservé. Choisissez un autre nom pour la collection.",
       "copyReuseTitle": "Copier « {name} » (avec paroles et audio) vers cette collection",
       "reuseIn": "dans {name}",
       "editorTitle": "Éditeur de paroles",
