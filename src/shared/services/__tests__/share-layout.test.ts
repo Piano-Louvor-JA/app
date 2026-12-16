@@ -5,6 +5,7 @@ import {
   normalizeShareLayout,
   resolveShareSlot,
   readPopupShareLayout,
+  SHARE_LAYOUT_MODULES,
   shareLayoutClearsStageBackground,
   shareLayoutPreviewFractions,
   shareLayoutShrinksOthers,
@@ -12,6 +13,13 @@ import {
 
 describe('share-layout', () => {
   const bounds = { x: 100, y: 50, width: 1000, height: 1000 }
+
+  it('Bíblia ganha o seletor de palco como os temporizadores', () => {
+    for (const id of ['clock', 'timer', 'countdown', 'annotation', 'bible']) {
+      expect(SHARE_LAYOUT_MODULES.has(id)).toBe(true)
+    }
+    expect(SHARE_LAYOUT_MODULES.has('random')).toBe(false)
+  })
 
   it('normaliza layout inválido para split', () => {
     expect(normalizeShareLayout('nope')).toBe(DEFAULT_SHARE_LAYOUT)

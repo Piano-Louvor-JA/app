@@ -1,5 +1,6 @@
 /**
- * Modalidades de “Compartilhar” para temporizadores (relógio/cronômetro/timer).
+ * Modalidades de “Compartilhar” para temporizadores (relógio/cronômetro/timer),
+ * anotação e Bíblia.
  * `split` é o comportamento clássico (metade da tela); os demais posicionam
  * a janela em uma faixa/canto sem encolher a projeção principal.
  */
@@ -21,7 +22,7 @@ export type ShareLayoutId = (typeof SHARE_LAYOUT_IDS)[number]
 export const DEFAULT_SHARE_LAYOUT: ShareLayoutId = 'split'
 
 /** Módulos que ganham o seletor de palco no modo Compartilhar. */
-export const SHARE_LAYOUT_MODULES = new Set(['clock', 'timer', 'countdown', 'annotation'])
+export const SHARE_LAYOUT_MODULES = new Set(['clock', 'timer', 'countdown', 'annotation', 'bible'])
 
 export type Rect = { x: number; y: number; width: number; height: number }
 
