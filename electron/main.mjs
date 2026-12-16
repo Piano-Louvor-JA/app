@@ -14,6 +14,7 @@ import { APP_PRODUCT_NAME } from "./constants.mjs";
 import { startRendererServer, rendererUrl } from "./renderer-server.mjs";
 import { configureUserDataPath } from "./user-data-path.mjs";
 import { checkEulaAcceptance, registerEulaIpc } from "./eula.mjs";
+import { eulaLocale } from "./eula-locale.mjs";
 import { resolveAppLocale } from "./locale.mjs";
 import { registerDesktopFonts } from "./fonts/register.mjs";
 import { registerWorkspaceIpc } from "./ipc/register.mjs";
@@ -1322,7 +1323,7 @@ app.whenReady().then(async () => {
 
 		locale = resolveAppLocale(app.getLocale());
 
-		if (!(await checkEulaAcceptance(locale))) {
+		if (!(await checkEulaAcceptance(eulaLocale(app.getLocale())))) {
 			closeSplash();
 			app.quit();
 			return;
@@ -1336,7 +1337,7 @@ app.whenReady().then(async () => {
 		registerWorkspaceIpc();
 		// Consulta pós-aceite do EULA (CDC/LGPD): item "Termos de Uso" nas
 		// Configurações → IPC eula:open → dialog read-only versionado.
-		registerEulaIpc(() => resolveAppLocale(app.getLocale()));
+		registerEulaIpc(() => eulaLocale(app.getLocale()));
 		await registerDesktopFonts();
 		// Token de diagnóstico: LOUVORJA_DIAGNOSTICS_TOKEN (variável do MAIN, não
 		// VITE_* — config de build do renderer não existe no processo principal).
