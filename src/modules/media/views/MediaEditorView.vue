@@ -52,6 +52,7 @@ import type {
   CustomMusicSummary,
 } from '../services/custom-catalog'
 import PublicationRulesCard from '../components/PublicationRulesCard.vue'
+import ContentAside from '../components/ContentAside.vue'
 import CreateCollectionDialog from '../components/CreateCollectionDialog.vue'
 import type { PickableSingle } from '../components/SinglesPicker.vue'
 import { customApiUrl } from '../services/custom-catalog'
@@ -535,6 +536,7 @@ async function refreshCollections(): Promise<void> {
   } finally {
     loading.value = false
   }
+  await loadAsideLists()
 }
 
 async function onCollectionChange(): Promise<void> {
@@ -561,9 +563,97 @@ async function onCollectionChange(): Promise<void> {
   loading.value = true
   try {
     musics.value = await listCustomMusics(selectedCollectionId.value)
+    collectionMusics.value = { ...collectionMusics.value, [selectedCollectionId.value]: musics.value }
   } finally {
     loading.value = false
   }
+}
+
+/* ---------- F2 (SPEC v1.2.0): lateral = lista unificada + modal de gestão ---------- */
+/** Músicas reais por coleção, p/ a lateral listá-las expandidas (cache por sessão da view). */
+const collectionMusics = ref<Record<number, CustomMusicSummary[]>>({})
+/** Singles soltos = músicas do backing "Singles" (coleção fixa oculta). */
+const singleMusics = ref<CustomMusicSummary[]>([])
+const manageOpen = ref(false)
+
+async function loadAsideLists(): Promise<void> {
+  const next: Record<number, CustomMusicSummary[]> = {}
+  await Promise.all(
+    realCollections.value.map(async (c) => {
+      try {
+        next[c.id] = await listCustomMusics(c.id)
+      } catch {
+        next[c.id] = collectionMusics.value[c.id] ?? []
+      }
+    }),
+  )
+  collectionMusics.value = next
+  const singlesCol = collections.value.find((c) => c.name === SINGLES_COLLECTION_NAME)
+  try {
+    singleMusics.value = singlesCol ? await listCustomMusics(singlesCol.id) : []
+  } catch {
+    /* mantém a lista anterior: falha de rede não esvazia a lateral */
+  }
+}
+
+async function onAsideSelectCollection(id: number | null): Promise<void> {
+  selectedCollectionId.value = id
+  await onCollectionChange()
+}
+
+async function onAsideSelectMusic(id: number): Promise<void> {
+  // A música pode viver numa coleção diferente da selecionada (single ou resultado de busca).
+  const owner = Object.entries(collectionMusics.value).find(([, list]) => list.some((m) => m.id === id))
+  const singlesCol = collections.value.find((c) => c.name === SINGLES_COLLECTION_NAME)
+  const ownerId = owner ? Number(owner[0]) : singlesCol?.id ?? null
+  if (ownerId != null && ownerId !== selectedCollectionId.value) {
+    selectedCollectionId.value = ownerId
+    const keep = id
+    await onCollectionChange()
+    selectedMusicId.value = keep
+  }
+  await onSelectMusic(id)
+}
+
+function openManage(): void {
+  manageOpen.value = true
+}
+
+/** Gestão (modal): reaproveita os fluxos existentes e fecha o modal ao delegar. */
+function onManageAction(kind: 'collection' | 'single' | 'cover' | 'rename' | 'delete'): void {
+  manageOpen.value = false
+  if (kind === 'collection' || kind === 'single') {
+    onAddMenuAction(kind)
+    return
+  }
+  const id = selectedCollectionId.value
+  if (id == null || isSinglesView.value) return
+  onKebabAction(kind, id)
+}
+
+/** Rename/hino oficial/música nova ficam NO modal (ele não fecha até concluir). */
+async function onManageRename(): Promise<void> {
+  await onRenameCollection()
+  if (renamingId.value == null) manageOpen.value = false
+}
+function startManageRename(): void {
+  const c = selectedCollection.value
+  if (!c) return
+  renamingId.value = c.id
+  renameCollectionDraft.value = c.name
+}
+async function onManageAddOfficial(officialMusicId: number, name: string): Promise<void> {
+  await onAddOfficial(officialMusicId, name)
+  await loadAsideLists()
+}
+async function onManageReuse(music: ReusableMusic): Promise<void> {
+  await onReuseMusic(music)
+  await loadAsideLists()
+}
+async function onManageCreateMusic(): Promise<void> {
+  await onCreateMusic()
+  await loadAsideLists()
+  if (!newMusicName.value) manageOpen.value = false
 }
 
 async function onCreateCollection(): Promise<void> {
@@ -2469,6 +2559,19 @@ onMounted(async () => {
       <h1 class="editor__title">
         {{ t('media.editor.editorTitle') }}
       </h1>
+      <button
+        type="button"
+        class="editor__btn"
+        data-testid="editor-manage"
+        :title="t('media.editor.asideNew')"
+        @click="openManage"
+      >
+        <i
+          class="ti ti-plus"
+          aria-hidden="true"
+        />
+        {{ t('media.editor.asideNew') }}
+      </button>
       <input
         ref="fileInputEl"
         type="file"
@@ -2524,535 +2627,26 @@ onMounted(async () => {
 
     <div class="editor__body" :class="{ 'editor__body--aside-collapsed': asideCollapsed }">
 
-      <!-- Barra de seleção v3.2 (UX Rafael 13/12): coletâneas e músicas
-           viram comboboxes pesquisáveis no topo — os painéis laterais saem
-           e a área de trabalho fica máxima. J oculta/mostra a barra. -->
-      <div
+      <ContentAside
         v-show="!asideCollapsed"
-        class="editor__selectbar"
+        :collections="realCollections"
+        :singles="singleMusics"
+        :collection-musics="collectionMusics"
+        :selected-collection-id="selectedCollectionId"
+        :selected-music-id="selectedMusicId"
+        :loading="loading"
+        @select-collection="onAsideSelectCollection"
+        @select-music="onAsideSelectMusic"
+      />
+      <!-- Input de capa (hidden) acionado pela gestão no modal -->
+      <input
+        ref="coverInput"
+        type="file"
+        accept="image/*"
+        class="editor__file-input"
+        :aria-label="t('media.editor.changeCover')"
+        @change="onCoverFile"
       >
-        <!-- Sem coletâneas reais o dropdown de Coletâneas é espaço morto
-             (Rafael 13/12): só o de Singles fica, largura total. A criação
-             da 1ª coletânea mora no rodapé do popover de singles. -->
-        <div
-          v-if="realCollections.length > 0 || (selectedCollectionId != null && !isSinglesView)"
-          class="editor__combobox"
-        >
-          <button
-            type="button"
-            class="editor__combobox__btn"
-            data-testid="collection-select"
-            :title="t('media.editor.collectionsTitle')"
-            @click="collectionMenuOpen = !collectionMenuOpen; musicMenuOpen = false"
-          >
-            <i
-              class="ti ti-disc"
-              aria-hidden="true"
-            />
-            <!-- Backing "Singles" não é agrupamento: NÃO vira seleção do
-                 dropdown de coletâneas (UX: clicar em singles não muda o
-                 rótulo da coletânea — fica "Coletâneas"). -->
-            <span
-              class="editor__combobox__label"
-            >{{ selectedCollection && !isSinglesView ? selectedCollection.name : t('media.editor.collectionsTitle') }}</span>
-            <i
-              :class="collectionMenuOpen ? 'ti ti-chevron-down' : 'ti ti-chevron-right'"
-              aria-hidden="true"
-            />
-          </button>
-          <div
-            v-if="collectionMenuOpen"
-            class="editor__menu editor__combobox__popover"
-            data-testid="collection-popover"
-          >
-            <input
-              v-model="collectionFilter"
-              type="text"
-              class="editor__input"
-              data-testid="collection-filter"
-              :placeholder="t('media.editor.searchCollections')"
-              @input="kebabOpenId = null"
-            >
-        <ul class="editor__list">
-          <li
-            v-for="collection in filteredCollections"
-            :key="collection.id"
-          >
-            <button
-              type="button"
-              class="editor__list-item"
-              :class="{ 'editor__list-item--active': collection.id === selectedCollectionId }"
-              @click="selectedCollectionId = collection.id; collectionMenuOpen = false; onCollectionChange()"
-            >
-              {{ collection.name }}
-              <span class="editor__count">{{ collection.musicsCount }}</span>
-            </button>
-            <button
-              v-if="collection.name !== SINGLES_COLLECTION_NAME"
-              type="button"
-              class="editor__btn editor__btn--icon editor__kebab"
-              data-testid="collection-kebab"
-              :title="t('media.editor.kebabActions', { name: collection.name })"
-              @click.stop="kebabOpenId = kebabOpenId === collection.id ? null : collection.id"
-            >
-              <i
-                class="ti ti-dots-vertical"
-                aria-hidden="true"
-              />
-            </button>
-            <div
-              v-if="kebabOpenId === collection.id"
-              class="editor__menu"
-              data-testid="collection-kebab-menu"
-            >
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="kebab-cover"
-                @click="onKebabAction('cover', collection.id)"
-              >
-                <i
-                  class="ti ti-photo"
-                  aria-hidden="true"
-                />{{ t('media.editor.editCover') }}
-              </button>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="kebab-rename"
-                @click="onKebabAction('rename', collection.id)"
-              >
-                <i
-                  class="ti ti-pencil"
-                  aria-hidden="true"
-                />{{ t('media.editor.renameMenu') }}
-              </button>
-              <!-- Visibilidade: só logado (SPEC AC1: deslogado zero UI de rede)
-                   e só na coletânea selecionada -->
-              <div
-                v-if="isSignedIn && collection.id === selectedCollectionId"
-                class="editor__visibility editor__visibility--menu"
-                role="radiogroup"
-                :aria-label="t('media.visibility.label')"
-              >
-                <button
-                  type="button"
-                  class="editor__visibility-btn"
-                  :class="{ 'editor__visibility-btn--active': (selectedCollection?.visibility ?? 'public') === 'private' }"
-                  :aria-pressed="(selectedCollection?.visibility ?? 'public') === 'private'"
-                  :disabled="saving || visibilityBusy"
-                  @click="onChangeVisibilityWithRules('private')"
-                >
-                  <i
-                    class="ti ti-lock"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.visibility.private') }}
-                </button>
-                <button
-                  type="button"
-                  class="editor__visibility-btn"
-                  :class="{ 'editor__visibility-btn--active': (selectedCollection?.visibility ?? 'public') === 'public' }"
-                  :aria-pressed="(selectedCollection?.visibility ?? 'public') === 'public'"
-                  :disabled="saving || visibilityBusy"
-                  @click="onChangeVisibilityWithRules('public')"
-                >
-                  <i
-                    class="ti ti-broadcast"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.visibility.public') }}
-                </button>
-              </div>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="kebab-delete"
-                @click="onKebabAction('delete', collection.id)"
-              >
-                <i
-                  class="ti ti-trash"
-                  aria-hidden="true"
-                />{{ t('media.editor.delete') }}
-              </button>
-            </div>
-            <!-- Inline rename (aberto pelo menu ⋮ → Renomear) -->
-            <div
-              v-if="renamingId === collection.id"
-              class="editor__row"
-            >
-              <input
-                v-model="renameCollectionDraft"
-                type="text"
-                class="editor__input"
-                data-testid="collection-rename-input"
-                :placeholder="t('media.editor.renamePlaceholderNew')"
-                @keyup.enter="onRenameCollection"
-              >
-              <button
-                type="button"
-                class="editor__btn"
-                :disabled="saving || !renameCollectionDraft.trim()"
-                :title="t('media.editor.saveName')"
-                @click="onRenameCollection"
-              >
-                <i
-                  class="ti ti-device-floppy"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          </li>
-        </ul>
-                      <!-- SPEC AC3: ÚNICO "+" do editor — menu com 3 ações nomeadas -->
-          <div class="editor__add-wrap">
-            <button
-              type="button"
-              class="editor__btn editor__btn--icon"
-              data-testid="add-menu-btn"
-              :title="t('media.editor.addMenu')"
-              @click="addMenuOpen = !addMenuOpen"
-            >
-              <i
-                class="ti ti-plus"
-                aria-hidden="true"
-              />
-            </button>
-            <div
-              v-if="addMenuOpen"
-              class="editor__menu"
-              data-testid="add-menu"
-            >
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-collection"
-                @click="onAddMenuAction('collection')"
-              >
-                <i
-                  class="ti ti-disc"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuCollection') }}
-              </button>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-single"
-                @click="onAddMenuAction('single')"
-              >
-                <i
-                  class="ti ti-music"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuSingle') }}
-              </button>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-official"
-                @click="onAddMenuAction('official')"
-              >
-                <i
-                  class="ti ti-book"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuOfficial') }}
-              </button>
-            </div>
-          </div>
-                    <!-- Form de nova coletânea (aberto pelo menu "+") -->
-        <div class="editor__row">
-          <input
-            v-model="newCollectionName"
-            type="text"
-            class="editor__input"
-            data-testid="new-collection-input"
-            :placeholder="t('media.editor.newCollection')"
-            @keyup.enter="onCreateCollection"
-          >
-          <button
-            type="button"
-            class="editor__btn"
-            data-testid="new-collection-btn"
-            :disabled="saving || !newCollectionName.trim()"
-            @click="onCreateCollection"
-          >
-            <i
-              class="ti ti-plus"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-        <!-- Input de capa do kebab "Editar capa" (hidden, acionado via coverInput) -->
-        <input
-          ref="coverInput"
-          type="file"
-          accept="image/*"
-          class="editor__file-input"
-          :aria-label="t('media.editor.changeCover')"
-          @change="onCoverFile"
-        >
-          </div>
-        </div>
-        <div
-          class="editor__combobox"
-        >
-          <button
-            type="button"
-            class="editor__combobox__btn"
-            data-testid="music-select"
-            :title="t('media.editor.musicsTitle')"
-            @click="onMusicMenuToggle"
-          >
-            <i
-              class="ti ti-music"
-              aria-hidden="true"
-            />
-            <span class="editor__combobox__label">{{ musics.find((m) => m.id === selectedMusicId)?.name ?? (selectedCollectionId == null ? t('media.editor.singlesTitle') : (isSinglesView ? t('media.editor.singlesTitle') : t('media.editor.musicsTitle'))) }}</span>
-            <i
-              :class="musicMenuOpen ? 'ti ti-chevron-down' : 'ti ti-chevron-right'"
-              aria-hidden="true"
-            />
-          </button>
-          <div
-            v-if="musicMenuOpen"
-            class="editor__menu editor__combobox__popover"
-            data-testid="music-popover"
-          >
-            <input
-              v-if="musics.length > 0"
-              v-model="musicFilter"
-              type="text"
-              class="editor__input"
-              data-testid="music-filter"
-              :placeholder="t('media.editor.searchMusics')"
-            >
-
-            <!-- SPEC v3.1: view de singles (backing "Singles" oculto) = sem
-             ferramentas de COMPOSIÇÃO (novo/reutilizar/hino oficial) —
-             single já É a música completa. Lista permanece (seleção p/ edição). -->
-        <template v-if="selectedCollectionId != null">
-                      <ul class="editor__list editor__list--musics">
-            <li
-              v-for="music in filteredMusics"
-              :key="music.id"
-            >
-              <button
-                type="button"
-                class="editor__list-item"
-                :class="{ 'editor__list-item--active': music.id === selectedMusicId }"
-                @click="onSelectMusic(music.id)"
-              >
-                <i
-                  v-if="music.officialMusicId"
-                  class="ti ti-book editor__official-badge"
-                  :title="t('media.editor.officialHymn')"
-                  aria-hidden="true"
-                />
-                {{ music.name }}
-                <span
-                  v-if="music.status === 'draft'"
-                  class="editor__draft-badge"
-                  :title="t('media.editor.draftMusicBadge')"
-                >{{ t('media.editor.draft') }}</span>
-              </button>
-            </li>
-          </ul>
-          <p
-            v-if="!loading && musics.length === 0"
-            class="editor__hint"
-          >
-            {{ t('media.editor.noMusicHint') }}
-          </p>
-              <div
-          v-if="isSinglesView || selectedCollectionId == null"
-            >
-          <!-- Form de novo single (SPEC: single sempre disponível) -->
-          <div class="editor__row">
-            <input
-          v-model="newSingleName"
-          type="text"
-          class="editor__input"
-          data-testid="new-single-input"
-          :placeholder="t('media.editor.singleNamePlaceholder')"
-          @keyup.enter="onCreateSingle"
-            >
-            <button
-          type="button"
-          class="editor__btn"
-          data-testid="new-single-btn"
-          :disabled="saving || !newSingleName.trim()"
-          :title="t('media.editor.createSingleTitle')"
-          @click="onCreateSingle"
-            >
-          <i
-            class="ti ti-music-plus"
-            aria-hidden="true"
-          />
-            </button>
-          </div>
-          </div>
-          <!-- 1ª coletânea quando não existe nenhuma (dropdown de coletâneas
-               escondido): criação mora aqui até existir agrupamento real. -->
-          <div
-            v-if="realCollections.length === 0"
-            class="editor__row"
-          >
-            <input
-              v-model="newCollectionName"
-              type="text"
-              class="editor__input"
-              data-testid="popover-new-collection-input"
-              :placeholder="t('media.editor.newCollection')"
-              @keyup.enter="onCreateCollection"
-            >
-            <button
-              type="button"
-              class="editor__btn"
-              data-testid="popover-new-collection-btn"
-              :disabled="saving || !newCollectionName.trim()"
-              :title="t('media.editor.createCollectionTitle')"
-              @click="onCreateCollection"
-            >
-              <i
-                class="ti ti-disc"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-          <div
-            v-if="!isSinglesView"
-            class="editor__row"
-          >
-            <input
-              v-model="newMusicName"
-              type="text"
-              class="editor__input"
-              :placeholder="t('media.editor.newMusic')"
-              @keyup.enter="onCreateMusic"
-            >
-            <textarea
-              v-model="newMusicLyrics"
-              class="editor__input editor__input--newlyric"
-              rows="4"
-              data-testid="new-music-lyrics"
-              placeholder="Letra (opcional) — — cada linha vira um slide"
-            />
-            <button
-              type="button"
-              class="editor__btn"
-              :disabled="saving || !newMusicName.trim()"
-              @click="onCreateMusic"
-            >
-              <i
-                class="ti ti-plus"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-                      <div
-            v-if="!isSinglesView"
-            class="editor__add-official"
-          >
-            <input
-              v-model="reuseSearch"
-              type="text"
-              class="editor__input"
-              :placeholder="t('media.editor.reuseMusic')"
-              @input="onReuseSearchInput"
-            >
-            <ul
-              v-if="reuseResults.length > 0"
-              class="editor__list editor__list--search"
-            >
-              <li
-                v-for="music in reuseResults"
-                :key="`reuse-${music.id}`"
-              >
-                <button
-                  type="button"
-                  class="editor__list-item editor__list-item--search"
-                  :disabled="saving || music.isCurrent"
-                  :title="music.isCurrent
-                    ? t('media.editor.alreadyInCollection')
-                    : t('media.editor.copyReuseTitle', { name: music.name })"
-                  @click="onReuseMusic(music)"
-                >
-                  <i
-                    class="ti ti-copy"
-                    aria-hidden="true"
-                  />
-                  <span class="editor__list-item-text">
-                    {{ music.name }}
-                    <span
-                      v-if="music.status === 'draft'"
-                      class="editor__draft-badge"
-                      :title="t('media.editor.draftCopyBadge')"
-                    >{{ t('media.editor.draft') }}</span>
-                    <small
-                      v-if="music.collectionName"
-                      class="editor__list-item-sub"
-                    >{{ t('media.editor.reuseIn', { name: music.collectionName }) }}</small>
-                  </span>
-                </button>
-              </li>
-            </ul>
-          </div>
-          <div
-            v-if="!isSinglesView"
-            class="editor__add-official"
-          >
-            <div class="editor__row">
-              <input
-                v-model="officialSearch"
-                type="text"
-                class="editor__input"
-                data-testid="official-search"
-                :placeholder="t('media.editor.searchOfficialPlaceholder')"
-                @input="onOfficialSearchInput"
-                @keyup.enter="onAddOfficialFromSearch"
-              >
-              <button
-                type="button"
-                class="editor__btn"
-                :disabled="saving || officialSearchResults.length === 0"
-                :title="t('media.editor.addFirstResult')"
-                @click="onAddOfficialFromSearch"
-              >
-                <i
-                  class="ti ti-plus"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-            <ul
-              v-if="officialSearchResults.length > 0"
-              class="editor__list editor__list--search"
-            >
-              <li
-                v-for="result in officialSearchResults"
-                :key="result.musicId"
-              >
-                <button
-                  type="button"
-                  class="editor__list-item editor__list-item--search"
-                  :disabled="saving"
-                  :title="t('media.editor.addOfficialTitle', { name: result.name })"
-                  @click="onAddOfficial(result.musicId, result.displayTitle || result.name)"
-                >
-                  <i
-                    class="ti ti-plus"
-                    aria-hidden="true"
-                  />
-                  <span class="editor__list-search-num">{{ result.track ?? '' }}</span>
-                  {{ result.name }}
-                </button>
-              </li>
-            </ul>
-          </div>
-                    </template>
-          </div>
-        </div>
-      </div>
-
 
       <div class="editor__main">
         <template v-if="hasSelection">
@@ -3973,6 +3567,260 @@ onMounted(async () => {
       @cancel="confirmOpen = false"
     />
 
+    <Teleport to="body">
+      <div
+        v-if="manageOpen"
+        class="rules-dialog"
+        role="dialog"
+        aria-modal="true"
+        data-testid="manage-dialog"
+        :aria-label="t('media.editor.asideNew')"
+        @keydown.esc="manageOpen = false"
+      >
+        <div
+          class="rules-dialog__backdrop"
+          aria-hidden="true"
+          @click="manageOpen = false"
+        />
+        <div class="rules-dialog__panel create-dialog">
+          <h2 class="create-dialog__title">
+            <i
+              class="ti ti-folders"
+              aria-hidden="true"
+            />
+            {{ t('media.editor.asideNew') }}
+          </h2>
+          <button
+            type="button"
+            class="editor__btn manage-dialog__action"
+            data-testid="manage-new-collection"
+            @click="onManageAction('collection')"
+          >
+            <i
+              class="ti ti-disc"
+              aria-hidden="true"
+            />{{ t('media.editor.addMenuCollection') }}
+          </button>
+          <button
+            type="button"
+            class="editor__btn manage-dialog__action"
+            data-testid="manage-new-single"
+            @click="onManageAction('single')"
+          >
+            <i
+              class="ti ti-music"
+              aria-hidden="true"
+            />{{ t('media.editor.addMenuSingle') }}
+          </button>
+          <template v-if="selectedCollection && !isSinglesView">
+            <h3 class="manage-dialog__sub">
+              {{ selectedCollection.name }}
+            </h3>
+            <button
+              type="button"
+              class="editor__btn manage-dialog__action"
+              data-testid="manage-cover"
+              @click="onManageAction('cover')"
+            >
+              <i
+                class="ti ti-photo"
+                aria-hidden="true"
+              />{{ t('media.editor.editCover') }}
+            </button>
+            <div
+              v-if="renamingId === selectedCollection.id"
+              class="editor__row"
+            >
+              <input
+                v-model="renameCollectionDraft"
+                type="text"
+                class="editor__input"
+                data-testid="collection-rename-input"
+                :placeholder="t('media.editor.renamePlaceholderNew')"
+                @keyup.enter="onManageRename"
+              >
+              <button
+                type="button"
+                class="editor__btn"
+                :disabled="saving || !renameCollectionDraft.trim()"
+                :title="t('media.editor.saveName')"
+                @click="onManageRename"
+              >
+                <i
+                  class="ti ti-device-floppy"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+            <button
+              v-else
+              type="button"
+              class="editor__btn manage-dialog__action"
+              data-testid="manage-rename"
+              @click="startManageRename"
+            >
+              <i
+                class="ti ti-pencil"
+                aria-hidden="true"
+              />{{ t('media.editor.renameMenu') }}
+            </button>
+            <div class="editor__row">
+              <input
+                v-model="newMusicName"
+                type="text"
+                class="editor__input"
+                data-testid="manage-new-music-input"
+                :placeholder="t('media.editor.newMusic')"
+                @keyup.enter="onManageCreateMusic"
+              >
+              <button
+                type="button"
+                class="editor__btn"
+                :disabled="saving || !newMusicName.trim()"
+                @click="onManageCreateMusic"
+              >
+                <i
+                  class="ti ti-plus"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+            <div
+              v-if="isSignedIn"
+              class="editor__visibility"
+              role="radiogroup"
+              :aria-label="t('media.visibility.label')"
+            >
+              <button
+                type="button"
+                class="editor__visibility-btn"
+                :class="{ 'editor__visibility-btn--active': (selectedCollection.visibility ?? 'public') === 'private' }"
+                :aria-pressed="(selectedCollection.visibility ?? 'public') === 'private'"
+                :disabled="saving || visibilityBusy"
+                @click="onChangeVisibilityWithRules('private')"
+              >
+                <i
+                  class="ti ti-lock"
+                  aria-hidden="true"
+                />{{ t('media.visibility.private') }}
+              </button>
+              <button
+                type="button"
+                class="editor__visibility-btn"
+                :class="{ 'editor__visibility-btn--active': (selectedCollection.visibility ?? 'public') === 'public' }"
+                :aria-pressed="(selectedCollection.visibility ?? 'public') === 'public'"
+                :disabled="saving || visibilityBusy"
+                @click="onChangeVisibilityWithRules('public')"
+              >
+                <i
+                  class="ti ti-broadcast"
+                  aria-hidden="true"
+                />{{ t('media.visibility.public') }}
+              </button>
+            </div>
+            <button
+              type="button"
+              class="editor__btn manage-dialog__action"
+              data-testid="manage-delete"
+              @click="onManageAction('delete')"
+            >
+              <i
+                class="ti ti-trash"
+                aria-hidden="true"
+              />{{ t('media.editor.delete') }}
+            </button>
+          </template>
+          <div
+            v-if="selectedCollection && !isSinglesView"
+            class="editor__add-official"
+          >
+            <input
+              v-model="reuseSearch"
+              type="text"
+              class="editor__input"
+              data-testid="manage-reuse-search"
+              :placeholder="t('media.editor.reuseMusic')"
+              @input="onReuseSearchInput"
+            >
+            <ul
+              v-if="reuseResults.length > 0"
+              class="editor__list editor__list--search"
+            >
+              <li
+                v-for="music in reuseResults"
+                :key="`reuse-${music.id}`"
+              >
+                <button
+                  type="button"
+                  class="editor__list-item editor__list-item--search"
+                  :disabled="saving || music.isCurrent"
+                  :title="music.isCurrent
+                    ? t('media.editor.alreadyInCollection')
+                    : t('media.editor.copyReuseTitle', { name: music.name })"
+                  @click="onManageReuse(music)"
+                >
+                  <i
+                    class="ti ti-copy"
+                    aria-hidden="true"
+                  />{{ music.name }}
+                  <small
+                    v-if="music.collectionName"
+                    class="editor__list-item-sub"
+                  >{{ t('media.editor.reuseIn', { name: music.collectionName }) }}</small>
+                </button>
+              </li>
+            </ul>
+          </div>
+          <div
+            v-if="selectedCollection && !isSinglesView"
+            class="editor__add-official"
+          >
+            <div class="editor__row">
+              <input
+                v-model="officialSearch"
+                type="text"
+                class="editor__input"
+                data-testid="official-search"
+                :placeholder="t('media.editor.searchOfficialPlaceholder')"
+                @input="onOfficialSearchInput"
+              >
+            </div>
+            <ul
+              v-if="officialSearchResults.length > 0"
+              class="editor__list editor__list--search"
+            >
+              <li
+                v-for="result in officialSearchResults"
+                :key="result.musicId"
+              >
+                <button
+                  type="button"
+                  class="editor__list-item editor__list-item--search"
+                  :disabled="saving"
+                  :title="t('media.editor.addOfficialTitle', { name: result.name })"
+                  @click="onManageAddOfficial(result.musicId, result.displayTitle || result.name)"
+                >
+                  <i
+                    class="ti ti-plus"
+                    aria-hidden="true"
+                  />{{ result.name }}
+                </button>
+              </li>
+            </ul>
+          </div>
+          <div class="create-dialog__actions">
+            <button
+              type="button"
+              class="editor__btn"
+              @click="manageOpen = false"
+            >
+              {{ t('media.editor.cancel') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
     <CreateCollectionDialog
       :open="showCreateCollection"
       :singles="pickableSingles"
@@ -4706,79 +4554,15 @@ onMounted(async () => {
   gap: 0.375rem;
 }
 
-/* ── Barra de seleção v3.2: comboboxes no lugar dos painéis laterais ─── */
-.editor__selectbar {
-  display: flex;
-  gap: 0.5rem;
-  flex: none;
-  flex-wrap: wrap;
-  padding-bottom: 0.4rem;
-}
-
-.editor__combobox {
-  position: relative;
-  flex: 1 1 240px;
-  min-width: 200px;
-  /* Coluna larga demais (Rafael 13/12): dropdown não estica a view
-     inteira — capped, o resto da barra vira respiro. */
-  max-width: 340px;
-}
-
-.editor__combobox__btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.manage-dialog__action {
+  justify-content: flex-start;
   width: 100%;
-  padding: 0.45rem 0.7rem;
-  border: 1px solid var(--ds-color-outline-strong);
-  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
-  background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
-  color: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
 }
 
-.editor__combobox__btn:hover {
-  border-color: var(--ds-color-primary, #f59e0b);
-}
-
-.editor__combobox__label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
-}
-
-.editor__combobox__btn .ti-chevron-down {
-  flex: none;
-  font-size: 0.9rem;
-  opacity: 0.7;
-}
-
-.editor__combobox__popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: 130;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  max-height: 300px;
-  overflow-y: auto;
-  padding: 0.55rem;
-  border: 1px solid var(--ds-color-outline-strong);
-  border-radius: 10px;
-  background: var(--ds-color-surface, #1c1c1e);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
-}
-
-/* Lista de singles/músicas em cima (protagonista), criação no rodapé:
-   menos altura que os painéis antigos, sem roubar a view. */
-.editor__combobox__popover .editor__list {
-  flex: none;
+.manage-dialog__sub {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--ds-color-on-surface-variant);
 }
 
 .editor__input {

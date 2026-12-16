@@ -3,7 +3,7 @@
 // e vivem no menu ⋮ da coletânea (só logado, só coletânea selecionada).
 // Form de criação: default privado SEM pills (escolha pública via ⋮ depois).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, DOMWrapper } from '@vue/test-utils'
 
 const mocks = vi.hoisted(() => ({
 	getSession: vi.fn(() => null as null | { token: string }),
@@ -92,20 +92,19 @@ async function mountEditor() {
 }
 
 beforeEach(() => {
+	document.body.replaceChildren() // modais teleportados de testes anteriores
 	vi.clearAllMocks()
 	localStorage.clear()
 	mocks.getSession.mockReturnValue({ token: 'tok' } as never)
 	Element.prototype.scrollTo = (() => {}) as unknown as typeof Element.prototype.scrollTo
 })
 
-/** Abre o kebab da coletânea selecionada (v3.2: mora no popover de
- * coletâneas — reabre o menu antes de procurar o botão). */
+/** Abre o modal de gestão (F2 v1.2.0: o ⋮ saiu da lateral). Menu = painel do modal (teleportado). */
 async function openKebab(wrapper: ReturnType<typeof mount>) {
-	const csel = wrapper.find('[data-testid="collection-select"]')
-	if (csel.exists()) { await csel.trigger('click'); await flushPromises() }
-	await wrapper.find('button[data-testid="collection-kebab"]').trigger('click')
+	await wrapper.find('[data-testid="editor-manage"]').trigger('click')
 	await flushPromises()
 }
+const manageMenu = () => new DOMWrapper(document.querySelector('[data-testid="manage-dialog"]') as Element)
 
 describe('SPEC editor-ux — criação sem pills (redesenho)', () => {
 	it('form de criação: SEM pills de visibilidade; default interno privado', async () => {
@@ -120,20 +119,16 @@ describe('SPEC editor-ux — criação sem pills (redesenho)', () => {
 
 	it('cria coletânea com visibility privada (default) e reseta depois', async () => {
 		const wrapper = await mountEditor()
-		// v3.2: sem coletâneas o dropdown delas some — a 1ª criação mora
-		// no rodapé do popover de singles
-		const _ms = wrapper.find('[data-testid="music-select"]')
-		if (_ms.exists()) { await _ms.trigger('click'); await flushPromises() }
-		const input = wrapper.find('input[data-testid="popover-new-collection-input"]')
-		await input.setValue('Nova')
-		await input.trigger('keyup.enter')
+		await openKebab(wrapper)
+		;(document.querySelector('[data-testid="manage-new-collection"]') as HTMLElement).click()
 		await flushPromises()
-		expect(mocks.createCustomCollection).toHaveBeenCalledWith(
-			'Nova',
-			undefined,
-			undefined,
-			'private',
-		)
+		const input = document.querySelector('[data-testid="create-collection-name"]') as HTMLInputElement
+		input.value = 'Nova'
+		input.dispatchEvent(new Event('input'))
+		await flushPromises()
+		;(document.querySelector('[data-testid="create-collection-submit"]') as HTMLElement).click()
+		await flushPromises()
+		expect(mocks.createCustomCollection).toHaveBeenCalledWith('Nova', undefined, undefined, 'private')
 		const st = wrapper.vm.$.devtoolsRawSetupState as unknown as {
 			newCollectionVisibility: { value: string }
 		}
@@ -162,10 +157,10 @@ describe('SPEC editor-ux — visibilidade no menu ⋮ (só logado)', () => {
 			musicsCount: 0,
 		})
 		const wrapper = await mountEditor()
-		await wrapper.find('.editor__list-item').trigger('click')
+		await wrapper.find('[data-testid="aside-collection-9"]').trigger('click')
 		await flushPromises()
 		await openKebab(wrapper)
-		const menu = wrapper.find('[data-testid="collection-kebab-menu"]')
+		const menu = manageMenu()
 		expect(menu.exists()).toBe(true)
 		const pills = menu.findAll('.editor__visibility-btn')
 		expect(pills).toHaveLength(2)
@@ -211,10 +206,10 @@ describe('SPEC editor-ux — visibilidade no menu ⋮ (só logado)', () => {
 			},
 		])
 		const wrapper = await mountEditor()
-		await wrapper.find('.editor__list-item').trigger('click')
+		await wrapper.find('[data-testid="aside-collection-9"]').trigger('click')
 		await flushPromises()
 		await openKebab(wrapper)
-		const menu = () => wrapper.find('[data-testid="collection-kebab-menu"]')
+		const menu = () => manageMenu()
 		await menu()
 			.findAll('.editor__visibility-btn')[1]!
 			.trigger('click')
@@ -242,10 +237,10 @@ describe('SPEC editor-ux — visibilidade no menu ⋮ (só logado)', () => {
 		])
 		mocks.updateCustomCollection.mockResolvedValue(null)
 		const wrapper = await mountEditor()
-		await wrapper.find('.editor__list-item').trigger('click')
+		await wrapper.find('[data-testid="aside-collection-9"]').trigger('click')
 		await flushPromises()
 		await openKebab(wrapper)
-		const menu = () => wrapper.find('[data-testid="collection-kebab-menu"]')
+		const menu = () => manageMenu()
 		await menu()
 			.findAll('.editor__visibility-btn')[1]!
 			.trigger('click')
@@ -264,10 +259,10 @@ describe('SPEC editor-ux — visibilidade no menu ⋮ (só logado)', () => {
 			{ id: 9, name: 'API', description: null, ownerId: 4, visibility: 'public', musicsCount: 0 },
 		])
 		const wrapper = await mountEditor()
-		await wrapper.find('.editor__list-item').trigger('click')
+		await wrapper.find('[data-testid="aside-collection-9"]').trigger('click')
 		await flushPromises()
 		await openKebab(wrapper)
 		await flushPromises()
-		expect(wrapper.findAll('.editor__visibility')).toHaveLength(0)
+		expect(document.querySelectorAll('[data-testid="manage-dialog"] .editor__visibility')).toHaveLength(0)
 	})
 })

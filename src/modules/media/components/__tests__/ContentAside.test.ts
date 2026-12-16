@@ -35,11 +35,11 @@ const mountAside = (props: Record<string, unknown> = {}) => {
 afterEach(() => w?.unmount())
 
 describe('ContentAside', () => {
-  it('renderiza barra de busca, botão novo e listas de singles e coleções', () => {
+  it('renderiza UMA busca (sem botão de criar) e listas de singles e coleções', () => {
     const aside = mountAside()
     expect(aside.find('[data-testid="content-aside"]').exists()).toBe(true)
-    expect(aside.find('[data-testid="aside-search"]').exists()).toBe(true)
-    expect(aside.find('[data-testid="aside-new"]').exists()).toBe(true)
+    expect(aside.findAll('input')).toHaveLength(1)
+    expect(aside.find('[data-testid="aside-new"]').exists()).toBe(false)
     expect(aside.find('[data-testid="aside-music-101"]').exists()).toBe(true)
     expect(aside.find('[data-testid="aside-collection-1"]').exists()).toBe(true)
   })
@@ -56,10 +56,29 @@ describe('ContentAside', () => {
     expect(aside.emitted('select-collection')?.[0]).toEqual([2])
   })
 
-  it('clicar no botão Novo emite open-create', async () => {
-    const aside = mountAside()
-    await aside.find('[data-testid="aside-new"]').trigger('click')
-    expect(aside.emitted('open-create')).toHaveLength(1)
+  it('coleção expandida lista as músicas reais e busca preserva o contexto', async () => {
+    const aside = mountAside({
+      collectionMusics: { 1: [{ id: 201, name: 'Aleluia', status: 'published' }, { id: 202, name: 'Santo', status: 'published' }] },
+    })
+    expect(aside.find('[data-testid="aside-music-201"]').exists()).toBe(false)
+    await aside.find('[data-testid="aside-collection-1"]').trigger('click')
+    expect(aside.find('[data-testid="aside-music-201"]').exists()).toBe(true)
+    await aside.find('[data-testid="aside-collection-1"]').trigger('click')
+    expect(aside.find('[data-testid="aside-music-201"]').exists()).toBe(false)
+    await aside.find('[data-testid="aside-search"]').setValue('SANTO')
+    expect(aside.find('[data-testid="aside-collection-1"]').exists()).toBe(true)
+    expect(aside.find('[data-testid="aside-music-202"]').exists()).toBe(true)
+    expect(aside.find('[data-testid="aside-music-201"]').exists()).toBe(false)
+  })
+
+  it('distingue biblioteca vazia de busca sem resultado', async () => {
+    const empty = mountAside({ collections: [], singles: [] })
+    expect(empty.find('[data-testid="aside-empty"]').exists()).toBe(true)
+    expect(empty.find('[data-testid="aside-no-results"]').exists()).toBe(false)
+    await empty.find('[data-testid="aside-search"]').setValue('x')
+    expect(empty.find('[data-testid="aside-no-results"]').exists()).toBe(true)
+    expect(empty.find('[data-testid="aside-empty"]').exists()).toBe(false)
+    empty.unmount()
   })
 
   it('busca filtra singles e coleções por nome (fold diacrítico)', async () => {
