@@ -384,6 +384,8 @@ export default {
       },
     },
     general: {
+      "eulaHint": "Wyświetl zaakceptowaną licencję użytkownika (EULA)",
+      "eulaTitle": "Warunki użytkowania (EULA)",
       languageTitle: "Język",
       languageHint: "Wybierz język interfejsu aplikacji.",
       librasTitle: "Libras (automatyczne tłumaczenie)",

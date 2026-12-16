@@ -384,6 +384,8 @@ export default {
       },
     },
     general: {
+      "eulaHint": "Consultar os Termos de Uso (EULA) aceitos",
+      "eulaTitle": "Termos de Uso (EULA)",
       languageTitle: "Idioma",
       languageHint: "Selecione o idioma da interface do aplicativo.",
       librasTitle: "Libras (tradução automática)",

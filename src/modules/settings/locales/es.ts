@@ -387,6 +387,8 @@ export default {
       },
     },
     general: {
+      "eulaHint": "Consultar el acuerdo de licencia aceptado (EULA)",
+      "eulaTitle": "Términos de uso (EULA)",
       languageTitle: "Idioma",
       librasTitle: "Libras (traducción automática)",
       librasHint:

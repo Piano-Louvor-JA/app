@@ -209,6 +209,8 @@ export default {
       },
     },
     general: {
+      "eulaHint": "Consulter le contrat de licence accepté (EULA)",
+      "eulaTitle": "Conditions d",
       languageTitle: "Langue",
       librasTitle: "Libras (traduction automatique)",
       librasHint:

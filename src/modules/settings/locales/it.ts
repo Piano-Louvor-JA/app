@@ -342,6 +342,9 @@ export default {
       }
     },
     "general": {
+"general": {
+      "eulaHint": "Consulta il contratto di licenza accettato (EULA)",
+      "eulaTitle": "Termini di utilizzo (EULA)",
       "languageTitle": "Lingua",
       "librasTitle": "Libras (traduzione automatica)",
       "librasHint": "Mostra il testo dell'inno attuale in Libras (glossa testuale). Traduzione automatica; l'originale resta visibile.",

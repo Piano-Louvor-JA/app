@@ -384,6 +384,8 @@ export default {
       },
     },
     general: {
+      "eulaHint": "स्वीकृत एंड यूज़र लाइसेंस अनुबंध (EULA) देखें",
+      "eulaTitle": "उपयोग की शर्तें (EULA)",
       languageTitle: "भाषा",
       languageHint: "ऐप की इंटरफ़ेस भाषा चुनें।",
       librasTitle: "Libras (स्वचालित अनुवाद)",
