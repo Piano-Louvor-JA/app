@@ -159,6 +159,9 @@ const boxStyle = computed(() =>
     : {},
 )
 
+// Estrofe repetida: cor própria; padrão = a mesma cor do título da capa.
+const repeatedColor = computed(() => stage.value.repeatedTextColor ?? titleColor.value)
+
 // Estrofes com personalização própria; fallback = estilo geral.
 const lyricStyle = computed(() => {
   const st = stage.value
@@ -166,7 +169,7 @@ const lyricStyle = computed(() => {
     ...textStyle.value,
     fontSize: `${((st.lyricFontSize ?? st.fontSize) / 1920) * 100}cqw`,
     fontWeight: String(st.lyricFontWeight ?? st.fontWeight),
-    color: st.lyricTextColor ?? st.textColor ?? undefined,
+    color: props.isRepeated ? repeatedColor.value : (st.lyricTextColor ?? st.textColor ?? undefined),
     textShadow: (st.lyricTextShadow ?? st.textShadow)
       ? `0 0 ${(st.shadowBlur / 108) * 100}cqw rgba(0,0,0,${st.shadowIntensity})`
       : 'none',
@@ -184,7 +187,8 @@ const auxStyle = computed(() => {
   return {
     fontSize: `${+(((lyricPx * pct) / 100 / 1920) * 100).toFixed(4)}cqw`,
     fontWeight: String(st.voiceWeight ?? 700),
-    ...(st.voiceTextColor ? { color: st.voiceTextColor } : {}),
+    // Padrão: mesma cor do título da capa (antes era um azul fixo).
+    color: st.voiceTextColor || titleColor.value,
   }
 })
 
@@ -351,18 +355,14 @@ const projectionFontStyle = useProjectionFont('hymns')
   white-space: pre-line;
 }
 
-/* Estrofe repetida — cor "texto repetido" do Delphi. :style vence. */
-.media-projection__lyric--repeated {
-  color: rgb(79 132 235) !important;
-  opacity: 0.72;
-}
+/* Estrofe repetida: a cor vem do lyricStyle (repeatedTextColor; padrão =
+   cor do título). A classe fica só como marcador. */
 
-/* Vozes (HOMENS:/MULHERES:/TODOS:) — ABAIXO da letra, ~55% do corpo, cor
-   repetido (paridade Delphi LETRA_AUX / projeção). */
+/* Vozes (HOMENS:/MULHERES:/TODOS:) — ABAIXO da letra, ~55% do corpo. A cor
+   vem do auxStyle (voiceTextColor; padrão = cor do título). */
 .media-projection__lyric-aux {
   margin: 0;
   max-width: 100%;
-  color: rgb(79 132 235);
   /* Fallback inline (auxStyle): 55% da fonte da letra — o auxStyle calcula
      em cqw a partir da fonte efetiva; este valor só cobre pré-hidratação. */
   font-size: 2.75cqw;
