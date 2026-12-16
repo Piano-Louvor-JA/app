@@ -293,7 +293,7 @@ jobs:
           set -euo pipefail
           python3 -m venv .venv-fnm
           .venv-fnm/bin/pip install --quiet 'flatpak-node-generator @ git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node'
-          .venv-fnm/bin/flatpak-node-generator npm package-lock.json -o flatpak-assets/generated-sources.json -s
+          .venv-fnm/bin/flatpak-node-generator npm package-lock.json -o flatpak-assets/generated-sources.json -s --no-playwright-browsers
           ls flatpak-assets
 
       - name: Upload Flatpak source assets
