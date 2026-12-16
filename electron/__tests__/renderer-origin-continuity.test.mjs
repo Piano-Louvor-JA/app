@@ -31,7 +31,9 @@ async function occupy() {
   const blocker = net.createServer()
   await new Promise((res, rej) => {
     blocker.once('error', rej)
-    blocker.listen(0, '127.0.0.1', res)
+    // MESMO host que a produção (listen('localhost')) — em runners onde localhost
+    // resolve ::1, ocupar 127.0.0.1 não colide e o fallback in-process nunca dispara.
+    blocker.listen(0, 'localhost', res)
   })
   cleanup.push(() => new Promise((r) => blocker.close(() => r())))
   return blocker.address().port

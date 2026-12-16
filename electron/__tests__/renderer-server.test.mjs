@@ -28,6 +28,9 @@ afterAll(async () => {
 
 describe('renderer-server — origem http válida para o Firebase Auth', () => {
   it('sobe em 127.0.0.1 com porta efêmera (nunca 0.0.0.0)', async () => {
+    // porta própria (0 = efêmera): sem disputar a 43000 padrão com outros arquivos
+    // em paralelo (colisão → in-process sem TCP → fetches abaixo ECONNREFUSED).
+    process.env.LOUVORJA_RENDERER_PORT = '0'
     serverHandle = await startRendererServer(dist, { error: (...args) => errorLogs.push(args) })
     // hostname 'localhost' = authorizedDomain já presente no projeto Firebase
     expect(serverHandle.url).toMatch(/^http:\/\/localhost:\d+$/)

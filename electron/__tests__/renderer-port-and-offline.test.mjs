@@ -43,7 +43,9 @@ describe('renderer-server — porta preferida ocupada', () => {
     const blocker = net.createServer()
     await new Promise((res, rej) => {
       blocker.once('error', rej)
-      blocker.listen(0, '127.0.0.1', res)
+      // MESMO host que a produção (listen('localhost')) — em runners onde localhost
+      // resolve ::1, ocupar 127.0.0.1 não colide e o fallback in-process nunca dispara.
+      blocker.listen(0, 'localhost', res)
     })
     openServers.push(blocker)
     const busy = blocker.address().port
@@ -70,9 +72,19 @@ describe('renderer-server — porta preferida ocupada', () => {
 })
 
 describe('renderer-server — abertura offline com instalação existente', () => {
+  // porta própria (0 = efêmera): evita disputar a 43000 padrão com outros arquivos
+  // rodando em paralelo (colisão → in-process sem TCP → fetch ECONNREFUSED).
+  const withOwnPort = async (fn) => {
+    const prev = process.env.LOUVORJA_RENDERER_PORT
+    process.env.LOUVORJA_RENDERER_PORT = '0'
+    try { return await fn() } finally {
+      if (prev === undefined) delete process.env.LOUVORJA_RENDERER_PORT
+      else process.env.LOUVORJA_RENDERER_PORT = prev
+    }
+  }
   it('RED→GREEN: sobe e serve UI do dist sem qualquer rede externa', async () => {
     dist = await makeDist()
-    const handle = await startRendererServer(dist, { error() {}, log() {} })
+    const handle = await withOwnPort(() => startRendererServer(dist, { error() {}, log() {} }))
     openServers.push(handle.server)
 
     // loopback only: o host do renderer nunca é externo, então não há dependência de rede
@@ -83,7 +95,7 @@ describe('renderer-server — abertura offline com instalação existente', () =
 
   it('não apaga conteúdo do dist ao subir (instalação existente preservada)', async () => {
     dist = await makeDist()
-    const handle = await startRendererServer(dist, { error() {}, log() {} })
+    const handle = await withOwnPort(() => startRendererServer(dist, { error() {}, log() {} }))
     openServers.push(handle.server)
     const { readdir } = await import('node:fs/promises')
     const entries = await readdir(dist)
