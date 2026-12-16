@@ -309,7 +309,10 @@ function isCategorySectionInProgress(categoryId: string): boolean {
         v-for="group in groups"
         :key="group.key"
         class="liturgy-timeline__group"
-        :class="{ 'liturgy-timeline__group--category': group.head.entry.item.type === 'category' }"
+        :class="{
+          'liturgy-timeline__group--category': group.head.entry.item.type === 'category',
+          'liturgy-timeline__group--open': group.branch != null && !isCategoryCollapsed(group.branch.categoryId),
+        }"
         data-testid="liturgy-timeline-group"
       >
         <div
@@ -573,6 +576,13 @@ function isCategorySectionInProgress(categoryId: string): boolean {
   display: flex;
   flex-direction: column;
   gap: calc(0.7rem + var(--liturgy-spacing-extra, 0rem));
+}
+
+/* Última categoria aberta ocupa pelo menos a altura visível da lista: assim
+   ela também sobe até o topo e toma o lugar da anterior, mesmo sem itens
+   suficientes abaixo para rolar. */
+.liturgy-timeline__group--category.liturgy-timeline__group--open:last-child {
+  min-height: 100%;
 }
 
 /* Cabeçalho da categoria fixo no topo enquanto os itens dela rolam. O limite

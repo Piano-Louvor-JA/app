@@ -490,6 +490,9 @@ describe('LiturgyTimeline', () => {
       expect(blocks[1]!.findAll('.liturgy-timeline__branch [data-testid="timeline-item"]')).toHaveLength(1)
       // Item solto (sem categoria) não fica fixo.
       expect(blocks[2]!.find('.liturgy-timeline__sticky').exists()).toBe(false)
+      // Marca de bloco aberto (a última categoria aberta ocupa a altura da lista).
+      expect(blocks[0]!.classes()).toContain('liturgy-timeline__group--open')
+      expect(blocks[2]!.classes()).not.toContain('liturgy-timeline__group--open')
       w.unmount()
     })
 
@@ -502,6 +505,7 @@ describe('LiturgyTimeline', () => {
       const block = w.get('[data-testid="liturgy-timeline-group"]')
       expect(block.find('.liturgy-timeline__sticky').exists()).toBe(true)
       expect(block.find('.liturgy-timeline__branch').exists()).toBe(false)
+      expect(block.classes()).not.toContain('liturgy-timeline__group--open')
       w.unmount()
     })
   })
