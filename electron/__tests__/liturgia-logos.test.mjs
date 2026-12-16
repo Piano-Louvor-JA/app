@@ -48,7 +48,8 @@ describe('liturgia-logos (logos do usuário)', () => {
     expect(second.ok).toBe(true)
     expect(second.fileName).toMatch(/^Minha-Igreja-\d+\.png$/)
     expect(readFileSync(path.join(liturgiaLogoUserDir(), 'Minha-Igreja.png'), 'utf8')).toBe('png-1')
-    writeFileSync(path.join(liturgiaLogoUserDir(), 'leia-me.txt'), 'x')
+    // Caminho a partir do root (mkdtempSync): fixture isolada, sem tmp previsível.
+    writeFileSync(path.join(root, 'Media', 'modulos', 'liturgia', 'logos', 'usuario', 'leia-me.txt'), 'x')
     expect(listUserLiturgiaLogos().map((file) => file.fileName).sort()).toEqual([second.fileName, 'Minha-Igreja.png'].sort())
 
     expect(deleteUserLiturgiaLogo('Minha-Igreja.png')).toEqual({ ok: true })
