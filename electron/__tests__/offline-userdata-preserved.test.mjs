@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { join } from 'node:path'
-import { mkdtemp, mkdir, writeFile, rm, readFile, readdir, stat } from 'node:fs/promises'
+import { join, relative } from 'node:path'
+import { mkdtemp, mkdir, writeFile, rm, readFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { startRendererServer } from '../renderer-server.mjs'
 
@@ -32,11 +32,14 @@ async function setup() {
 
 async function snapshot(dir) {
   const out = {}
-  for (const f of (await readdir(dir, { recursive: true })).sort()) {
-    const full = join(dir, f)
-    if ((await stat(full)).isFile()) out[f] = await readFile(full, 'utf8')
+  // Dirent (withFileTypes) evita o par stat→readFile no mesmo path —
+  // CodeQL js/file-system-race (high): TOCTOU check-then-use.
+  for (const e of await readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (!e.isFile()) continue
+    const full = join(e.parentPath ?? e.path, e.name)
+    out[relative(dir, full)] = await readFile(full, 'utf8')
   }
-  return out
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)))
 }
 
 afterEach(async () => {
