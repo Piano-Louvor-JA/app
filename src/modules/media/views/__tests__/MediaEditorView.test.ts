@@ -12,6 +12,11 @@ import mediaLocale from "../../locales/pt-BR";
 import MediaEditorView from "../MediaEditorView.vue";
 
 const pushMock = vi.fn().mockResolvedValue(undefined);
+const backMock = vi.fn();
+const canGoBack = { value: false };
+vi.mock("@shared/composables/useNavigationHistory", () => ({
+	useNavigationHistory: () => ({ canGoBack, back: backMock }),
+}));
 const routeQuery: Record<string, string> = {};
 vi.mock("vue-router", () => ({
 	useRouter: () => ({ push: pushMock, back: vi.fn(), replace: vi.fn() }),
@@ -1193,11 +1198,28 @@ describe("MediaEditorView — deleção", () => {
 });
 
 describe("MediaEditorView — navegação", () => {
-	it("botão voltar navega pra community (editor mora no fluxo da comunidade)", async () => {
+	it("voltar com histórico: volta UM passo (não força o hub da comunidade)", async () => {
+		canGoBack.value = true;
+		backMock.mockClear();
+		pushMock.mockClear();
 		const w = await mountEditor();
 		(
 			w.vm.$.devtoolsRawSetupState as unknown as { onBack: () => void }
 		).onBack();
+		expect(backMock).toHaveBeenCalledTimes(1);
+		expect(pushMock).not.toHaveBeenCalled();
+		w.unmount();
+	});
+
+	it("voltar sem histórico (entrada direta): cai na comunidade", async () => {
+		canGoBack.value = false;
+		backMock.mockClear();
+		pushMock.mockClear();
+		const w = await mountEditor();
+		(
+			w.vm.$.devtoolsRawSetupState as unknown as { onBack: () => void }
+		).onBack();
+		expect(backMock).not.toHaveBeenCalled();
 		expect(pushMock).toHaveBeenCalledWith({ name: "community" });
 		w.unmount();
 	});

@@ -64,6 +64,7 @@ import { getDesktopBridge } from '../../../shared/services/desktop-bridge'
 import { collectionNameForImport } from '../services/import-collection-name'
 import ShortcutBadge from '@shared/components/ShortcutBadge.vue'
 import { appConfirm } from '@shared/composables/useAppConfirm'
+import { useNavigationHistory } from '@shared/composables/useNavigationHistory'
 import {
   registerModuleShortcutAction,
   useModuleShortcutsState,
@@ -1457,7 +1458,10 @@ async function onSelectMusic(id: number): Promise<void> {
 }
 
 function onBack(): void {
-  void router.push({ name: 'community' })
+  // um passo atrás (de onde o usuário veio); sem histórico (entrada direta) cai na comunidade
+  const history = useNavigationHistory()
+  if (history.canGoBack.value) history.back()
+  else void router.push({ name: 'community' })
 }
 
 /* ---------- Import / Export .slja ---------- */

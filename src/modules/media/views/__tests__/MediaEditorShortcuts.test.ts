@@ -12,6 +12,9 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../services/auth-client', () => ({ getAuthSession: mocks.getSession }))
+vi.mock('@shared/composables/useNavigationHistory', () => ({
+  useNavigationHistory: () => ({ canGoBack: { value: false }, back: vi.fn() }),
+}))
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ name: 'media-editor', path: '/media/editor', query: {} }),
