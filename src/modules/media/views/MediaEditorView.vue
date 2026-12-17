@@ -67,6 +67,11 @@ import type { SljaArchive, SljaSlide } from '../../../shared/services/slja'
 import { getDesktopBridge } from '../../../shared/services/desktop-bridge'
 import { collectionNameForImport } from '../services/import-collection-name'
 import ShortcutBadge from '@shared/components/ShortcutBadge.vue'
+import EditorOfficialSection, { type OfficialEditState } from '../components/EditorOfficialSection.vue'
+import EditStateBanner from '@modules/community-edits/components/EditStateBanner.vue'
+import SubmitCorrectionDialog from '@modules/community-edits/components/SubmitCorrectionDialog.vue'
+import { useOfficialCorrection } from '@modules/community-edits/services/use-official-correction'
+import { listLocalEdits } from '@modules/community-edits/services/local-edits-store'
 import { appConfirm } from '@shared/composables/useAppConfirm'
 import { useNavigationHistory } from '@shared/composables/useNavigationHistory'
 import {
@@ -179,72 +184,108 @@ const saving = ref(false)
 const statusMessage = ref('')
 const snackbarOpen = ref(false)
 
-/* ---------- Edição de música OFICIAL como sugestão (RF-01, SPEC piano-community-edits) ---------- */
+/* ---------- MODO CORREÇÃO do catálogo oficial (SPEC-editor-catalogo v1.0.0, RF-2..RF-5) ----------
+ * Editor COMPLETO (player, marcar tempo, layouts); só letra/tempo. Lógica em
+ * `use-official-correction` (hotspot: a view só delega). Nunca escreve no oficial. */
 const editOfficialId = ref<number | null>(null)
+const correction = useOfficialCorrection(lyrics)
+const isCorrection = computed(() => editOfficialId.value != null)
+const submitOpen = ref(false)
+const submitBusy = ref(false)
+const discardOpen = ref(false)
 
-/** Abre modo sugestão: carrega track oficial (resolver aplica local/applied p/ contexto) e trava escopo letra/timing. */
+/** Estado da MINHA edição por música (selo no aside "Catálogo oficial"). */
+const officialEditStates = computed<Record<number, OfficialEditState>>(() => {
+  void correction.bannerState.value // reatividade ao salvar
+  const out: Record<number, OfficialEditState> = {}
+  for (const e of listLocalEdits()) out[e.musicId] = e.status === 'published' ? 'published' : 'draft'
+  return out
+})
+
+/** Abre o modo correção: oficial intacto = base; resolvido (local/applied) = conteúdo inicial. */
 async function loadOfficialForSuggestion(musicId: number): Promise<void> {
-  editOfficialId.value = musicId
-  selectedMusicId.value = null
   loading.value = true
   notify('')
   try {
     const { resolveMediaTrack } = await import('@modules/media/services/custom-catalog')
-    const track = await resolveMediaTrack(musicId)
-    if (!track) {
+    const { loadMediaTrack } = await import('@modules/media/services/media-catalog')
+    const resolved = await resolveMediaTrack(musicId)
+    if (!resolved) {
       notify(t('media.editor.officialMusicNotFound'), true)
-      editOfficialId.value = null
       return
     }
-    musicName.value = track.name
-    lyrics.value = (track.lyrics ?? []).map((s) => ({
-      id: s.order,
-      lyric: s.lyric,
-      auxLyric: s.auxLyric ?? '',
-      time: s.time ?? '00:00',
-      timeEnd: s.timeEnd ?? '',
-      imageUrl: s.imageUrl ?? '',
-    }))
-    notify('')
-    const { getLocalEdit } = await import('@modules/community-edits/services/local-edits-store')
-    const local = getLocalEdit(musicId)
-    if (local?.lyrics) {
-      try {
-        const editedSlides = JSON.parse(local.lyrics) as Array<{ lyric?: string; time?: string }>
-        lyrics.value = lyrics.value.map((row, index) => ({
-          ...row,
-          lyric: editedSlides[index]?.lyric ?? row.lyric,
-          time: editedSlides[index]?.time ?? row.time,
-        }))
-      } catch {
-        // Corrupt local edit: retain the resolved official/applied track.
-      }
-    }
+    const official = (await loadMediaTrack(musicId).catch(() => null)) ?? resolved
+    editOfficialId.value = musicId
+    selectedMusicId.value = null
+    musicName.value = resolved.name
+    lyrics.value = await correction.open(musicId, official.lyrics ?? [], resolved.lyrics ?? [])
+    await loadAudioForMusic(resolved.audioUrl ?? null)
   } finally {
     loading.value = false
   }
 }
 
-/** Salva sugestão: somente letra/timing → saveLocalEdit (draft). Nunca faz PUT no catálogo oficial. */
-async function onSaveOfficialSuggestion(): Promise<void> {
-  if (editOfficialId.value == null) return
-  const { saveLocalEdit } = await import('@modules/community-edits/services/local-edits-store')
-  const slides = lyrics.value.map((row, i) => ({
-    order: i + 1,
-    lyric: row.lyric,
-    showSlide: true,
-    time: row.time,
-    instrumentalTime: '',
-    imageUrl: row.imageUrl || null,
-    imagePosition: null,
-    frameDataUrl: null,
-  }))
-  saveLocalEdit(editOfficialId.value, {
-    lyrics: JSON.stringify(slides),
-    timing: null,
-    status: 'draft',
-  })
-  notify(t('media.editor.editSavedLocal'))
+function onSaveCorrectionDraft(): void {
+  if (!correction.saveDraft()) return
+  notify(t('media.editor.catalog.draftSaved'))
+}
+
+const correctionHint = computed(() => {
+  const c = correction.check.value
+  if (c.ok) return ''
+  return t(`media.editor.catalog.check.${c.reason}`, { n: (c.index ?? 0) + 1 })
+})
+
+async function onSubmitCorrection(): Promise<void> {
+  if (!correction.canSend.value || editOfficialId.value == null) return
+  onSaveCorrectionDraft() // rascunho sempre sobrevive (RF-03 v1.0)
+  if (getAuthSession() == null) {
+    notify(t('media.editor.catalog.needLogin'), true)
+    void router.push({ path: '/community', query: { login: '1' } })
+    return
+  }
+  submitOpen.value = true
+}
+
+async function onConfirmSubmitCorrection(): Promise<void> {
+  const id = editOfficialId.value
+  if (id == null || submitBusy.value) return
+  submitBusy.value = true
+  try {
+    const { publishEdit } = await import('@modules/community-edits/services/publish-edit')
+    const { authTokenAsync } = await import('../services/auth-client')
+    const token = await authTokenAsync()
+    const r = await publishEdit(id, { getToken: () => token })
+    if (r.published) {
+      submitOpen.value = false
+      correction.serverState.value = { state: 'published' }
+      notify(t('media.editor.catalog.submitted'))
+    } else {
+      notify(t('media.editor.catalog.submitFailed'), true)
+    }
+  } finally {
+    submitBusy.value = false
+  }
+}
+
+function leaveCorrection(): void {
+  editOfficialId.value = null
+  selectedMusicId.value = null
+  lyrics.value = []
+  musicName.value = ''
+  correction.reset()
+  void loadAudioForMusic(null)
+}
+
+function onDiscardConfirm(): void {
+  discardOpen.value = false
+  leaveCorrection()
+}
+
+function onCorrectionSplit(index: number, event: Event): void {
+  const row = (event.currentTarget as HTMLElement | null)?.closest('.editor__stanza')
+  const ta = row?.querySelector<HTMLTextAreaElement>('textarea')
+  correction.split(index, ta?.selectionStart ?? 0)
 }
 
 /** statusMessage + snackbar juntos (toast). Mensagem vazia só limpa, sem abrir toast. */
@@ -1493,6 +1534,15 @@ function onBack(): void {
   // Dentro da EDIÇÃO de uma música, o 1º Voltar sai só da edição (de volta ao
   // "Comece por aqui") — sem trocar de rota; o 2º já usa o histórico (Rafael 17/12).
   if (hasSelection.value) {
+    // RF-2: sair do modo correção com mudanças não salvas pede confirmação.
+    if (isCorrection.value && correction.dirty.value) {
+      discardOpen.value = true
+      return
+    }
+    if (isCorrection.value) {
+      leaveCorrection()
+      return
+    }
     editOfficialId.value = null
     selectedMusicId.value = null
     lyrics.value = []
@@ -2175,6 +2225,14 @@ watch(
 )
 
 function onEditorShortcutKeydown(event: KeyboardEvent): void {
+  // RF-5: Ctrl/⌘+S = Salvar rascunho da correção (vale com foco em campo; sem correção ativa não faz nada).
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.code === 'KeyS') {
+    if (isCorrection.value) {
+      event.preventDefault()
+      onSaveCorrectionDraft()
+    }
+    return
+  }
   if (event.ctrlKey || event.metaKey || event.altKey) return
   if (isTypingTarget(event.target)) return
   // O ref só é atualizado por syncStanzaHighlight (timeupdate/rAF); teclas
@@ -2758,6 +2816,40 @@ onMounted(async () => {
       </div>
     </v-snackbar>
 
+    <SubmitCorrectionDialog
+      :open="submitOpen"
+      :name="musicName"
+      :official="correction.officialSlides.value"
+      :proposed="correction.current.value"
+      :busy="submitBusy"
+      @close="submitOpen = false"
+      @confirm="onConfirmSubmitCorrection"
+    />
+    <Teleport to="body">
+      <div
+        v-if="discardOpen"
+        class="editor__discard"
+        role="alertdialog"
+        aria-modal="true"
+        data-testid="discard-dialog"
+        :aria-label="t('media.editor.catalog.discardTitle')"
+        @keydown.esc="discardOpen = false"
+      >
+        <div class="editor__discard-panel">
+          <h2>{{ t('media.editor.catalog.discardTitle') }}</h2>
+          <p>{{ t('media.editor.catalog.discardBody') }}</p>
+          <div class="editor__discard-actions">
+            <button type="button" class="editor__btn" data-testid="discard-keep" @click="discardOpen = false">
+              {{ t('media.editor.catalog.discardKeep') }}
+            </button>
+            <button type="button" class="editor__btn editor__btn--danger" data-testid="discard-confirm" @click="onDiscardConfirm">
+              {{ t('media.editor.catalog.discardConfirm') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
     <div class="editor__body" :class="{ 'editor__body--aside-collapsed': asideCollapsed }">
 
       <ContentAside
@@ -2770,6 +2862,13 @@ onMounted(async () => {
         :loading="loading"
         @select-collection="onAsideSelectCollection"
         @select-music="onAsideSelectMusic"
+      />
+      <EditorOfficialSection
+        v-show="!asideCollapsed"
+        class="editor__official"
+        :edit-states="officialEditStates"
+        @open-official="loadOfficialForSuggestion"
+        @open-catalog-settings="router.push({ path: '/settings', query: { section: 'catalog' } })"
       />
       <!-- Input de capa (hidden) acionado pela gestão no modal -->
       <input
@@ -2794,7 +2893,37 @@ onMounted(async () => {
             <!-- v3.1: ações da MÚSICA no cabeçalho da edição — é aqui que o
                  usuário trabalha. Single tem excluir (realocado da coluna) e
                  capa própria; coletânea mantém os mesmos controles. -->
-            <div class="editor__music-head-actions">
+            <div
+              v-if="isCorrection"
+              class="editor__music-head-actions"
+              data-testid="correction-actions"
+            >
+              <button
+                type="button"
+                class="editor__btn"
+                data-testid="edit-save-draft"
+                :title="`${t('media.editor.catalog.saveDraft')} (Ctrl+S)`"
+                @click="onSaveCorrectionDraft"
+              >
+                <i class="ti ti-device-floppy" aria-hidden="true" />
+                {{ t('media.editor.catalog.saveDraft') }}
+              </button>
+              <button
+                type="button"
+                class="editor__btn editor__btn--publish"
+                data-testid="edit-submit"
+                :disabled="!correction.canSend.value"
+                :title="t('media.editor.catalog.submitHint')"
+                @click="onSubmitCorrection"
+              >
+                <i class="ti ti-send" aria-hidden="true" />
+                {{ t('media.editor.catalog.submit') }}
+              </button>
+            </div>
+            <div
+              v-else
+              class="editor__music-head-actions"
+            >
               <input
                 ref="musicCoverInput"
                 type="file"
@@ -2951,6 +3080,21 @@ onMounted(async () => {
               </button>
             </div>
           </div>
+
+          <EditStateBanner
+            v-if="isCorrection"
+            :name="musicName"
+            :state="correction.bannerState.value"
+            :reason="correction.serverState.value?.reason"
+          />
+          <p
+            v-if="isCorrection && correctionHint"
+            class="editor__hint editor__hint--compact"
+            data-testid="edit-submit-hint"
+            role="status"
+          >
+            {{ correctionHint }}
+          </p>
 
           <!-- Faixa superior: slide com player INTEGRADO (hover), mesmo tamanho da /media -->
           <div class="editor__stage-row">
@@ -3232,37 +3376,8 @@ onMounted(async () => {
             </div>
           </div>
 
-          <section
-            v-if="editOfficialId != null"
-            class="editor__official-suggestion"
-            data-testid="edit-official-panel"
-          >
-            <h2>{{ t('media.editor.suggestTitle', { name: musicName }) }}</h2>
-            <p>{{ t('media.editor.suggestHint') }}</p>
-            <div
-              v-for="(stanza, index) in lyrics"
-              :key="`official-${stanza.id ?? index}`"
-              class="editor__stanza"
-            >
-              <label>Timing <input v-model="stanza.time" type="text" placeholder="MM:SS.mmm" class="editor__input editor__input--time"></label>
-              <textarea
-                v-model="stanza.lyric"
-                :data-testid="`edit-official-lyric-${index}`"
-                class="editor__textarea"
-                rows="4"
-              />
-            </div>
-            <button
-              type="button"
-              class="editor__btn editor__btn--save"
-              data-testid="edit-official-save"
-              @click="onSaveOfficialSuggestion"
-            >{{ t('media.editor.saveSuggestion') }}</button>
-          </section>
-
           <!-- Estrofes na MESMA visão: tocar, marcar, adicionar — tudo junto -->
           <ul
-            v-else
             class="editor__stanzas"
           >
             <li
@@ -3370,7 +3485,31 @@ onMounted(async () => {
                     />
                     Fim
                   </button>
+                  <template v-if="isCorrection">
+                    <button
+                      type="button"
+                      class="editor__btn editor__btn--icon"
+                      data-testid="stanza-split"
+                      :title="`${t('media.editor.catalog.split')} — ${t('media.editor.catalog.splitHint')}`"
+                      :aria-label="t('media.editor.catalog.split')"
+                      @click.stop="onCorrectionSplit(index, $event)"
+                    >
+                      <i class="ti ti-cut" aria-hidden="true" />
+                    </button>
+                    <button
+                      v-if="index < lyrics.length - 1"
+                      type="button"
+                      class="editor__btn editor__btn--icon"
+                      data-testid="stanza-merge"
+                      :title="`${t('media.editor.catalog.merge')} — ${t('media.editor.catalog.mergeHint')}`"
+                      :aria-label="t('media.editor.catalog.merge')"
+                      @click.stop="correction.merge(index)"
+                    >
+                      <i class="ti ti-arrows-join" aria-hidden="true" />
+                    </button>
+                  </template>
                   <button
+                    v-if="!isCorrection"
                     type="button"
                     class="editor__btn editor__btn--save"
                     :disabled="saving"
@@ -3383,6 +3522,7 @@ onMounted(async () => {
                     {{ t('media.editor.saveBtn') }}
                   </button>
                   <button
+                    v-if="!isCorrection"
                     type="button"
                     class="editor__btn editor__btn--danger editor__btn--icon"
                     :disabled="saving"
@@ -3412,7 +3552,7 @@ onMounted(async () => {
                   :aria-label="t('media.editor.voiceLabel')"
                   :title="t('media.editor.voiceHint')"
                 >
-                <div class="editor__stanza-media">
+                <div v-if="!isCorrection" class="editor__stanza-media">
                   <div
                     class="editor__stanza-thumb"
                     :style="
@@ -4110,6 +4250,13 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.editor__discard { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
+.editor__discard-panel { width: min(420px, 92vw); display: grid; gap: 0.75rem; padding: 1.1rem 1.25rem; border-radius: 12px; background: var(--ds-surface, #1b1b22); color: inherit; border: 1px solid var(--ds-border, rgba(255, 255, 255, 0.18)); }
+.editor__discard-panel h2 { margin: 0; font-size: 1.05rem; }
+.editor__discard-panel p { margin: 0; opacity: 0.85; }
+.editor__discard-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+.editor__official { flex: none; }
+
 
 .editor__aside-head {
   display: flex;

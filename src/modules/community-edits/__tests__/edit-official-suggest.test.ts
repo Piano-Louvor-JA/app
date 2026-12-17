@@ -44,6 +44,10 @@ vi.mock('@modules/media/services/custom-catalog', () => ({
   audioDataUrlFromBase64: vi.fn(),
 }));
 
+vi.mock('@modules/media/services/media-catalog', () => ({
+  loadMediaTrack: vi.fn(async (id: number) => (id === 42 ? JSON.parse(JSON.stringify(mockTrack)) : null)),
+}));
+
 vi.mock('@modules/media/services/local-custom-store', () => ({
   getLocalMusic: vi.fn(() => null),
   isLocalId: vi.fn((id: number) => id < 0),
@@ -89,6 +93,7 @@ const i18n = createI18n({
           suggestHint: 'Edite somente letra e timing. Áudio, fundo, capa e metadados continuam oficiais.',
           saveSuggestion: 'Salvar sugestão local',
           editSavedLocal: 'Correção salva localmente — publique em Minhas Edições (Comunidade)',
+          catalog: { draftSaved: 'Rascunho salvo neste computador.', banner: { draft: 'Corrigindo {name}' } },
         },
       },
       community: { title: 'C', subtitle: 's', back: 'b', ranking: 'r', conductLink: 'c', createCollection: 'cc' },
@@ -131,8 +136,10 @@ describe('MediaEditorView — editar música oficial como sugestão (RF-01)', ()
 
     const w = await mountEditor({ editOfficial: '42' });
 
-    expect((w.find('[data-testid="edit-official-lyric-0"]').element as HTMLTextAreaElement).value).toBe('Estrofe local A');
-    expect((w.find('[data-testid="edit-official-lyric-1"]').element as HTMLTextAreaElement).value).toBe('Estrofe local B');
+    // Editor COMPLETO (SPEC-editor-catalogo RF-2): estrofes do editor, não o painel reduzido.
+    const areas = w.findAll('.editor__stanza textarea');
+    expect((areas[0]!.element as HTMLTextAreaElement).value).toBe('Estrofe local A');
+    expect((areas[1]!.element as HTMLTextAreaElement).value).toBe('Estrofe local B');
     // Timing virou text (MM:SS.mmm) — input[type=time] rejeitava milissegundos
     expect((w.find('.editor__input--time').element as HTMLInputElement).value).toBe('00:03');
   });
@@ -142,8 +149,8 @@ describe('MediaEditorView — editar música oficial como sugestão (RF-01)', ()
     // letra oficial aparece no editor (textarea/input de estrofe com conteúdo)
     const html = w.html();
     expect(html).toContain('Estrofe original A');
-    // modo sugestão indicado ao usuário
-    expect(w.text()).toContain('Sugerir correção');
+    // contexto de correção indicado ao usuário (banner do modo correção)
+    expect(w.find('[data-testid="edit-banner"]').exists()).toBe(true);
   });
 
   it('RED salvar grava saveLocalEdit com JSON de slides (letra+timing) e não faz PUT', async () => {
@@ -152,10 +159,10 @@ describe('MediaEditorView — editar música oficial como sugestão (RF-01)', ()
     try {
       const w = await mountEditor({ editOfficial: '42' });
       // editar primeira estrofe
-      const ta = w.find('[data-testid="edit-official-lyric-0"]');
+      const ta = w.findAll('.editor__stanza textarea')[0]!;
       expect(ta.exists()).toBe(true);
       await ta.setValue('Estrofe corrigida A');
-      const btn = w.find('[data-testid="edit-official-save"]');
+      const btn = w.find('[data-testid="edit-save-draft"]');
       expect(btn.exists()).toBe(true);
       await btn.trigger('click');
       await flushPromises();
@@ -168,7 +175,7 @@ describe('MediaEditorView — editar música oficial como sugestão (RF-01)', ()
       expect(slides[1]?.lyric).toBe('Estrofe original B'); // parcial preserva
       // invariante RF-01: salvamento é SOMENTE local — zero chamadas de rede no fluxo do save
       expect(fetchSpy).not.toHaveBeenCalled();
-      expect(w.text()).toContain('salva localmente');
+      expect(w.text()).toContain('Rascunho salvo');
     } finally {
       fetchSpy.mockRestore(); // nunca vazaria o spy p/ testes posteriores, mesmo com assert falho
     }
