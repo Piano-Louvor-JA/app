@@ -5,6 +5,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k: string, p?: Record<string, unknown>) => (p ? `${k}|${JSON.stringify(p)}` : k), locale: { value: 'pt-BR' } }),
 }))
 
+vi.mock('../components/ListenPreview.vue', () => ({ default: { props: ['musicId', 'proposed'], emits: ['stop'], template: '<div data-testid="listen-stub" :data-music="musicId" />' } }))
 const api = vi.hoisted(() => ({ listQueue: vi.fn(), decideEdit: vi.fn(), getPublicEdit: vi.fn() }))
 vi.mock('../services/edits-api', () => api)
 
@@ -140,16 +141,26 @@ describe('GmQueuePanel — GM', () => {
     expect(api.listQueue).toHaveBeenCalledTimes(1)
   })
 
-  it('"Ouvir com a correção" emite listen com o proposed e NÃO persiste nada', async () => {
+  it('"Ouvir com a correção" monta o preview em memória e NÃO persiste nem decide', async () => {
+    const w = mk()
+    await flushPromises()
+    await w.find('[data-testid="gm-open-1"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="listen-stub"]').exists()).toBe(false)
+    await w.find('[data-testid="gm-listen"]').trigger('click')
+    expect(w.find('[data-testid="listen-stub"]').attributes('data-music')).toBe('100')
+    expect(window.localStorage.getItem('louvorja.local-edits.v1')).toBeNull()
+    expect(api.decideEdit).not.toHaveBeenCalled()
+  })
+
+  it('abrir outro edit encerra a audição anterior', async () => {
     const w = mk()
     await flushPromises()
     await w.find('[data-testid="gm-open-1"]').trigger('click')
     await flushPromises()
     await w.find('[data-testid="gm-listen"]').trigger('click')
-    const ev = w.emitted('listen')![0]![0] as { musicId: number; proposed: unknown[] }
-    expect(ev.musicId).toBe(100)
-    expect(ev.proposed).toHaveLength(1)
-    expect(window.localStorage.getItem('louvorja.local-edits.v1')).toBeNull()
-    expect(api.decideEdit).not.toHaveBeenCalled()
+    await w.find('[data-testid="gm-open-3"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-testid="listen-stub"]').exists()).toBe(false)
   })
 })

@@ -8,12 +8,10 @@ import { decideEdit, getPublicEdit, listQueue } from '../services/edits-api'
 import type { PublicEditDetail, QueueEdit } from '../services/edits-types'
 
 import LyricEditDiff from './LyricEditDiff.vue'
+import ListenPreview from './ListenPreview.vue'
 
 const props = defineProps<{ token: string | null; resolveName?: (musicId: number) => string | undefined }>()
-const emit = defineEmits<{
-  visible: [boolean]
-  listen: [payload: { musicId: number; proposed: PublicEditDetail['proposed'] }]
-}>()
+const emit = defineEmits<{ visible: [boolean] }>()
 const { t } = useI18n()
 
 const MIN_REASON = 10
@@ -26,6 +24,7 @@ const reason = ref('')
 const confirming = ref(false)
 const busy = ref(false)
 const failed = ref(false)
+const listening = ref(false)
 
 const nameOf = (id: number): string =>
   props.resolveName?.(id) ?? t('media.editor.catalog.mine.unknownMusic', { id })
@@ -63,6 +62,7 @@ async function open(id: number): Promise<void> {
   reason.value = ''
   confirming.value = false
   failed.value = false
+  listening.value = false
   detail.value = await getPublicEdit(id)
 }
 
@@ -87,7 +87,7 @@ async function decide(kind: 'approved' | 'rejected'): Promise<void> {
 }
 
 function onListen(): void {
-  if (detail.value) emit('listen', { musicId: detail.value.musicId, proposed: detail.value.proposed })
+  if (detail.value) listening.value = true
 }
 
 onMounted(load)
@@ -130,6 +130,12 @@ watch(() => props.token, load)
           <i class="ti ti-headphones" aria-hidden="true" />{{ t('media.editor.catalog.gm.listenWith') }}
         </button>
       </div>
+      <ListenPreview
+        v-if="listening"
+        :music-id="detail.musicId"
+        :proposed="detail.proposed"
+        @stop="listening = false"
+      />
 
       <label class="gm__reason">
         {{ t('media.editor.catalog.gm.reasonLabel') }}
