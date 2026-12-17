@@ -299,7 +299,7 @@ export default {
       "playerSelect": "Reproduzir no player",
       "playerDefault": "Padrão das Configurações",
       "playerDefaultNamed": "{name} (padrão)",
-      "playerAssociated": "Player do sistema Piano",
+      "playerAssociated": "Piano",
       "playerSelectHint": "O padrão é o player escolhido em Configurações → Player & Apresentação. Só este item muda se você escolher outro aqui.",
       "engine": {
         "auto": "Automático",

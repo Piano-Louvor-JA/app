@@ -299,7 +299,7 @@ export default {
       "playerSelect": "Odtwórz w odtwarzaczu",
       "playerDefault": "Domyślny z Ustawień",
       "playerDefaultNamed": "{name} (domyślny)",
-      "playerAssociated": "Odtwarzacz systemowy Piano",
+      "playerAssociated": "Piano",
       "playerSelectHint": "Domyślnym jest odtwarzacz wybrany w Ustawienia → Multimedia i Odtwarzacz. Tylko ten element ulegnie zmianie, jeśli wybierzesz tutaj inny.",
       "engine": {
         "auto": "Automatyczny",

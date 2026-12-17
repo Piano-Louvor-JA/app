@@ -201,7 +201,7 @@ export default {
       "playerSelect": "Відтворення в плеєрі",
       "playerDefault": "За замовчуванням з налаштувань",
       "playerDefaultNamed": "{name} (за замовчуванням)",
-      "playerAssociated": "Плеєр системи Piano",
+      "playerAssociated": "Piano",
       "playerSelectHint": "За замовчуванням використовується плеєр, обраний у Налаштуваннях → Медіа та плеєр. Якщо вибрати інший тут, зміниться лише цей елемент.",
       "engine": {
         "auto": "Автоматично",

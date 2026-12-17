@@ -235,7 +235,7 @@ export default {
       "playerSelect": "प्लेयर में चलाएँ",
       "playerDefault": "सेटिंग्स का डिफ़ॉल्ट",
       "playerDefaultNamed": "{name} (डिफ़ॉल्ट)",
-      "playerAssociated": "Piano सिस्टम प्लेयर",
+      "playerAssociated": "Piano",
       "playerSelectHint": "डिफ़ॉल्ट रूप से सेटिंग्स → मीडिया और प्लेयर का प्लेयर। केवल दूसरा चुनने पर ही बदलें।",
       "engine": {
         "auto": "स्वचालित",

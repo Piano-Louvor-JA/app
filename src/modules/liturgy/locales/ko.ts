@@ -235,7 +235,7 @@ export default {
       "playerSelect": "플레이어로 재생",
       "playerDefault": "설정 기본값",
       "playerDefaultNamed": "{name}(기본)",
-      "playerAssociated": "Piano 시스템 플레이어",
+      "playerAssociated": "Piano",
       "playerSelectHint": "기본은 설정 → 미디어 및 플레이어의 플레이어입니다. 다른 것을 선택할 때만 바뀝니다.",
       "engine": {
         "auto": "자동",

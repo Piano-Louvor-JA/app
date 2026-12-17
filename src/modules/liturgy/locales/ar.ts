@@ -243,7 +243,7 @@ export default {
       "playerSelect": "تشغيل في المشغل",
       "playerDefault": "الافتراضي من الإعدادات",
       "playerDefaultNamed": "{name} (افتراضي)",
-      "playerAssociated": "مشغل نظام Piano",
+      "playerAssociated": "Piano",
       "playerSelectHint": "الافتراضي هو المشغل المختار في الإعدادات ← الوسائط والمشغل. يتغير هذا العنصر فقط إذا اخترت آخر هنا.",
       "engine": {
         "auto": "تلقائي",

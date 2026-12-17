@@ -235,7 +235,7 @@ export default {
       "playerSelect": "Oynatıcıda oynat",
       "playerDefault": "Ayarlardan varsayılan",
       "playerDefaultNamed": "{name} (varsayılan)",
-      "playerAssociated": "Piano sistem oynatıcısı",
+      "playerAssociated": "Piano",
       "playerSelectHint": "Varsayılan oynatıcı Ayarlar → Medya ve oynatıcı'dan gelir. Buraya yalnızca başka seçim yapınca değişir.",
       "engine": {
         "auto": "Otomatik",

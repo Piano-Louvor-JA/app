@@ -201,7 +201,7 @@ export default {
       "playerSelect": "Lire dans le player",
       "playerDefault": "Défaut des paramètres",
       "playerDefaultNamed": "{name} (par défaut)",
-      "playerAssociated": "Player du système Piano",
+      "playerAssociated": "Piano",
       "playerSelectHint": "Par défaut, c'est le player choisi dans Paramètres → Média & Player. Seul cet élément change si vous en choisissez un autre ici.",
       "engine": {
         "auto": "Automatique",

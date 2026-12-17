@@ -235,7 +235,7 @@ export default {
       "playerSelect": "在播放器中播放",
       "playerDefault": "设置中的默认值",
       "playerDefaultNamed": "{name}（默认）",
-      "playerAssociated": "Piano 系统播放器",
+      "playerAssociated": "Piano",
       "playerSelectHint": "默认使用 设置 → 媒体与播放器 中的播放器。仅当选择其他项时才在此更改。",
       "engine": {
         "auto": "自动",

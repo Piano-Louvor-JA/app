@@ -299,7 +299,7 @@ export default {
       "playerSelect": "Play in player",
       "playerDefault": "Settings default",
       "playerDefaultNamed": "{name} (default)",
-      "playerAssociated": "Piano system player",
+      "playerAssociated": "Piano",
       "playerSelectHint": "The default is the player chosen in Settings → Player & Presentation. This item only changes if you pick another one here.",
       "engine": {
         "auto": "Automatic",

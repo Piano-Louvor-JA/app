@@ -299,7 +299,7 @@ export default {
       "playerSelect": "Afspelen in speler",
       "playerDefault": "Standaard uit Instellingen",
       "playerDefaultNamed": "{name} (standaard)",
-      "playerAssociated": "Piano-systeemspeler",
+      "playerAssociated": "Piano",
       "playerSelectHint": "De standaard is de speler gekozen in Instellingen → Media & Speler. Alleen dit item verandert als u hier een andere kiest.",
       "engine": {
         "auto": "Automatisch",

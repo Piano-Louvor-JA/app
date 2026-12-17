@@ -299,7 +299,7 @@ export default {
       "playerSelect": "Riproduci nel lettore",
       "playerDefault": "Predefinito delle Impostazioni",
       "playerDefaultNamed": "{name} (predefinito)",
-      "playerAssociated": "Lettore di sistema Piano",
+      "playerAssociated": "Piano",
       "playerSelectHint": "Il predefinito è il lettore scelto in Impostazioni → Media e Lettore. Solo questo elemento cambia se ne scegli un altro qui.",
       "engine": {
         "auto": "Automatico",

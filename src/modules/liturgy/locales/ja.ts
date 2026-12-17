@@ -235,7 +235,7 @@ export default {
       "playerSelect": "プレーヤーで再生",
       "playerDefault": "設定の既定値",
       "playerDefaultNamed": "{name}（既定）",
-      "playerAssociated": "Piano のシステムプレーヤー",
+      "playerAssociated": "Piano",
       "playerSelectHint": "既定は 設定 → メディアとプレーヤー のプレーヤーです。ここで他を選んだ時のみ変わります。",
       "engine": {
         "auto": "自動",

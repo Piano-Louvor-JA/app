@@ -299,7 +299,7 @@ export default {
       "playerSelect": "Reproducir en el reproductor",
       "playerDefault": "Predeterminado de Configuración",
       "playerDefaultNamed": "{name} (predeterminado)",
-      "playerAssociated": "Reproductor del sistema Piano",
+      "playerAssociated": "Piano",
       "playerSelectHint": "El predeterminado es el reproductor de Configuración → Medios y Reproductor. Este ítem solo cambia si eliges otro aquí.",
       "engine": {
         "auto": "Automático",
