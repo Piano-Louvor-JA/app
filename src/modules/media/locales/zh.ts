@@ -136,6 +136,7 @@ export default {
       "alreadyInCollection": "已在此合集中",
       "pickerTitle": "或选择已创建的歌曲",
       "asideSearch": "搜索创作…",
+      "manageTitle": "管理",
       "asideNew": "新建 / 管理",
       "asideEmptyCollections": "暂无合集",
       "asideEmptyLibrary": "Nothing yet. Use “New / Organize”.",

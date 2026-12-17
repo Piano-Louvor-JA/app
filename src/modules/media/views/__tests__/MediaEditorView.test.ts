@@ -180,8 +180,7 @@ describe("MediaEditorView — criação", () => {
 	it("criar coletânea: chama API, recarrega e seleciona", async () => {
 		vi.mocked(createCustomCollection).mockResolvedValue({ id: 7 });
 		const w = await mountEditor();
-		await openManage(w);
-		(document.querySelector('[data-testid="manage-new-collection"]') as HTMLElement).click();
+		(w.find('[data-testid="onboarding-collection"]').element as HTMLElement).click();
 		await flushPromises();
 		const input = document.querySelector('[data-testid="create-collection-name"]') as HTMLInputElement;
 		input.value = "Nova";
@@ -195,8 +194,7 @@ describe("MediaEditorView — criação", () => {
 
 	it("criar coletânea com nome vazio: não chama API", async () => {
 		const w = await mountEditor();
-		await openManage(w);
-		(document.querySelector('[data-testid="manage-new-collection"]') as HTMLElement).click();
+		(w.find('[data-testid="onboarding-collection"]').element as HTMLElement).click();
 		await flushPromises();
 		const submit = document.querySelector('[data-testid="create-collection-submit"]') as HTMLButtonElement;
 		expect(submit.disabled).toBe(true);

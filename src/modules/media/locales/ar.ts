@@ -136,6 +136,7 @@ export default {
       "alreadyInCollection": "موجودة في هذه المجموعة بالفعل",
       "pickerTitle": "أو اختر أغاني أنشأتها سابقًا",
       "asideSearch": "بحث في الإبداعات…",
+      "manageTitle": "إدارة",
       "asideNew": "جديد / تنظيم",
       "asideEmptyCollections": "لا توجد مجموعات",
       "asideEmptyLibrary": "Nothing yet. Use “New / Organize”.",

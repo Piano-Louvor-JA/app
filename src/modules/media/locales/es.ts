@@ -136,6 +136,7 @@ export default {
       "alreadyInCollection": "Ya está en esta colección",
       "pickerTitle": "O elige canciones que ya creaste",
       "asideSearch": "Buscar creaciones…",
+      "manageTitle": "Gestionar",
       "asideNew": "Nuevo / Organizar",
       "asideEmptyCollections": "Ninguna colección creada",
       "asideEmptyLibrary": "Nothing yet. Use “New / Organize”.",

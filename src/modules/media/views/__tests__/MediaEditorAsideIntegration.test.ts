@@ -165,10 +165,16 @@ describe('F2 rework — lateral na view real', () => {
     expect(q('aside-no-results')).not.toBeNull()
   })
 
-  it('criar/organizar: gatilho fora da lateral abre modal com gestão', async () => {
+  it('gerenciar: só aparece com seleção, só edita/exclui e NÃO cria (criar = tela inicial)', async () => {
     await mountEditor()
     expect(q('content-aside')!.querySelector('[data-testid="aside-new"]')).toBeNull()
+    // sem coleção/single selecionado não há o que editar → sem gatilho
+    expect(q('editor-manage')).toBeNull()
+
+    q('aside-collection-2')!.click()
+    await flushPromises()
     const trigger = q('editor-manage')!
+    expect(trigger).not.toBeNull()
     expect(q('content-aside')!.contains(trigger)).toBe(false)
     expect(q('manage-dialog')).toBeNull()
     trigger.click()
@@ -176,6 +182,9 @@ describe('F2 rework — lateral na view real', () => {
     const dlg = q('manage-dialog')!
     expect(dlg).not.toBeNull()
     for (const id of ['manage-new-collection', 'manage-new-single']) {
+      expect(dlg.querySelector(`[data-testid="${id}"]`), id).toBeNull()
+    }
+    for (const id of ['manage-cover', 'manage-rename', 'manage-delete']) {
       expect(dlg.querySelector(`[data-testid="${id}"]`), id).not.toBeNull()
     }
   })

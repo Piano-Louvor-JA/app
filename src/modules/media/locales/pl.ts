@@ -131,6 +131,7 @@ export default {
       "alreadyInCollection": "Już w tej kolekcji",
       "pickerTitle": "Albo wybierz utwory, które już stworzyłeś",
       "asideSearch": "Szukaj kreacji…",
+      "manageTitle": "Zarządzaj",
       "asideNew": "Nowy / Organizuj",
       "asideEmptyCollections": "Brak utworzonych kolekcji",
       "asideEmptyLibrary": "Nothing yet. Use “New / Organize”.",

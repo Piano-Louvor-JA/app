@@ -186,16 +186,20 @@ describe('SPEC-editor-ux-v1 — deslogado (AC1)', () => {
 })
 
 describe('F2 v1.2.0 — criar/organizar só por modal fora da lateral (substitui AC3 + AC2)', () => {
-  it('gatilho único fora da lateral abre modal com as ações de criação', async () => {
+  it('gatilho Gerenciar: sem seleção não existe; com coleção abre modal SEM criar', async () => {
     const w = await mountEditor()
-    expect(w.findAll('[data-testid="editor-manage"]')).toHaveLength(1)
     expect(w.find('[data-testid="add-menu-btn"]').exists()).toBe(false)
+    expect(w.find('[data-testid="editor-manage"]').exists()).toBe(false)
+    await w.find('[data-testid="aside-collection-3"]').trigger('click')
+    await flushPromises()
+    expect(w.findAll('[data-testid="editor-manage"]')).toHaveLength(1)
     expect(document.querySelector('[data-testid="manage-dialog"]')).toBeNull()
     await w.find('[data-testid="editor-manage"]').trigger('click')
     await flushPromises()
     const dlg = document.querySelector('[data-testid="manage-dialog"]')!
-    expect(dlg.textContent).toContain('Nova coletânea')
-    expect(dlg.textContent).toContain('Novo single')
+    expect(dlg.textContent).not.toContain('Nova coletânea')
+    expect(dlg.textContent).not.toContain('Novo single')
+    expect(dlg.textContent).toContain('Renomear')
     w.unmount()
   })
 

@@ -2560,17 +2560,18 @@ onMounted(async () => {
         {{ t('media.editor.editorTitle') }}
       </h1>
       <button
+        v-if="selectedCollection && !isSinglesView"
         type="button"
         class="editor__btn"
         data-testid="editor-manage"
-        :title="t('media.editor.asideNew')"
+        :title="t('media.editor.manageTitle')"
         @click="openManage"
       >
         <i
-          class="ti ti-plus"
+          class="ti ti-settings"
           aria-hidden="true"
         />
-        {{ t('media.editor.asideNew') }}
+        {{ t('media.editor.manageTitle') }}
       </button>
       <input
         ref="fileInputEl"
@@ -3574,7 +3575,7 @@ onMounted(async () => {
         role="dialog"
         aria-modal="true"
         data-testid="manage-dialog"
-        :aria-label="t('media.editor.asideNew')"
+        :aria-label="t('media.editor.manageTitle')"
         @keydown.esc="manageOpen = false"
       >
         <div
@@ -3588,30 +3589,8 @@ onMounted(async () => {
               class="ti ti-folders"
               aria-hidden="true"
             />
-            {{ t('media.editor.asideNew') }}
+            {{ t('media.editor.manageTitle') }}
           </h2>
-          <button
-            type="button"
-            class="editor__btn manage-dialog__action"
-            data-testid="manage-new-collection"
-            @click="onManageAction('collection')"
-          >
-            <i
-              class="ti ti-disc"
-              aria-hidden="true"
-            />{{ t('media.editor.addMenuCollection') }}
-          </button>
-          <button
-            type="button"
-            class="editor__btn manage-dialog__action"
-            data-testid="manage-new-single"
-            @click="onManageAction('single')"
-          >
-            <i
-              class="ti ti-music"
-              aria-hidden="true"
-            />{{ t('media.editor.addMenuSingle') }}
-          </button>
           <template v-if="selectedCollection && !isSinglesView">
             <h3 class="manage-dialog__sub">
               {{ selectedCollection.name }}

@@ -201,6 +201,7 @@ export default {
       "alreadyInCollection": "Вже в цьому збірнику",
       "pickerTitle": "Або виберіть уже створені пісні",
       "asideSearch": "Пошук творінь…",
+      "manageTitle": "Керування",
       "asideNew": "Створити / Керувати",
       "asideEmptyCollections": "Немає збірок",
       "asideEmptyLibrary": "Nothing yet. Use “New / Organize”.",

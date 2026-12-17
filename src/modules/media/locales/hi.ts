@@ -136,6 +136,7 @@ export default {
       "alreadyInCollection": "पहले से इस संग्रह में है",
       "pickerTitle": "या पहले से बनाए गए गीत चुनें",
       "asideSearch": "रचनाएँ खोजें…",
+      "manageTitle": "प्रबंधित करें",
       "asideNew": "नया / प्रबंधित करें",
       "asideEmptyCollections": "कोई संग्रह नहीं",
       "asideEmptyLibrary": "Nothing yet. Use “New / Organize”.",

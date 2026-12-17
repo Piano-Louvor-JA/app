@@ -201,6 +201,7 @@ export default {
       "alreadyInCollection": "Уже в этом сборнике",
       "pickerTitle": "Или выберите уже созданные песни",
       "asideSearch": "Поиск творений…",
+      "manageTitle": "Управление",
       "asideNew": "Создать / Управлять",
       "asideEmptyCollections": "Нет сборников",
       "asideEmptyLibrary": "Nothing yet. Use “New / Organize”.",

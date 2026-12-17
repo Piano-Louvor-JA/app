@@ -131,6 +131,7 @@ export default {
       "alreadyInCollection": "Staat al in deze collectie",
       "pickerTitle": "Of kies nummers die je al hebt gemaakt",
       "asideSearch": "Zoek creaties…",
+      "manageTitle": "Beheren",
       "asideNew": "Nieuw / Organiseren",
       "asideEmptyCollections": "Geen collecties gemaakt",
       "asideEmptyLibrary": "Nothing yet. Use “New / Organize”.",

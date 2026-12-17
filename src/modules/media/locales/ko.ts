@@ -136,6 +136,7 @@ export default {
       "alreadyInCollection": "이미 이 컬렉션에 있습니다",
       "pickerTitle": "또는 이미 만든 곡 선택",
       "asideSearch": "창작물 검색…",
+      "manageTitle": "관리",
       "asideNew": "새로 만들기 / 관리",
       "asideEmptyCollections": "컬렉션이 없습니다",
       "asideEmptyLibrary": "Nothing yet. Use “New / Organize”.",

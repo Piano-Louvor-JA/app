@@ -136,6 +136,7 @@ export default {
       "alreadyInCollection": "Zaten bu koleksiyonda",
       "pickerTitle": "Veya daha önce oluşturduğun şarkıları seç",
       "asideSearch": "İçerik ara…",
+      "manageTitle": "Yönet",
       "asideNew": "Yeni / Düzenle",
       "asideEmptyCollections": "Koleksiyon bulunamadı",
       "asideEmptyLibrary": "Nothing yet. Use “New / Organize”.",

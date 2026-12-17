@@ -119,8 +119,7 @@ describe('SPEC editor-ux — criação sem pills (redesenho)', () => {
 
 	it('cria coletânea com visibility privada (default) e reseta depois', async () => {
 		const wrapper = await mountEditor()
-		await openKebab(wrapper)
-		;(document.querySelector('[data-testid="manage-new-collection"]') as HTMLElement).click()
+		;(wrapper.find('[data-testid="onboarding-collection"]').element as HTMLElement).click()
 		await flushPromises()
 		const input = document.querySelector('[data-testid="create-collection-name"]') as HTMLInputElement
 		input.value = 'Nova'
