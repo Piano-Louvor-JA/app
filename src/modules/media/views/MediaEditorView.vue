@@ -2125,7 +2125,8 @@ function observePreviewVisibility() {
       for (const entry of entries) {
         // Fora da vista = player flutua (só faz sentido com áudio carregado;
         // sem áudio o player nem renderiza — v-if do template).
-        playerFloating.value = !entry.isIntersecting
+        // Clássico/Slides: palco+player são FIXOS (só a lista rola) — nunca flutua por scroll.
+        playerFloating.value = !entry.isIntersecting && layoutStore.layout === 'piano'
       }
     },
     { root: scrollRoot, threshold: 0.35 },
@@ -2851,6 +2852,45 @@ onMounted(async () => {
                   aria-hidden="true"
                 />
               </button>
+              <!-- MP3 avulso: adicionar/remover (logado = API, deslogado = local).
+                   Subiu do painel do player p/ as ações da música (Rafael 17/12). -->
+              <input
+                ref="audioInputEl"
+                type="file"
+                accept="audio/mpeg,audio/*"
+                class="editor__file-input"
+                @change="onAudioFile"
+              >
+              <button
+                v-if="selectedMusicId != null && !audioSrc"
+                type="button"
+                class="editor__btn"
+                :disabled="saving"
+                data-testid="audio-add-btn"
+                :title="t('media.editor.linkAudio')"
+                @click="onPickAudio"
+              >
+                <i
+                  class="ti ti-music"
+                  aria-hidden="true"
+                />
+                {{ t('media.editor.addAudio') }}
+              </button>
+              <button
+                v-else-if="selectedMusicId != null && audioSrc"
+                type="button"
+                class="editor__btn editor__btn--danger"
+                :disabled="saving"
+                data-testid="audio-remove-btn"
+                :title="t('media.editor.removeAudio')"
+                @click="onRemoveAudio"
+              >
+                <i
+                  class="ti ti-music-off"
+                  aria-hidden="true"
+                />
+                {{ t('media.editor.removeAudioBtn') }}
+              </button>
               <!-- Publicar (draft) junto das ações da música (movido do
                    popover v3.2): quem trabalha vê sem abrir dropdown. -->
             <button
@@ -3185,47 +3225,6 @@ onMounted(async () => {
                 {{ t('media.editor.shortcutsHint') }}
               </p>
 
-              <!-- MP3 avulso: adicionar/remover (logado = API, deslogado = local) -->
-              <input
-                ref="audioInputEl"
-                type="file"
-                accept="audio/mpeg,audio/*"
-                class="editor__file-input"
-                @change="onAudioFile"
-              >
-              <div
-                v-if="activeStanza"
-                class="editor__row"
-              >
-                <button
-                  v-if="!audioSrc"
-                  type="button"
-                  class="editor__btn"
-                  :disabled="saving"
-                  :title="t('media.editor.linkAudio')"
-                  @click="onPickAudio"
-                >
-                  <i
-                    class="ti ti-music"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.editor.addAudio') }}
-                </button>
-                <button
-                  v-else
-                  type="button"
-                  class="editor__btn editor__btn--danger"
-                  :disabled="saving"
-                  :title="t('media.editor.removeAudio')"
-                  @click="onRemoveAudio"
-                >
-                  <i
-                    class="ti ti-music-off"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.editor.removeAudioBtn') }}
-                </button>
-              </div>
             </div>
           </div>
 
@@ -4917,9 +4916,10 @@ onMounted(async () => {
    UM template, N layouts: o atributo data-editor-layout em .editor escolhe as
    grid-areas dos filhos diretos de .editor__main. `piano` = baseline (sem CSS).
    Nada de mover DOM => o <audio> e a edição não remontam ao trocar (RF-2).
-   INVARIANTE (player flutuante, RF-10): `.editor__main` continua sendo o ÚNICO
-   scroller em todos os layouts — o IntersectionObserver usa-o como root. Nunca
-   pôr position:sticky no stage nem overflow próprio em .editor__stanzas aqui.
+   INVARIANTE (player flutuante, RF-10): no PIANO `.editor__main` é o ÚNICO scroller
+   (o IntersectionObserver usa-o como root). Em Clássico/Slides é o contrário
+   (Rafael 17/12): palco+player fixos, só .editor__stanzas rola, sem player
+   flutuante por scroll. Nunca pôr position:sticky no stage.
    Abaixo de 900 px nenhum layout alternativo se aplica (D6/RF-9): fica empilhado
    sem mexer na preferência. Só tokens --ds-*. */
 
@@ -4934,6 +4934,7 @@ onMounted(async () => {
     align-content: start;
     gap: 0.6rem 0.9rem;
     grid-template-rows: auto auto 1fr;
+    overflow-y: hidden;
   }
 
   .editor[data-editor-layout='classic'] .editor__music-head {
@@ -4955,7 +4956,8 @@ onMounted(async () => {
     align-self: start;
   }
 
-  .editor[data-editor-layout='classic'] .editor__stanza-mini {
+  .editor[data-editor-layout='classic'] .editor__stanza-mini,
+  .editor[data-editor-layout='slides'] .editor__stanza-mini {
     display: flex;
   }
 
@@ -5022,13 +5024,19 @@ onMounted(async () => {
       'status  stage'
       'stanzas stage'
       'stanzas bgact';
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    overflow-y: hidden;
   }
 
+  /* Palco+player FIXOS à direita; só a lista de estrofes tem barra de rolagem
+     (Rafael 17/12). Troca a antiga invariante \"main único scroller\": nesses
+     layouts o player não flutua, então o observer não precisa dela. */
   .editor[data-editor-layout='classic'] .editor__stanzas {
     gap: 0.35rem;
     padding-right: 0.5rem;
     border-right: 1px solid var(--ds-color-outline-strong);
+    overflow-y: auto;
+    max-height: 100%;
   }
 
   .editor[data-editor-layout='classic'] .editor__stanza {
@@ -5038,6 +5046,128 @@ onMounted(async () => {
 
   .editor[data-editor-layout='classic'] .editor__stanza--collapsed > :not(.editor__stanza-mini) {
     display: none;
+  }
+
+  /* Início e Fim ALINHADOS (Rafael 17/12): a coluna é estreita demais p/ o flex-wrap
+     do Piano (Fim caía abaixo do Início, deslocado). Grade de 2 colunas iguais:
+     Início | Fim na mesma linha e mesma largura; o resto (nº, duração, botões) ocupa
+     a linha toda e quebra por conta própria. */
+  .editor[data-editor-layout='classic'] .editor__stanza-head {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    align-items: end;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanza-head > :not(.editor__time-label) {
+    grid-column: 1 / -1;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__time-label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.15rem;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__input--time {
+    width: 100%;
+    flex: none;
+  }
+
+  /* ── Slides (SPEC v1.6.0, ref. Holyrics): GRADE de miniaturas de 3 a 4 colunas na
+        área principal; palco + player numa coluna própria à direita, com a edição da
+        estrofe selecionada embaixo dele. A grade só seleciona. ── */
+  .editor[data-editor-layout='slides'] .editor__main {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem 0.9rem;
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26%);
+    grid-template-areas:
+      'head    head'
+      'stanzas stage'
+      'bgact   bgact';
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow-y: hidden;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanzas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+    align-content: start;
+    padding-right: 0.5rem;
+    overflow-y: auto;
+    max-height: 100%;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza {
+    padding: 0.3rem;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  /* Célula = só a miniatura; o formulário da selecionada vai p/ a coluna da direita
+     (sem mover DOM: o <audio> e a edição não remontam). */
+  .editor[data-editor-layout='slides'] .editor__stanza--collapsed > :not(.editor__stanza-mini) {
+    display: none;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza--selected > .editor__stanza-mini {
+    padding: 0.3rem;
+    border: 1px solid var(--ds-color-primary);
+    border-radius: var(--ds-radius-md, 12px);
+    background: color-mix(in srgb, var(--ds-color-primary) 9%, transparent);
+  }
+
+  /* Formulário da selecionada: sai da grade e ancora na coluna do palco (direita),
+     SEM mover DOM — o <audio> e a edição não remontam. Fica sobre a coluna `edit`. */
+  .editor[data-editor-layout='slides'] .editor__stanza--selected > :not(.editor__stanza-mini) {
+    position: absolute;
+    right: 0.9rem;
+    bottom: 3.2rem;
+    width: min(26%, 30rem);
+    min-width: 19rem;
+    z-index: 3;
+    padding: 0.5rem;
+    border: 1px solid var(--ds-color-outline-strong);
+    border-radius: var(--ds-radius-md, 12px);
+    background: color-mix(in srgb, var(--ds-color-surface-card) 92%, transparent);
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stage-row {
+    grid-area: stage;
+    align-self: start;
+    min-width: 0;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__music-head {
+    grid-area: head;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-bg-actions {
+    grid-area: bgact;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-head {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    align-items: end;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-head > :not(.editor__time-label) {
+    grid-column: 1 / -1;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__time-label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.15rem;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__input--time {
+    width: 100%;
+    flex: none;
   }
 
   .editor[data-editor-layout='classic'] .editor__classic-status {
@@ -5051,6 +5181,12 @@ onMounted(async () => {
     color: var(--ds-color-on-surface-variant);
     background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
     border-bottom: 1px solid var(--ds-color-outline-strong);
+  }
+}
+
+@media (min-width: 1400px) {
+  .editor[data-editor-layout='slides'] .editor__stanzas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

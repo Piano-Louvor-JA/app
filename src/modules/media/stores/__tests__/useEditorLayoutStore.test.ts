@@ -14,8 +14,8 @@ beforeEach(() => {
 })
 
 describe('useEditorLayoutStore', () => {
-  it('ids da F1 (SPEC v1.5.0): piano e classic (Slides adiado; Flute/Violin fora)', () => {
-    expect([...EDITOR_LAYOUT_IDS]).toEqual(['piano', 'classic'])
+  it('ids da F1 (SPEC v1.6.0): piano, classic e slides (Flute/Violin fora)', () => {
+    expect([...EDITOR_LAYOUT_IDS]).toEqual(['piano', 'classic', 'slides'])
   })
 
   it('sem preferência: piano e "não escolhido"', () => {
@@ -25,12 +25,7 @@ describe('useEditorLayoutStore', () => {
     expect(s.chosen).toBe(false)
   })
 
-  it('valor inválido, de layout futuro (flute) ou slides (adiado) cai em piano', () => {
-    setUserPreference(USER_PREFERENCE_KEYS.editorLayout, 'slides')
-    const s0 = useEditorLayoutStore()
-    s0.hydrate()
-    expect(s0.layout).toBe('piano')
-    setActivePinia(createPinia())
+  it('valor inválido ou de layout futuro (flute) cai em piano', () => {
     setUserPreference(USER_PREFERENCE_KEYS.editorLayout, 'flute')
     const s = useEditorLayoutStore()
     s.hydrate()

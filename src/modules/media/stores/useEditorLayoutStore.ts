@@ -4,8 +4,8 @@ import { reactive, ref, type UnwrapRef } from 'vue'
 import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
 import { getUserPreference, setUserPreference } from '@shared/services/user-preferences'
 
-/** F1 (SPEC v1.5.0): só piano e classic. Slides adiado até UX/UI resolvida; Flute/Violin fora. */
-export const EDITOR_LAYOUT_IDS = ['piano', 'classic'] as const
+/** F1 (SPEC v1.6.0): piano, classic e slides (grade 3-4 colunas). Flute/Violin fora. */
+export const EDITOR_LAYOUT_IDS = ['piano', 'classic', 'slides'] as const
 export type EditorLayoutId = (typeof EDITOR_LAYOUT_IDS)[number]
 
 function isLayoutId(v: unknown): v is EditorLayoutId {

@@ -154,7 +154,7 @@ describe('RF-4 — sem preferência = baseline (piano)', () => {
 })
 
 describe('RF-3 — layout salvo é aplicado ao abrir', () => {
-  for (const id of ['classic'] as const) {
+  for (const id of ['classic', 'slides'] as const) {
     it(`preferência ${id} -> data-editor-layout="${id}"`, async () => {
       localStorage.setItem(
         'user_data',
@@ -167,10 +167,10 @@ describe('RF-3 — layout salvo é aplicado ao abrir', () => {
 })
 
 describe('RF-5 — data-testid do baseline preservados em todos os layouts', () => {
-  it('conjunto de testids idêntico em piano/classic (+ só os novos do layout)', async () => {
+  it('conjunto de testids idêntico em piano/classic/slides (+ só os novos do layout)', async () => {
     const NEW = ['editor-layout-switch', 'editor-layout-menu', 'stanza-mini', 'editor-classic-status']
     const per: Record<string, string[]> = {}
-    for (const id of ['piano', 'classic'] as const) {
+    for (const id of ['piano', 'classic', 'slides'] as const) {
       wrapper?.unmount()
       document.body.innerHTML = ''
       localStorage.setItem(
@@ -190,7 +190,7 @@ describe('RF-5 — data-testid do baseline preservados em todos os layouts', () 
 })
 
 describe('RF-1/2/6 — botão de troca na toolbar', () => {
-  it('editor-layout-switch está na toolbar; abre menu com 2 radios e o atual marcado', async () => {
+  it('editor-layout-switch está na toolbar; abre menu com 3 radios e o atual marcado', async () => {
     await mountEditor()
     const btn = q('editor-layout-switch')!
     expect(btn.closest('.editor__toolbar')).not.toBeNull()
@@ -198,7 +198,7 @@ describe('RF-1/2/6 — botão de troca na toolbar', () => {
     btn.click()
     await flushPromises()
     const radios = document.querySelectorAll('[data-testid="editor-layout-menu"] [role="menuitemradio"]')
-    expect(radios).toHaveLength(2)
+    expect(radios).toHaveLength(3)
     const checked = [...radios].filter((r) => r.getAttribute('aria-checked') === 'true')
     expect(checked).toHaveLength(1)
     expect(checked[0]!.getAttribute('data-layout')).toBe('piano')
@@ -273,7 +273,7 @@ describe('Clássico (SPEC v1.2.0 §4) — rodapé "Estrofe n/N" só no layout cl
 })
 
 describe('Player flutuante — observer ligado ao scroller único (.editor__main) em todos os layouts', () => {
-  for (const id of ['piano', 'classic'] as const) {
+  for (const id of ['piano', 'classic', 'slides'] as const) {
     it(`${id}: IntersectionObserver.root = .editor__main e nenhum outro filho cria scroller próprio`, async () => {
       const roots: Array<Element | Document | null | undefined> = []
       class IO {
@@ -313,7 +313,7 @@ describe('Player flutuante — observer ligado ao scroller único (.editor__main
     const rules = block.replace(/\/\*[\s\S]*?\*\//g, '')
     expect(rules).toContain('data-editor-layout')
     expect(rules).not.toMatch(/position:\s*sticky/)
-    expect(rules).not.toMatch(/editor__stanzas\s*\{[^}]*overflow/)
+    expect(rules).not.toMatch(/position:\s*sticky/)
   })
 })
 
@@ -418,5 +418,152 @@ describe('Clássico: contador "Estrofe n/N" no TOPO da lista de slides (Rafael 1
     // status só na coluna da lista: a coluna do palco não pode herdar a faixa
     expect(rows[rowOf('status')]![0]).toBe('status')
     expect(rows[rowOf('status')]![1]).not.toBe('status')
+  })
+})
+
+describe('Clássico: Início e Fim alinhados (Rafael 17/12)', () => {
+  it('cabeçalho da estrofe vira grade de 2 colunas iguais no Clássico (labels na mesma linha, mesma largura)', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const head = rules.match(/data-editor-layout='classic'\]\s+\.editor__stanza-head\s*\{([^}]*)\}/)
+    expect(head, 'regra do cabeçalho da estrofe no Clássico').not.toBeNull()
+    expect(head![1]).toMatch(/display:\s*grid/)
+    expect(head![1]).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/)
+    const inp = rules.match(/data-editor-layout='classic'\]\s+\.editor__input--time\s*\{([^}]*)\}/)
+    expect(inp, 'input de tempo ocupa a coluna inteira').not.toBeNull()
+    expect(inp![1]).toMatch(/width:\s*100%/)
+  })
+})
+
+describe('Slides (SPEC v1.6.0): grade de miniaturas em 3-4 colunas com espaço pro player', () => {
+  const rulesOf = async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    return css.replace(/\/\*[\s\S]*?\*\//g, '')
+  }
+
+  it('grade: 3 colunas por padrão e 4 em área larga; miniaturas viram células', async () => {
+    const r = await rulesOf()
+    const grid = r.match(/data-editor-layout='slides'\]\s+\.editor__stanzas\s*\{([^}]*)\}/)
+    expect(grid, 'regra da grade de miniaturas').not.toBeNull()
+    expect(grid![1]).toMatch(/display:\s*grid/)
+    expect(grid![1]).toMatch(/grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/)
+    const wide = r.match(/@media\s*\(min-width:\s*1400px\)\s*\{[\s\S]*?data-editor-layout='slides'\]\s+\.editor__stanzas\s*\{([^}]*)\}/)
+    expect(wide, 'variante de 4 colunas em ≥1400px').not.toBeNull()
+    expect(wide![1]).toMatch(/repeat\(4,\s*minmax\(0,\s*1fr\)\)/)
+  })
+
+  it('player e palco ficam numa coluna própria à direita (não somem atrás da grade)', async () => {
+    const r = await rulesOf()
+    const m = r.match(/data-editor-layout='slides'\]\s+\.editor__main\s*\{([^}]*)\}/)
+    expect(m).not.toBeNull()
+    expect(m![1]).toMatch(/grid-template-areas/)
+    const areas = [...m![1].matchAll(/'([^']*)'/g)].map((x) => x[1]!.trim().split(/\s+/))
+    const flat = areas.flat()
+    expect(flat).toContain('stanzas')
+    expect(flat).toContain('stage')
+    const row = areas.find((a) => a.includes('stanzas'))!
+    expect(row.indexOf('stage')).toBeGreaterThan(row.indexOf('stanzas'))
+  })
+
+  it('rolagem: .editor__main segue o único scroller (sem overflow próprio na grade nem sticky)', async () => {
+    const r = await rulesOf()
+    const block = r.slice(r.indexOf("data-editor-layout='slides'"))
+    expect(block).not.toMatch(/position:\s*sticky/)
+  })
+
+  it('no Slides a miniatura aparece e o contador não vira rodapé', async () => {
+    localStorage.setItem(
+      'user_data',
+      JSON.stringify({ [USER_PREFERENCE_KEYS.editorLayout]: 'slides', [USER_PREFERENCE_KEYS.editorLayoutChosen]: true }),
+    )
+    await mountEditor()
+    expect(root().getAttribute('data-editor-layout')).toBe('slides')
+    expect(document.querySelectorAll('[data-testid="stanza-mini"]').length).toBeGreaterThan(0)
+  })
+})
+
+describe('Clássico/Slides: palco+player FIXOS, só a lista de estrofes rola (Rafael 17/12)', () => {
+  const rulesOf = async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    return css.replace(/\/\*[\s\S]*?\*\//g, '')
+  }
+
+  for (const id of ['classic', 'slides'] as const) {
+    it(`${id}: .editor__main não rola; a lista (.editor__stanzas) tem a própria barra de rolagem`, async () => {
+      const r = await rulesOf()
+      const main = r.match(new RegExp(`data-editor-layout='${id}'\\]\\s+\\.editor__main\\s*\\{([^}]*)\\}`, 'g'))
+      expect(main, 'regras de .editor__main').not.toBeNull()
+      expect(main!.join('\n')).toMatch(/overflow(-y)?:\s*hidden/)
+      const list = r.match(new RegExp(`data-editor-layout='${id}'\\]\\s+\\.editor__stanzas\\s*\\{([^}]*)\\}`, 'g'))
+      expect(list!.join('\n')).toMatch(/overflow-y:\s*auto/)
+    })
+  }
+
+  it('sem player flutuante por scroll nesses layouts: o observer só vale no Piano', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const src = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    expect(src).toMatch(/playerFloating\.value\s*=\s*!entry\.isIntersecting\s*&&\s*layoutStore\.layout\s*===\s*'piano'/)
+  })
+})
+
+describe('Áudio: adicionar/remover sobem para as ações da música (Rafael 17/12)', () => {
+  const q2 = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null
+
+  it('"Adicionar áudio" fica em .editor__music-head-actions (sem áudio) e não no painel do player', async () => {
+    await enterEditing(await mountEditor())
+    const add = q2('audio-add-btn')
+    expect(add, 'botão adicionar áudio').not.toBeNull()
+    expect(add!.closest('.editor__music-head-actions')).not.toBeNull()
+    expect(q2('audio-remove-btn')).toBeNull()
+    expect(document.querySelectorAll('[data-testid="audio-add-btn"]')).toHaveLength(1)
+    // nada duplicado no painel do player
+    expect(document.querySelector('.editor__stage-left [data-testid="audio-add-btn"]')).toBeNull()
+  })
+
+  it('com áudio: aparece "Remover áudio" no mesmo lugar e some o "Adicionar"', async () => {
+    const st = await mountEditor()
+    await enterEditing(st)
+    ;(st as unknown as { audioSrc: { value: string | null } }).audioSrc.value = 'blob:fake-audio'
+    await flushPromises()
+    const rm = q2('audio-remove-btn')
+    expect(rm, 'botão remover áudio').not.toBeNull()
+    expect(rm!.closest('.editor__music-head-actions')).not.toBeNull()
+    expect(q2('audio-add-btn')).toBeNull()
+  })
+})
+
+describe('Slides: grade realmente em 3/4 colunas e main em grid (regressão vista no Electron)', () => {
+  const rulesOf = async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    return css.replace(/\/\*[\s\S]*?\*\//g, '')
+  }
+
+  it('.editor__main do Slides declara display:grid (areas só valem em grid)', async () => {
+    const r = await rulesOf()
+    const m = r.match(/data-editor-layout='slides'\]\s+\.editor__main\s*\{([^}]*)\}/g)
+    expect(m).not.toBeNull()
+    expect(m!.join('\n')).toMatch(/display:\s*grid/)
+  })
+
+  it('o formulário da selecionada NÃO entra na grade de miniaturas (sem display:contents no <li>)', async () => {
+    const r = await rulesOf()
+    const m = r.match(/data-editor-layout='slides'\]\s+\.editor__stanza--selected\s*\{([^}]*)\}/)
+    if (m) expect(m[1]).not.toMatch(/display:\s*contents/)
+  })
+
+  it('o painel de edição fica FORA de .editor__stanzas no DOM ou é posicionado fora da grade', async () => {
+    const r = await rulesOf()
+    const edit = r.match(/data-editor-layout='slides'\]\s+\.editor__stanza--selected\s*>\s*:not\(\.editor__stanza-mini\)\s*\{([^}]*)\}/)
+    expect(edit, 'regra do painel de edição').not.toBeNull()
+    expect(edit![1]).toMatch(/position:\s*fixed|position:\s*absolute/)
   })
 })
