@@ -1530,6 +1530,16 @@ async function onSelectMusic(id: number): Promise<void> {
 }
 
 function onBack(): void {
+  // Dentro da EDIÇÃO de uma música, o 1º Voltar sai só da edição (de volta ao
+  // "Comece por aqui") — sem trocar de rota; o 2º já usa o histórico (Rafael 17/12).
+  if (hasSelection.value) {
+    editOfficialId.value = null
+    selectedMusicId.value = null
+    lyrics.value = []
+    musicName.value = ''
+    loadAudioForMusic(null)
+    return
+  }
   // um passo atrás (de onde o usuário veio); sem histórico (entrada direta) cai na comunidade
   const history = useNavigationHistory()
   if (history.canGoBack.value) history.back()

@@ -257,12 +257,13 @@ describe('Atalhos do editor — produtividade sem mouse (UX Rafael 13/12)', () =
   it('Backspace = Voltar (botão Back); Espaço = play/pause sem interferir em texto', async () => {
     const w = await mountEditorWithAudio()
     const s = raw(w)
+    expect(s.lyrics.value.length).toBeGreaterThan(0)
     key('Backspace')
     await flushPromises()
-    // O router do harness é mockado: Back navega de volta (vi.fn back)
-    // — aqui basta garantir que o handler não quebrou e a guarda anti-texto
-    // mantém Backspace seguro dentro de inputs (coberto no caso Enter).
-    expect(s.lyrics.value[0]!.time).toBe('00:01')
+    // Dentro da edição, Backspace = Voltar: sai da edição (volta ao "Comece
+    // por aqui", 1º passo, sem trocar de rota). A guarda anti-texto mantém
+    // Backspace seguro dentro de inputs (coberto no caso Enter).
+    expect(s.lyrics.value).toHaveLength(0)
     key('Space')
     await flushPromises()
     w.unmount()

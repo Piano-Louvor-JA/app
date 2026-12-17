@@ -1211,6 +1211,28 @@ describe("MediaEditorView — navegação", () => {
 		w.unmount();
 	});
 
+	it("voltar de dentro da EDIÇÃO: primeiro volta ao Comece por aqui (sem sair do editor); só o 2º Voltar usa o histórico", async () => {
+		canGoBack.value = true;
+		backMock.mockClear();
+		pushMock.mockClear();
+		const w = await mountEditor();
+		const st = w.vm.$.devtoolsRawSetupState as unknown as {
+			onBack: () => void;
+			selectedMusicId: { value: number | null };
+			lyrics: { value: unknown[] };
+		};
+		st.selectedMusicId.value = 7;
+		await flushPromises();
+		st.onBack();
+		await flushPromises();
+		expect(backMock).not.toHaveBeenCalled();
+		expect(pushMock).not.toHaveBeenCalled();
+		expect(st.selectedMusicId.value).toBeNull();
+		st.onBack();
+		expect(backMock).toHaveBeenCalledTimes(1);
+		w.unmount();
+	});
+
 	it("voltar sem histórico (entrada direta): cai na comunidade", async () => {
 		canGoBack.value = false;
 		backMock.mockClear();
