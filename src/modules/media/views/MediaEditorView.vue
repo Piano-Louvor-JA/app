@@ -4997,6 +4997,14 @@ onMounted(async () => {
     inset: 0;
   }
 
+  /* O renderizador usa padding em vw e gap em rem (valem p/ a TV cheia); numa
+     miniatura de ~200px isso estoura o palco e CORTA a letra. Aqui tudo em cqw
+     do próprio container, então o texto escala junto com o slide. */
+  .editor__stanza-mini-stage :deep(.media-projection__content) {
+    padding: 4cqw;
+    gap: 1.2cqw;
+  }
+
   .editor__stanza--selected .editor__stanza-mini-stage {
     border-color: var(--ds-color-primary);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--ds-color-primary) 55%, transparent);

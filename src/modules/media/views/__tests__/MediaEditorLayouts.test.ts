@@ -389,3 +389,16 @@ describe('Escopo (Rafael 17/12): layout só vale na TELA DE EDIÇÃO, não no "C
     expect(root().getAttribute('data-editor-layout')).toBe('classic')
   })
 })
+
+describe('Clássico: miniatura não corta o texto (Rafael 17/12)', () => {
+  it('CSS da miniatura neutraliza padding/gap em vw/rem do renderizador (escala só por cqw)', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const m = rules.match(/\.editor__stanza-mini-stage\s+:deep\(\.media-projection__content\)\s*\{([^}]*)\}/)
+    expect(m, 'regra da miniatura sobre .media-projection__content').not.toBeNull()
+    expect(m![1]).toMatch(/padding:\s*[\d.]+cqw/)
+    expect(m![1]).toMatch(/gap:\s*[\d.]+cqw/)
+  })
+})
