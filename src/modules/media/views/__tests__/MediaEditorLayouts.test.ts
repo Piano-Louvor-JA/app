@@ -402,3 +402,21 @@ describe('Clássico: miniatura não corta o texto (Rafael 17/12)', () => {
     expect(m![1]).toMatch(/gap:\s*[\d.]+cqw/)
   })
 })
+
+describe('Clássico: contador "Estrofe n/N" no TOPO da lista de slides (Rafael 17/12)', () => {
+  it('área status fica acima de stanzas, na coluna da lista (não no rodapé)', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const m = rules.match(/grid-template-areas:\s*((?:'[^']*'\s*)+);/)
+    expect(m, 'grid-template-areas do Clássico').not.toBeNull()
+    const rows = [...m![1].matchAll(/'([^']*)'/g)].map((x) => x[1]!.trim().split(/\s+/))
+    const rowOf = (name: string) => rows.findIndex((r) => r.includes(name))
+    expect(rowOf('status')).toBeGreaterThan(rowOf('head'))
+    expect(rowOf('status')).toBeLessThan(rowOf('stanzas'))
+    // status só na coluna da lista: a coluna do palco não pode herdar a faixa
+    expect(rows[rowOf('status')]![0]).toBe('status')
+    expect(rows[rowOf('status')]![1]).not.toBe('status')
+  })
+})

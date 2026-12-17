@@ -3466,7 +3466,7 @@ onMounted(async () => {
               </div>
             </li>
           </ul>
-          <!-- Clássico (SPEC v1.2.0 §4): barra de status no rodapé, "Estrofe n/N". -->
+          <!-- Clássico: contador "Estrofe n/N" no TOPO da coluna de slides (Rafael 17/12). -->
           <div
             v-if="hasSelection && layoutStore.layout === 'classic' && lyrics.length > 0"
             class="editor__classic-status"
@@ -5019,9 +5019,9 @@ onMounted(async () => {
     grid-template-columns: minmax(10rem, 18%) minmax(0, 1fr);
     grid-template-areas:
       'head    head'
+      'status  stage'
       'stanzas stage'
-      'stanzas bgact'
-      'status  status';
+      'stanzas bgact';
     grid-template-rows: auto auto 1fr auto;
   }
 
@@ -5042,14 +5042,15 @@ onMounted(async () => {
 
   .editor[data-editor-layout='classic'] .editor__classic-status {
     grid-area: status;
-    padding: 0.25rem 0.6rem;
+    align-self: start;
+    padding: 0.25rem 0.5rem;
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ds-color-on-surface-variant);
     background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
-    border-top: 1px solid var(--ds-color-outline-strong);
+    border-bottom: 1px solid var(--ds-color-outline-strong);
   }
 }
 
