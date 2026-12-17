@@ -107,6 +107,7 @@ describe('EditorOfficialSection (RF-1)', () => {
     const w = mountIt()
     await w.find('[data-testid="aside-official-toggle"]').trigger('click')
     await flushPromises()
+    await w.find('[data-testid="aside-official-search"]').setValue('faixa 1') // aquecimento do JIT
     const t0 = performance.now()
     await w.find('[data-testid="aside-official-search"]').setValue('faixa 119')
     await flushPromises()

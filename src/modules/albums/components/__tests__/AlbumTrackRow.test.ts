@@ -145,3 +145,24 @@ describe('AlbumTrackRow', () => {
     w.unmount()
   })
 })
+
+// SPEC-editor-catalogo: o ✏️ da faixa abre o MODO CORREÇÃO do Editor (?editOfficial=<id>) — contrato pinado.
+describe('AlbumTrackRow — ✏️ abre o modo correção', () => {
+  it('emite suggestEdit; o pai navega para /media/editor?editOfficial=<musicId>', async () => {
+    const w = mountRow()
+    await w.find('.album-track-row__suggest-edit').trigger('click')
+    expect(w.emitted('suggestEdit')).toHaveLength(1)
+  })
+
+  it('o pai (AlbumCollectionView) liga suggest-edit à rota do modo correção', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const src = readFileSync(resolve(__dirname, '../../views/AlbumCollectionView.vue'), 'utf8')
+    expect(src).toMatch(/@suggest-edit="router\.push\(\{ path: '\/media\/editor', query: \{ editOfficial: String\(track\.musicId\) \} \}\)"/)
+  })
+
+  it('desabilitado enquanto a faixa está ocupada (não abre correção no meio de um play)', async () => {
+    const w = mountRow({ busy: true })
+    expect((w.find('.album-track-row__suggest-edit').element as HTMLButtonElement).disabled).toBe(true)
+  })
+})
