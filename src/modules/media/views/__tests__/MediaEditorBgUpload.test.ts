@@ -133,8 +133,6 @@ function raw(w: Awaited<ReturnType<typeof mountEditor>>) {
     selectedMusicId: { value: number | null }
     statusMessage: { value: string }
     onStanzaBgFile: (event: { target: { files: File[]; value: string } }) => Promise<void>
-    onStanzaBgAllFile: (event: { target: { files: File[]; value: string } }) => Promise<void>
-    onStanzaBgMultiFile: (event: { target: { files: File[]; value: string } }) => Promise<void>
   }
 }
 
@@ -222,67 +220,19 @@ describe('RF-1 — upload local de background por estrofe', () => {
   })
 })
 
-describe('RF-2 — todas as estrofes / múltiplos backgrounds', () => {
-  it('aplicar a todas: 1 imagem sobe 1x e persiste em todas as estrofes', async () => {
-    const w = await mountEditor()
-    const s = raw(w)
-    s.lyrics.value = [
-      { id: 5, lyric: 'V1', time: '00:01', timeEnd: '', imageUrl: '' },
-      { id: 6, lyric: 'V2', time: '00:05', timeEnd: '', imageUrl: 'https://velha/x.png' },
-    ]
-    await s.onStanzaBgAllFile(fakeEvent([png('todas.png')]))
-    await flushPromises()
-    expect(mocks.uploadCustomFile).toHaveBeenCalledTimes(1)
-    expect(mocks.updateCustomLyric).toHaveBeenCalledWith(5, expect.objectContaining({ id_file_image: 88 }))
-    expect(mocks.updateCustomLyric).toHaveBeenCalledWith(6, expect.objectContaining({ id_file_image: 88 }))
-    expect(s.lyrics.value.every((st) => st.imageUrl === '/custom/bg.png')).toBe(true)
-    w.unmount()
-  })
-
-  it('múltiplos: N imagens → atribuição sequencial, excedente ignora com aviso', async () => {
-    mocks.uploadCustomFile.mockImplementation(
-      async (_b, name) => ({
-        idFile: name === 'a.png' ? 11 : 22,
-        url: `/custom/${name}`,
-      }),
-    )
-    const w = await mountEditor()
-    const s = raw(w)
-    s.lyrics.value = [
-      { id: 5, lyric: 'V1', time: '00:01', timeEnd: '', imageUrl: '' },
-      { id: 6, lyric: 'V2', time: '00:05', timeEnd: '', imageUrl: '' },
-    ]
-    await s.onStanzaBgMultiFile(fakeEvent([png('a.png'), png('b.png'), png('c.png')]))
-    await flushPromises()
-    expect(s.lyrics.value[0].imageUrl).toBe('/custom/a.png')
-    expect(s.lyrics.value[1].imageUrl).toBe('/custom/b.png')
-    expect(mocks.updateCustomLyric).toHaveBeenCalledTimes(2)
-    expect(s.statusMessage.value).toContain('1')
-    w.unmount()
-  })
-
-  it('múltiplos: estrofes restantes mantêm o background que tinham', async () => {
-    mocks.uploadCustomFile.mockResolvedValue({ idFile: 11, url: '/custom/a.png' })
-    const w = await mountEditor()
-    const s = raw(w)
-    s.lyrics.value = [
-      { id: 5, lyric: 'V1', time: '00:01', timeEnd: '', imageUrl: '' },
-      { id: 6, lyric: 'V2', time: '00:05', timeEnd: '', imageUrl: 'https://mantida/x.png' },
-    ]
-    await s.onStanzaBgMultiFile(fakeEvent([png('a.png')]))
-    await flushPromises()
-    expect(s.lyrics.value[1].imageUrl).toBe('https://mantida/x.png')
-    w.unmount()
-  })
-
-  it('UI: botões de aplicar a todas e vários backgrounds existem', async () => {
+describe('RF-2 — fundo por estrofe (sem lote)', () => {
+  it('UI: NÃO há mais "usar em todas" nem "várias imagens" (Rafael 17/12; fundo é por estrofe)', async () => {
     const w = await mountEditor()
     const s = raw(w)
     s.selectedMusicId.value = 10
     s.lyrics.value = [{ id: 5, lyric: 'V1', time: '00:01', timeEnd: '', imageUrl: '' }]
     await flushPromises()
-    expect(w.find('button[data-testid="stanza-bg-all-btn"]').exists()).toBe(true)
-    expect(w.find('button[data-testid="stanza-bg-multi-btn"]').exists()).toBe(true)
+    expect(w.find('[data-testid="stanza-bg-all-btn"]').exists()).toBe(false)
+    expect(w.find('[data-testid="stanza-bg-multi-btn"]').exists()).toBe(false)
+    expect(w.find('[data-testid="stanza-bg-all-input"]').exists()).toBe(false)
+    expect(w.find('[data-testid="stanza-bg-multi-input"]').exists()).toBe(false)
+    // o upload por estrofe continua
+    expect(w.find('[data-testid="stanza-bg-input"]').exists()).toBe(true)
     w.unmount()
   })
 })

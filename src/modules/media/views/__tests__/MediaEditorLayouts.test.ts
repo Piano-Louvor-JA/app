@@ -615,3 +615,48 @@ describe('Cabeçalho da música: botões padronizados (Rafael 17/12)', () => {
     expect(m![1]).toMatch(/white-space:\s*nowrap/)
   })
 })
+
+describe('Player flutuante e legenda de atalhos só no Piano (Rafael 17/12)', () => {
+  const setLayout = (id: string) =>
+    localStorage.setItem(
+      'user_data',
+      JSON.stringify({ [USER_PREFERENCE_KEYS.editorLayout]: id, [USER_PREFERENCE_KEYS.editorLayoutChosen]: true }),
+    )
+
+  it('Piano: botão "ocultar player" e legenda com "K player" existem', async () => {
+    setLayout('piano')
+    const st = await mountEditor()
+    await enterEditing(st)
+    ;(st as unknown as { audioSrc: { value: string | null } }).audioSrc.value = 'blob:fake'
+    await flushPromises()
+    expect(document.querySelector('[data-testid="editor-player-minimize"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="editor-shortcuts-hint"]')!.textContent).toContain('K player')
+  })
+
+  for (const id of ['classic', 'slides'] as const) {
+    it(`${id}: sem botão de flutuar e a legenda NÃO cita "K player"; mantém os demais atalhos`, async () => {
+      setLayout(id)
+      const st = await mountEditor()
+      await enterEditing(st)
+      ;(st as unknown as { audioSrc: { value: string | null } }).audioSrc.value = 'blob:fake'
+      await flushPromises()
+      expect(document.querySelector('[data-testid="editor-player-minimize"]')).toBeNull()
+      const hint = document.querySelector('[data-testid="editor-shortcuts-hint"]')!.textContent!
+      expect(hint).not.toContain('K player')
+      expect(hint).toContain('Espaço')
+      expect(hint).toContain('J painéis')
+    })
+
+    it(`${id}: tecla K não faz o player flutuar`, async () => {
+      setLayout(id)
+      const st = await mountEditor()
+      await enterEditing(st)
+      ;(st as unknown as { audioSrc: { value: string | null } }).audioSrc.value = 'blob:fake'
+      await flushPromises()
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK', bubbles: true }))
+      await flushPromises()
+      expect(document.querySelector('.editor__player--floating')).toBeNull()
+      expect(document.querySelector('.editor__preview--hidden')).toBeNull()
+    })
+  }
+})

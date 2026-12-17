@@ -1304,8 +1304,6 @@ async function onAddStanza(): Promise<void> {
  * pipeline /custom/... (uploadCustomFile 'imagens'); campo URL permanece.
  * Local (id negativo): blob no IndexedDB (imageMediaId), nunca sobe. */
 const stanzaBgInput = ref<HTMLInputElement | null>(null)
-const stanzaBgAllInput = ref<HTMLInputElement | null>(null)
-const stanzaBgMultiInput = ref<HTMLInputElement | null>(null)
 let stanzaBgTargetIndex = 0
 
 /** BG interno (blob:/data:) — não é link útil pro usuário; o campo URL fica escondido. */
@@ -1371,44 +1369,6 @@ async function onStanzaBgFile(event: Event): Promise<void> {
   try {
     const ok = await applyStanzaBackground([stanza], file)
     notify(ok > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), ok === 0)
-  } finally {
-    saving.value = false
-  }
-}
-
-/** RF-2 "usar em todas": 1 imagem sobrescreve todas as estrofes. */
-async function onStanzaBgAllFile(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file || lyrics.value.length === 0) return
-  saving.value = true
-  try {
-    const ok = await applyStanzaBackground(lyrics.value, file)
-    notify(ok > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), ok === 0)
-  } finally {
-    saving.value = false
-  }
-}
-
-/** RF-2 múltiplos: N imagens → atribuição sequencial; excedentes ignorados. */
-async function onStanzaBgMultiFile(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement
-  const files = Array.from(input.files ?? [])
-  input.value = ''
-  if (files.length === 0 || lyrics.value.length === 0) return
-  saving.value = true
-  try {
-    const excess = Math.max(0, files.length - lyrics.value.length)
-    let okCount = 0
-    for (let i = 0; i < Math.min(files.length, lyrics.value.length); i++) {
-      okCount += await applyStanzaBackground([lyrics.value[i]], files[i])
-    }
-    notify(okCount > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), okCount === 0)
-    if (excess > 0) {
-      // Aviso separado: imagens além do nº de estrofes são descartadas.
-      notify(t('media.editor.bgMultiExcess', { n: excess }), true)
-    }
   } finally {
     saving.value = false
   }
@@ -2231,7 +2191,8 @@ function onEditorShortcutKeydown(event: KeyboardEvent): void {
       break
     }
     case 'KeyK': {
-      if (!audioSrc.value) return
+      // Player flutuante só existe no Piano (Clássico/Slides: palco+player fixos).
+      if (!audioSrc.value || layoutStore.layout !== 'piano') return
       event.preventDefault()
       if (playerIsFloating.value) restorePlayer()
       else playerManualFloat.value = true
@@ -3114,6 +3075,7 @@ onMounted(async () => {
                     <!-- ═══ INLINE (painel de prévia): controles clássicos. ═══ -->
                     <template v-else>
                       <button
+                        v-if="layoutStore.layout === 'piano'"
                         type="button"
                         class="editor__player-btn editor__player-minimize"
                         data-testid="editor-player-minimize"
@@ -3222,7 +3184,7 @@ onMounted(async () => {
                   class="ti ti-keyboard"
                   aria-hidden="true"
                 />
-                {{ t('media.editor.shortcutsHint') }}
+                {{ layoutStore.layout === 'piano' ? t('media.editor.shortcutsHint') : t('media.editor.shortcutsHintFixed') }}
               </p>
 
             </div>
@@ -3474,62 +3436,16 @@ onMounted(async () => {
           >
             {{ t('media.editor.layout.statusStanza', { n: selectedStanzaIndex + 1, total: lyrics.length }) }}
           </div>
-          <!-- RF-2 (SPEC editor-letras-bg-upload): aplicar a todas + múltiplos -->
-          <div class="editor__stanza-bg-actions">
-            <button
-              type="button"
-              class="editor__btn editor__btn--icon"
-              data-testid="stanza-bg-all-btn"
-              :aria-label="t('media.editor.bgAllBtn')"
-              :title="t('media.editor.bgAllBtn')"
-              :disabled="saving || lyrics.length === 0"
-              @click="stanzaBgAllInput?.click()"
-            >
-              <i
-                class="ti ti-photo-up"
-                aria-hidden="true"
-              />
-            </button>
-            <button
-              type="button"
-              class="editor__btn editor__btn--icon"
-              data-testid="stanza-bg-multi-btn"
-              :aria-label="t('media.editor.bgMultiBtn')"
-              :title="t('media.editor.bgMultiBtn')"
-              :disabled="saving || lyrics.length === 0"
-              @click="stanzaBgMultiInput?.click()"
-            >
-              <i
-                class="ti ti-photo-plus"
-                aria-hidden="true"
-              />
-            </button>
-            <input
-              ref="stanzaBgInput"
-              type="file"
-              accept="image/*"
-              class="sr-only"
-              data-testid="stanza-bg-input"
-              @change="onStanzaBgFile"
-            >
-            <input
-              ref="stanzaBgAllInput"
-              type="file"
-              accept="image/*"
-              class="sr-only"
-              data-testid="stanza-bg-all-input"
-              @change="onStanzaBgAllFile"
-            >
-            <input
-              ref="stanzaBgMultiInput"
-              type="file"
-              accept="image/*"
-              multiple
-              class="sr-only"
-              data-testid="stanza-bg-multi-input"
-              @change="onStanzaBgMultiFile"
-            >
-          </div>
+          <!-- Fundo é POR ESTROFE (Rafael 17/12): "usar em todas" e "várias imagens"
+               saíram da UI. O input abaixo atende o upload individual da estrofe. -->
+          <input
+            ref="stanzaBgInput"
+            type="file"
+            accept="image/*"
+            class="sr-only"
+            data-testid="stanza-bg-input"
+            @change="onStanzaBgFile"
+          >
           <Teleport to="body">
             <div
               v-if="pasteOpen"
@@ -4951,11 +4867,6 @@ onMounted(async () => {
     min-height: 0;
   }
 
-  .editor[data-editor-layout='classic'] .editor__stanza-bg-actions {
-    grid-area: bgact;
-    align-self: start;
-  }
-
   .editor[data-editor-layout='classic'] .editor__stanza-mini,
   .editor[data-editor-layout='slides'] .editor__stanza-mini {
     display: flex;
@@ -5022,9 +4933,8 @@ onMounted(async () => {
     grid-template-areas:
       'head    head'
       'status  stage'
-      'stanzas stage'
-      'stanzas bgact';
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+      'stanzas stage';
+    grid-template-rows: auto auto minmax(0, 1fr);
     overflow-y: hidden;
   }
 
@@ -5084,9 +4994,8 @@ onMounted(async () => {
     grid-template-columns: minmax(0, 1fr) minmax(20rem, 26%);
     grid-template-areas:
       'head    head'
-      'stanzas stage'
-      'bgact   bgact';
-    grid-template-rows: auto minmax(0, 1fr) auto;
+      'stanzas stage';
+    grid-template-rows: auto minmax(0, 1fr);
     overflow-y: hidden;
   }
 
@@ -5142,10 +5051,6 @@ onMounted(async () => {
 
   .editor[data-editor-layout='slides'] .editor__music-head {
     grid-area: head;
-  }
-
-  .editor[data-editor-layout='slides'] .editor__stanza-bg-actions {
-    grid-area: bgact;
   }
 
   .editor[data-editor-layout='slides'] .editor__stanza-head {
@@ -5244,14 +5149,7 @@ onMounted(async () => {
   align-items: stretch;
 }
 
-/* RF-2: ações de background (aplicar a todas / vários) + inputs ocultos */
-.editor__stanza-bg-actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.editor__stanza-bg-actions .sr-only {
+.editor .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
