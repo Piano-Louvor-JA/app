@@ -1261,13 +1261,13 @@ export async function resolveMediaTrack(
 }
 
 /** Busca edit aprovado p/ música na API custom (RF-08). Falha de rede = oficial. */
-async function fetchAppliedEdit(musicId: number): Promise<{ lyrics: string | null; timing: string | null } | null> {
+async function fetchAppliedEdit(musicId: number): Promise<{ lyrics: string | null; timing: string | null; stale?: boolean | null } | null> {
   try {
     const res = await fetch(customApiUrl(`/edits/applied?musicIds=${musicId}`), {
       headers: customHeaders(),
     })
     if (!res.ok) return null
-    const body = (await res.json()) as { applied?: { musicId: number; lyrics: string | null; timing: string | null }[] }
+    const body = (await res.json()) as { applied?: { musicId: number; lyrics: string | null; timing: string | null; stale?: boolean | null }[] }
     return body.applied?.find((e) => e.musicId === musicId) ?? null
   } catch {
     return null // offline → oficial intacta

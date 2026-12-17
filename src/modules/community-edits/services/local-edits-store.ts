@@ -18,6 +18,8 @@ export type LocalEdit = {
   timing: string | null;
   status: LocalEditStatus;
   updatedAtMs: number;
+  /** R1 (PLAN §1): hash do texto OFICIAL na abertura do modo correção; opcional (edits antigos). */
+  baseHash?: string | null;
 };
 
 type EditMap = Record<string, LocalEdit>;
@@ -37,7 +39,7 @@ function writeMap(map: EditMap): void {
 
 export function saveLocalEdit(
   musicId: number,
-  data: { lyrics?: string | null; timing?: string | null; status?: LocalEditStatus },
+  data: { lyrics?: string | null; timing?: string | null; status?: LocalEditStatus; baseHash?: string | null },
 ): LocalEdit {
   const map = readMap();
   const key = String(musicId);
@@ -49,6 +51,7 @@ export function saveLocalEdit(
     timing: data.timing ?? previous?.timing ?? null,
     status: data.status ?? previous?.status ?? 'draft',
     updatedAtMs: Date.now(),
+    ...((data.baseHash ?? previous?.baseHash) ? { baseHash: (data.baseHash ?? previous?.baseHash) as string } : {}),
   };
   map[key] = edit;
   writeMap(map);

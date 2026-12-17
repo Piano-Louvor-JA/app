@@ -11,7 +11,7 @@ import type { MediaTrackRecord, MediaLyricSlide } from '../../media/types/media'
 
 import { getLocalEdit } from './local-edits-store';
 
-export type AppliedEdit = { lyrics: string | null; timing: string | null };
+export type AppliedEdit = { lyrics: string | null; timing: string | null; stale?: boolean | null };
 export type AppliedFetcher = (musicId: number) => Promise<AppliedEdit | null>;
 
 function parseSlides(json: string | null): MediaLyricSlide[] | null {
@@ -40,6 +40,18 @@ export function applyEditToTrack(
   };
 }
 
+/**
+ * PLAN §1: aplica só se `stale === false`, ou se `stale` é null/ausente e a
+ * contagem de estrofes bate com a oficial. Edit desatualizado cai no oficial.
+ */
+function appliedIsUsable(official: MediaTrackRecord, applied: AppliedEdit): boolean {
+  if (applied.stale === false) return true;
+  if (applied.stale === true) return false;
+  const slides = parseSlides(applied.lyrics);
+  if (!slides) return true; // só timing: sem contagem para comparar
+  return slides.length === (official.lyrics?.length ?? 0);
+}
+
 export async function resolveEditOverride(
   musicId: number,
   official: MediaTrackRecord,
@@ -52,7 +64,7 @@ export async function resolveEditOverride(
   }
   // 2) edit applied remoto (RF-08, promovido pelo concilio)
   const applied = await fetchApplied(musicId);
-  if (applied && (applied.lyrics || applied.timing)) {
+  if (applied && (applied.lyrics || applied.timing) && appliedIsUsable(official, applied)) {
     return applyEditToTrack(official, applied);
   }
   // 3) oficial intacta

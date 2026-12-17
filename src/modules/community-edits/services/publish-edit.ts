@@ -38,6 +38,7 @@ export async function publishEdit(
         musicId,
         ...(edit.lyrics ? { lyrics: edit.lyrics } : {}),
         ...(edit.timing ? { timing: edit.timing } : {}),
+        ...(edit.baseHash ? { baseHash: edit.baseHash } : {}),
       }),
     });
     if (!res.ok) {
