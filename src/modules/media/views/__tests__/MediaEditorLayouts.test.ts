@@ -562,7 +562,7 @@ describe('Slides: grade realmente em 3/4 colunas e main em grid (regressão vist
 
   it('o painel de edição fica FORA de .editor__stanzas no DOM ou é posicionado fora da grade', async () => {
     const r = await rulesOf()
-    const edit = r.match(/data-editor-layout='slides'\]\s+\.editor__stanza--selected\s*>\s*:not\(\.editor__stanza-mini\)\s*\{([^}]*)\}/)
+    const edit = r.match(/data-editor-layout='slides'\]\s+\.editor__stanza--selected\s*>\s*\.editor__stanza-edit\s*\{([^}]*)\}/)
     expect(edit, 'regra do painel de edição').not.toBeNull()
     expect(edit![1]).toMatch(/position:\s*fixed|position:\s*absolute/)
   })
@@ -659,4 +659,115 @@ describe('Player flutuante e legenda de atalhos só no Piano (Rafael 17/12)', ()
       expect(document.querySelector('.editor__preview--hidden')).toBeNull()
     })
   }
+})
+
+describe('Slides: bloco de edição colado ao palco e com espaço p/ a letra (Rafael 17/12)', () => {
+  const rulesOf = async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    return css.replace(/\/\*[\s\S]*?\*\//g, '')
+  }
+
+  it('formulário ancora no TOPO da coluna (logo abaixo do palco), não no rodapé', async () => {
+    const r = await rulesOf()
+    const m = r.match(/data-editor-layout='slides'\]\s+\.editor__stanza--selected\s*>\s*\.editor__stanza-edit\s*\{([^}]*)\}/)
+    expect(m, 'regra do formulário no Slides').not.toBeNull()
+    expect(m![1]).toMatch(/\btop:\s*var\(--slides-edit-top/)
+    expect(m![1]).not.toMatch(/\bbottom:\s*3\.2rem/)
+    expect(m![1]).toMatch(/overflow-y:\s*auto/)
+  })
+
+  it('o topo do formulário é MEDIDO do palco (ResizeObserver), não estimado', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const src = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    expect(src).toMatch(/--slides-edit-top/)
+    expect(src).toMatch(/function measureSlidesEditTop/)
+    expect(src).toMatch(/stageResizeObserver\s*=\s*new ResizeObserver/)
+    expect(src).toMatch(/\.editor__stage-row/)
+  })
+
+  it('a textarea da letra cresce no Slides (sem o teto de 108px do Piano)', async () => {
+    const r = await rulesOf()
+    const m = r.match(/data-editor-layout='slides'\]\s+\.editor__textarea\s*\{([^}]*)\}/)
+    expect(m, 'regra da textarea no Slides').not.toBeNull()
+    expect(m![1]).toMatch(/max-height:\s*none/)
+    expect(m![1]).toMatch(/min-height:\s*(8\d|9\d|[1-9]\d\d)px/)
+  })
+})
+
+describe('Slides: painel de edição não cobre palco, player nem legenda (Rafael 17/12)', () => {
+  it('o formulário inteiro vive num wrapper único .editor__stanza-edit dentro do <li>', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const src = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    expect(src).toMatch(/class="editor__stanza-edit"/)
+    // um único elemento posicionado (não 1 absolute por filho: eles se empilhavam no mesmo ponto)
+    const abs = src.replace(/\/\*[\s\S]*?\*\//g, '').match(/data-editor-layout='slides'\]\s+\.editor__stanza--selected\s*>\s*:not\(/g)
+    expect(abs).toBeNull()
+  })
+
+  it('fora do Slides o wrapper é transparente (display:contents): Piano/Clássico inalterados', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const src = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    expect(src.replace(/\/\*[\s\S]*?\*\//g, '')).toMatch(/\n\.editor__stanza-edit\s*\{\s*display:\s*contents;/)
+  })
+
+  it('o painel é filho do <li> da estrofe (o <audio> e o formulário não remontam)', async () => {
+    localStorage.setItem(
+      'user_data',
+      JSON.stringify({ [USER_PREFERENCE_KEYS.editorLayout]: 'slides', [USER_PREFERENCE_KEYS.editorLayoutChosen]: true }),
+    )
+    await mountEditor()
+    const panels = document.querySelectorAll('.editor__stanza > .editor__stanza-edit')
+    expect(panels.length).toBeGreaterThan(0)
+    expect(panels[0]!.querySelector('.editor__stanza-head')).not.toBeNull()
+    expect(panels[0]!.querySelector('.editor__textarea')).not.toBeNull()
+  })
+})
+
+describe('Slides: ações da estrofe compactas p/ a letra caber sem rolar (Rafael 17/12)', () => {
+  it('no painel do Slides as ações (Marcar/Regravar/Fim/Salvar/Excluir) ficam em linhas de 2, não 1 por linha', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const m = css.match(/data-editor-layout='slides'\]\s+\.editor__stanza-edit\s+\.editor__stanza-head\s*\{([^}]*)\}/)
+    expect(m, 'regra do cabeçalho no painel do Slides').not.toBeNull()
+    expect(m![1]).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/)
+    const btn = css.match(/data-editor-layout='slides'\]\s+\.editor__stanza-edit\s+\.editor__stanza-head\s*>\s*\.editor__btn\s*\{([^}]*)\}/)
+    expect(btn, 'botões do cabeçalho em 1 coluna da grade').not.toBeNull()
+    expect(btn![1]).toMatch(/grid-column:\s*auto/)
+    expect(btn![1]).toMatch(/min-height:\s*2rem/)
+  })
+})
+
+describe('Slides: painel cabe sem rolar e ações alinhadas (Rafael 17/12)', () => {
+  it('índice e duração dividem a MESMA linha; Salvar e Excluir dividem a MESMA linha', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '')
+    // índice e duração NÃO ocupam a linha toda (antes: grid-column 1 / -1 cada um = 2 linhas)
+    const full = css.match(/data-editor-layout='slides'\]\s+\.editor__stanza-edit\s+\.editor__stanza-head\s*>\s*\.editor__stanza-index[^{]*\{([^}]*)\}/)
+    expect(full ? full[1] : '').not.toMatch(/grid-column:\s*1\s*\/\s*-1/)
+    // Salvar sem largura própria estreita: preenche a coluna como os demais
+    const save = css.match(/data-editor-layout='slides'\]\s+\.editor__stanza-edit\s+\.editor__btn--save\s*\{([^}]*)\}/)
+    expect(save, 'regra do Salvar no painel do Slides').not.toBeNull()
+    expect(save![1]).toMatch(/width:\s*100%/)
+    expect(save![1]).toMatch(/margin:\s*0/)
+    // Excluir é a ação destrutiva: fica sozinho na última linha, largura toda
+    const danger = css.match(/data-editor-layout='slides'\]\s+\.editor__stanza-edit\s+\.editor__stanza-head\s*>\s*\.editor__btn--danger\s*\{([^}]*)\}/)
+    expect(danger ? danger[1] : '').toMatch(/grid-column:\s*1\s*\/\s*-1/)
+  })
+
+  it('a textarea usa altura que cabe no painel (flex:1 com mínimo), sem forçar rolagem', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const m = css.match(/data-editor-layout='slides'\]\s+\.editor__textarea\s*\{([^}]*)\}/)
+    expect(m).not.toBeNull()
+    expect(m![1]).toMatch(/flex:\s*1 1 /)
+    expect(m![1]).toMatch(/min-height:\s*(8\d|9\d|1\d\d)px/)
+  })
 })

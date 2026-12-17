@@ -2016,6 +2016,22 @@ const previewExpanded = ref(true)
  * que devolve o player ao painel. Nunca fullscreen. */
 const playerFloating = ref(false)
 const previewEl = ref<HTMLElement | null>(null)
+/** Slides: topo (px, relativo ao .editor__main) onde o formulário da estrofe começa =
+ *  logo abaixo do palco inteiro (preview + player + legenda). Medido, não estimado. */
+const editorMainEl = ref<HTMLElement | null>(null)
+const slidesEditTop = ref<number | null>(null)
+let stageResizeObserver: ResizeObserver | null = null
+function measureSlidesEditTop(): void {
+  const main = editorMainEl.value
+  const row = main?.querySelector<HTMLElement>('.editor__stage-row')
+  if (!main || !row) {
+    slidesEditTop.value = null
+    return
+  }
+  slidesEditTop.value = Math.round(
+    row.getBoundingClientRect().bottom - main.getBoundingClientRect().top + main.scrollTop + 8,
+  )
+}
 const playerRoot = ref<HTMLElement | null>(null)
 /** Minimização MANUAL (UX Rafael 13/12): usuário ocultou o player do painel
  * para trabalhar só com o flutuante. Soma à flutuação automática (scroll). */
@@ -2109,6 +2125,8 @@ function restorePlayer() {
 onUnmounted(() => {
   previewVisibilityObserver?.disconnect()
   previewVisibilityObserver = null
+  stageResizeObserver?.disconnect()
+  stageResizeObserver = null
   window.removeEventListener('keydown', onEditorShortcutKeydown)
 })
 
@@ -2138,6 +2156,23 @@ function seekByMs(deltaMs: number): void {
   currentTimeMs.value = el.currentTime * 1000
   syncStanzaHighlight()
 }
+
+watch(
+  () => [layoutStore.layout, hasSelection.value, lyrics.value.length, previewEl.value] as const,
+  async () => {
+    stageResizeObserver?.disconnect()
+    if (layoutStore.layout !== 'slides' || !hasSelection.value) {
+      slidesEditTop.value = null
+      return
+    }
+    await nextTick()
+    measureSlidesEditTop()
+    const row = editorMainEl.value?.querySelector<HTMLElement>('.editor__stage-row')
+    if (row) stageResizeObserver?.observe(row)
+    if (editorMainEl.value) stageResizeObserver?.observe(editorMainEl.value)
+  },
+  { flush: 'post', immediate: true },
+)
 
 function onEditorShortcutKeydown(event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -2583,6 +2618,9 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 onMounted(async () => {
+  if (typeof ResizeObserver !== 'undefined') {
+    stageResizeObserver = new ResizeObserver(() => measureSlidesEditTop())
+  }
   // Atalhos de produtividade (Espaço/Enter/setas/K/J/Backspace) — mapa no
   // bloco de onEditorShortcutKeydown; removidos no onUnmounted.
   window.addEventListener('keydown', onEditorShortcutKeydown)
@@ -2743,7 +2781,11 @@ onMounted(async () => {
         @change="onCoverFile"
       >
 
-      <div class="editor__main">
+      <div
+        ref="editorMainEl"
+        class="editor__main"
+        :style="slidesEditTop != null ? { '--slides-edit-top': `${slidesEditTop}px` } : undefined"
+      >
         <template v-if="hasSelection">
           <div class="editor__music-head">
             <h2 class="editor__section-title">
@@ -3259,171 +3301,176 @@ onMounted(async () => {
                   />
                 </span>
               </button>
-              <div class="editor__stanza-head">
-                <span class="editor__stanza-index">#{{ index + 1 }}</span>
-                <label class="editor__time-label">
-                  Início
-                  <input
-                    v-model="stanza.time"
-                    type="text"
-                    placeholder="MM:SS.mmm"
-                    class="editor__input editor__input--time"
+              <!-- Painel de edição da estrofe: wrapper ÚNICO p/ o Slides posicionar o formulário
+                   inteiro na coluna da direita (display:contents nos demais layouts => DOM
+                   visual do Piano/Clássico idêntico ao anterior). -->
+              <div class="editor__stanza-edit">
+                <div class="editor__stanza-head">
+                  <span class="editor__stanza-index">#{{ index + 1 }}</span>
+                  <label class="editor__time-label">
+                    Início
+                    <input
+                      v-model="stanza.time"
+                      type="text"
+                      placeholder="MM:SS.mmm"
+                      class="editor__input editor__input--time"
+                    >
+                  </label>
+                  <label class="editor__time-label">
+                    Fim
+                    <input
+                      v-model="stanza.timeEnd"
+                      type="text"
+                      placeholder="MM:SS.mmm"
+                      class="editor__input editor__input--time"
+                    >
+                  </label>
+                  <span
+                    class="editor__duration"
+                    :title="'Duração da frase (fim − início)'"
+                  >{{ stanzaDurationMs(index) == null ? '—' : timeLabelOf(stanzaDurationMs(index) ?? 0) }}</span>
+                  <button
+                    v-if="audioSrc"
+                    type="button"
+                    class="editor__btn editor__btn--mark"
+                    :disabled="saving || !isPlaying"
+                    :title="t('media.editor.markTiming')"
+                    @click="onMarkStanzaTime(index)"
                   >
-                </label>
-                <label class="editor__time-label">
-                  Fim
-                  <input
-                    v-model="stanza.timeEnd"
-                    type="text"
-                    placeholder="MM:SS.mmm"
-                    class="editor__input editor__input--time"
+                    <i
+                      class="ti ti-point-filled"
+                      aria-hidden="true"
+                    />
+                    {{ t('media.editor.markBtn') }}
+                  </button>
+                  <button
+                    v-if="audioSrc"
+                    type="button"
+                    class="editor__btn editor__btn--icon"
+                    :disabled="saving || !isPlaying"
+                    title="Regravar: recua 1s do início marcado e regrava"
+                    @click="onRemarkStanzaTime(index)"
                   >
-                </label>
-                <span
-                  class="editor__duration"
-                  :title="'Duração da frase (fim − início)'"
-                >{{ stanzaDurationMs(index) == null ? '—' : timeLabelOf(stanzaDurationMs(index) ?? 0) }}</span>
-                <button
-                  v-if="audioSrc"
-                  type="button"
-                  class="editor__btn editor__btn--mark"
-                  :disabled="saving || !isPlaying"
-                  :title="t('media.editor.markTiming')"
-                  @click="onMarkStanzaTime(index)"
-                >
-                  <i
-                    class="ti ti-point-filled"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.editor.markBtn') }}
-                </button>
-                <button
-                  v-if="audioSrc"
-                  type="button"
-                  class="editor__btn editor__btn--icon"
-                  :disabled="saving || !isPlaying"
-                  title="Regravar: recua 1s do início marcado e regrava"
-                  @click="onRemarkStanzaTime(index)"
-                >
-                  <i
-                    class="ti ti-arrow-back-up"
-                    aria-hidden="true"
-                  />
-                </button>
-                <button
-                  v-if="audioSrc"
-                  type="button"
-                  class="editor__btn editor__btn--mark editor__btn--end"
-                  :disabled="saving || !isPlaying"
-                  title="Marcar o FIM desta frase com o instante atual do áudio"
-                  @click="onMarkStanzaEnd(index)"
-                >
-                  <i
-                    class="ti ti-player-stop"
-                    aria-hidden="true"
-                  />
-                  Fim
-                </button>
-                <button
-                  type="button"
-                  class="editor__btn editor__btn--save"
-                  :disabled="saving"
-                  @click="onSaveStanza(index)"
-                >
-                  <i
-                    class="ti ti-device-floppy"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.editor.saveBtn') }}
-                </button>
-                <button
-                  type="button"
-                  class="editor__btn editor__btn--danger editor__btn--icon"
-                  :disabled="saving"
-                  :title="t('media.editor.deleteStanza')"
-                  @click="requestDelete('stanza', { stanzaIndex: index })"
-                >
-                  <i
-                    class="ti ti-trash"
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-              <textarea
-                v-model="stanza.lyric"
-                class="editor__textarea"
-                rows="4"
-                :placeholder="t('media.editor.lyricPlaceholder')"
-                @dblclick="onSeekToStanza(index)"
-              />
-              <input
-                v-if="editOfficialId == null"
-                v-model="stanza.auxLyric"
-                type="text"
-                class="editor__voice-input"
-                data-testid="stanza-voice-input"
-                :placeholder="t('media.editor.voicePlaceholder')"
-                :aria-label="t('media.editor.voiceLabel')"
-                :title="t('media.editor.voiceHint')"
-              >
-              <div class="editor__stanza-media">
-                <div
-                  class="editor__stanza-thumb"
-                  :style="
-                    stanza.imageUrl
-                      ? { backgroundImage: `url(${customFileUrl(stanza.imageUrl)})` }
-                      : undefined
-                  "
-                  aria-hidden="true"
-                >
-                  <i
-                    v-if="!stanza.imageUrl"
-                    class="ti ti-photo"
-                  />
+                    <i
+                      class="ti ti-arrow-back-up"
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <button
+                    v-if="audioSrc"
+                    type="button"
+                    class="editor__btn editor__btn--mark editor__btn--end"
+                    :disabled="saving || !isPlaying"
+                    title="Marcar o FIM desta frase com o instante atual do áudio"
+                    @click="onMarkStanzaEnd(index)"
+                  >
+                    <i
+                      class="ti ti-player-stop"
+                      aria-hidden="true"
+                    />
+                    Fim
+                  </button>
+                  <button
+                    type="button"
+                    class="editor__btn editor__btn--save"
+                    :disabled="saving"
+                    @click="onSaveStanza(index)"
+                  >
+                    <i
+                      class="ti ti-device-floppy"
+                      aria-hidden="true"
+                    />
+                    {{ t('media.editor.saveBtn') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="editor__btn editor__btn--danger editor__btn--icon"
+                    :disabled="saving"
+                    :title="t('media.editor.deleteStanza')"
+                    @click="requestDelete('stanza', { stanzaIndex: index })"
+                  >
+                    <i
+                      class="ti ti-trash"
+                      aria-hidden="true"
+                    />
+                  </button>
                 </div>
-                <label v-if="!isLocalStanzaBg(stanza.imageUrl)" class="editor__bg-label">
-                  {{ t('media.editor.bgLabel') }}
-                  <input
-                    v-model="stanza.imageUrl"
-                    type="url"
-                    class="editor__input"
-                    :placeholder="t('media.editor.bgPlaceholder')"
+                <textarea
+                  v-model="stanza.lyric"
+                  class="editor__textarea"
+                  rows="4"
+                  :placeholder="t('media.editor.lyricPlaceholder')"
+                  @dblclick="onSeekToStanza(index)"
+                />
+                <input
+                  v-if="editOfficialId == null"
+                  v-model="stanza.auxLyric"
+                  type="text"
+                  class="editor__voice-input"
+                  data-testid="stanza-voice-input"
+                  :placeholder="t('media.editor.voicePlaceholder')"
+                  :aria-label="t('media.editor.voiceLabel')"
+                  :title="t('media.editor.voiceHint')"
+                >
+                <div class="editor__stanza-media">
+                  <div
+                    class="editor__stanza-thumb"
+                    :style="
+                      stanza.imageUrl
+                        ? { backgroundImage: `url(${customFileUrl(stanza.imageUrl)})` }
+                        : undefined
+                    "
+                    aria-hidden="true"
                   >
-                </label>
-                <span
-                  v-else
-                  class="editor__bg-local"
-                  data-testid="stanza-bg-local-badge"
-                >{{ t('media.editor.bgLocal') }}</span>
-                <button
-                  v-if="stanza.imageUrl"
-                  type="button"
-                  class="editor__btn editor__btn--icon"
-                  data-testid="stanza-bg-remove"
-                  :aria-label="t('media.editor.bgRemove')"
-                  :title="t('media.editor.bgRemove')"
-                  :disabled="saving"
-                  @click="onStanzaBgRemove(index)"
-                >
-                  <i
-                    class="ti ti-trash"
-                    aria-hidden="true"
-                  />
-                </button>
-                <button
-                  type="button"
-                  class="editor__btn editor__btn--icon"
-                  data-testid="stanza-bg-upload"
-                  :aria-label="t('media.editor.bgUpload')"
-                  :title="t('media.editor.bgUpload')"
-                  :disabled="saving"
-                  @click="stanzaBgTargetIndex = index; stanzaBgInput?.click()"
-                >
-                  <i
-                    class="ti ti-upload"
-                    aria-hidden="true"
-                  />
-                </button>
+                    <i
+                      v-if="!stanza.imageUrl"
+                      class="ti ti-photo"
+                    />
+                  </div>
+                  <label v-if="!isLocalStanzaBg(stanza.imageUrl)" class="editor__bg-label">
+                    {{ t('media.editor.bgLabel') }}
+                    <input
+                      v-model="stanza.imageUrl"
+                      type="url"
+                      class="editor__input"
+                      :placeholder="t('media.editor.bgPlaceholder')"
+                    >
+                  </label>
+                  <span
+                    v-else
+                    class="editor__bg-local"
+                    data-testid="stanza-bg-local-badge"
+                  >{{ t('media.editor.bgLocal') }}</span>
+                  <button
+                    v-if="stanza.imageUrl"
+                    type="button"
+                    class="editor__btn editor__btn--icon"
+                    data-testid="stanza-bg-remove"
+                    :aria-label="t('media.editor.bgRemove')"
+                    :title="t('media.editor.bgRemove')"
+                    :disabled="saving"
+                    @click="onStanzaBgRemove(index)"
+                  >
+                    <i
+                      class="ti ti-trash"
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    class="editor__btn editor__btn--icon"
+                    data-testid="stanza-bg-upload"
+                    :aria-label="t('media.editor.bgUpload')"
+                    :title="t('media.editor.bgUpload')"
+                    :disabled="saving"
+                    @click="stanzaBgTargetIndex = index; stanzaBgInput?.click()"
+                  >
+                    <i
+                      class="ti ti-upload"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
               </div>
             </li>
           </ul>
@@ -4988,6 +5035,7 @@ onMounted(async () => {
         área principal; palco + player numa coluna própria à direita, com a edição da
         estrofe selecionada embaixo dele. A grade só seleciona. ── */
   .editor[data-editor-layout='slides'] .editor__main {
+    position: relative;
     display: grid;
     align-content: start;
     gap: 0.6rem 0.9rem;
@@ -5028,19 +5076,68 @@ onMounted(async () => {
     background: color-mix(in srgb, var(--ds-color-primary) 9%, transparent);
   }
 
-  /* Formulário da selecionada: sai da grade e ancora na coluna do palco (direita),
-     SEM mover DOM — o <audio> e a edição não remontam. Fica sobre a coluna `edit`. */
-  .editor[data-editor-layout='slides'] .editor__stanza--selected > :not(.editor__stanza-mini) {
+  /* Painel de edição da selecionada (Slides): coluna da direita, LOGO abaixo do palco
+     inteiro (preview + player + legenda) até o rodapé. Topo MEDIDO (--slides-edit-top,
+     ResizeObserver no palco): nunca cobre palco, player nem legenda. Sem mover DOM
+     (o <audio> e a edição não remontam). */
+  .editor[data-editor-layout='slides'] .editor__stanza--selected > .editor__stanza-edit {
     position: absolute;
     right: 0.9rem;
-    bottom: 3.2rem;
+    top: var(--slides-edit-top, 21rem);
+    bottom: 0.5rem;
+    overflow-y: auto;
     width: min(26%, 30rem);
     min-width: 19rem;
-    z-index: 3;
-    padding: 0.5rem;
+    z-index: 1;
+    padding: 0.4rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
     border: 1px solid var(--ds-color-outline-strong);
     border-radius: var(--ds-radius-md, 12px);
     background: color-mix(in srgb, var(--ds-color-surface-card) 92%, transparent);
+  }
+
+  /* Painel compacto (Rafael 17/12): a letra é o que se edita, então ela absorve a altura.
+     Cabeçalho em grade de 2 colunas: [#n | duração] [Início | Fim] [Marcar | Regravar]
+     [Fim | Salvar] [Excluir | -]. Cada par divide a MESMA linha, mesma largura. */
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__stanza-head {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+    align-items: end;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__stanza-head > .editor__stanza-index {
+    align-self: center;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__stanza-head > .editor__duration {
+    align-self: center;
+    justify-self: end;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__stanza-head > .editor__btn {
+    grid-column: auto;
+    min-height: 2rem;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__btn--save {
+    width: 100%;
+    margin: 0;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__stanza-head > .editor__btn--danger {
+    grid-column: 1 / -1;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__textarea {
+    flex: 1 1 140px;
+    min-height: 84px;
+    max-height: none;
+    resize: none;
   }
 
   .editor[data-editor-layout='slides'] .editor__stage-row {
@@ -5156,6 +5253,10 @@ onMounted(async () => {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+.editor__stanza-edit {
+  display: contents;
 }
 
 .editor__textarea {
