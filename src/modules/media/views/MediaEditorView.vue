@@ -54,6 +54,9 @@ import type {
 import PublicationRulesCard from '../components/PublicationRulesCard.vue'
 import ContentAside from '../components/ContentAside.vue'
 import CreateCollectionDialog from '../components/CreateCollectionDialog.vue'
+import EditorLayoutSwitch from '../components/EditorLayoutSwitch.vue'
+import EditorLayoutChooserDialog from '../components/EditorLayoutChooserDialog.vue'
+import { useEditorLayoutStore, type EditorLayoutId } from '../stores/useEditorLayoutStore'
 import type { PickableSingle } from '../components/SinglesPicker.vue'
 import { customApiUrl } from '../services/custom-catalog'
 import { flattenLyricStanzas, splitLyricText, splitVoicePrefix } from '../services/lyric-split'
@@ -281,6 +284,21 @@ const hasSelection = computed(() => selectedMusicId.value != null || editOfficia
 
 /* ---------- Aside de coletâneas colapsável ---------- */
 const asideCollapsed = ref(false)
+
+// EDITOR-LAYOUTS F1: layout = atributo em .editor (um template, N layouts em CSS).
+const layoutStore = useEditorLayoutStore()
+layoutStore.hydrate()
+/** Modal de escolha: só no 1º acesso (D8); pular/fechar = piano + visto. */
+const showLayoutChooser = ref(!layoutStore.chosen)
+const chooserDraft = ref<EditorLayoutId>(layoutStore.layout)
+function onChooserContinue(): void {
+  layoutStore.setLayout(chooserDraft.value)
+  showLayoutChooser.value = false
+}
+function onChooserSkip(): void {
+  layoutStore.markChosen()
+  showLayoutChooser.value = false
+}
 
 /* ── Barra de seleção v3.2 (UX Rafael 13/12) ────────────────────────────────
  * Coletâneas e músicas viram comboboxes pesquisáveis no topo: painéis
@@ -2455,6 +2473,37 @@ const activeStanza = computed(() => {
   return lyrics.value[idx] ?? null
 })
 
+/** EDITOR-LAYOUTS: índice da estrofe selecionada (mesma regra do activeStanza). */
+const selectedStanzaIndex = computed(() => {
+  const idx =
+    activeStanzaIndexOverride.value ??
+    (activeStanzaIndex.value >= 0 ? activeStanzaIndex.value : lyrics.value.length > 0 ? 0 : -1)
+  return idx
+})
+/** Layouts com lista de miniaturas clicáveis (classic); piano = baseline. */
+const isListLayout = computed(() => hasSelection.value && layoutStore.layout !== 'piano')
+/** Clássico: só a estrofe selecionada mostra o formulário completo de edição. */
+function stanzaCollapsed(index: number): boolean {
+  return isListLayout.value && index !== selectedStanzaIndex.value
+}
+function onSelectStanza(index: number): void {
+  if (!isListLayout.value) return
+  if (audioEl.value) onSeekToStanza(index)
+  else activeStanzaIndexOverride.value = index
+}
+function onStanzaListKeydown(event: KeyboardEvent): void {
+  if (!isListLayout.value) return
+  const n = lyrics.value.length
+  if (n === 0) return
+  const cur = Math.max(0, selectedStanzaIndex.value)
+  let next = cur
+  if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = Math.min(n - 1, cur + 1)
+  else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = Math.max(0, cur - 1)
+  else return
+  event.preventDefault()
+  onSelectStanza(next)
+}
+
 /** Carrega o áudio vinculado à música (audio_url da API ou local:<id>) */
 async function loadAudioForMusic(audioPath: string | null): Promise<void> {
   if (audioPath?.startsWith('local:')) {
@@ -2600,7 +2649,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="editor">
+  <section
+    class="editor"
+    :data-editor-layout="hasSelection ? layoutStore.layout : 'piano'"
+  >
     <header class="editor__toolbar">
       <button
         type="button"
@@ -2664,7 +2716,19 @@ onMounted(async () => {
         />
         {{ t('media.editor.exportSljaBtn') }}
       </button>
+      <EditorLayoutSwitch
+        v-if="hasSelection"
+        :model-value="layoutStore.layout"
+        @update:model-value="layoutStore.setLayout"
+      />
     </header>
+
+    <EditorLayoutChooserDialog
+      v-if="hasSelection && showLayoutChooser"
+      v-model="chooserDraft"
+      @continue="onChooserContinue"
+      @skip="onChooserSkip"
+    />
 
     <v-snackbar
       v-model="snackbarOpen"
@@ -3192,8 +3256,38 @@ onMounted(async () => {
               v-for="(stanza, index) in lyrics"
               :key="stanza.id ?? index"
               class="editor__stanza"
-              :class="{ 'editor__stanza--active': index === activeStanzaIndex && isPlaying }"
+              :class="{
+                'editor__stanza--active': index === activeStanzaIndex && isPlaying,
+                'editor__stanza--selected': isListLayout && index === selectedStanzaIndex,
+                'editor__stanza--collapsed': stanzaCollapsed(index),
+              }"
+              :data-stanza-index="isListLayout ? index : undefined"
+              :aria-current="isListLayout && index === selectedStanzaIndex ? 'true' : undefined"
+              @click="onSelectStanza(index)"
+              @keydown="onStanzaListKeydown"
             >
+              <!-- EDITOR-LAYOUTS: miniatura WYSIWYG (mesmo MediaStageRenderer da projeção,
+                   escala por container). Só fora do Piano => DOM do baseline intacto. -->
+              <button
+                v-if="isListLayout"
+                type="button"
+                class="editor__stanza-mini"
+                data-testid="stanza-mini"
+                :aria-label="`${t('media.editor.layout.slideN', { n: index + 1 })}`"
+                @click.stop="onSelectStanza(index)"
+              >
+                <span class="editor__stanza-mini-n">{{ index + 1 }}</span>
+                <span class="editor__stanza-mini-stage">
+                  <MediaStageRenderer
+                    variant="operator"
+                    :lyric="stanza.lyric"
+                    :aux-lyric="stanza.auxLyric || ''"
+                    :title="musicName || ''"
+                    :image-url="stanza.imageUrl ? customFileUrl(stanza.imageUrl) : null"
+                    :is-cover="false"
+                  />
+                </span>
+              </button>
               <div class="editor__stanza-head">
                 <span class="editor__stanza-index">#{{ index + 1 }}</span>
                 <label class="editor__time-label">
@@ -3362,6 +3456,15 @@ onMounted(async () => {
               </div>
             </li>
           </ul>
+          <!-- Clássico (SPEC v1.2.0 §4): barra de status no rodapé, "Estrofe n/N". -->
+          <div
+            v-if="hasSelection && layoutStore.layout === 'classic' && lyrics.length > 0"
+            class="editor__classic-status"
+            data-testid="editor-classic-status"
+            aria-live="polite"
+          >
+            {{ t('media.editor.layout.statusStanza', { n: selectedStanzaIndex + 1, total: lyrics.length }) }}
+          </div>
           <!-- RF-2 (SPEC editor-letras-bg-upload): aplicar a todas + múltiplos -->
           <div class="editor__stanza-bg-actions">
             <button
@@ -4797,6 +4900,144 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   font-size: 1.5rem;
+  color: var(--ds-color-on-surface-variant);
+}
+
+/* ───────── EDITOR-LAYOUTS F1 (SPEC v1.5.0: piano + classic; Slides adiado) ─────────
+   UM template, N layouts: o atributo data-editor-layout em .editor escolhe as
+   grid-areas dos filhos diretos de .editor__main. `piano` = baseline (sem CSS).
+   Nada de mover DOM => o <audio> e a edição não remontam ao trocar (RF-2).
+   INVARIANTE (player flutuante, RF-10): `.editor__main` continua sendo o ÚNICO
+   scroller em todos os layouts — o IntersectionObserver usa-o como root. Nunca
+   pôr position:sticky no stage nem overflow próprio em .editor__stanzas aqui.
+   Abaixo de 900 px nenhum layout alternativo se aplica (D6/RF-9): fica empilhado
+   sem mexer na preferência. Só tokens --ds-*. */
+
+/* Miniatura WYSIWYG só existe no Clássico (v-if no template); escondida por padrão. */
+.editor__stanza-mini {
+  display: none;
+}
+
+@media (min-width: 901px) {
+  .editor[data-editor-layout='classic'] .editor__main {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem 0.9rem;
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__music-head {
+    grid-area: head;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stage-row {
+    grid-area: stage;
+    align-self: start;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanzas {
+    grid-area: stanzas;
+    min-height: 0;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanza-bg-actions {
+    grid-area: bgact;
+    align-self: start;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanza-mini {
+    display: flex;
+  }
+
+  /* Miniatura: 16:9, escala pelo container (MediaStageRenderer usa container-type:size + cqw). */
+  .editor__stanza-mini {
+    position: relative;
+    align-items: stretch;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0;
+    background: transparent;
+    color: var(--ds-color-on-surface);
+    border: 0;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .editor__stanza-mini-n {
+    flex: none;
+    min-width: 1.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ds-color-primary-soft);
+  }
+
+  .editor__stanza-mini-stage {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--ds-color-outline-strong);
+    border-radius: var(--ds-radius-sm, 8px);
+    pointer-events: none;
+  }
+
+  .editor__stanza-mini-stage :deep(> *) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .editor__stanza--selected .editor__stanza-mini-stage {
+    border-color: var(--ds-color-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
+  }
+
+  /* ── Clássico (print do Rafael 16/12, tela "Apresentações" do LouvorJA Clássico):
+        coluna ESQUERDA estreita (~18%) com a lista numerada de slides; palco grande à
+        DIREITA (~82%); menus no TOPO (.editor__toolbar/.editor__music-head); status
+        "Estrofe n/N" no RODAPÉ. Lista compacta: miniatura + nº; campos de edição só na
+        estrofe selecionada (como o Delphi: lista + painel do slide atual). ── */
+  .editor[data-editor-layout='classic'] .editor__main {
+    grid-template-columns: minmax(10rem, 18%) minmax(0, 1fr);
+    grid-template-areas:
+      'head    head'
+      'stanzas stage'
+      'stanzas bgact'
+      'status  status';
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanzas {
+    gap: 0.35rem;
+    padding-right: 0.5rem;
+    border-right: 1px solid var(--ds-color-outline-strong);
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanza {
+    padding: 0.3rem;
+    gap: 0.3rem;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanza--collapsed > :not(.editor__stanza-mini) {
+    display: none;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__classic-status {
+    grid-area: status;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ds-color-on-surface-variant);
+    background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
+    border-top: 1px solid var(--ds-color-outline-strong);
+  }
+}
+
+/* O rodapé do Clássico só existe no template quando classic; fora do grid (<900px) fica em fluxo normal. */
+.editor__classic-status {
+  font-size: 0.75rem;
   color: var(--ds-color-on-surface-variant);
 }
 

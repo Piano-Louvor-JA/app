@@ -1,0 +1,391 @@
+// @vitest-environment jsdom
+// EDITOR-LAYOUTS F1 (SPEC editor-layouts v1.1.0): a VIEW REAL aplica o layout via
+// data-editor-layout em .editor (UM template, N layouts). RF-3/4/5/2/6/9 + D8.
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+
+const mocks = vi.hoisted(() => ({
+  getSession: vi.fn(() => null as null | { token: string }),
+  fetchMock: vi.fn(),
+}))
+
+vi.mock('../../services/auth-client', () => ({ getAuthSession: mocks.getSession }))
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ name: 'media-editor', path: '/media/editor', query: {} }),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }),
+}))
+vi.mock('vue-i18n', async () => {
+  const { tPtBR } = await import('../../../../test/i18n-stub')
+  return { useI18n: () => ({ t: tPtBR, locale: { value: 'pt-BR' } }) }
+})
+vi.mock('../../components/MediaStageRenderer.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('../../components/MediaAccountBar.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('../../components/PublicationRulesCard.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@shared/components/AppConfirm.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@modules/albums/services/album-music-search', () => ({
+  filterAlbumMusicIndex: vi.fn(() => []),
+  loadAlbumMusicIndex: vi.fn(async () => []),
+}))
+vi.mock('../../../../shared/services/slja', () => ({ buildSlja: vi.fn(), parseSljaFile: vi.fn() }))
+vi.mock('@modules/auth/services/firebase-client', () => ({ getAuthReadiness: vi.fn(async () => null) }))
+vi.mock('../../services/outbox-loop', () => ({ startOutboxLoop: vi.fn() }))
+vi.mock('../../services/local-media-store', () => ({
+  putMedia: vi.fn(async () => {}),
+  getMedia: vi.fn(async () => null),
+  deleteMedia: vi.fn(async () => {}),
+}))
+vi.mock('../../services/local-custom-store', () => ({
+  getLocalMusic: vi.fn(),
+  getLocalCollection: vi.fn(() => null),
+  isLocalId: vi.fn((id: number | string | null | undefined) => Number(id) < 0),
+  updateLocalMusic: vi.fn(() => true),
+  updateLocalCollection: vi.fn(() => true),
+  publishLocalMusic: vi.fn(() => true),
+  listLocalCollections: vi.fn(() => []),
+  createLocalCollection: vi.fn(() => ({ id: -1, name: 'Singles' })),
+  createLocalMusic: vi.fn(() => ({ id: -5, name: 'x' })),
+  listLocalMusics: vi.fn(() => []),
+  loadLocalDb: vi.fn(() => ({ collections: [], musics: [] })),
+}))
+vi.mock('../../services/custom-catalog', () => ({
+  listCustomCollections: vi.fn(async () => [
+    { id: 3, name: 'Adoração', coverUrl: null, musicsCount: 1, isOwner: true },
+  ]),
+  listCustomMusics: vi.fn(async () => [{ id: 7, name: 'Louvai a Deus', officialMusicId: null }]),
+  createCustomCollection: vi.fn(async () => ({ id: 9 })),
+  createCustomMusic: vi.fn(async () => ({ id: -5 })),
+  createCustomLyric: vi.fn(async () => ({ id: 900 })),
+  updateCustomLyric: vi.fn(async () => true),
+  deleteCustomLyric: vi.fn(async () => true),
+  updateCustomMusic: vi.fn(async () => null),
+  updateCustomCollection: vi.fn(async () => null),
+  deleteCustomCollection: vi.fn(async () => true),
+  deleteCustomMusic: vi.fn(async () => true),
+  uploadCustomFile: vi.fn(async () => null),
+  audioDataUrlFromBase64: (b64: string) => `data:audio/mpeg;base64,${b64}`,
+  customApiUrl: (p: string) => `https://api.test/v1/custom${p}`,
+  customFileUrl: (p: string) => `/files/${p}`,
+  addOfficialMusicToCollection: vi.fn(async () => null),
+  copyCustomMusic: vi.fn(async () => null),
+  listAllCustomMusics: vi.fn(async () => []),
+  resolveMediaTrack: vi.fn(async () => null),
+}))
+
+import MediaEditorView from '../MediaEditorView.vue'
+import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
+import { useEditorLayoutStore } from '../../stores/useEditorLayoutStore'
+
+interface RawState {
+  lyrics: { value: Array<Record<string, unknown>> }
+  selectedCollectionId: { value: number | null }
+  selectedMusicId: { value: number | null }
+  musicName: { value: string }
+}
+
+let wrapper: VueWrapper | undefined
+const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)
+const root = () => document.querySelector<HTMLElement>('.editor')!
+
+const ROWS = Array.from({ length: 6 }, (_, i) => ({
+  id: 11 + i,
+  lyric: `Frase ${i + 1}`,
+  auxLyric: '',
+  time: `00:0${i}`,
+  timeEnd: '',
+  imageUrl: '',
+}))
+
+async function mountEditor(withMusic = true): Promise<RawState> {
+  wrapper = mount(MediaEditorView, {
+    attachTo: document.body,
+    global: { stubs: { 'v-snackbar': { name: 'VSnackbar', template: '<div><slot /></div>' } } },
+  })
+  await flushPromises()
+  const st = wrapper.vm.$.devtoolsRawSetupState as unknown as RawState
+  if (withMusic) {
+    st.selectedCollectionId.value = 3
+    st.selectedMusicId.value = 7
+    st.musicName.value = 'Louvai a Deus'
+    st.lyrics.value = ROWS.map((r) => ({ ...r }))
+    await flushPromises()
+  }
+  return st
+}
+
+/** Entra na tela de edição (o modal de 1º acesso só existe aqui — Rafael 17/12). */
+async function enterEditing(st: RawState): Promise<void> {
+  st.selectedCollectionId.value = 3
+  st.selectedMusicId.value = 7
+  st.musicName.value = 'Louvai a Deus'
+  st.lyrics.value = ROWS.map((r) => ({ ...r }))
+  await flushPromises()
+}
+
+function testids(): string[] {
+  return [...new Set([...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')!))].sort()
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
+  setActivePinia(createPinia())
+  global.fetch = mocks.fetchMock as unknown as typeof fetch
+  mocks.fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({}) }))
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+})
+
+describe('RF-4 — sem preferência = baseline (piano)', () => {
+  it('data-editor-layout="piano" e nenhum modal/atributo extra de grid', async () => {
+    await mountEditor()
+    expect(root().getAttribute('data-editor-layout')).toBe('piano')
+  })
+
+  it('preferência inválida (flute) também renderiza piano', async () => {
+    localStorage.setItem(
+      'user_data',
+      JSON.stringify({ [USER_PREFERENCE_KEYS.editorLayout]: 'flute' }),
+    )
+    await mountEditor()
+    expect(root().getAttribute('data-editor-layout')).toBe('piano')
+  })
+})
+
+describe('RF-3 — layout salvo é aplicado ao abrir', () => {
+  for (const id of ['classic'] as const) {
+    it(`preferência ${id} -> data-editor-layout="${id}"`, async () => {
+      localStorage.setItem(
+        'user_data',
+        JSON.stringify({ [USER_PREFERENCE_KEYS.editorLayout]: id, [USER_PREFERENCE_KEYS.editorLayoutChosen]: true }),
+      )
+      await mountEditor()
+      expect(root().getAttribute('data-editor-layout')).toBe(id)
+    })
+  }
+})
+
+describe('RF-5 — data-testid do baseline preservados em todos os layouts', () => {
+  it('conjunto de testids idêntico em piano/classic (+ só os novos do layout)', async () => {
+    const NEW = ['editor-layout-switch', 'editor-layout-menu', 'stanza-mini', 'editor-classic-status']
+    const per: Record<string, string[]> = {}
+    for (const id of ['piano', 'classic'] as const) {
+      wrapper?.unmount()
+      document.body.innerHTML = ''
+      localStorage.setItem(
+        'user_data',
+        JSON.stringify({ [USER_PREFERENCE_KEYS.editorLayout]: id, [USER_PREFERENCE_KEYS.editorLayoutChosen]: true }),
+      )
+      setActivePinia(createPinia())
+      await mountEditor()
+      per[id] = testids().filter((t) => !NEW.includes(t))
+    }
+        expect(per.classic).toEqual(per.piano)
+    // âncoras do baseline que nunca podem sumir
+    for (const must of ['editor-preview', 'add-stanza-btn', 'paste-lyric-btn', 'content-aside']) {
+      expect(per.piano, must).toContain(must)
+    }
+  })
+})
+
+describe('RF-1/2/6 — botão de troca na toolbar', () => {
+  it('editor-layout-switch está na toolbar; abre menu com 2 radios e o atual marcado', async () => {
+    await mountEditor()
+    const btn = q('editor-layout-switch')!
+    expect(btn.closest('.editor__toolbar')).not.toBeNull()
+    expect(q('editor-layout-menu')).toBeNull()
+    btn.click()
+    await flushPromises()
+    const radios = document.querySelectorAll('[data-testid="editor-layout-menu"] [role="menuitemradio"]')
+    expect(radios).toHaveLength(2)
+    const checked = [...radios].filter((r) => r.getAttribute('aria-checked') === 'true')
+    expect(checked).toHaveLength(1)
+    expect(checked[0]!.getAttribute('data-layout')).toBe('piano')
+  })
+
+  it('escolher classic aplica na hora, persiste e NÃO remonta o stage nem descarta edição', async () => {
+    const st = await mountEditor()
+    const stage = q('editor-preview')
+    const before = document.querySelector('.editor__stanzas')
+    ;(document.querySelector('.editor__stanza .editor__input--time') as HTMLInputElement).value = '99:99'
+    st.lyrics.value[0]!.time = '09:09'
+    q('editor-layout-switch')!.click()
+    await flushPromises()
+    ;(document.querySelector('[data-layout="classic"]') as HTMLElement).click()
+    await flushPromises()
+    expect(root().getAttribute('data-editor-layout')).toBe('classic')
+    expect(q('editor-preview')).toBe(stage) // mesmo nó DOM
+    expect(document.querySelector('.editor__stanzas')).toBe(before)
+    expect(st.lyrics.value[0]!.time).toBe('09:09')
+    expect(JSON.parse(localStorage.getItem('user_data')!)[USER_PREFERENCE_KEYS.editorLayout]).toBe('classic')
+    expect(q('editor-layout-menu')).toBeNull() // fecha ao escolher
+  })
+
+  it('Esc fecha o menu e devolve o foco ao botão', async () => {
+    await mountEditor()
+    const btn = q('editor-layout-switch') as HTMLButtonElement
+    btn.click()
+    await flushPromises()
+    document.querySelector('[data-testid="editor-layout-menu"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+    await flushPromises()
+    expect(q('editor-layout-menu')).toBeNull()
+    expect(document.activeElement).toBe(btn)
+  })
+})
+
+describe('Clássico (SPEC v1.2.0 §4) — rodapé "Estrofe n/N" só no layout classic', () => {
+  const setLayout = (id: string) =>
+    localStorage.setItem(
+      'user_data',
+      JSON.stringify({ [USER_PREFERENCE_KEYS.editorLayout]: id, [USER_PREFERENCE_KEYS.editorLayoutChosen]: true }),
+    )
+
+  it('classic mostra o contador n/N da estrofe ativa (1ª por padrão)', async () => {
+    setLayout('classic')
+    await mountEditor()
+    const el = q('editor-classic-status')
+    expect(el).not.toBeNull()
+    expect(el!.textContent).toContain('1/6')
+  })
+
+  it('piano NÃO renderiza o contador (DOM baseline intacto)', async () => {
+    for (const id of ['piano']) {
+      wrapper?.unmount()
+      document.body.innerHTML = ''
+      setLayout(id)
+      setActivePinia(createPinia())
+      await mountEditor()
+      expect(q('editor-classic-status'), id).toBeNull()
+    }
+  })
+
+  it('o contador acompanha a estrofe selecionada', async () => {
+    setLayout('classic')
+    const st = await mountEditor()
+    ;(wrapper!.vm.$.devtoolsRawSetupState as unknown as { activeStanzaIndexOverride: { value: number | null } }).activeStanzaIndexOverride.value = 3
+    await flushPromises()
+    expect(q('editor-classic-status')!.textContent).toContain('4/6')
+    expect(st.lyrics.value).toHaveLength(6)
+  })
+})
+
+describe('Player flutuante — observer ligado ao scroller único (.editor__main) em todos os layouts', () => {
+  for (const id of ['piano', 'classic'] as const) {
+    it(`${id}: IntersectionObserver.root = .editor__main e nenhum outro filho cria scroller próprio`, async () => {
+      const roots: Array<Element | Document | null | undefined> = []
+      class IO {
+        constructor(_cb: IntersectionObserverCallback, opts?: IntersectionObserverInit) {
+          roots.push(opts?.root)
+        }
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+        takeRecords() {
+          return []
+        }
+      }
+      vi.stubGlobal('IntersectionObserver', IO)
+      localStorage.setItem(
+        'user_data',
+        JSON.stringify({ [USER_PREFERENCE_KEYS.editorLayout]: id, [USER_PREFERENCE_KEYS.editorLayoutChosen]: true }),
+      )
+      const st = await mountEditor()
+      const raw = wrapper!.vm.$.devtoolsRawSetupState as unknown as { audioSrc: { value: string | null } }
+      raw.audioSrc.value = 'data:audio/mpeg;base64,AAAA'
+      await flushPromises()
+      expect(st.lyrics.value.length).toBeGreaterThan(0)
+      expect(roots.length).toBeGreaterThan(0)
+      expect(roots.every((r) => r === document.querySelector('.editor__main'))).toBe(true)
+      vi.unstubAllGlobals()
+    })
+  }
+
+  it('CSS: nenhum layout põe sticky no stage nem overflow próprio em .editor__stanzas', async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    const block = css.slice(css.indexOf('/* ───────── EDITOR-LAYOUTS F1 (SPEC v1.5.0'), css.indexOf('@media (max-width: 900px) {\n  .editor__stanza-media'))
+    expect(block.length).toBeGreaterThan(200)
+    // só regras CSS: os comentários do bloco citam a proibição por extenso
+    const rules = block.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(rules).toContain('data-editor-layout')
+    expect(rules).not.toMatch(/position:\s*sticky/)
+    expect(rules).not.toMatch(/editor__stanzas\s*\{[^}]*overflow/)
+  })
+})
+
+describe('D8 — modal de escolha só no 1º acesso', () => {
+  it('sem flag: abre o modal; "Pular" mantém piano, marca visto e fecha', async () => {
+    await enterEditing(await mountEditor(false))
+    expect(q('editor-layout-chooser')).not.toBeNull()
+    q('editor-layout-chooser-skip')!.click()
+    await flushPromises()
+    expect(q('editor-layout-chooser')).toBeNull()
+    expect(root().getAttribute('data-editor-layout')).toBe('piano')
+    expect(useEditorLayoutStore().chosen).toBe(true)
+  })
+
+  it('escolher classic + Continuar aplica e persiste; reabrir o editor não mostra o modal', async () => {
+    await enterEditing(await mountEditor(false))
+    ;(document.querySelector('[data-testid="editor-layout-chooser"] [data-layout="classic"]') as HTMLElement).click()
+    await flushPromises()
+    q('editor-layout-chooser-continue')!.click()
+    await flushPromises()
+    expect(root().getAttribute('data-editor-layout')).toBe('classic')
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+    setActivePinia(createPinia())
+    await enterEditing(await mountEditor(false))
+    expect(q('editor-layout-chooser')).toBeNull()
+    expect(root().getAttribute('data-editor-layout')).toBe('classic')
+  })
+})
+
+describe('Escopo (Rafael 17/12): layout só vale na TELA DE EDIÇÃO, não no "Comece por aqui"', () => {
+  it('sem música selecionada: nenhum seletor, nenhum modal, nenhum atributo de layout aplicado', async () => {
+    localStorage.setItem(
+      'user_data',
+      JSON.stringify({ [USER_PREFERENCE_KEYS.editorLayout]: 'classic', [USER_PREFERENCE_KEYS.editorLayoutChosen]: true }),
+    )
+    await mountEditor(false)
+    expect(q('editor-onboarding')).not.toBeNull()
+    expect(q('editor-layout-switch')).toBeNull()
+    expect(q('editor-layout-chooser')).toBeNull()
+    expect(root().getAttribute('data-editor-layout')).toBe('piano')
+  })
+
+  it('1º acesso: o modal NÃO abre no "Comece por aqui"; abre ao entrar na edição', async () => {
+    const st = await mountEditor(false)
+    expect(q('editor-layout-chooser')).toBeNull()
+    st.selectedCollectionId.value = 3
+    st.selectedMusicId.value = 7
+    st.musicName.value = 'Louvai a Deus'
+    st.lyrics.value = ROWS.map((r) => ({ ...r }))
+    await flushPromises()
+    expect(q('editor-layout-chooser')).not.toBeNull()
+  })
+
+  it('voltar ao "Comece por aqui" restaura o visual atual sem apagar a preferência; reabrir a edição reaplica', async () => {
+    localStorage.setItem(
+      'user_data',
+      JSON.stringify({ [USER_PREFERENCE_KEYS.editorLayout]: 'classic', [USER_PREFERENCE_KEYS.editorLayoutChosen]: true }),
+    )
+    const st = await mountEditor()
+    expect(root().getAttribute('data-editor-layout')).toBe('classic')
+    st.selectedCollectionId.value = null
+    st.selectedMusicId.value = null
+    st.lyrics.value = []
+    await flushPromises()
+    expect(q('editor-onboarding')).not.toBeNull()
+    expect(root().getAttribute('data-editor-layout')).toBe('piano')
+    expect(JSON.parse(localStorage.getItem('user_data')!)[USER_PREFERENCE_KEYS.editorLayout]).toBe('classic')
+    st.selectedCollectionId.value = 3
+    st.selectedMusicId.value = 7
+    st.lyrics.value = ROWS.map((r) => ({ ...r }))
+    await flushPromises()
+    expect(root().getAttribute('data-editor-layout')).toBe('classic')
+  })
+})
