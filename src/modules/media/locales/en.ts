@@ -163,6 +163,8 @@ export default {
         "classic": "Classic",
         "pianoDesc": "The usual editor: stage, phrases and lyrics.",
         "classicDesc": "Numbered slide list on the left and a large stage on the right, like the classic LouvorJA.",
+        "slides": "Slides",
+        "slidesDesc": "Grid of slide thumbnails (3–4 columns); stage and player stay fixed beside it.",
         "chooserTitle": "How do you want to see the Lyrics Editor?",
         "chooserHint": "Pick a layout. You can change it any time with the Layout button on the editor toolbar.",
         "skip": "Skip",

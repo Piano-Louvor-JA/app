@@ -158,6 +158,8 @@ export default {
         "classic": "Klasyczny",
         "pianoDesc": "Edytor taki jak zawsze: scena, frazy i tekst.",
         "classicDesc": "Lista części po lewej i podgląd po prawej, jak w klasycznym LouvorJA.",
+        "slides": "Slajdy",
+        "slidesDesc": "Siatka miniatur slajdów (3–4 kolumny); scena i odtwarzacz pozostają na stałe obok.",
         "chooserTitle": "Jak chcesz widzieć edytor tekstu?",
         "chooserHint": "Wybierz układ. Możesz go zmienić w każdej chwili przyciskiem Układ na pasku edytora.",
         "skip": "Pomiń",

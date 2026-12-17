@@ -228,6 +228,8 @@ export default {
         "classic": "Classique",
         "pianoDesc": "L’éditeur habituel : scène, phrases et paroles.",
         "classicDesc": "Liste des parties à gauche et aperçu à droite, comme dans le LouvorJA classique.",
+        "slides": "Diapositives",
+        "slidesDesc": "Grille de miniatures de diapositives (3 à 4 colonnes) ; scène et lecteur restent fixes à côté.",
         "chooserTitle": "Comment voulez-vous voir l’éditeur de paroles ?",
         "chooserHint": "Choisissez une disposition. Vous pouvez la changer à tout moment avec le bouton Disposition de la barre de l’éditeur.",
         "skip": "Passer",

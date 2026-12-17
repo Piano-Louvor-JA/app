@@ -158,6 +158,8 @@ export default {
         "classic": "Classico",
         "pianoDesc": "L’editor di sempre: palco, frasi e testo.",
         "classicDesc": "Elenco delle parti a sinistra e anteprima a destra, come nel LouvorJA classico.",
+        "slides": "Diapositive",
+        "slidesDesc": "Griglia di miniature delle diapositive (3–4 colonne); palco e player restano fissi a lato.",
         "chooserTitle": "Come vuoi vedere l’editor dei testi?",
         "chooserHint": "Scegli un layout. Puoi cambiarlo in qualsiasi momento con il pulsante Layout nella barra dell’editor.",
         "skip": "Salta",

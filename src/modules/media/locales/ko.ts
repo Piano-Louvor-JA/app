@@ -163,6 +163,8 @@ export default {
         "classic": "클래식",
         "pianoDesc": "기존 편집기: 무대, 문구, 가사.",
         "classicDesc": "왼쪽에 파트 목록, 오른쪽에 미리보기. 클래식 LouvorJA와 같은 구성입니다.",
+        "slides": "슬라이드",
+        "slidesDesc": "슬라이드 썸네일 그리드(3~4열). 무대와 플레이어는 옆에 고정됩니다.",
         "chooserTitle": "가사 편집기를 어떻게 보시겠어요?",
         "chooserHint": "레이아웃을 선택하세요. 편집기 도구 모음의 레이아웃 버튼으로 언제든지 바꿀 수 있습니다.",
         "skip": "건너뛰기",

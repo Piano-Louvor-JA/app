@@ -164,6 +164,8 @@ export default {
         "classic": "Clássico",
         "pianoDesc": "O editor de sempre: palco, frases e letra.",
         "classicDesc": "Lista de slides numerados à esquerda e palco grande à direita, como no LouvorJA clássico.",
+        "slides": "Slides",
+        "slidesDesc": "Grade de miniaturas dos slides (3 a 4 colunas); palco e player ficam fixos ao lado.",
         "chooserTitle": "Como você quer ver o Editor de Letras?",
         "chooserHint": "Escolha um modelo. Você pode trocar a qualquer momento pelo botão Layout na barra do editor.",
         "skip": "Pular",

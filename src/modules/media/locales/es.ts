@@ -163,6 +163,8 @@ export default {
         "classic": "Clásico",
         "pianoDesc": "El editor de siempre: escenario, frases y letra.",
         "classicDesc": "Lista de diapositivas numeradas a la izquierda y escenario grande a la derecha, como en el LouvorJA clásico.",
+        "slides": "Diapositivas",
+        "slidesDesc": "Cuadrícula de miniaturas de diapositivas (3 a 4 columnas); escenario y reproductor quedan fijos al lado.",
         "chooserTitle": "¿Cómo quieres ver el Editor de letras?",
         "chooserHint": "Elige un diseño. Puedes cambiarlo en cualquier momento con el botón Diseño de la barra del editor.",
         "skip": "Omitir",

@@ -163,6 +163,8 @@ export default {
         "classic": "经典",
         "pianoDesc": "一贯的编辑器：舞台、短句和歌词。",
         "classicDesc": "左侧为段落列表，右侧为预览，与经典版 LouvorJA 相同。",
+        "slides": "幻灯片",
+        "slidesDesc": "幻灯片缩略图网格（3–4 列）；舞台和播放器固定在一侧。",
         "chooserTitle": "您希望如何查看歌词编辑器？",
         "chooserHint": "请选择一种布局。随时可通过编辑器工具栏中的“布局”按钮更改。",
         "skip": "跳过",

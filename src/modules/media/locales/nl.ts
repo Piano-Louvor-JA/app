@@ -158,6 +158,8 @@ export default {
         "classic": "Klassiek",
         "pianoDesc": "De vertrouwde editor: podium, zinnen en tekst.",
         "classicDesc": "Lijst met delen links en voorbeeld rechts, zoals in het klassieke LouvorJA.",
+        "slides": "Dia’s",
+        "slidesDesc": "Raster met miniaturen van dia’s (3–4 kolommen); podium en speler blijven vast ernaast.",
         "chooserTitle": "Hoe wilt u de teksteditor zien?",
         "chooserHint": "Kies een indeling. U kunt die altijd wijzigen met de knop Indeling in de werkbalk van de editor.",
         "skip": "Overslaan",

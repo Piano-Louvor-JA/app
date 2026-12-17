@@ -163,6 +163,8 @@ export default {
         "classic": "Klasik",
         "pianoDesc": "Her zamanki düzenleyici: sahne, cümleler ve söz.",
         "classicDesc": "Solda bölüm listesi, sağda önizleme; klasik LouvorJA gibi.",
+        "slides": "Slaytlar",
+        "slidesDesc": "Slayt küçük resimlerinin ızgarası (3–4 sütun); sahne ve oynatıcı yanda sabit kalır.",
         "chooserTitle": "Şarkı Sözü Düzenleyici’yi nasıl görmek istersiniz?",
         "chooserHint": "Bir düzen seçin. Düzenleyici çubuğundaki Düzen düğmesiyle istediğiniz zaman değiştirebilirsiniz.",
         "skip": "Atla",
