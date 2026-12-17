@@ -5170,6 +5170,38 @@ onMounted(async () => {
     flex: none;
   }
 
+  /* Player embutido num palco ESTREITO (coluna da direita): 6 controles somam ~476px e
+     vazavam do card de ~300px. Quebra em 2 linhas: play/tempos/volume em cima, a barra de
+     seek na linha de baixo ocupando tudo. Não afeta o flutuante (tem layout próprio). */
+  .editor[data-editor-layout='classic'] .editor__player:not(.editor__player--floating),
+  .editor[data-editor-layout='slides'] .editor__player:not(.editor__player--floating) {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    column-gap: 8px;
+    padding: 6px 8px;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__player:not(.editor__player--floating) .editor__player-seek,
+  .editor[data-editor-layout='slides'] .editor__player:not(.editor__player--floating) .editor__player-seek {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__player:not(.editor__player--floating) .editor__player-time,
+  .editor[data-editor-layout='slides'] .editor__player:not(.editor__player--floating) .editor__player-time {
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__player:not(.editor__player--floating) .editor__player-volume-range,
+  .editor[data-editor-layout='slides'] .editor__player:not(.editor__player--floating) .editor__player-volume-range {
+    width: 48px;
+  }
+
   .editor[data-editor-layout='classic'] .editor__classic-status {
     grid-area: status;
     align-self: start;

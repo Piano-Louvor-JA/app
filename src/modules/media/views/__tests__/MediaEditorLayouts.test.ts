@@ -567,3 +567,25 @@ describe('Slides: grade realmente em 3/4 colunas e main em grid (regressão vist
     expect(edit![1]).toMatch(/position:\s*fixed|position:\s*absolute/)
   })
 })
+
+describe('Clássico/Slides: player não vaza do palco estreito (Rafael 17/12)', () => {
+  const rulesOf = async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    return css.replace(/\/\*[\s\S]*?\*\//g, '')
+  }
+
+  for (const id of ['classic', 'slides'] as const) {
+    it(`${id}: .editor__player quebra em 2 linhas (wrap) e a barra de seek ocupa a linha inteira`, async () => {
+      const r = await rulesOf()
+      const pl = r.match(new RegExp(`data-editor-layout='${id}'\\]\\s+\\.editor__player:not\\(\\.editor__player--floating\\)(?:,[^{]*)?\\s*\\{([^}]*)\\}`))
+      expect(pl, 'regra do player embutido').not.toBeNull()
+      expect(pl![1]).toMatch(/flex-wrap:\s*wrap/)
+      const seek = r.match(new RegExp(`data-editor-layout='${id}'\\]\\s+\\.editor__player:not\\(\\.editor__player--floating\\)\\s+\\.editor__player-seek(?:,[^{]*)?\\s*\\{([^}]*)\\}`))
+      expect(seek, 'regra do seek').not.toBeNull()
+      expect(seek![1]).toMatch(/order:\s*3/)
+      expect(seek![1]).toMatch(/flex:\s*1 1 100%/)
+    })
+  }
+})
