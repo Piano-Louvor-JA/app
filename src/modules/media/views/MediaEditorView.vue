@@ -57,6 +57,7 @@ import CreateCollectionDialog from '../components/CreateCollectionDialog.vue'
 import type { PickableSingle } from '../components/SinglesPicker.vue'
 import { customApiUrl } from '../services/custom-catalog'
 import { flattenLyricStanzas, splitLyricText, splitVoicePrefix } from '../services/lyric-split'
+import { diffLyricBlock, lyricsToBlockText } from '../services/lyric-block-diff'
 import type { LyricPhrase } from '../services/lyric-split'
 import { buildSlja, parseSljaFile } from '../../../shared/services/slja'
 import type { SljaArchive, SljaSlide } from '../../../shared/services/slja'
@@ -1186,26 +1187,79 @@ const pasteText = ref('')
 const newMusicLyrics = ref('')
 const pastePreview = computed<LyricPhrase[]>(() => flattenLyricStanzas(splitLyricText(pasteText.value)))
 
+/** EDITOR-LETRA-BLOCO: abre PRÉ-PREENCHIDO com a letra toda (editar em bloco). */
 function onOpenPaste(): void {
-  pasteText.value = ''
+  pasteText.value = lyricsToBlockText(lyrics.value)
   pasteOpen.value = true
 }
 
-/** Confirma o paste: cria 1 registro por frase. */
+/** Confirma o bloco: DIFF contra `lyrics` — só grava o que mudou (preserva
+ * time/timeEnd/fundo das frases intocadas). Falha parcial mantém o modal e o
+ * que já foi gravado; reconfirmar reenvia só o que ainda difere. */
 async function onConfirmPaste(): Promise<void> {
-  if (selectedMusicId.value == null) return
-  const entries = flattenLyricStanzas(splitLyricText(pasteText.value)).map((p) => p.text)
-  if (entries.length === 0) return
-  saving.value = true
-  try {
-    const created = await createLyricEntries(selectedMusicId.value, entries)
+  const musicId = selectedMusicId.value
+  if (musicId == null) return
+  const ops = diffLyricBlock(lyrics.value, pasteText.value)
+  if (ops.length === 0) {
     pasteOpen.value = false
-    notify(`${created} frase(s) adicionada(s)`)
+    return
+  }
+  saving.value = true
+  let ok = 0
+  let failed = 0
+  try {
+    for (const op of ops) {
+      if (op.kind === 'update') {
+        const row = lyrics.value.find((l) => l.id === op.id)
+        const voiceChanged = row != null && row.auxLyric !== op.voice
+        const done = await updateCustomLyric(op.id, {
+          lyric: op.text,
+          ...(voiceChanged ? { aux_lyric: op.voice } : {}),
+        })
+        if (done && row) {
+          row.lyric = op.text
+          row.auxLyric = op.voice
+          ok += 1
+        } else {
+          failed += 1
+        }
+      } else if (op.kind === 'create') {
+        const result = await createCustomLyric(musicId, {
+          lyric: op.text,
+          time: '00:00',
+          ...(op.voice ? { aux_lyric: op.voice } : {}),
+        })
+        if (result) {
+          lyrics.value.push({
+            id: result.id,
+            lyric: op.text,
+            auxLyric: op.voice,
+            time: '00:00',
+            timeEnd: '',
+            imageUrl: '',
+          })
+          ok += 1
+        } else {
+          failed += 1
+        }
+      } else if (await deleteCustomLyric(op.id)) {
+        lyrics.value = lyrics.value.filter((l) => l.id !== op.id)
+        ok += 1
+      } else {
+        failed += 1
+      }
+    }
   } catch {
-    notify('Falha ao adicionar frases')
+    failed += 1
   } finally {
     saving.value = false
   }
+  if (failed > 0) {
+    notify(t('media.editor.pasteLyricPartial', { ok, failed }), true)
+    return
+  }
+  pasteOpen.value = false
+  notify(t('media.editor.pasteLyricApplied', { n: ok }))
 }
 
 async function onAddStanza(): Promise<void> {
@@ -2675,6 +2729,43 @@ onMounted(async () => {
               <button
                 v-if="selectedMusicId != null"
                 type="button"
+                class="editor__btn editor__btn--add"
+                :disabled="saving"
+                data-testid="add-stanza-btn"
+                :title="`${t('media.editor.addStanza')} (${formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)})`"
+                @click="onAddStanza"
+              >
+                <i
+                  class="ti ti-plus"
+                  aria-hidden="true"
+                />
+                {{ t('media.editor.addStanza') }}
+              </button>
+              <ShortcutBadge
+                v-if="selectedMusicId != null"
+                shortcut-id="community.newStanza"
+                :shortcut-key="moduleShortcuts['community.newStanza'].key"
+                :label="shortcutLabel('community.newStanza')"
+                @change="(key) => onShortcutChange('community.newStanza', key)"
+              />
+              <button
+                v-if="selectedMusicId != null"
+                type="button"
+                class="editor__btn editor__btn--paste"
+                :disabled="saving"
+                data-testid="paste-lyric-btn"
+                :title="t('media.editor.pasteLyricTitle')"
+                @click="onOpenPaste"
+              >
+                <i
+                  class="ti ti-clipboard-text"
+                  aria-hidden="true"
+                />
+                {{ t('media.editor.pasteLyric') }}
+              </button>
+              <button
+                v-if="selectedMusicId != null"
+                type="button"
                 class="editor__btn editor__btn--icon"
                 data-testid="music-cover-btn"
                 :disabled="saving"
@@ -3327,42 +3418,6 @@ onMounted(async () => {
               @change="onStanzaBgMultiFile"
             >
           </div>
-          <div class="editor__shortcut">
-            <button
-              type="button"
-              class="editor__btn editor__btn--add"
-              :disabled="saving"
-              data-testid="add-stanza-btn"
-              :title="`${t('media.editor.addStanza')} (${formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)})`"
-              @click="onAddStanza"
-            >
-              <i
-                class="ti ti-plus"
-                aria-hidden="true"
-              />
-              {{ t('media.editor.addStanza') }}
-            </button>
-            <ShortcutBadge
-              shortcut-id="community.newStanza"
-              :shortcut-key="moduleShortcuts['community.newStanza'].key"
-              :label="shortcutLabel('community.newStanza')"
-              @change="(key) => onShortcutChange('community.newStanza', key)"
-            />
-          </div>
-          <button
-            type="button"
-            class="editor__btn editor__btn--paste"
-            :disabled="saving"
-            data-testid="paste-lyric-btn"
-            title="Cole a letra — cada linha vira uma frase (um slide)"
-            @click="onOpenPaste"
-          >
-            <i
-              class="ti ti-clipboard-text"
-              aria-hidden="true"
-            />
-            Colar letra
-          </button>
           <Teleport to="body">
             <div
               v-if="pasteOpen"
@@ -3372,7 +3427,7 @@ onMounted(async () => {
           >
             <div class="paste-lyric__dialog">
               <header class="paste-lyric__header">
-                <h3>Colar letra</h3>
+                <h3>{{ t('media.editor.pasteLyricModalTitle') }}</h3>
                 <button
                   type="button"
                   class="paste-lyric__close"
@@ -3384,11 +3439,11 @@ onMounted(async () => {
                   />
                 </button>
               </header>
-              <p class="paste-lyric__hint">
-                Cada linha vira uma frase (um slide). Linhas em branco são ignoradas.
-                Marcadores como <code>[Refrão]</code> ou <code>(Coro)</code> são pulados.
-                Prefixo de voz (ex.: <code>Homens:</code>, <code>Mulheres:</code>) vira o
-                campo "Voz" do slide, separado da letra.
+              <p
+                class="paste-lyric__hint"
+                data-testid="paste-lyric-hint"
+              >
+                {{ t('media.editor.pasteLyricHint') }}
               </p>
               <textarea
                 v-model="pasteText"
@@ -3402,7 +3457,7 @@ onMounted(async () => {
                 class="paste-lyric__count"
                 data-testid="paste-lyric-count"
               >
-                {{ pastePreview.length }} frase(s)
+                {{ t('media.editor.pasteLyricCount', { n: pastePreview.length }) }}
               </p>
               <ul
                 v-if="pastePreview.length > 0"
@@ -3420,7 +3475,7 @@ onMounted(async () => {
                   v-if="pastePreview.length > 8"
                   class="paste-lyric__more"
                 >
-                  … +{{ pastePreview.length - 8 }} frase(s)
+                  … +{{ pastePreview.length - 8 }}
                 </li>
               </ul>
               <footer class="paste-lyric__footer">
@@ -3435,7 +3490,7 @@ onMounted(async () => {
                     class="ti ti-text-recognition"
                     aria-hidden="true"
                   />
-                  Criar frases ({{ pastePreview.length }})
+                  {{ t('media.editor.pasteLyricConfirm', { n: pastePreview.length }) }}
                 </button>
               </footer>
             </div>
