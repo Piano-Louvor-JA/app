@@ -452,6 +452,45 @@ describe('useLiturgyStore — gaps2', () => {
     expect(store.itemDraft.notesHtml).toBe('<p>Teste</p>')
   })
 
+  it('editar e trocar a música sem título próprio: o nome antigo não vira título complementar', () => {
+    // Caso real de usuário: trocou a música ao editar, o editor mostrava a nova,
+    // mas a linha da liturgia continuava com o nome da antiga.
+    const store = useLiturgyStore()
+    store.selectDay('sunday')
+    store.musicList = [
+      { id: 1, name: 'Digno', displayLabel: 'Digno', albumNames: 'A', durationMs: 1000 },
+      { id: 5, name: 'Jubilosos Te Adoramos', displayLabel: 'Jubilosos Te Adoramos', albumNames: 'B', durationMs: 2000 },
+    ] as never
+    store.openAddDialog()
+    store.setItemDraft({ ...store.itemDraft, type: 'music', musicId: 1, name: 'Digno' })
+    expect(store.saveItemDraft()).toBe(true)
+    const index = store.currentItems.length - 1
+
+    store.openEditDialog(index)
+    store.onMusicPick(5)
+    expect(store.itemDraft.name).toBe('Jubilosos Te Adoramos')
+    expect(store.saveItemDraft()).toBe(true)
+
+    const item = store.currentItems[index]!
+    expect(item.musicId).toBe(5)
+    expect(item.name).toBe('Jubilosos Te Adoramos')
+    expect(item.complementaryTitle).toBeUndefined()
+  })
+
+  it('editar item antigo (música fora do catálogo) e trocar: o nome gravado no item também é trocado', () => {
+    const store = useLiturgyStore()
+    store.selectDay('sunday')
+    store.musicList = [
+      { id: 5, name: 'Jubilosos Te Adoramos', displayLabel: 'Jubilosos Te Adoramos', albumNames: 'B', durationMs: 2000 },
+    ] as never
+    store.currentItems = [
+      { id: 'm1', type: 'music', name: 'Hino importado', subtitle: '', done: false, durationMs: 0, accentColor: '#000', categoryId: null, musicId: 77 },
+    ] as never
+    store.openEditDialog(0)
+    store.onMusicPick(5)
+    expect(store.itemDraft.name).toBe('Jubilosos Te Adoramos')
+  })
+
   it('remover a música (X) e escolher outra também troca o título e limpa as anotações', () => {
     const store = useLiturgyStore()
     store.musicList = [

@@ -18,6 +18,7 @@ const i18n = createI18n({
   locale: 'pt',
   messages: {
     pt: {
+      liturgy: { fields: { playerAssociated: 'Piano' } },
       settings: {
         externalPlayer: {
           player: {
