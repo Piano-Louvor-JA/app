@@ -35,6 +35,10 @@ import {
 import NotificationsDropdown from "../components/NotificationsDropdown.vue";
 import MyEditsPanel from "@modules/community-edits/views/MyEditsPanel.vue";
 import { publishEdit } from "@modules/community-edits/services/publish-edit";
+import { deleteLocalEdit } from "@modules/community-edits/services/local-edits-store";
+import PublicEditsTab from "@modules/community-edits/components/PublicEditsTab.vue";
+import GmQueuePanel from "@modules/community-edits/components/GmQueuePanel.vue";
+import { loadAlbumMusicIndex } from "@modules/albums/services/album-music-search";
 import type { ServerEditStatus } from "@modules/community-edits/views/MyEditsPanel.vue";
 import { fuzzyMatch } from "../services/fuzzy-search";
 import { useCommunityBrowseStore } from "../stores/useCommunityBrowseStore";
@@ -128,6 +132,54 @@ async function onPublishEdit(musicId: number): Promise<void> {
   }
 }
 
+/* ---------- Catálogo (SPEC-editor-catalogo): abas, nomes, abrir/descartar, fila GM ---------- */
+type CommunityTab = "collections" | "edits" | "gm";
+const activeTab = ref<CommunityTab>("collections");
+const isGm = ref(false);
+const gmToken = ref<string | null>(null);
+const musicNames = ref<Record<number, string>>({});
+const resolveMusicName = (id: number): string | undefined => musicNames.value[id];
+
+async function loadMusicNames(): Promise<void> {
+	try {
+		const index = await loadAlbumMusicIndex();
+		const out: Record<number, string> = {};
+		for (const hit of index) out[hit.musicId] = hit.name;
+		musicNames.value = out;
+	} catch {
+		musicNames.value = {};
+	}
+}
+
+function onOpenEdit(musicId: number): void {
+	void router.push({ path: "/media/editor", query: { editOfficial: String(musicId) } });
+}
+
+const discardTarget = ref<number | null>(null);
+function onDiscardEdit(musicId: number): void {
+	discardTarget.value = musicId;
+}
+function confirmDiscard(): void {
+	if (discardTarget.value != null) deleteLocalEdit(discardTarget.value);
+	discardTarget.value = null;
+	editsTick.value++;
+}
+/** força o painel a reler o store local (localStorage não é reativo) */
+const editsTick = ref(0);
+
+function onGmVisible(visible: boolean): void {
+	isGm.value = visible;
+	if (!visible && activeTab.value === "gm") activeTab.value = "collections";
+}
+
+async function refreshGm(): Promise<void> {
+	if (!isLogged.value) {
+		gmToken.value = null;
+		return;
+	}
+	gmToken.value = (await authTokenAsync()) ?? null;
+}
+
 function refreshMyServerStatuses(): void {
   if (!isLogged.value) {
     myServerStatuses.value = [];
@@ -175,6 +227,8 @@ async function load() {
 	isLogged.value = Boolean(getAuthSession()?.token);
 	seasonalEvent.value = seasonal;
 	refreshMyServerStatuses();
+	void loadMusicNames();
+	void refreshGm();
 	// serviços nunca lançam; falha = vazio/null.
 	isLoading.value = false;
 }
@@ -495,8 +549,12 @@ onMounted(() => {
 
       <MyEditsPanel
         v-if="isLogged"
+        :key="editsTick"
         :server-statuses="myServerStatuses"
+        :resolve-name="resolveMusicName"
         @publish="onPublishEdit"
+        @open="onOpenEdit"
+        @discard="onDiscardEdit"
         class="community-view__my-edits"
       />
     </header>
@@ -520,6 +578,58 @@ onMounted(() => {
       </span>
     </div>
 
+    <div class="community-view__tabs" role="tablist" data-testid="community-tabs">
+      <button
+        type="button"
+        role="tab"
+        class="community-view__tab"
+        :class="{ 'community-view__tab--active': activeTab === 'collections' }"
+        :aria-selected="activeTab === 'collections'"
+        data-testid="community-tab-collections"
+        @click="activeTab = 'collections'"
+      >
+        {{ t('community.title') }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="community-view__tab"
+        :class="{ 'community-view__tab--active': activeTab === 'edits' }"
+        :aria-selected="activeTab === 'edits'"
+        data-testid="community-tab-edits"
+        @click="activeTab = 'edits'"
+      >
+        {{ t('media.editor.catalog.tab.title') }}
+      </button>
+      <button
+        v-if="isGm"
+        type="button"
+        role="tab"
+        class="community-view__tab"
+        :class="{ 'community-view__tab--active': activeTab === 'gm' }"
+        :aria-selected="activeTab === 'gm'"
+        data-testid="community-tab-gm"
+        @click="activeTab = 'gm'"
+      >
+        {{ t('media.editor.catalog.gm.title') }}
+      </button>
+    </div>
+
+    <PublicEditsTab
+      v-if="activeTab === 'edits'"
+      :resolve-name="resolveMusicName"
+    />
+
+    <!-- A fila decide a visibilidade da aba (403 → fica oculta); montada sempre que há sessão. -->
+    <GmQueuePanel
+      v-if="gmToken"
+      v-show="activeTab === 'gm'"
+      :token="gmToken"
+      :resolve-name="resolveMusicName"
+      @visible="onGmVisible"
+    />
+
+    <div v-show="activeTab === 'collections'" class="community-view__collections-pane">
     <p
       v-if="isLoading"
       class="community-view__status"
@@ -815,6 +925,31 @@ onMounted(() => {
     >
       {{ t('community.empty') }}
     </p>
+    </div>
+
+    <Teleport to="body">
+      <div
+        v-if="discardTarget != null"
+        class="community-view__discard"
+        role="alertdialog"
+        aria-modal="true"
+        :aria-label="t('media.editor.catalog.discardTitle')"
+        @keydown.esc="discardTarget = null"
+      >
+        <div class="community-view__discard-panel">
+          <h2>{{ t('media.editor.catalog.discardTitle') }}</h2>
+          <p>{{ t('media.editor.catalog.mine.discard') }}</p>
+          <div class="community-view__discard-actions">
+            <button type="button" data-testid="discard-draft-cancel" @click="discardTarget = null">
+              {{ t('media.editor.catalog.cancel') }}
+            </button>
+            <button type="button" data-testid="discard-draft-confirm" @click="confirmDiscard">
+              {{ t('media.editor.catalog.discardConfirm') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
     <NotificationsDropdown
       v-if="showNotifications"
@@ -835,6 +970,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.community-view__tabs { display: flex; gap: 0.25rem; margin: 0 0 0.75rem; border-bottom: 1px solid var(--ds-border, rgba(255,255,255,.12)); }
+.community-view__tab { padding: 0.5rem 0.9rem; border: 0; border-bottom: 2px solid transparent; background: none; color: inherit; font: inherit; cursor: pointer; opacity: 0.75; }
+.community-view__tab:hover, .community-view__tab:focus-visible { opacity: 1; }
+.community-view__tab--active { opacity: 1; border-bottom-color: var(--ds-accent, #3b82f6); font-weight: 600; }
+.community-view__discard { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
+.community-view__discard-panel { width: min(420px, 92vw); display: grid; gap: 0.75rem; padding: 1.1rem 1.25rem; border-radius: 12px; background: var(--ds-surface, #1b1b22); color: inherit; border: 1px solid var(--ds-border, rgba(255,255,255,.18)); }
+.community-view__discard-panel h2, .community-view__discard-panel p { margin: 0; }
+.community-view__discard-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
 .community-view {
 	display: flex;
 	flex-direction: column;
