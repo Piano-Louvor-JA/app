@@ -22,6 +22,23 @@ export type DiffRow = {
   words: DiffWord[]
 }
 
+/** ms → "MM:SS.mmm" */
+export function formatMs(ms: number): string {
+  const m = Math.floor(ms / 60000)
+  const sec = Math.floor((ms % 60000) / 1000)
+  const r = Math.round(ms % 1000)
+  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(r).padStart(3, '0')}`
+}
+
+type RawSlide = { lyric: string; time?: string | number | null; timeEnd?: string | number | null }
+
+/** API devolve segundos (number); o app usa "MM:SS.mmm". Normaliza p/ o formato do app. */
+export function normalizeSlides(slides: ReadonlyArray<RawSlide>): Array<{ lyric: string; time: string; timeEnd: string }> {
+  const fmt = (v: string | number | null | undefined): string =>
+    typeof v === 'number' ? formatMs(Math.round(v * 1000)) : (v ?? '')
+  return slides.map((s) => ({ lyric: s.lyric, time: fmt(s.time), timeEnd: fmt(s.timeEnd) }))
+}
+
 const norm = (s: string): string => s.normalize('NFC').replace(/\s+/g, ' ').trim()
 
 /** "MM:SS.mmm" | "MM:SS" | "HH:MM:SS.mmm" → ms; inválido → null. */

@@ -41,9 +41,9 @@ describe('edits-api', () => {
   it('decideEdit: POST /edits/:id/decide com corpo; erro nunca vira ok', async () => {
     const f = vi.fn().mockResolvedValueOnce(ok({ ok: true })).mockResolvedValueOnce(fail(422));
     vi.stubGlobal('fetch', f);
-    expect(await decideEdit('tok', 9, { decision: 'reject', reason: 'letra diverge da fonte' })).toEqual({ ok: true });
-    expect(JSON.parse((f.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ decision: 'reject', reason: 'letra diverge da fonte' });
-    expect(await decideEdit('tok', 9, { decision: 'reject', reason: 'curto' })).toEqual({ ok: false, status: 422 });
+    expect(await decideEdit('tok', 9, { decision: 'rejected', reason: 'letra diverge da fonte' })).toEqual({ ok: true });
+    expect(JSON.parse((f.mock.calls[0]![1] as RequestInit).body as string)).toEqual({ decision: 'rejected', reason: 'letra diverge da fonte' });
+    expect(await decideEdit('tok', 9, { decision: 'rejected', reason: 'curto' })).toEqual({ ok: false, status: 422 });
   });
 
   it('rede caída: devolve erro, não lança', async () => {

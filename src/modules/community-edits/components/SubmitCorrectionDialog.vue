@@ -4,21 +4,21 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { countChanged, diffSlides, type DiffSlide } from '../services/edit-diff'
+import { countChanged, diffSlides, normalizeSlides } from '../services/edit-diff'
 
 import LyricEditDiff from './LyricEditDiff.vue'
 
 const props = defineProps<{
   open: boolean
   name: string
-  official: DiffSlide[]
-  proposed: DiffSlide[]
+  official: Array<{ lyric: string; time?: string | number | null; timeEnd?: string | number | null }>
+  proposed: Array<{ lyric: string; time?: string | number | null; timeEnd?: string | number | null }>
   busy?: boolean
 }>()
 const emit = defineEmits<{ close: []; confirm: [] }>()
 const { t } = useI18n()
 
-const counts = computed(() => countChanged(diffSlides(props.official, props.proposed)))
+const counts = computed(() => countChanged(diffSlides(normalizeSlides(props.official), normalizeSlides(props.proposed))))
 const hasChanges = computed(() => counts.value.stanzas + counts.value.timing > 0)
 const canConfirm = computed(() => hasChanges.value && !props.busy)
 const panel = ref<HTMLElement | null>(null)

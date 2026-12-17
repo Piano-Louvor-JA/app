@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { diffSlides, countChanged } from '../services/edit-diff';
+import { diffSlides, countChanged, normalizeSlides } from '../services/edit-diff';
 
 const s = (lyric: string, time = '00:00.000') => ({ lyric, time });
 
@@ -43,8 +43,26 @@ describe('diffSlides', () => {
   it('<50 ms para 100 estrofes', () => {
     const a = Array.from({ length: 100 }, (_, i) => s(`estrofe numero ${i} com varias palavras aqui`, `00:${String(i % 60).padStart(2, '0')}.000`));
     const b = a.map((x, i) => (i % 3 === 0 ? { ...x, lyric: x.lyric + ' alterada' } : x));
+    diffSlides(a, b); // aquecimento do JIT: mede o custo estável, não a 1ª chamada fria
     const t0 = performance.now();
     diffSlides(a, b);
     expect(performance.now() - t0).toBeLessThan(50);
+  });
+});
+
+describe('tempo numérico (contrato da API: segundos)', () => {
+  it('normalizeSlides converte segundos em MM:SS.mmm', () => {
+    expect(normalizeSlides([{ lyric: 'a', time: 12.4 }, { lyric: 'b', time: 75, timeEnd: 80.5 }])).toEqual([
+      { lyric: 'a', time: '00:12.400', timeEnd: '' },
+      { lyric: 'b', time: '01:15.000', timeEnd: '01:20.500' },
+    ]);
+  });
+  it('diff entre segundos e strings equivalentes = igual', () => {
+    const rows = diffSlides(normalizeSlides([{ lyric: 'a', time: 12.4 }]), [s('a', '00:12.400')]);
+    expect(rows[0]!.kind).toBe('same');
+  });
+  it('Δ de tempo correto vindo de segundos', () => {
+    const rows = diffSlides(normalizeSlides([{ lyric: 'a', time: 12.4 }]), normalizeSlides([{ lyric: 'a', time: 12.9 }]));
+    expect(rows[0]).toMatchObject({ kind: 'changed', deltaMs: 500 });
   });
 });

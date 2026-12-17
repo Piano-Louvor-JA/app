@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  toApiSlides,
   canSubmit,
   isDirty,
   mergeWithNext,
@@ -59,5 +60,20 @@ describe('isDirty', () => {
     expect(isDirty(a, [st('a', '00:02.000')])).toBe(true);
     expect(isDirty(a, [st('b', '00:01.000')])).toBe(true);
     expect(isDirty(a, [...a, st('c', '00:09')])).toBe(true);
+  });
+});
+
+describe('toApiSlides — payload que a API valida (time crescente; timeEnd > time ou ausente)', () => {
+  it('omite timeEnd vazio; mantém só chaves do contrato', () => {
+    expect(toApiSlides([st('a', '00:01.000'), st('b', '00:05.000', '00:08.000')])).toEqual([
+      { order: 1, lyric: 'a', time: '00:01.000' },
+      { order: 2, lyric: 'b', time: '00:05.000', timeEnd: '00:08.000' },
+    ]);
+  });
+  it('timeEnd <= time é descartado (API rejeitaria o envio inteiro)', () => {
+    expect(toApiSlides([st('a', '00:05.000', '00:05.000'), st('b', '00:09.000', '00:02.000')])).toEqual([
+      { order: 1, lyric: 'a', time: '00:05.000' },
+      { order: 2, lyric: 'b', time: '00:09.000' },
+    ]);
   });
 });

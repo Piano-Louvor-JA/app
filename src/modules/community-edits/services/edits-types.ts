@@ -2,7 +2,8 @@
  * Contrato de rede da fatia A (PLAN §3-A) — tipos consumidos pelo app.
  * Desenvolvido contra o contrato congelado; integração real = QA.
  */
-export type EditSlide = { lyric: string; time: string; timeEnd?: string | null; [k: string]: unknown };
+/** API (fatia A) devolve tempo em SEGUNDOS (number); o app usa "MM:SS.mmm". Os dois são aceitos. */
+export type EditSlide = { lyric: string; time: string | number; timeEnd?: string | number | null; [k: string]: unknown };
 
 /** status persistido no servidor; "desatualizado" é derivado (stale), nunca status. */
 export type ServerEditState = 'published' | 'approved' | 'rejected';
@@ -47,4 +48,5 @@ export type QueueEdit = {
   promotedToCatalog?: boolean;
 };
 
-export type DecideBody = { decision: 'approve' | 'reject'; reason?: string; othersReason?: string };
+/** Contrato real da fatia A: `approved` | `rejected` (reject exige reason ≥10). */
+export type DecideBody = { decision: 'approved' | 'rejected'; reason?: string; othersReason?: string };

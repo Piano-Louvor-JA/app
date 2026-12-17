@@ -14,6 +14,7 @@ import {
   isDirty,
   mergeWithNext,
   splitStanza,
+  toApiSlides,
   type SessionStanza,
   type SubmitCheck,
 } from './official-edit-session'
@@ -98,17 +99,7 @@ export function useOfficialCorrection(lyrics: Ref<EditorStanzaLike[]>) {
   /** Persiste só letra/tempo no store local (nunca rede). Mantém o baseHash da abertura. */
   function saveDraft(): boolean {
     if (musicId.value == null) return false
-    const slides = lyrics.value.map((r, i) => ({
-      order: i + 1,
-      lyric: r.lyric,
-      showSlide: true,
-      time: r.time,
-      timeEnd: r.timeEnd || null,
-      instrumentalTime: '',
-      imageUrl: null,
-      imagePosition: null,
-      frameDataUrl: null,
-    }))
+    const slides = toApiSlides(current.value)
     saveLocalEdit(musicId.value, {
       lyrics: JSON.stringify(slides),
       timing: null,

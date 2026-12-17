@@ -4,13 +4,14 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { diffSlides, type DiffRow, type DiffSlide } from '../services/edit-diff'
+import { diffSlides, normalizeSlides, type DiffRow } from '../services/edit-diff'
 
-const props = defineProps<{ official: DiffSlide[]; proposed: DiffSlide[] }>()
+type RawSlide = { lyric: string; time?: string | number | null; timeEnd?: string | number | null }
+const props = defineProps<{ official: RawSlide[]; proposed: RawSlide[] }>()
 const { t } = useI18n()
 
 const onlyChanged = ref(false)
-const rows = computed<DiffRow[]>(() => diffSlides(props.official, props.proposed))
+const rows = computed<DiffRow[]>(() => diffSlides(normalizeSlides(props.official), normalizeSlides(props.proposed)))
 const shown = computed(() => (onlyChanged.value ? rows.value.filter((r) => r.kind !== 'same') : rows.value))
 
 const sign = (ms: number): string => (ms > 0 ? `+${ms}` : String(ms))

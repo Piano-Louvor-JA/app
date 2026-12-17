@@ -64,3 +64,18 @@ export function isDirty(base: ReadonlyArray<SessionStanza>, now: ReadonlyArray<S
   if (base.length !== now.length) return true
   return base.some((s, i) => s.lyric !== now[i]!.lyric || s.time !== now[i]!.time || s.timeEnd !== now[i]!.timeEnd)
 }
+
+/**
+ * Payload gravado/enviado: só o que a API (PLAN §3-A) valida. `timeEnd` ≤ `time`
+ * é descartado — a API rejeitaria o envio inteiro (422) por um fim inconsistente.
+ */
+export function toApiSlides(
+  stanzas: ReadonlyArray<SessionStanza>,
+): Array<{ order: number; lyric: string; time: string; timeEnd?: string }> {
+  return stanzas.map((s, i) => {
+    const start = parseTimeMs(s.time)
+    const end = parseTimeMs(s.timeEnd)
+    const keepEnd = s.timeEnd && start != null && end != null && end > start
+    return { order: i + 1, lyric: s.lyric, time: s.time, ...(keepEnd ? { timeEnd: s.timeEnd } : {}) }
+  })
+}
