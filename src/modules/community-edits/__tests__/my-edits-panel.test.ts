@@ -21,12 +21,70 @@ vi.stubGlobal('localStorage', localStorage);
 // lição app tests: mock de vue-i18n SEM locale quebra computed no mount
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
-    t: (key: string, fallback?: string) => fallback ?? key,
+    t: (key: string, params?: unknown) => (params && typeof params === 'object' ? `${key}|${JSON.stringify(params)}` : (params as string | undefined) ?? key),
     locale: { value: 'pt' },
   }),
 }));
 
 beforeEach(() => localStorage.clear());
+
+const names = { 42: 'Somos a igreja', 7: 'Hino Sete' } as Record<number, string>;
+
+describe('MyEditsPanel — reformado (RF-7)', () => {
+  const seed = (map: Record<string, unknown>) => localStorage.setItem('louvorja.local-edits.v1', JSON.stringify(map));
+  const edit = (id: number, status = 'draft') => ({ musicId: id, lyrics: '[{"lyric":"x"}]', timing: null, status, updatedAtMs: 1 });
+
+  it('mostra o NOME da música (não #id) via resolveName', () => {
+    seed({ '42': edit(42) });
+    const w = mount(MyEditsPanel, { props: { serverStatuses: [], resolveName: (id: number) => names[id] } });
+    expect(w.find('[data-testid="edit-item-42"]').text()).toContain('Somos a igreja');
+    expect(w.find('[data-testid="edit-item-42"]').text()).not.toContain('#42');
+  });
+
+  it('sem nome resolvido cai em rótulo i18n, nunca #id cru', () => {
+    seed({ '9': edit(9) });
+    const w = mount(MyEditsPanel, { props: { serverStatuses: [], resolveName: () => undefined } });
+    expect(w.find('[data-testid="edit-item-9"]').text()).toContain('media.editor.catalog.mine.unknownMusic');
+  });
+
+  it('rótulo de estado é i18n (nunca draft/published cru)', () => {
+    seed({ '42': edit(42) });
+    const w = mount(MyEditsPanel, { props: { serverStatuses: [], resolveName: (id: number) => names[id] } });
+    const t = w.find('[data-testid="edit-item-42"]').text();
+    expect(t).toContain('media.editor.catalog.state.draft');
+    expect(t).not.toMatch(/\bdraft\b(?!\.)/);
+  });
+
+  it('ações: Abrir (sempre), Enviar e Descartar (só rascunho)', async () => {
+    seed({ '42': edit(42), '7': edit(7, 'published') });
+    const w = mount(MyEditsPanel, { props: { serverStatuses: [], resolveName: (id: number) => names[id] } });
+    expect(w.find('[data-testid="edit-open-42"]').exists()).toBe(true);
+    expect(w.find('[data-testid="edit-publish-42"]').exists()).toBe(true);
+    expect(w.find('[data-testid="edit-discard-42"]').exists()).toBe(true);
+    expect(w.find('[data-testid="edit-open-7"]').exists()).toBe(true);
+    expect(w.find('[data-testid="edit-publish-7"]').exists()).toBe(false);
+    expect(w.find('[data-testid="edit-discard-7"]').exists()).toBe(false);
+    await w.find('[data-testid="edit-open-42"]').trigger('click');
+    await w.find('[data-testid="edit-discard-42"]').trigger('click');
+    expect(w.emitted('open')?.[0]).toEqual([42]);
+    expect(w.emitted('discard')?.[0]).toEqual([42]);
+  });
+
+  it('mescla local + servidor: edit só no servidor (outro computador) também aparece', () => {
+    const w = mount(MyEditsPanel, {
+      props: { serverStatuses: [{ musicId: 7, status: 'approved' }], resolveName: (id: number) => names[id] },
+    });
+    expect(w.find('[data-testid="edit-item-7"]').text()).toContain('media.editor.catalog.state.approved');
+  });
+
+  it('desatualizada (stale) mostra aviso', () => {
+    seed({ '42': edit(42, 'published') });
+    const w = mount(MyEditsPanel, {
+      props: { serverStatuses: [{ musicId: 42, status: 'published', stale: true }], resolveName: (id: number) => names[id] },
+    });
+    expect(w.find('[data-testid="edit-stale-42"]').exists()).toBe(true);
+  });
+});
 
 describe('MyEditsPanel', () => {
   it('lista vazia → estado vazio', () => {
@@ -41,7 +99,7 @@ describe('MyEditsPanel', () => {
     const w = mount(MyEditsPanel, { props: { serverStatuses: [] } });
     const item = w.find('[data-testid="edit-item-42"]');
     expect(item.exists()).toBe(true);
-    expect(item.text()).toContain('draft');
+    expect(item.text()).toContain('state.draft');
   });
 
   it('status do servidor (approved/rejected+motivo) vence o local quando existe', () => {
@@ -52,7 +110,7 @@ describe('MyEditsPanel', () => {
       props: { serverStatuses: [{ musicId: 7, status: 'rejected', reason: 'letra diverge da fonte' }] },
     });
     const item = w.find('[data-testid="edit-item-7"]');
-    expect(item.text()).toContain('rejected');
+    expect(item.text()).toContain('state.rejected');
     expect(item.text()).toContain('letra diverge da fonte');
   });
 
