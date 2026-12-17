@@ -589,3 +589,29 @@ describe('Clássico/Slides: player não vaza do palco estreito (Rafael 17/12)', 
     })
   }
 })
+
+describe('Cabeçalho da música: botões padronizados (Rafael 17/12)', () => {
+  const rulesOf = async () => {
+    const fs = await import('node:fs')
+    const path = await import('node:path')
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/modules/media/views/MediaEditorView.vue'), 'utf-8')
+    return css.replace(/\/\*[\s\S]*?\*\//g, '')
+  }
+
+  it('.editor__music-head-actions centraliza os botões na mesma linha e sem quebrar', async () => {
+    const r = await rulesOf()
+    const m = r.match(/\n\.editor__music-head-actions\s*\{([^}]*)\}/)
+    expect(m).not.toBeNull()
+    expect(m![1]).toMatch(/align-items:\s*center/)
+    expect(m![1]).toMatch(/flex-wrap:\s*wrap/)
+  })
+
+  it('"Nova frase" não herda a margem de 0.75rem dentro do cabeçalho (desalinhava 12px)', async () => {
+    const r = await rulesOf()
+    const m = r.match(/\.editor__music-head-actions\s+\.editor__btn\s*\{([^}]*)\}/)
+    expect(m, 'regra dos botões do cabeçalho').not.toBeNull()
+    expect(m![1]).toMatch(/margin:\s*0/)
+    expect(m![1]).toMatch(/min-height:\s*2\.25rem/)
+    expect(m![1]).toMatch(/white-space:\s*nowrap/)
+  })
+})

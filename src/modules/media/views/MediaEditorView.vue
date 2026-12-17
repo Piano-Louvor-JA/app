@@ -5344,8 +5344,24 @@ onMounted(async () => {
 /* v3.1: ações da música no cabeçalho (capa/excluir) */
 .editor__music-head-actions {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.375rem;
   flex-shrink: 0;
+}
+
+/* Botões do cabeçalho todos iguais (Rafael 17/12): mesma altura, sem a margem do
+   `.editor__btn--add` (era p/ o botão solto no fim da lista; aqui desalinhava 12px)
+   e sem quebrar o rótulo. */
+.editor__music-head-actions .editor__btn {
+  margin: 0;
+  min-height: 2.25rem;
+  white-space: nowrap;
+  justify-content: center;
+}
+
+.editor__music-head-actions .editor__btn--icon {
+  min-width: 2.25rem;
 }
 
 .editor__file-input {
