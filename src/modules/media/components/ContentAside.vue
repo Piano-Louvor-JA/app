@@ -97,6 +97,9 @@ function onCollectionClick(id: number): void {
         {{ t('media.editor.asideNoResults') }}
       </p>
 
+      <p v-if="visibleSingles.length > 0" class="content-aside__title" data-testid="aside-title-singles">
+        {{ t('media.editor.singlesTitle') }}
+      </p>
       <ul v-if="visibleSingles.length > 0" class="content-aside__list">
         <li v-for="m in visibleSingles" :key="`single-${m.id}`">
           <button
@@ -113,6 +116,9 @@ function onCollectionClick(id: number): void {
         </li>
       </ul>
 
+      <p v-if="visibleCollections.length > 0" class="content-aside__title" data-testid="aside-title-collections">
+        {{ t('media.editor.collectionsTitle') }}
+      </p>
       <ul v-if="visibleCollections.length > 0" class="content-aside__list">
         <li v-for="v in visibleCollections" :key="`col-${v.c.id}`">
           <button
@@ -264,6 +270,17 @@ function onCollectionClick(id: number): void {
   border: 1px solid var(--ds-color-outline-strong);
   padding: 0.01rem 0.15rem;
   border-radius: 3px;
+}
+.content-aside__title {
+  margin: 0.35rem 0.3rem 0.1rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ds-color-on-surface-variant);
+}
+.content-aside__title:first-child {
+  margin-top: 0.1rem;
 }
 .content-aside__empty {
   margin: 0.15rem 0.3rem;

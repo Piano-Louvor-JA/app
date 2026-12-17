@@ -35,6 +35,23 @@ const mountAside = (props: Record<string, unknown> = {}) => {
 afterEach(() => w?.unmount())
 
 describe('ContentAside', () => {
+  it('títulos distinguem as seções Singles e Coleções, só quando há itens', async () => {
+    const aside = mountAside()
+    expect(aside.find('[data-testid="aside-title-singles"]').text()).toBe('media.editor.singlesTitle')
+    expect(aside.find('[data-testid="aside-title-collections"]').text()).toBe('media.editor.collectionsTitle')
+    await aside.setProps({ singles: [] })
+    expect(aside.find('[data-testid="aside-title-singles"]').exists()).toBe(false)
+    await aside.setProps({ singles: SINGLES, collections: [] })
+    expect(aside.find('[data-testid="aside-title-collections"]').exists()).toBe(false)
+  })
+
+  it('busca esconde o título da seção sem resultados', async () => {
+    const aside = mountAside()
+    await aside.find('[data-testid="aside-search"]').setValue('missao')
+    expect(aside.find('[data-testid="aside-title-singles"]').exists()).toBe(true)
+    expect(aside.find('[data-testid="aside-title-collections"]').exists()).toBe(false)
+  })
+
   it('renderiza UMA busca (sem botão de criar) e listas de singles e coleções', () => {
     const aside = mountAside()
     expect(aside.find('[data-testid="content-aside"]').exists()).toBe(true)
