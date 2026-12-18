@@ -56,16 +56,49 @@ describe('resolveEditOverride — time numérico da API (QA D2)', () => {
     expect(out!.lyrics[1]!.time).toBe('00:21.500')
   })
 
-  it('slide sem campos extras passa intacto (só time numérico é convertido)', async () => {
+  it('campos explícitos do edit passam intactos; só time numérico é convertido', async () => {
     const out = await resolveEditOverride(31, official, async () => ({
       lyrics: JSON.stringify([
-        { lyric: 'A', time: '00:00.000', order: 7, showSlide: false },
+        { lyric: 'A', time: '00:00.000', order: 7, showSlide: false, instrumentalTime: '00:05.000' },
         { lyric: 'B', time: 12 },
       ]),
       timing: null,
       stale: false,
     }))
-    expect(out!.lyrics[0]).toEqual({ lyric: 'A', time: '00:00.000', order: 7, showSlide: false })
-    expect(out!.lyrics[1]).toEqual({ lyric: 'B', time: '00:12.000' })
+    expect(out!.lyrics[0]).toEqual({
+      lyric: 'A', time: '00:00.000', order: 7, showSlide: false, instrumentalTime: '00:05.000',
+    })
+    expect(out!.lyrics[1]).toMatchObject({ lyric: 'B', time: '00:12.000' })
+  })
+
+  it('QA D1 (Electron real): slide do edit SEM showSlide/order/instrumentalTime vira slide EXIBÍVEL no player', async () => {
+    // A API devolve só {lyric,time}. buildMediaSlides filtra por showSlide, então
+    // o resolver precisa completar os campos de exibição (senão a correção some).
+    const out = await resolveEditOverride(31, official, async () => ({
+      lyrics: JSON.stringify([
+        { lyric: 'A nova', time: '00:00.000' },
+        { lyric: 'B nova', time: '00:10.000' },
+      ]),
+      timing: null,
+      stale: false,
+    }))
+    const { buildMediaSlides } = await import('../../media/services/media-slides')
+    const shown = buildMediaSlides(out!).filter((s) => !s.isCover).map((s) => s.lyric)
+    expect(shown).toEqual(['A nova', 'B nova'])
+    expect(out!.lyrics.map((s) => s.order)).toEqual([1, 2])
+    expect(out!.lyrics.every((s) => typeof s.instrumentalTime === 'string')).toBe(true)
+  })
+
+  it('showSlide/order explícitos do edit são respeitados (não sobrescreve)', async () => {
+    const out = await resolveEditOverride(31, official, async () => ({
+      lyrics: JSON.stringify([
+        { lyric: 'A', time: '00:00.000', showSlide: false, order: 9 },
+        { lyric: 'B', time: '00:10.000' },
+      ]),
+      timing: null,
+      stale: false,
+    }))
+    expect(out!.lyrics[0]).toMatchObject({ showSlide: false, order: 9 })
+    expect(out!.lyrics[1]).toMatchObject({ showSlide: true, order: 2 })
   })
 })

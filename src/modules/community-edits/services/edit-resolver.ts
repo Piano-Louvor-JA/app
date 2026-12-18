@@ -21,20 +21,26 @@ function toAppTime(v: number): string {
 }
 
 /**
- * Parse do JSON de slides do edit. Converte SÓ `time`/`timeEnd` numéricos
- * (formato que a API aceita e devolve) para "MM:SS.mmm"; todo o resto do slide
- * passa intacto. Antes um `time` number derrubava o editor (`time.trim`).
+ * Parse do JSON de slides do edit. A API devolve só `{lyric, time, timeEnd?}`:
+ *  - `time`/`timeEnd` numéricos (segundos) viram "MM:SS.mmm" (QA D2);
+ *  - `order`/`showSlide`/`instrumentalTime` ausentes são completados, senão o
+ *    buildMediaSlides filtra o slide (showSlide undefined) e a correção
+ *    aprovada nunca aparece no player/projeção (QA D1, provado no Electron).
+ * Valores explícitos do edit nunca são sobrescritos.
  */
 function parseSlides(json: string | null): MediaLyricSlide[] | null {
   if (!json) return null;
   try {
     const parsed = JSON.parse(json) as MediaLyricSlide[];
     if (!Array.isArray(parsed)) return null;
-    return parsed.map((s) => {
+    return parsed.map((s, i) => {
       const raw = s as unknown as Record<string, unknown>;
       const out = { ...s } as unknown as Record<string, unknown>;
       if (typeof raw.time === 'number') out.time = toAppTime(raw.time);
       if (typeof raw.timeEnd === 'number') out.timeEnd = toAppTime(raw.timeEnd);
+      if (typeof raw.order !== 'number') out.order = i + 1;
+      if (typeof raw.showSlide !== 'boolean') out.showSlide = true;
+      if (typeof raw.instrumentalTime !== 'string') out.instrumentalTime = '00:00.000';
       return out as unknown as MediaLyricSlide;
     });
   } catch {

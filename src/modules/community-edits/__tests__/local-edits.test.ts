@@ -59,7 +59,10 @@ describe('edit-resolver — override na resolução (RF-02, RF-08)', () => {
   it('edit local (draft ou published) do autor vence oficial', async () => {
     saveLocalEdit(42, { lyrics: JSON.stringify([{ lyric: 'meu edit' }]) });
     const resolved = await resolveEditOverride(42, official, async () => null);
-    expect(resolved?.lyrics).toEqual([{ lyric: 'meu edit' }]);
+    // slide do edit mantém o que veio e ganha os campos de exibição (order/showSlide/instrumentalTime)
+    expect(resolved?.lyrics).toEqual([
+      { lyric: 'meu edit', order: 1, showSlide: true, instrumentalTime: '00:00.000' },
+    ]);
     expect(resolved?.name).toBe('Hino Oficial'); // metadados oficiais preservados (RF-01)
   });
 
@@ -68,7 +71,9 @@ describe('edit-resolver — override na resolução (RF-02, RF-08)', () => {
       lyrics: JSON.stringify([{ lyric: 'aprovado concilio' }]),
       timing: null,
     }));
-    expect(fromRemote?.lyrics).toEqual([{ lyric: 'aprovado concilio' }]);
+    expect(fromRemote?.lyrics).toEqual([
+      { lyric: 'aprovado concilio', order: 1, showSlide: true, instrumentalTime: '00:00.000' },
+    ]);
 
     const plain = await resolveEditOverride(42, official, async () => null);
     expect(plain).toBe(official); // sem edit: identidade oficial (mesmo objeto)
