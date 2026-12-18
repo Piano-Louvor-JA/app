@@ -237,17 +237,17 @@ export default {
       "queueKept": "Nothing was deleted: what you created is still saved."
     },
     "coc": {
-      "1.1": "1.1 Glorify God",
-      "1.2": "1.2 The noble and the best",
-      "1.3": "1.3 Genuine spiritual message",
-      "1.4": "1.4 Balance and authenticity",
-      "1.5": "1.5 Cultural diversity",
-      "1.6": "1.6 Respect among members",
-      "2.doutrina": "2 Content against doctrine",
-      "2.improprio": "2 Inappropriate content",
-      "2.copyright": "2 Copyright violation",
-      "2.spam": "2 Spam",
-      "2.conduta": "2 Inappropriate conduct"
+      "1_1": "1.1 Glorify God",
+      "1_2": "1.2 The noble and the best",
+      "1_3": "1.3 Genuine spiritual message",
+      "1_4": "1.4 Balance and authenticity",
+      "1_5": "1.5 Cultural diversity",
+      "1_6": "1.6 Respect among members",
+      "2_doutrina": "2 Content against doctrine",
+      "2_improprio": "2 Inappropriate content",
+      "2_copyright": "2 Copyright violation",
+      "2_spam": "2 Spam",
+      "2_conduta": "2 Inappropriate conduct"
     },
     "error": {
       "conflict-of-interest": "You cannot judge this case (you are the author or reporter).",

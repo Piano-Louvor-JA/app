@@ -237,17 +237,17 @@ export default {
       "queueKept": "Nic nie zostało usunięte: to, co stworzyłeś, nadal jest zapisane."
     },
     "coc": {
-      "1.1": "1.1 Wielbić Boga",
-      "1.2": "1.2 To, co szlachetne i najlepsze",
-      "1.3": "1.3 Prawdziwe przesłanie duchowe",
-      "1.4": "1.4 Równowaga i autentyczność",
-      "1.5": "1.5 Różnorodność kulturowa",
-      "1.6": "1.6 Szacunek między członkami",
-      "2.doutrina": "2 Treść sprzeczna z doktryną",
-      "2.improprio": "2 Treść niewłaściwa",
-      "2.copyright": "2 Naruszenie praw autorskich",
-      "2.spam": "2 Spam",
-      "2.conduta": "2 Niewłaściwe zachowanie"
+      "1_1": "1.1 Wielbić Boga",
+      "1_2": "1.2 To, co szlachetne i najlepsze",
+      "1_3": "1.3 Prawdziwe przesłanie duchowe",
+      "1_4": "1.4 Równowaga i autentyczność",
+      "1_5": "1.5 Różnorodność kulturowa",
+      "1_6": "1.6 Szacunek między członkami",
+      "2_doutrina": "2 Treść sprzeczna z doktryną",
+      "2_improprio": "2 Treść niewłaściwa",
+      "2_copyright": "2 Naruszenie praw autorskich",
+      "2_spam": "2 Spam",
+      "2_conduta": "2 Niewłaściwe zachowanie"
     },
     "error": {
       "conflict-of-interest": "Nie możesz oceniać tej sprawy (jesteś autorem lub zgłaszającym).",

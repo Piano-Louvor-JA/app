@@ -237,17 +237,17 @@ export default {
       "queueKept": "Hiçbir şey silinmedi: oluşturduğunuz her şey kayıtlı."
     },
     "coc": {
-      "1.1": "1.1 Tanrı'yı yüceltmek",
-      "1.2": "1.2 Asil olan ve en iyisi",
-      "1.3": "1.3 Gerçek manevi mesaj",
-      "1.4": "1.4 Denge ve özgünlük",
-      "1.5": "1.5 Kültürel çeşitlilik",
-      "1.6": "1.6 Üyeler arası saygı",
-      "2.doutrina": "2 Öğretiye aykırı içerik",
-      "2.improprio": "2 Uygunsuz içerik",
-      "2.copyright": "2 Telif hakkı ihlali",
-      "2.spam": "2 Spam",
-      "2.conduta": "2 Uygunsuz davranış"
+      "1_1": "1.1 Tanrı'yı yüceltmek",
+      "1_2": "1.2 Asil olan ve en iyisi",
+      "1_3": "1.3 Gerçek manevi mesaj",
+      "1_4": "1.4 Denge ve özgünlük",
+      "1_5": "1.5 Kültürel çeşitlilik",
+      "1_6": "1.6 Üyeler arası saygı",
+      "2_doutrina": "2 Öğretiye aykırı içerik",
+      "2_improprio": "2 Uygunsuz içerik",
+      "2_copyright": "2 Telif hakkı ihlali",
+      "2_spam": "2 Spam",
+      "2_conduta": "2 Uygunsuz davranış"
     },
     "error": {
       "conflict-of-interest": "Bu vakayı değerlendiremezsiniz (yazar veya bildirensiniz).",

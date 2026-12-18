@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { GlassCard } from '@design-system/index'
 
+import { cocKey } from '../services/coc-key'
 import {
   COC_ITEMS,
   GRAVE_CATEGORIES,
@@ -317,7 +318,7 @@ onMounted(() => void loadQueue())
             <label>
               {{ t('moderation.gm.cocItem') }}
               <select v-model="cocItem" data-testid="gm-coc-item">
-                <option v-for="c in COC_ITEMS" :key="c" :value="c">{{ t(`moderation.coc.${c}`) }}</option>
+                <option v-for="c in COC_ITEMS" :key="c" :value="c">{{ t(`moderation.coc.${cocKey(c)}`) }}</option>
               </select>
             </label>
             <label>

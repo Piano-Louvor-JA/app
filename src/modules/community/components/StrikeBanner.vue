@@ -8,6 +8,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { getPublishSuspension } from '@modules/media/services/publish-suspension'
+import { cocKey } from '../services/coc-key'
 import {
   ModerationApiError,
   appealStrike,
@@ -94,7 +95,7 @@ onMounted(() => void load())
       <li v-for="s in visible" :key="s.id" :data-testid="`strike-${s.id}`" class="strike__item">
         <strong>{{ t('moderation.strike.level', { n: s.level }) }}</strong>
         <span class="strike__reason">{{ s.reason }}</span>
-        <span v-if="s.coc_item">{{ t(`moderation.coc.${s.coc_item}`) }}</span>
+        <span v-if="s.coc_item">{{ t(`moderation.coc.${cocKey(s.coc_item)}`) }}</span>
         <span v-if="s.status === 'appealed'" class="strike__review">{{ t('moderation.strike.underReview') }}</span>
         <button v-else-if="s.status === 'active'" type="button" :data-testid="`strike-appeal-${s.id}`" @click="startAppeal(s.id)">
           {{ t('moderation.strike.appeal') }}

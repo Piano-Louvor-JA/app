@@ -67,7 +67,7 @@ describe('transparência (RF-4.5)', () => {
     const s = w.find('[data-testid="strike-1"]')
     expect(s.text()).toContain('moderation.strike.level 1')
     expect(s.text()).toContain('fere a doutrina')
-    expect(s.text()).toContain('moderation.coc.2.doutrina')
+    expect(s.text()).toContain('moderation.coc.2_doutrina')
     expect(w.find('[data-testid="strike-appeal-1"]').exists()).toBe(true)
   })
   it('motivo de usuário é texto (sem v-html)', async () => {

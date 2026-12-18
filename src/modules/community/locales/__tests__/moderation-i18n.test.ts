@@ -72,7 +72,8 @@ function usedKeys(): Set<string> {
     'moderation.governance.status.': ['active', 'paused'],
     'moderation.governance.actions.': ['grant', 'pause', 'revoke', 'renew'],
     'moderation.governance.alert.': ['board_below_minimum', 'queue_overdue', 'gm_inactive'],
-    'moderation.coc.': ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '2.doutrina', '2.improprio', '2.copyright', '2.spam', '2.conduta'],
+    // "." é separador no vue-i18n: a chave do item usa "_" (cocKey) — ver moderation-i18n-real.test.ts
+    'moderation.coc.': ['1_1', '1_2', '1_3', '1_4', '1_5', '1_6', '2_doutrina', '2_improprio', '2_copyright', '2_spam', '2_conduta'],
     'moderation.error.': ['conflict-of-interest', 'already-opined', 'already-decided', 'note-too-short', 'invalid-coc-item', 'invalid-decision', 'forbidden', 'network', 'seat-limit', 'user-not-found', 'role-not-found', 'reason-too-short', 'role-not-allowed', 'account-too-new', 'own-content', 'rate-limit', 'not-found', 'appeal-rate-limit', 'text-too-short', 'generic', 'session-required'],
   }
   for (const [prefix, vals] of Object.entries(dyn)) {

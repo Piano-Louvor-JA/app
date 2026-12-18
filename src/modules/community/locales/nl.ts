@@ -237,17 +237,17 @@ export default {
       "queueKept": "Er is niets verwijderd: wat je hebt gemaakt blijft bewaard."
     },
     "coc": {
-      "1.1": "1.1 God verheerlijken",
-      "1.2": "1.2 Het nobele en het beste",
-      "1.3": "1.3 Oprechte geestelijke boodschap",
-      "1.4": "1.4 Evenwicht en echtheid",
-      "1.5": "1.5 Culturele diversiteit",
-      "1.6": "1.6 Respect tussen leden",
-      "2.doutrina": "2 Inhoud tegen de leer",
-      "2.improprio": "2 Ongepaste inhoud",
-      "2.copyright": "2 Schending van auteursrecht",
-      "2.spam": "2 Spam",
-      "2.conduta": "2 Ongepast gedrag"
+      "1_1": "1.1 God verheerlijken",
+      "1_2": "1.2 Het nobele en het beste",
+      "1_3": "1.3 Oprechte geestelijke boodschap",
+      "1_4": "1.4 Evenwicht en echtheid",
+      "1_5": "1.5 Culturele diversiteit",
+      "1_6": "1.6 Respect tussen leden",
+      "2_doutrina": "2 Inhoud tegen de leer",
+      "2_improprio": "2 Ongepaste inhoud",
+      "2_copyright": "2 Schending van auteursrecht",
+      "2_spam": "2 Spam",
+      "2_conduta": "2 Ongepast gedrag"
     },
     "error": {
       "conflict-of-interest": "Je kunt deze zaak niet beoordelen (je bent auteur of melder).",

@@ -237,17 +237,17 @@ export default {
       "queueKept": "Nulla è stato eliminato: ciò che hai creato resta salvato."
     },
     "coc": {
-      "1.1": "1.1 Glorificare Dio",
-      "1.2": "1.2 Il nobile e il migliore",
-      "1.3": "1.3 Messaggio spirituale autentico",
-      "1.4": "1.4 Equilibrio e autenticità",
-      "1.5": "1.5 Diversità culturale",
-      "1.6": "1.6 Rispetto tra i membri",
-      "2.doutrina": "2 Contenuto contrario alla dottrina",
-      "2.improprio": "2 Contenuto inappropriato",
-      "2.copyright": "2 Violazione del diritto d'autore",
-      "2.spam": "2 Spam",
-      "2.conduta": "2 Condotta inadeguata"
+      "1_1": "1.1 Glorificare Dio",
+      "1_2": "1.2 Il nobile e il migliore",
+      "1_3": "1.3 Messaggio spirituale autentico",
+      "1_4": "1.4 Equilibrio e autenticità",
+      "1_5": "1.5 Diversità culturale",
+      "1_6": "1.6 Rispetto tra i membri",
+      "2_doutrina": "2 Contenuto contrario alla dottrina",
+      "2_improprio": "2 Contenuto inappropriato",
+      "2_copyright": "2 Violazione del diritto d'autore",
+      "2_spam": "2 Spam",
+      "2_conduta": "2 Condotta inadeguata"
     },
     "error": {
       "conflict-of-interest": "Non puoi giudicare questo caso (sei autore o segnalante).",
