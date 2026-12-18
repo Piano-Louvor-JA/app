@@ -13,7 +13,7 @@ const FILES = ['views/GmPanelView.vue', 'views/GovernanceView.vue', 'components/
 const MIN = 40
 
 function css(file: string): string {
-  const src = readFileSync(resolve(__dirname, '../../', file), 'utf8')
+  const src = readFileSync(resolve(__dirname, '../', file), 'utf8')
   return src.slice(src.indexOf('<style'))
 }
 /** min-height (px/rem) declarado numa regra que contém TODOS os seletores. */
@@ -30,7 +30,7 @@ describe('alvos de toque/clique >= 40px nas telas da F5', () => {
   for (const f of FILES) {
     const style = css(f)
     it(`${f}: botões`, () => expect(hasMinHeight(style, /button/), 'button').toBe(true))
-    if (/<select/.test(readFileSync(resolve(__dirname, '../../', f), 'utf8')))
+    if (/<select/.test(readFileSync(resolve(__dirname, '../', f), 'utf8')))
       it(`${f}: selects`, () => expect(hasMinHeight(style, /select/), 'select').toBe(true))
   }
   it('campos de texto/e-mail do formulário de Governança', () => {
