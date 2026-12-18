@@ -16,4 +16,7 @@ paths = [
   # gitleaks v8 generic-api-key bate pela entropia do sufixo de data).
   '''src/modules/settings/services/stage-settings-preferences\.ts''',
   '''src/modules/settings/services/stage-settings-runtime\.ts''',
+  # Config pública de cliente Firebase (identificadores web, não segredo de
+  # servidor); o build Flathub não tem secrets e lê este arquivo.
+  '''packaging/flatpak/flatpak\.env''',
 ]
