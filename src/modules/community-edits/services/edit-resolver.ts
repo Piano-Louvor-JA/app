@@ -9,16 +9,34 @@
  */
 import type { MediaTrackRecord, MediaLyricSlide } from '../../media/types/media';
 
+import { formatMs } from './edit-diff';
 import { getLocalEdit } from './local-edits-store';
 
 export type AppliedEdit = { lyrics: string | null; timing: string | null; stale?: boolean | null };
 export type AppliedFetcher = (musicId: number) => Promise<AppliedEdit | null>;
 
+/** API devolve segundos (number); o app trabalha com "MM:SS.mmm" (QA D2). */
+function toAppTime(v: number): string {
+  return Number.isFinite(v) ? formatMs(Math.round(v * 1000)) : '';
+}
+
+/**
+ * Parse do JSON de slides do edit. Converte SÓ `time`/`timeEnd` numéricos
+ * (formato que a API aceita e devolve) para "MM:SS.mmm"; todo o resto do slide
+ * passa intacto. Antes um `time` number derrubava o editor (`time.trim`).
+ */
 function parseSlides(json: string | null): MediaLyricSlide[] | null {
   if (!json) return null;
   try {
     const parsed = JSON.parse(json) as MediaLyricSlide[];
-    return Array.isArray(parsed) ? parsed : null;
+    if (!Array.isArray(parsed)) return null;
+    return parsed.map((s) => {
+      const raw = s as unknown as Record<string, unknown>;
+      const out = { ...s } as unknown as Record<string, unknown>;
+      if (typeof raw.time === 'number') out.time = toAppTime(raw.time);
+      if (typeof raw.timeEnd === 'number') out.timeEnd = toAppTime(raw.timeEnd);
+      return out as unknown as MediaLyricSlide;
+    });
   } catch {
     return null;
   }

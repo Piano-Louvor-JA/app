@@ -28,6 +28,8 @@ vi.mock("../services/custom-catalog", () => ({
 	loadCustomMusicTrack: vi.fn(async () => null),
 	fromCustomMusicId: (id: number) => id - 1_000_000,
 	isCustomMusicId: (id: number) => id >= 1_000_000,
+	resolveMediaTrack: (id: number) =>
+		id < 0 || id >= 1_000_000 ? Promise.resolve(null) : loadMediaTrack(id),
 }));
 
 const mediaAudioHoisted = vi.hoisted(() => {

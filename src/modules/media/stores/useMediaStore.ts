@@ -38,15 +38,8 @@ import {
   stopAllMediaAudio,
   switchMediaAudioElement,
 } from '../services/media-audio'
-import {
-  loadCustomMusicTrack,
-  isCustomMusicId,
-  fromCustomMusicId,
-} from '../services/custom-catalog'
-import {
-  loadMediaTrack,
-  resolveAlbumSubtitle,
-} from '../services/media-catalog'
+import { resolveMediaTrack } from '../services/custom-catalog'
+import { resolveAlbumSubtitle } from '../services/media-catalog'
 import { resolveHymnNumber } from '../services/hymn-number'
 import {
   clearMediaRuntime,
@@ -556,15 +549,10 @@ export const useMediaStore = defineStore('media', () => {
     status.value = 'loading'
     lastErrorKey.value = null
 
-    // Dispatcher custom vs oficial (mesmo contrato do web): id >= 1M é
-    // música custom de Minhas Coletâneas. app#331: negativo é música LOCAL
-    // (import .slja sem login) — vai pro MESMO loader custom, que lê o
-    // localStorage (isLocalId) e monta data: URL do áudio.
-    const track = isCustomMusicId(musicId) || musicId < 0
-      ? await loadCustomMusicTrack(
-          musicId < 0 ? musicId : fromCustomMusicId(musicId),
-        )
-      : await loadMediaTrack(musicId)
+    // Dispatcher único (local < 0, custom >= 1M, oficial) em resolveMediaTrack.
+    // Ele aplica a camada de correção aprovada pelo concílio (edit `applied`)
+    // à faixa oficial — player e projeção consomem esta sessão (QA D1, AC-6).
+    const track = await resolveMediaTrack(musicId)
     if (!track) {
       status.value = 'error'
       lastErrorKey.value = 'media.messages.trackMissing'
@@ -1071,11 +1059,7 @@ export const useMediaStore = defineStore('media', () => {
     lastErrorKey.value = null
 
     const musicId = current.musicId
-    const track = isCustomMusicId(musicId) || musicId < 0
-      ? await loadCustomMusicTrack(
-          musicId < 0 ? musicId : fromCustomMusicId(musicId),
-        )
-      : await loadMediaTrack(musicId)
+    const track = await resolveMediaTrack(musicId)
     if (!track) {
       status.value = 'error'
       lastErrorKey.value = 'media.messages.trackMissing'

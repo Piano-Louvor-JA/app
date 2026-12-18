@@ -29,6 +29,15 @@ vi.mock('../services/media-audio', () => ({
   switchMediaAudioElement: vi.fn(),
 }))
 
+// O store resolve a faixa por resolveMediaTrack (camada de correção aprovada);
+// aqui não há API de edits — delega ao catálogo oficial mockado abaixo e
+// preserva o resto do módulo real (constantes de namespace etc.).
+vi.mock('../../services/custom-catalog', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../services/custom-catalog')>()
+  const { loadMediaTrack } = await import('../../services/media-catalog')
+  return { ...actual, resolveMediaTrack: (id: number) => loadMediaTrack(id) }
+})
+
 vi.mock('../../services/media-catalog', () => ({
   loadMediaTrack: vi.fn().mockResolvedValue({
     id: 1,
