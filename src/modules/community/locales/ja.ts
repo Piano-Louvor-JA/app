@@ -102,5 +102,175 @@ export default {
     "title": "通知",
     "markRead": "すべて既読にする",
     "empty": "通知はまだありません。"
+  },
+  /* F5 moderation (BD-5: copy provisória) */
+  "moderation": {
+    "report": {
+      "title": "コンテンツを通報",
+      "cocSummary": "コミュニティの行動規範は、神をあがめ、人々と著作権を尊重するコンテンツを求めています。軽い通報は審査を開始するだけです。重大な通報、または異なる3人からの通報があると、決定が出るまでコンテンツは非表示になります。",
+      "groupLight": "軽度",
+      "groupGrave": "重大",
+      "reasonOptional": "理由(任意)",
+      "reasonRequired": "理由(必須・{min}文字以上)",
+      "submit": "通報する",
+      "sent": "通報を送信しました。コミュニティへのご協力に感謝します。",
+      "duplicate": "このコンテンツはすでに通報済みです。"
+    },
+    "category": {
+      "spam": "スパム",
+      "outro": "その他",
+      "doutrina": "教義",
+      "improprio": "不適切",
+      "copyright": "著作権"
+    },
+    "target": {
+      "collection": "コレクション",
+      "music": "曲",
+      "edit": "訂正"
+    },
+    "gm": {
+      "entry": "GMパネル",
+      "title": "GMパネル",
+      "subtitle": "コミュニティへの奉仕:通報を公正かつ透明に審査してください。",
+      "tabReports": "通報",
+      "tabCorrections": "訂正",
+      "tabMine": "私の判断",
+      "queue": "通報キュー",
+      "count": "キュー内 {count} 件",
+      "oldest": "最古:{days}日",
+      "overdue": "期限超過(7日超)",
+      "empty": "保留中の通報はありません。",
+      "denied": "このパネルにアクセスする権限がありません。",
+      "loadError": "読み込めませんでした。もう一度お試しください。",
+      "more": "さらに読み込む",
+      "pick": "キューからケースを選ぶと詳細が表示されます。",
+      "reports": "受信した通報",
+      "reporter": "通報者 #{id}",
+      "authorHistory": "作者の履歴:ストライク {strikes} 件、削除済み {removed} 件",
+      "filterType": "種類で絞り込み",
+      "filterCategory": "カテゴリで絞り込み",
+      "allTypes": "すべての種類",
+      "allCategories": "すべてのカテゴリ",
+      "priority": {
+        "grave": "重大",
+        "tres": "通報3件",
+        "leve": "軽度"
+      },
+      "status": {
+        "open": "未処理",
+        "aguardando_segundo_parecer": "第2の判断待ち",
+        "escalado_admin": "管理者に引き継ぎ",
+        "mantido": "維持",
+        "removido": "削除"
+      },
+      "decision": {
+        "label": "判断",
+        "mantido": "維持する",
+        "removido": "削除する"
+      },
+      "cocItem": "行動規範の項目",
+      "note": "理由",
+      "noteMin": "{min}文字以上入力してください。",
+      "submit": "判断を記録",
+      "result": {
+        "open": "判断を記録しました。",
+        "aguardando_segundo_parecer": "第1の判断を記録しました。第2のGMが同意するまでコンテンツは非表示のままです。",
+        "escalado_admin": "判断が分かれたため、ケースは管理者に引き継がれました。",
+        "mantido": "コンテンツを維持しました。通報者に通知しました。",
+        "removido": "コンテンツを削除しました。作者に理由を通知しました。"
+      },
+      "mineEmpty": "まだ判断を行っていません。",
+      "diverged": "最終決定と異なりました"
+    },
+    "governance": {
+      "entry": "ガバナンス",
+      "title": "ガバナンス",
+      "subtitle": "Game Masterの12の席。GMとは特権ではなく奉仕です。",
+      "denied": "ガバナンスは管理者のみ利用できます。",
+      "seats": "席:{total}席中{occupied}席が埋まっています",
+      "vacant": "空席",
+      "decided": "処理済み {count} 件",
+      "overdue": "期限超過 {count} 件",
+      "divergence": "相違率",
+      "term": "任期:{date}まで",
+      "status": {
+        "active": "有効",
+        "paused": "一時停止"
+      },
+      "alerts": "アラート",
+      "alert": {
+        "board_below_minimum": "有効なGMが7人未満:追加手続きを開始してください。",
+        "queue_overdue": "キューに7日を超えるケースがあります。",
+        "gm_inactive": "30日以上活動のないGMがいます。"
+      },
+      "manage": "GMの管理",
+      "email": "GMのメール",
+      "action": "操作",
+      "actions": {
+        "grant": "付与",
+        "pause": "一時停止",
+        "revoke": "取り消し",
+        "renew": "更新"
+      },
+      "reason": "理由(GMにこの文面が届きます)",
+      "reasonMin": "{min}文字以上入力してください。",
+      "apply": "適用",
+      "done": "変更を適用しました。",
+      "transparency": "今月の透明性レポート",
+      "transparencyError": "今月の数値を読み込めませんでした。",
+      "month": "月",
+      "reports": "通報",
+      "kept": "維持",
+      "removed": "削除",
+      "appeals": "異議申し立て"
+    },
+    "strike": {
+      "title": "モデレーションのお知らせ",
+      "level": "ストライク レベル{n}",
+      "underReview": "異議申し立てを審査中",
+      "appeal": "異議を申し立てる",
+      "appealText": "決定を見直すべき理由を説明してください({min}文字以上)",
+      "appealSend": "異議を送信",
+      "appealSent": "異議を送信しました。管理者が確認します。",
+      "suspendedUntil": "{date}まで投稿が停止されています。",
+      "banned": "投稿がブロックされています。コミュニティの利用は引き続き可能です。",
+      "queueKept": "何も削除されていません。作成したものは保存されています。"
+    },
+    "coc": {
+      "1.1": "1.1 神をあがめる",
+      "1.2": "1.2 高貴で最良のもの",
+      "1.3": "1.3 真の霊的メッセージ",
+      "1.4": "1.4 バランスと誠実さ",
+      "1.5": "1.5 文化の多様性",
+      "1.6": "1.6 メンバー間の尊重",
+      "2.doutrina": "2 教義に反するコンテンツ",
+      "2.improprio": "2 不適切なコンテンツ",
+      "2.copyright": "2 著作権侵害",
+      "2.spam": "2 スパム",
+      "2.conduta": "2 不適切な行為"
+    },
+    "error": {
+      "conflict-of-interest": "このケースは判断できません(作者または通報者です)。",
+      "already-opined": "このケースにはすでに判断を記録しています。",
+      "already-decided": "このケースはすでに決定済みです。",
+      "note-too-short": "理由は20文字以上必要です。",
+      "invalid-coc-item": "行動規範の項目が無効です。",
+      "invalid-decision": "無効な判断です。",
+      "forbidden": "この操作の権限がありません。",
+      "network": "サーバーに接続できません。もう一度お試しください。",
+      "seat-limit": "有効なGMはすでに12人います。",
+      "user-not-found": "このメールのアカウントはありません。",
+      "role-not-found": "このユーザーにはその役割がありません。",
+      "reason-too-short": "理由は10文字以上必要です。",
+      "role-not-allowed": "この役割はここでは変更できません。",
+      "account-too-new": "アカウントが新しすぎて通報できません。数日後にお試しください。",
+      "own-content": "自分のコンテンツは通報できません。",
+      "rate-limit": "1日の通報上限に達しました。",
+      "not-found": "コンテンツが見つかりません。",
+      "appeal-rate-limit": "1日の異議申し立て上限に達しました。",
+      "text-too-short": "異議申し立ての文章が短すぎます。",
+      "generic": "問題が発生しました。もう一度お試しください。",
+      "session-required": "続行するにはサインインしてください。"
+    }
   }
 }
