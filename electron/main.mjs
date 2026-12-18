@@ -2,7 +2,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain, net, screen, shell } from "electron";
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, net, screen, session, shell } from "electron";
 
 import {
 	APP_DESKTOP_ID,
@@ -22,7 +22,9 @@ import { registerWorkspaceIpc } from "./ipc/register.mjs";
 import { registerDownloadBatchIpc } from "./ipc/download-batch-ipc.mjs";
 import { registerDiagnosticsIpc, setClockSkewProvider, setDiagnosticsToken } from "./diagnostics.mjs";
 import { createMainLogger } from "./main-log.mjs";
+import { createBootPhaseReporter } from "./boot-phase-log.mjs";
 import { watchRendererRevive } from "./renderer-revive.mjs";
+import { createRendererRecovery } from "./renderer-recovery.mjs";
 import { attachHistoryAppCommand, attachWindowStateEvents, mainWindowChromeOptions, registerWindowIpc } from "./ipc/window.mjs";
 import { registerScreenContextIpc } from "./ipc/screen-context.mjs";
 import { registerSystemInfoIpc } from "./ipc/system-info.mjs";
@@ -80,6 +82,7 @@ import { registerYoutubeSearchIpc } from "./youtube-search.mjs";
 import { registerSiteInfoIpc } from "./site-info.mjs";
 import { enableAdblocker } from "./youtube-adblock.mjs";
 import { registerTunnelCorpBypass } from "./tunnel-corp-bypass.mjs";
+import { createBootWatchdog } from "./boot-watchdog.mjs";
 import {
   initProjectionHotkey,
   addProjectionWindowProvider,
@@ -95,6 +98,9 @@ const isDev = Boolean(VITE_DEV_SERVER_URL);
 const PRELOAD_PATH = path.join(__dirname, "preload.mjs");
 const bootT0 = Date.now();
 const mainLog = createMainLogger(() => app.getPath('userData'));
+const reportBootPhase = createBootPhaseReporter(mainLog);
+// Canal fire-and-forget: preload/renderer reportam fases (allowlist em boot-phase-log.mjs).
+ipcMain.on('log:phase', (_event, phase, detail) => reportBootPhase(phase, detail));
 // Renderers mortos (crash/OOM) voltam sozinhos com guarda anti crash-loop;
 // sem isto a janela congela até reiniciar o app (caso 06/12). Precisa ficar
 // no top-level: web-contents-created não retroage para janelas já criadas.
@@ -1245,24 +1251,28 @@ function createWindow(locale = 'pt-BR') {
 	// Timeout de segurança: se ready-to-show não disparar, mostra erro.
 	// Dev: 90s (cold-optimize do Vite pode levar minutos neste disco);
 	// release mantém 15s (build pronto, sem depender de dev server).
-	const bootTimeoutMs = isDev ? 90_000 : 15_000;
-	const loadTimeout = setTimeout(() => {
-		if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
-			console.error(`[main] timeout: janela principal não carregou em ${bootTimeoutMs / 1000}s`);
-			closeSplash();
-			dialog.showMessageBoxSync(mainWindow, {
-				type: "error",
-				title: "Erro ao iniciar",
-				message: "O aplicativo demorou muito para iniciar.\n\nIsso pode indicar um problema de carregamento.\nCódigo do erro: TIMEOUT_15S",
-				buttons: ["OK"],
-			});
-			mainWindow.destroy();
-			mainWindow = null;
-		}
-	}, bootTimeoutMs);
+	// Watchdog com progresso: lentidão nunca destrói a janela nem dados do usuário.
+	// Só recarrega o renderer (limitado) quando trava sem nenhum progresso.
+	const bootWatchdog = createBootWatchdog({
+		now: Date.now,
+		setTimeout,
+		clearTimeout,
+		stallMs: isDev ? 90_000 : 30_000,
+		progressMs: 15_000,
+		maxReloads: 2,
+		onSlow: () => console.warn("[main] boot lento: renderer ainda carregando (janela mantida)"),
+		onStalled: () => console.error("[main] boot travado: sem progresso do renderer"),
+		onReload: (n) => {
+			console.error(`[main] recarregando renderer (tentativa ${n})`);
+			if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.reloadIgnoringCache();
+		},
+		onFatal: () => console.error("[main] boot falhou após recargas; janela mantida, log em main.log"),
+	});
+	bootWatchdog.start();
+	mainWindow.webContents.on("did-finish-load", () => bootWatchdog.progress());
 
 	mainWindow.once("ready-to-show", () => {
-		clearTimeout(loadTimeout);
+		bootWatchdog.ready();
 		if (isDev) {
 			const origin = globalThis.__rendererBaseUrl ?? (isDev ? VITE_DEV_SERVER_URL : "file://");
 			console.log("[main] renderer carregado via origem:", origin);
@@ -1271,6 +1281,21 @@ function createWindow(locale = 'pt-BR') {
 
 	// Fallback: se a janela principal falhar ao carregar, mostra erro e fecha o splash
 	let abortedRetries = 0;
+	const rendererRecovery = createRendererRecovery({
+		maxReloads: 2,
+		onReload: (n) => {
+			console.error(`[main] recarga ${n}/2 após falha real do renderer`);
+			if (mainWindow && !mainWindow.isDestroyed()) mainWindow.reload();
+		},
+		onSafeMode: (info) => {
+			console.error(`[main] modo seguro: ${JSON.stringify(info)}`);
+			if (!app.commandLine.hasSwitch("disable-gpu")) {
+				// Relança com GPU desligada; dados em userData permanecem intactos.
+				app.relaunch({ args: [...process.argv.slice(1), "--disable-gpu"] });
+				app.exit(0);
+			}
+		},
+	});
 	mainWindow.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
 		console.error(`[main] falha ao carregar: code=${errorCode} desc=${errorDescription}`);
 		// -3 (ABORTED) é transitório — Vite recompilando durante o load.
@@ -1299,13 +1324,9 @@ function createWindow(locale = 'pt-BR') {
 		}
 		closeSplash();
 		if (!mainWindow || mainWindow.isDestroyed()) return;
-		dialog.showMessageBoxSync(mainWindow, {
-			type: "error",
-			title: "Erro ao iniciar",
-			message: `Não foi possível carregar o aplicativo.\n\nCódigo: ${errorCode}\n${errorDescription || ""}`.trim(),
-			buttons: ["OK"],
-		});
-		mainWindow.destroy();
+		// Falha real: recarrega limitado; esgotado → modo seguro (relança com --disable-gpu).
+		// Nunca destrói a janela nem apaga dados (catálogo/mídia/configuração preservados).
+		rendererRecovery.onFailLoad({ errorCode, errorDescription });
 	});
 
 	mainWindow.on("closed", () => {
@@ -1350,6 +1371,15 @@ app.whenReady().then(async () => {
         path.join(__dirname, "../dist"),
       );
       globalThis.__rendererBaseUrl = renderer.url;
+      // Lane 1c: porta preferida ocupada → mesma origem http://localhost:43000 servida
+      // in-process (sem bind TCP), preservando IndexedDB/localStorage do usuário.
+      if (renderer.inProcess) {
+        session.defaultSession.protocol.handle("http", (request) => {
+          const { hostname, port } = new URL(request.url);
+          if (hostname === "localhost" && `http://localhost:${port}` === renderer.url) return renderer.handle(request);
+          return net.fetch(request, { bypassCustomProtocolHandlers: true });
+        });
+      }
       renderer.server.on("close", () => console.log("[renderer-server] fechado"));
     } catch (err) {
       console.error("[renderer-server] indisponível — cai no loadFile:", err.message);
