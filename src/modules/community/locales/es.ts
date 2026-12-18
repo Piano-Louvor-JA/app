@@ -232,6 +232,7 @@ export default {
       "appealText": "Explica por qué se debe revisar la decisión (mín. {min} caracteres)",
       "appealSend": "Enviar recurso",
       "appealSent": "Recurso enviado. Un administrador lo analizará.",
+      "suspended": "Publicación suspendida temporalmente.",
       "suspendedUntil": "Publicación suspendida hasta {date}.",
       "banned": "Publicación bloqueada. Puedes seguir usando la comunidad.",
       "queueKept": "No se borró nada: lo que creaste sigue guardado."

@@ -232,6 +232,7 @@ export default {
       "appealText": "Wyjaśnij, dlaczego decyzję należy zmienić (min. {min} znaków)",
       "appealSend": "Wyślij odwołanie",
       "appealSent": "Odwołanie wysłane. Administrator je rozpatrzy.",
+      "suspended": "Publikowanie tymczasowo zawieszone.",
       "suspendedUntil": "Publikowanie zawieszone do {date}.",
       "banned": "Publikowanie zablokowane. Nadal możesz korzystać ze społeczności.",
       "queueKept": "Nic nie zostało usunięte: to, co stworzyłeś, nadal jest zapisane."

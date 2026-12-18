@@ -232,6 +232,7 @@ export default {
       "appealText": "결정을 재검토해야 하는 이유를 설명하세요(최소 {min}자)",
       "appealSend": "이의 신청 보내기",
       "appealSent": "이의 신청이 접수되었습니다. 관리자가 검토합니다.",
+      "suspended": "게시가 일시적으로 정지되었습니다.",
       "suspendedUntil": "{date}까지 게시가 정지되었습니다.",
       "banned": "게시가 차단되었습니다. 커뮤니티 이용은 계속할 수 있습니다.",
       "queueKept": "삭제된 것은 없습니다. 만든 내용은 그대로 저장되어 있습니다."

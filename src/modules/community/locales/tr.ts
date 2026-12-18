@@ -232,6 +232,7 @@ export default {
       "appealText": "Kararın neden gözden geçirilmesi gerektiğini açıklayın (en az {min} karakter)",
       "appealSend": "İtirazı gönder",
       "appealSent": "İtiraz gönderildi. Bir yönetici inceleyecek.",
+      "suspended": "Yayınlama geçici olarak askıya alındı.",
       "suspendedUntil": "Yayınlama {date} tarihine kadar askıya alındı.",
       "banned": "Yayınlama engellendi. Topluluğu kullanmaya devam edebilirsiniz.",
       "queueKept": "Hiçbir şey silinmedi: oluşturduğunuz her şey kayıtlı."

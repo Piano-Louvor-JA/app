@@ -232,6 +232,7 @@ export default {
       "appealText": "Explain why the decision should be reviewed (min. {min} characters)",
       "appealSend": "Send appeal",
       "appealSent": "Appeal sent. An administrator will review it.",
+      "suspended": "Publishing temporarily suspended.",
       "suspendedUntil": "Publishing suspended until {date}.",
       "banned": "Publishing blocked. You can still use the community.",
       "queueKept": "Nothing was deleted: what you created is still saved."

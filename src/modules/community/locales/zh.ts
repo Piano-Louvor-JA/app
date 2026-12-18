@@ -232,6 +232,7 @@ export default {
       "appealText": "请说明为何应复核该决定(至少 {min} 个字符)",
       "appealSend": "提交申诉",
       "appealSent": "申诉已提交,将由管理员审核。",
+      "suspended": "发布已被暂时停止。",
       "suspendedUntil": "发布已暂停至 {date}。",
       "banned": "发布已被禁止。你仍可继续使用社区。",
       "queueKept": "没有任何内容被删除:你创建的内容仍已保存。"

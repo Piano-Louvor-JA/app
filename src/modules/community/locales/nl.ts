@@ -232,6 +232,7 @@ export default {
       "appealText": "Leg uit waarom het besluit herzien moet worden (min. {min} tekens)",
       "appealSend": "Beroep indienen",
       "appealSent": "Beroep verzonden. Een beheerder bekijkt het.",
+      "suspended": "Publiceren tijdelijk geschorst.",
       "suspendedUntil": "Publiceren geschorst tot {date}.",
       "banned": "Publiceren geblokkeerd. Je kunt de gemeenschap nog steeds gebruiken.",
       "queueKept": "Er is niets verwijderd: wat je hebt gemaakt blijft bewaard."

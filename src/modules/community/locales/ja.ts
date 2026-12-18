@@ -232,6 +232,7 @@ export default {
       "appealText": "決定を見直すべき理由を説明してください({min}文字以上)",
       "appealSend": "異議を送信",
       "appealSent": "異議を送信しました。管理者が確認します。",
+      "suspended": "投稿は一時的に停止されています。",
       "suspendedUntil": "{date}まで投稿が停止されています。",
       "banned": "投稿がブロックされています。コミュニティの利用は引き続き可能です。",
       "queueKept": "何も削除されていません。作成したものは保存されています。"

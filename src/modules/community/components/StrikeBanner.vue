@@ -17,7 +17,7 @@ import {
   type Strike,
 } from '../services/moderation-api'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const MIN_APPEAL = 20
 
 const strikes = ref<Strike[]>([])
@@ -31,6 +31,17 @@ const effectiveBlock = computed<PublishBlock>(() => {
   return s ? { blocked: true, level: s.level, until: s.until } : { blocked: false }
 })
 const show = computed(() => visible.value.length > 0 || effectiveBlock.value.blocked)
+
+/** Data legível no idioma da UI; ISO inválido => '' (nunca 'Invalid Date'). */
+function fmtDate(iso: string | null | undefined): string {
+  const d = iso ? new Date(iso) : null
+  if (!d || Number.isNaN(d.getTime())) return ''
+  try {
+    return new Intl.DateTimeFormat(locale.value, { dateStyle: 'long' }).format(d)
+  } catch {
+    return d.toLocaleDateString()
+  }
+}
 
 const appealing = ref<number | null>(null)
 const text = ref('')
@@ -86,7 +97,8 @@ onMounted(() => void load())
     <h2 class="strike__title"><i class="ti ti-alert-circle" aria-hidden="true" /> {{ t('moderation.strike.title') }}</h2>
 
     <p v-if="effectiveBlock.blocked" class="strike__block" data-testid="strike-block" role="status">
-      <template v-if="effectiveBlock.until">{{ t('moderation.strike.suspendedUntil', { date: effectiveBlock.until }) }}</template>
+      <template v-if="fmtDate(effectiveBlock.until)">{{ t('moderation.strike.suspendedUntil', { date: fmtDate(effectiveBlock.until) }) }}</template>
+      <template v-else-if="effectiveBlock.until">{{ t('moderation.strike.suspended') }}</template>
       <template v-else>{{ t('moderation.strike.banned') }}</template>
       {{ t('moderation.strike.queueKept') }}
     </p>
