@@ -89,6 +89,14 @@ import {
   enqueueOperatorState,
   scheduleOutboxFlush,
 } from '@modules/sync/services/sync-outbox-service'
+import {
+  defaultCategoryAppearance,
+  normalizeCategoryAppearance,
+  normalizeItemLook,
+  type LiturgyCategoryAppearance,
+  type LiturgyItemLook,
+} from '../services/liturgy-appearance'
+import { normalizeLiturgyLogoId } from '../services/liturgy-logos'
 
 export const useLiturgyStore = defineStore('liturgy', () => {
   const initialState = loadLiturgyState()
@@ -816,6 +824,44 @@ export const useLiturgyStore = defineStore('liturgy', () => {
     })
   }
 
+  /** Aparência da linha de uma categoria e a herança pelos itens dela. */
+  function setCategoryLook(
+    index: number,
+    patch: { look?: LiturgyCategoryAppearance; inherit?: boolean; logo?: string },
+  ) {
+    const item = currentItems.value[index]
+    if (!item || item.type !== 'category') return
+    currentItems.value = currentItems.value.map((entry, i) => {
+      if (i !== index) return entry
+      const next = { ...entry }
+      if (patch.look) next.categoryLook = normalizeCategoryAppearance(patch.look)
+      if (patch.inherit !== undefined) {
+        if (patch.inherit) next.inheritColor = true
+        else delete next.inheritColor
+      }
+      if (patch.logo !== undefined) {
+        const logo = normalizeLiturgyLogoId(patch.logo)
+        if (logo) next.categoryLogo = logo
+        else delete next.categoryLogo
+      }
+      return next
+    })
+  }
+
+  /** Cores próprias de um item; vazio = volta ao padrão (ou à herdada). */
+  function setItemLook(index: number, look: LiturgyItemLook) {
+    const item = currentItems.value[index]
+    if (!item || item.type === 'category') return
+    const normalized = normalizeItemLook(look)
+    currentItems.value = currentItems.value.map((entry, i) => {
+      if (i !== index) return entry
+      const next = { ...entry }
+      if (normalized) next.itemLook = normalized
+      else delete next.itemLook
+      return next
+    })
+  }
+
   function saveItemDraft() {
     if (!isDraftValid.value) return false
 
@@ -837,6 +883,22 @@ export const useLiturgyStore = defineStore('liturgy', () => {
           ? currentItems.value[editingIndex.value]?.done
           : false,
     })
+
+    if (item.type === 'category') {
+      // Editar não apaga a aparência da linha; categoria nova nasce no padrão.
+      const previous = editingIndex.value != null ? currentItems.value[editingIndex.value] : undefined
+      if (previous?.type === 'category') {
+        if (previous.categoryLook) item.categoryLook = previous.categoryLook
+        if (previous.inheritColor) item.inheritColor = true
+        if (previous.categoryLogo) item.categoryLogo = previous.categoryLogo
+      } else {
+        item.categoryLook = defaultCategoryAppearance()
+      }
+    } else if (editingIndex.value != null) {
+      // Editar o item não apaga as cores dele.
+      const previous = currentItems.value[editingIndex.value]
+      if (previous?.itemLook) item.itemLook = previous.itemLook
+    }
 
     const next = [...currentItems.value]
     if (editingIndex.value != null) {
@@ -1469,6 +1531,11 @@ export const useLiturgyStore = defineStore('liturgy', () => {
     const changed = previous != null && previous !== musicId
     const preserveMeta = editingIndex.value != null && changed
     const fullName = music.displayLabel || music.name
+    // Ao editar, o campo de título vem com o nome da música antiga quando o
+    // item não tinha título próprio. Esse nome não é título do operador: manter
+    // ele fazia a linha da liturgia mostrar a música antiga (caso real de usuário).
+    const typedName = itemDraft.value.name.trim()
+    const keepTypedName = preserveMeta && typedName !== '' && !isPreviousMusicName(typedName, previous)
     itemDraft.value = {
       ...itemDraft.value,
       musicId,
@@ -1477,12 +1544,28 @@ export const useLiturgyStore = defineStore('liturgy', () => {
           ? clampMomentDurationMs(music.durationMs)
           : 0,
       name: preserveMeta
-        ? itemDraft.value.name.trim() || fullName
+        ? keepTypedName ? typedName : fullName
         : changed
           ? fullName
           : itemDraft.value.name.trim() || fullName,
       ...(changed && !preserveMeta ? { subtitle: '', notesHtml: '', notes: '' } : {}),
     }
+  }
+
+  /** O texto é só o nome da música anterior (catálogo ou nome gravado no item), não um título próprio. */
+  function isPreviousMusicName(name: string, previousMusicId: number | null): boolean {
+    const previousMusic =
+      previousMusicId != null ? musicList.value.find((entry) => entry.id === previousMusicId) : undefined
+    const names = new Set<string>()
+    if (previousMusic) {
+      if (previousMusic.displayLabel) names.add(previousMusic.displayLabel.trim())
+      if (previousMusic.name) names.add(previousMusic.name.trim())
+    }
+    const editing = editingIndex.value != null ? currentItems.value[editingIndex.value] : undefined
+    if (editing?.type === 'music' && !editing.complementaryTitle?.trim() && editing.name) {
+      names.add(editing.name.trim())
+    }
+    return names.has(name)
   }
 
   function clearMusicPick() {
@@ -1586,6 +1669,8 @@ export const useLiturgyStore = defineStore('liturgy', () => {
     closeItemDialog,
     saveItemDraft,
     setItemPlayer,
+    setCategoryLook,
+    setItemLook,
     removeItem,
     duplicateItem,
     clearAllItems,

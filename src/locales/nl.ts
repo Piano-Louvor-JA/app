@@ -106,7 +106,9 @@ export default {
       "albums": "Media Hub",
       "timers": "Timers",
       "utilities": "Utilities",
-      "connections": "Remote connections"
+      "connections": "Remote connections",
+
+      "community": "Community",
     },
     "labels": {
       "nav": {
@@ -136,8 +138,14 @@ export default {
       "settings": {
         "transmission": "Broadcast",
         "remote": "Remote Control",
-        "palco": "Stage"
-      }
+        "palco": "Stage",
+      },
+
+      "community": {
+        "newStanza": "Nieuwe strofe",
+        "showLyric": "Tekst tonen",
+
+      },
     }
   },
 
@@ -278,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "Controleren op updates",
       "checking": "Controleren…",
+      "eulaHint": "Geaccepteerde eindgebruikerslicentie (EULA) bekijken",
+      "eulaTitle": "Gebruiksvoorwaarden (EULA)",
       "updateAvailable": "Update beschikbaar",
       "updateDesktopOnly": "Alleen desktop",
       "updateError": "Updatefout",

@@ -5,8 +5,9 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { stripHtmlBreaks } from '../services/media-slides'
 import { coverTitleTextShadow } from '../services/media-cover-style'
 import { readEffectiveStageSettings, subscribeStageSettings } from '../../settings/services/stage-settings-runtime'
-import { bibleTransitionMs, effectiveLyricTransition, resolveBackgroundImage, stageFlexAlign,
+import { effectiveLyricTransition, resolveBackgroundImage, stageFlexAlign,
   stageBgCss } from '../../settings/types/stage-settings'
+import { lyricTransitionDuration, lyricTransitionMs } from '../services/lyric-transition'
 import type { StageSettings } from '../../settings/types/stage-settings'
 import '@styles/screen-transitions.css'
 
@@ -65,10 +66,14 @@ const showTitle = computed(() => props.isCover)
 
 const stageStyle = computed(() => ({
   backgroundColor: stageBgCss(stage.value.backgroundColor),
-  '--scr-transition-ms': `${bibleTransitionMs(stage.value.lyricTransitionSpeed)}ms`,
+  '--scr-transition-ms': `${lyricTransitionMs(stage.value.lyricTransitionSpeed)}ms`,
 }))
 
 const transitionName = computed(() => `scr-${effectiveLyricTransition(stage.value)}`)
+// Tempo explícito: a troca segue o relógio, não o fim da animação CSS.
+const transitionDuration = computed(() =>
+  lyricTransitionDuration(effectiveLyricTransition(stage.value), stage.value.lyricTransitionSpeed),
+)
 // Padrão estável (c563f834/d5a16cbb): Transition SEM :css=false — nome sem
 // regras CSS (scr-none) resolve instantaneamente, sem deadlock out-in.
 
@@ -154,6 +159,9 @@ const boxStyle = computed(() =>
     : {},
 )
 
+// Estrofe repetida: cor própria; padrão = a mesma cor do título da capa.
+const repeatedColor = computed(() => stage.value.repeatedTextColor ?? titleColor.value)
+
 // Estrofes com personalização própria; fallback = estilo geral.
 const lyricStyle = computed(() => {
   const st = stage.value
@@ -161,7 +169,7 @@ const lyricStyle = computed(() => {
     ...textStyle.value,
     fontSize: `${((st.lyricFontSize ?? st.fontSize) / 1920) * 100}cqw`,
     fontWeight: String(st.lyricFontWeight ?? st.fontWeight),
-    color: st.lyricTextColor ?? st.textColor ?? undefined,
+    color: props.isRepeated ? repeatedColor.value : (st.lyricTextColor ?? st.textColor ?? undefined),
     textShadow: (st.lyricTextShadow ?? st.textShadow)
       ? `0 0 ${(st.shadowBlur / 108) * 100}cqw rgba(0,0,0,${st.shadowIntensity})`
       : 'none',
@@ -179,7 +187,8 @@ const auxStyle = computed(() => {
   return {
     fontSize: `${+(((lyricPx * pct) / 100 / 1920) * 100).toFixed(4)}cqw`,
     fontWeight: String(st.voiceWeight ?? 700),
-    ...(st.voiceTextColor ? { color: st.voiceTextColor } : {}),
+    // Padrão: mesma cor do título da capa (antes era um azul fixo).
+    color: st.voiceTextColor || titleColor.value,
   }
 })
 
@@ -205,6 +214,7 @@ const projectionFontStyle = useProjectionFont('hymns')
     >
       <Transition
         :name="transitionName"
+        :duration="transitionDuration"
         mode="out-in"
       >
         <div
@@ -239,13 +249,13 @@ const projectionFontStyle = useProjectionFont('hymns')
             {{ title }}
           </p>
         </div>
-      </Transition>
-      <Transition
-        :name="transitionName"
-        mode="out-in"
-      >
+        <!-- Título e estrofe são ramos da MESMA Transition out-in: a estrofe
+             só entra depois que o título saiu. Com duas Transitions irmãs
+             (06/12/2026) os dois ficavam empilhados na troca (hinário 234).
+             Mesma tag (div) nos ramos + keys distintas: padrão estável contra
+             o crash de out-in com troca de tag (b0d9f3d0). -->
         <div
-          v-if="lyric && !isCover"
+          v-else-if="lyric"
           :key="`lyric|${lyric}`"
           class="media-projection__lyric-wrap"
         >
@@ -345,18 +355,14 @@ const projectionFontStyle = useProjectionFont('hymns')
   white-space: pre-line;
 }
 
-/* Estrofe repetida — cor "texto repetido" do Delphi. :style vence. */
-.media-projection__lyric--repeated {
-  color: rgb(79 132 235) !important;
-  opacity: 0.72;
-}
+/* Estrofe repetida: a cor vem do lyricStyle (repeatedTextColor; padrão =
+   cor do título). A classe fica só como marcador. */
 
-/* Vozes (HOMENS:/MULHERES:/TODOS:) — ABAIXO da letra, ~55% do corpo, cor
-   repetido (paridade Delphi LETRA_AUX / projeção). */
+/* Vozes (HOMENS:/MULHERES:/TODOS:) — ABAIXO da letra, ~55% do corpo. A cor
+   vem do auxStyle (voiceTextColor; padrão = cor do título). */
 .media-projection__lyric-aux {
   margin: 0;
   max-width: 100%;
-  color: rgb(79 132 235);
   /* Fallback inline (auxStyle): 55% da fonte da letra — o auxStyle calcula
      em cqw a partir da fonte efetiva; este valor só cobre pré-hidratação. */
   font-size: 2.75cqw;
@@ -405,6 +411,12 @@ const projectionFontStyle = useProjectionFont('hymns')
   padding: 3.6cqw 5cqw 3.8cqw;
   text-align: center;
   animation: media-projection-titlecard-in 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  /* Na saída a animação de entrada (780 ms) não pode segurar o título na
+     tela: quem manda é a transição escolhida pelo usuário. */
+  &[class*='-leave-active'] {
+    animation: none;
+  }
 
   &::before {
     content: '';

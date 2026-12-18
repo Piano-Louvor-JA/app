@@ -7,6 +7,13 @@ export type OpenMusicPlayerParams = {
   albumId?: number | null
   /** Quando omitido, projeta apenas em `no_audio` (contrato Álbuns). */
   project?: boolean
+  /**
+   * true = abre o player MINIMIZADO (flutuante, sem maximize): o MediaChrome
+   * global aparece sobre a tela atual (ex.: Comunidade), arrastável, com
+   * botão de expandir (vai à rota media — nunca fullscreen de janela).
+   * Padrão undefined/false = contrato maximizado dos Álbuns/liturgia.
+   */
+  floating?: boolean
 }
 
 /**
@@ -35,13 +42,24 @@ export async function openMusicPlayer(
     musicId,
     mode,
     albumId: params.albumId ?? null,
-    minimized: false,
+    minimized: params.floating === true,
     project: params.project,
   })
 
   if (!result.ok) return result
 
-  mediaStore.maximize()
+  if (params.floating !== true) {
+    mediaStore.maximize()
+    // Bug original do "player maximizado quebrado" (UX Rafael 13/12):
+    // maximize() esconde o MediaChrome global e a UI maximizada vive na rota
+    // media — sem navegar, a música tocava sem UI em canto nenhum. Mesmo
+    // contrato do onExpand do MediaChrome: maximize + rota do player.
+    // Import dinâmico evita ciclo estático service -> router -> views.
+    const { default: router } = await import('@/router')
+    if (router.currentRoute.value.name !== 'media') {
+      await router.push({ name: 'media' })
+    }
+  }
 
   return result
 }

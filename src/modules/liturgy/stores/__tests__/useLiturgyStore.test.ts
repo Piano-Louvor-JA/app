@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { defaultCategoryAppearance } from '../../services/liturgy-appearance'
 import { createPinia, setActivePinia } from 'pinia'
 
 // Mocks das dependências externas do store (bridge, services I/O)
@@ -290,6 +291,59 @@ describe('useLiturgyStore', () => {
       expect((store.currentItems[0] as any).playerId).toBe('vlc')
       store.setItemPlayer(0, 'default')
       expect((store.currentItems[0] as any).playerId).toBeUndefined()
+    })
+
+    it('setCategoryLook: aparência própria da categoria e herança; item comum ignora', async () => {
+      const store = useLiturgyStore()
+      await store.hydrate()
+      store.currentItems = [
+        { id: 'c1', type: 'category', name: 'Regência', durationMs: 0, categoryId: null, filePath: '', filePaths: [], musicId: null, url: '', accentColor: '#000', startTime: null, endTime: null, done: false },
+        { id: 'i1', type: 'audio', name: 'Áudio', durationMs: 1, categoryId: 'c1', filePath: '/a.mp3', filePaths: [], musicId: null, url: '', accentColor: '#000', startTime: null, endTime: null, done: false },
+      ] as never
+      const look = { ...defaultCategoryAppearance(), background: '#1E3A5F', titleAlign: 'center' as const }
+      store.setCategoryLook(0, { look, inherit: true })
+      expect(store.currentItems[0]).toMatchObject({ categoryLook: { background: '#1e3a5f', titleAlign: 'center' }, inheritColor: true })
+      store.setCategoryLook(0, { inherit: false })
+      expect((store.currentItems[0] as any).inheritColor).toBeUndefined()
+      expect((store.currentItems[0] as any).categoryLook.background).toBe('#1e3a5f')
+      store.setCategoryLook(1, { inherit: true })
+      expect((store.currentItems[1] as any).inheritColor).toBeUndefined()
+      store.setCategoryLook(9, { inherit: true })
+      expect(store.currentItems).toHaveLength(2)
+    })
+
+    it('setCategoryLook: logo da categoria; vazio/inválido remove; item comum ignora', async () => {
+      const store = useLiturgyStore()
+      await store.hydrate()
+      store.currentItems = [
+        { id: 'c1', type: 'category', name: 'Escola Sabatina', durationMs: 0, categoryId: null, filePath: '', filePaths: [], musicId: null, url: '', accentColor: '#000', startTime: null, endTime: null, done: false },
+        { id: 'i1', type: 'audio', name: 'Áudio', durationMs: 1, categoryId: 'c1', filePath: '/a.mp3', filePaths: [], musicId: null, url: '', accentColor: '#000', startTime: null, endTime: null, done: false },
+      ] as never
+      store.setCategoryLook(0, { logo: 'escola-sabatina' })
+      expect((store.currentItems[0] as any).categoryLogo).toBe('escola-sabatina')
+      store.setCategoryLook(0, { inherit: true })
+      expect((store.currentItems[0] as any).categoryLogo).toBe('escola-sabatina')
+      store.setCategoryLook(0, { logo: '../x' })
+      expect((store.currentItems[0] as any).categoryLogo).toBeUndefined()
+      store.setCategoryLook(1, { logo: 'adra' })
+      expect((store.currentItems[1] as any).categoryLogo).toBeUndefined()
+    })
+
+    it('setItemLook: cores próprias do item; vazio volta ao padrão; categoria ignora', async () => {
+      const store = useLiturgyStore()
+      await store.hydrate()
+      store.currentItems = [
+        { id: 'c1', type: 'category', name: 'Regência', durationMs: 0, categoryId: null, filePath: '', filePaths: [], musicId: null, url: '', accentColor: '#000', startTime: null, endTime: null, done: false },
+        { id: 'i1', type: 'audio', name: 'Áudio', durationMs: 1, categoryId: 'c1', filePath: '/a.mp3', filePaths: [], musicId: null, url: '', accentColor: '#000', startTime: null, endTime: null, done: false },
+      ] as never
+      store.setItemLook(1, { background: '#4A1F24', titleColor: '' })
+      expect((store.currentItems[1] as any).itemLook).toEqual({ background: '#4a1f24', titleColor: '' })
+      store.setItemLook(1, { background: '', titleColor: '' })
+      expect((store.currentItems[1] as any).itemLook).toBeUndefined()
+      store.setItemLook(0, { background: '#4a1f24', titleColor: '' })
+      expect((store.currentItems[0] as any).itemLook).toBeUndefined()
+      store.setItemLook(9, { background: '#4a1f24', titleColor: '' })
+      expect(store.currentItems).toHaveLength(2)
     })
 
     it('countdown: start exige endTime (171)', async () => {

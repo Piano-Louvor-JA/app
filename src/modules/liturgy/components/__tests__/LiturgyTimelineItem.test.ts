@@ -131,7 +131,7 @@ describe('LiturgyTimelineItem', () => {
   it('anotação sem formatação e outros tipos seguem com o texto puro', () => {
     const plain = createWrapper({ item: createItem({ type: 'annotation', subtitle: 'Só texto' }) })
     expect(plain.find('[data-testid="liturgy-item-rich-notes"]').exists()).toBe(false)
-    expect(plain.get('.liturgy-item__subtitle').text()).toBe('Só texto')
+    expect(plain.get('.liturgy-item__subtitle').text()).toBe('Texto: Só texto')
     const site = createWrapper({
       item: createItem({ type: 'site', subtitle: 'https://x.org', notesHtml: '<b>ignorado</b>' }),
     })
@@ -638,7 +638,7 @@ describe('LiturgyTimelineItem', () => {
 
     it('addSubItem e toggleCollapse (category): botões emitem', async () => {
       const w = createWrapper({ item: createCategory(), collapsible: true })
-      const addBtn = w.findAll('button').find(b => b.find('i.ti-plus').exists() && !b.attributes('disabled'))
+      const addBtn = w.findAll('button.liturgy-item__add-sub').find(b => !b.attributes('disabled'))
       expect(addBtn).toBeTruthy()
       await addBtn!.trigger('click')
       expect(w.emitted('addSubItem')).toBeTruthy()
@@ -663,7 +663,7 @@ describe('LiturgyTimelineItem', () => {
 
     it('addSubItem (509): botão emite', async () => {
       const w = createWrapper({ item: createCategory(), collapsible: true })
-      const btn = w.findAll('button').find(b => (b.attributes('aria-label') ?? '').length > 0 && !b.attributes('disabled') && b.find('i.ti-plus').exists())
+      const btn = w.findAll('button.liturgy-item__add-sub').find(b => (b.attributes('aria-label') ?? '').length > 0 && !b.attributes('disabled'))
       if (btn) {
         await btn.trigger('click')
         expect(w.emitted('addSubItem')).toBeTruthy()

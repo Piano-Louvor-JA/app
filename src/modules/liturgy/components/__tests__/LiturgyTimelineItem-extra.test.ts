@@ -231,10 +231,10 @@ describe('LiturgyTimelineItem — cobertura extra', () => {
           complementaryTitle: 'Intro em piano',
         }),
       })
-      expect(wrapper.find('.liturgy-item__subtitle').text()).toBe('Álbum Ao Vivo')
-      expect(wrapper.find('.liturgy-item__notes').text()).toBe('Tom: G')
+      expect(wrapper.find('.liturgy-item__subtitle').text()).toBe('Álbum: Álbum Ao Vivo')
+      expect(wrapper.find('.liturgy-item__notes').text()).toBe('Anotações: Tom: G')
       // Música: a lista mostra só o título complementar no lugar do título.
-      expect(wrapper.find('.liturgy-item__name').text()).toBe('Intro em piano')
+      expect(wrapper.find('.liturgy-item__name').text()).toBe('Título: Intro em piano')
       expect(wrapper.find('.liturgy-item__complementary').exists()).toBe(false)
     })
 
@@ -245,10 +245,10 @@ describe('LiturgyTimelineItem — cobertura extra', () => {
       expect(wrapper.find('.liturgy-item__complementary').exists()).toBe(false)
     })
 
-    it('mostra bloco de tempo com startLabel e rótulo de duração para não-categoria', () => {
+    it('não-categoria: sem horário de início na linha; só o rótulo de duração', () => {
       const wrapper = createWrapper({ startLabel: '09:30', durationLabel: '4:12' })
-      expect(wrapper.find('.liturgy-item__time').exists()).toBe(true)
-      expect(wrapper.find('.liturgy-item__clock').text()).toBe('09:30')
+      expect(wrapper.find('.liturgy-item__time').exists()).toBe(false)
+      expect(wrapper.find('.liturgy-item__clock').exists()).toBe(false)
       expect(wrapper.find('.liturgy-item__duration').text()).toBe('Duração: 4:12')
     })
 

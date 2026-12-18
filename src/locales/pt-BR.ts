@@ -94,6 +94,8 @@ export default {
       timers: 'Temporizadores',
       utilities: 'Utilitários',
       connections: 'Conexões remotas',
+
+      community: 'Comunidade',
     },
     labels: {
       nav: {
@@ -124,6 +126,12 @@ export default {
         transmission: 'Transmissão',
         remote: 'Controle Remoto',
         palco: 'Palco',
+      },
+
+      community: {
+        newStanza: 'Nova estrofe',
+        showLyric: 'Mostrar letra',
+
       },
     },
   },
@@ -217,6 +225,8 @@ export default {
       general: {
         checkUpdate: 'Buscar atualizações',
         checking: 'Comprobando…',
+        eulaHint: 'Consultar os Termos de Uso (EULA) aceitos',
+        eulaTitle: 'Termos de Uso (EULA)',
         updateAvailable: 'Atualização disponível',
         updateDesktopOnly: 'Somente desktop',
         updateError: 'Erro de atualização',

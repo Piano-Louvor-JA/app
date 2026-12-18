@@ -194,8 +194,23 @@ function setTextTransitionEnabled(enabled: boolean) {
   )
 }
 
+/** O conta-gotas devolve hex minúsculo; as cores prontas estão em maiúsculas. */
+function sameColor(value: string | null | undefined, color: string): boolean {
+  return typeof value === 'string' && value.toLowerCase() === color.toLowerCase()
+}
+
+/** Cor escolhida no conta-gotas (fora das prontas): mostrada como bolinha ativa. */
+function isCustomColor(
+  value: string | null | undefined,
+  presets: readonly { color: string }[],
+): value is string {
+  if (typeof value !== 'string' || value === '') return false
+  const lower = value.toLowerCase()
+  return !presets.some((preset) => preset.color.toLowerCase() === lower)
+}
+
 function clearLyricOverrides() {
-  patch({ lyricFontSize: null, lyricFontWeight: null, lyricTextColor: null, lyricTextShadow: null, lyricUpperCase: false })
+  patch({ lyricFontSize: null, lyricFontWeight: null, lyricTextColor: null, lyricTextShadow: null, lyricUpperCase: false, repeatedTextColor: null })
 }
 
 const lyricWeightOptions: { value: StageFontWeight | null; label: string }[] = [
@@ -365,6 +380,8 @@ const confirmReset = ref(false)
       <div class="stage-custom__controls-inner">
         <FontSelector :scope="activeScope" compact />
 
+        <!-- Fundo (cor + imagem) num card próprio, separado do resto. -->
+        <div class="stage-custom__section stage-custom__section--boxed" data-testid="stage-background-group">
         <div class="stage-custom__section">
           <p class="stage-custom__label">{{ t('settings.stage.backgroundColor') }}</p>
       <div class="stage-custom__swatches">
@@ -385,7 +402,7 @@ const confirmReset = ref(false)
           :key="preset.color"
           type="button"
           class="stage-custom__swatch"
-          :class="{ 'stage-custom__swatch--active': settings.backgroundColor === preset.color }"
+          :class="{ 'stage-custom__swatch--active': sameColor(settings.backgroundColor, preset.color) }"
           :style="{ '--swatch': preset.color }"
           :aria-label="preset.label"
           @click="patch({ backgroundColor: preset.color })"
@@ -399,6 +416,14 @@ const confirmReset = ref(false)
             @input="patch({ backgroundColor: ($event.target as HTMLInputElement).value })"
           >
         </label>
+        <span
+          v-if="isCustomColor(settings.backgroundColor, STAGE_BG_PRESETS)"
+          class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+          :style="{ '--swatch': settings.backgroundColor }"
+          :title="settings.backgroundColor"
+          :aria-label="t('settings.stage.customColor')"
+          data-testid="custom-color-backgroundColor"
+        />
       </div>
     </div>
 
@@ -476,11 +501,12 @@ const confirmReset = ref(false)
         </button>
       </div>
     </div>
+        </div><!-- /stage-background-group -->
 
     <!-- Tipografia geral não vale na Bíblia (usa aparência própria abaixo). -->
     <!-- Músicas: transições ao trocar slide -->
     <template v-if="activeScope === 'hymns'">
-      <div class="stage-custom__section">
+      <div class="stage-custom__section stage-custom__section--boxed" data-testid="stage-transitions-group">
         <p class="stage-custom__label">{{ t('settings.stage.transitionsSection') }}</p>
         <div class="stage-custom__toggle-row">
           <button
@@ -538,7 +564,7 @@ const confirmReset = ref(false)
 
     <!-- Liturgia: transições ao trocar a anotação -->
     <template v-if="activeScope === 'liturgy'">
-      <div class="stage-custom__section">
+      <div class="stage-custom__section stage-custom__section--boxed">
         <p class="stage-custom__label">{{ t('settings.stage.transitionsSection') }}</p>
         <div class="stage-custom__toggle-row">
           <button
@@ -615,7 +641,7 @@ const confirmReset = ref(false)
             :key="preset.color"
             type="button"
             class="stage-custom__swatch"
-            :class="{ 'stage-custom__swatch--active': settings.textColor === preset.color }"
+            :class="{ 'stage-custom__swatch--active': sameColor(settings.textColor, preset.color) }"
             :style="{ '--swatch': preset.color }"
             :aria-label="preset.label"
             @click="patch({ textColor: preset.color })"
@@ -629,6 +655,14 @@ const confirmReset = ref(false)
               @input="patch({ textColor: ($event.target as HTMLInputElement).value })"
             >
           </label>
+          <span
+            v-if="isCustomColor(settings.textColor, STAGE_FG_PRESETS)"
+            class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+            :style="{ '--swatch': settings.textColor }"
+            :title="settings.textColor"
+            :aria-label="t('settings.stage.customColor')"
+            data-testid="custom-color-textColor"
+          />
         </div>
       </div>
 
@@ -701,7 +735,7 @@ const confirmReset = ref(false)
             :key="preset.color"
             type="button"
             class="stage-custom__swatch"
-            :class="{ 'stage-custom__swatch--active': settings.titleTextColor === preset.color }"
+            :class="{ 'stage-custom__swatch--active': sameColor(settings.titleTextColor, preset.color) }"
             :style="{ '--swatch': preset.color }"
             :aria-label="preset.label"
             @click="patch({ titleTextColor: preset.color })"
@@ -715,6 +749,14 @@ const confirmReset = ref(false)
               @input="patch({ titleTextColor: ($event.target as HTMLInputElement).value })"
             >
           </label>
+          <span
+            v-if="isCustomColor(settings.titleTextColor, STAGE_FG_PRESETS)"
+            class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+            :style="{ '--swatch': settings.titleTextColor }"
+            :title="settings.titleTextColor"
+            :aria-label="t('settings.stage.customColor')"
+            data-testid="custom-color-titleTextColor"
+          />
         </div>
 
         <div class="stage-custom__row-head">
@@ -864,27 +906,49 @@ const confirmReset = ref(false)
             :aria-label="t('settings.stage.hymnalNameSize')"
             @input="patch({ hymnalNameSize: Number(($event.target as HTMLInputElement).value) })"
           >
-          <div class="stage-custom__row-head">
-            <span>{{ t('settings.stage.hymnalNameColor') }}</span>
+          <p class="stage-custom__label stage-custom__label--sub">
+            {{ t('settings.stage.hymnalNameColor') }}
+          </p>
+          <div class="stage-custom__swatches">
             <button
               type="button"
-              class="stage-custom__chip"
+              class="stage-custom__swatch stage-custom__swatch--auto"
+              :class="{ 'stage-custom__swatch--active': settings.hymnalNameColor == null }"
+              :aria-label="t('settings.stage.hymnalNameColorDefault')"
+              :title="t('settings.stage.hymnalNameColorDefault')"
               data-testid="hymnal-name-color-default"
-              :disabled="!settings.hymnalNameColor"
               @click="patch({ hymnalNameColor: null })"
             >
-              {{ t('settings.stage.hymnalNameColorDefault') }}
+              <i class="ti ti-eraser" aria-hidden="true" />
             </button>
+            <button
+              v-for="preset in STAGE_FG_PRESETS"
+              :key="preset.color"
+              type="button"
+              class="stage-custom__swatch"
+              :class="{ 'stage-custom__swatch--active': sameColor(settings.hymnalNameColor, preset.color) }"
+              :style="{ '--swatch': preset.color }"
+              :aria-label="preset.label"
+              @click="patch({ hymnalNameColor: preset.color })"
+            />
+            <label class="stage-custom__picker">
+              <i class="ti ti-color-picker" aria-hidden="true" />
+              <input
+                type="color"
+                :value="settings.hymnalNameColor ?? '#FFFFFF'"
+                :aria-label="t('settings.stage.hymnalNameColor')"
+                @input="patch({ hymnalNameColor: ($event.target as HTMLInputElement).value })"
+              >
+            </label>
+            <span
+              v-if="isCustomColor(settings.hymnalNameColor, STAGE_FG_PRESETS)"
+              class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+              :style="{ '--swatch': settings.hymnalNameColor }"
+              :title="settings.hymnalNameColor"
+              :aria-label="t('settings.stage.customColor')"
+              data-testid="custom-color-hymnalNameColor"
+            />
           </div>
-          <label class="stage-custom__picker">
-            <i class="ti ti-color-picker" aria-hidden="true" />
-            <input
-              type="color"
-              :value="settings.hymnalNameColor ?? '#FFFFFF'"
-              :aria-label="t('settings.stage.hymnalNameColor')"
-              @input="patch({ hymnalNameColor: ($event.target as HTMLInputElement).value })"
-            >
-          </label>
         </template>
       </div>
     </template>
@@ -923,7 +987,7 @@ const confirmReset = ref(false)
             :key="preset.color"
             type="button"
             class="stage-custom__swatch"
-            :class="{ 'stage-custom__swatch--active': settings.lyricTextColor === preset.color }"
+            :class="{ 'stage-custom__swatch--active': sameColor(settings.lyricTextColor, preset.color) }"
             :style="{ '--swatch': preset.color }"
             :aria-label="preset.label"
             @click="patch({ lyricTextColor: preset.color })"
@@ -937,7 +1001,62 @@ const confirmReset = ref(false)
               @input="patch({ lyricTextColor: ($event.target as HTMLInputElement).value })"
             >
           </label>
+          <span
+            v-if="isCustomColor(settings.lyricTextColor, STAGE_FG_PRESETS)"
+            class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+            :style="{ '--swatch': settings.lyricTextColor }"
+            :title="settings.lyricTextColor"
+            :aria-label="t('settings.stage.customColor')"
+            data-testid="custom-color-lyricTextColor"
+          />
         </div>
+
+        <!-- Estrofe que se repete: padrão = mesma cor do título da capa. -->
+        <p class="stage-custom__label stage-custom__label--sub">
+          {{ t('settings.stage.repeatedTextColor') }}
+        </p>
+        <div class="stage-custom__swatches" data-testid="repeated-color-swatches">
+          <button
+            type="button"
+            class="stage-custom__swatch stage-custom__swatch--auto"
+            :class="{ 'stage-custom__swatch--active': settings.repeatedTextColor == null }"
+            :aria-label="t('settings.stage.repeatedTextColorAuto')"
+            :title="t('settings.stage.repeatedTextColorAuto')"
+            data-testid="repeated-color-auto"
+            @click="patch({ repeatedTextColor: null })"
+          >
+            <i class="ti ti-eraser" aria-hidden="true" />
+          </button>
+          <button
+            v-for="preset in STAGE_FG_PRESETS"
+            :key="preset.color"
+            type="button"
+            class="stage-custom__swatch"
+            :class="{ 'stage-custom__swatch--active': sameColor(settings.repeatedTextColor, preset.color) }"
+            :style="{ '--swatch': preset.color }"
+            :aria-label="preset.label"
+            @click="patch({ repeatedTextColor: preset.color })"
+          />
+          <label class="stage-custom__picker">
+            <i class="ti ti-color-picker" aria-hidden="true" />
+            <input
+              type="color"
+              :value="settings.repeatedTextColor ?? settings.titleTextColor ?? settings.textColor ?? '#F6C32A'"
+              :aria-label="t('settings.stage.repeatedTextColor')"
+              data-testid="repeated-color-picker"
+              @input="patch({ repeatedTextColor: ($event.target as HTMLInputElement).value })"
+            >
+          </label>
+          <span
+            v-if="isCustomColor(settings.repeatedTextColor, STAGE_FG_PRESETS)"
+            class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+            :style="{ '--swatch': settings.repeatedTextColor }"
+            :title="settings.repeatedTextColor"
+            :aria-label="t('settings.stage.customColor')"
+            data-testid="custom-color-repeatedTextColor"
+          />
+        </div>
+        <p class="stage-custom__hint">{{ t('settings.stage.repeatedTextColorHint') }}</p>
 
         <div class="stage-custom__row-head">
           <span>{{ t('settings.stage.lyricFontSize') }}</span>
@@ -1047,8 +1166,8 @@ const confirmReset = ref(false)
               type="button"
               class="stage-custom__swatch stage-custom__swatch--auto"
               :class="{ 'stage-custom__swatch--active': settings.voiceTextColor == null }"
-              :aria-label="t('settings.stage.autoText')"
-              :title="t('settings.stage.autoText')"
+              :aria-label="t('settings.stage.repeatedTextColorAuto')"
+              :title="t('settings.stage.repeatedTextColorAuto')"
               @click="patch({ voiceTextColor: null })"
             >
               <i class="ti ti-eraser" aria-hidden="true" />
@@ -1058,7 +1177,7 @@ const confirmReset = ref(false)
               :key="preset.color"
               type="button"
               class="stage-custom__swatch"
-              :class="{ 'stage-custom__swatch--active': settings.voiceTextColor === preset.color }"
+              :class="{ 'stage-custom__swatch--active': sameColor(settings.voiceTextColor, preset.color) }"
               :style="{ '--swatch': preset.color }"
               :aria-label="preset.label"
               @click="patch({ voiceTextColor: preset.color })"
@@ -1067,11 +1186,19 @@ const confirmReset = ref(false)
               <i class="ti ti-color-picker" aria-hidden="true" />
               <input
                 type="color"
-                :value="settings.voiceTextColor ?? '#4F84EB'"
+                :value="settings.voiceTextColor ?? settings.titleTextColor ?? settings.textColor ?? '#F6C32A'"
                 :aria-label="t('settings.stage.voice.color')"
                 @input="patch({ voiceTextColor: ($event.target as HTMLInputElement).value })"
               >
             </label>
+            <span
+              v-if="isCustomColor(settings.voiceTextColor, STAGE_FG_PRESETS)"
+              class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+              :style="{ '--swatch': settings.voiceTextColor }"
+              :title="settings.voiceTextColor"
+              :aria-label="t('settings.stage.customColor')"
+              data-testid="custom-color-voiceTextColor"
+            />
           </div>
 
           <p class="stage-custom__label stage-custom__label--sub">{{ t('settings.stage.voice.weight') }}</p>
@@ -1117,7 +1244,7 @@ const confirmReset = ref(false)
             :key="preset.color"
             type="button"
             class="stage-custom__swatch"
-            :class="{ 'stage-custom__swatch--active': settings.bibleTextColor === preset.color }"
+            :class="{ 'stage-custom__swatch--active': sameColor(settings.bibleTextColor, preset.color) }"
             :style="{ '--swatch': preset.color }"
             :aria-label="preset.label"
             @click="patch({ bibleTextColor: preset.color })"
@@ -1131,6 +1258,14 @@ const confirmReset = ref(false)
               @input="patch({ bibleTextColor: ($event.target as HTMLInputElement).value })"
             >
           </label>
+          <span
+            v-if="isCustomColor(settings.bibleTextColor, STAGE_FG_PRESETS)"
+            class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+            :style="{ '--swatch': settings.bibleTextColor }"
+            :title="settings.bibleTextColor"
+            :aria-label="t('settings.stage.customColor')"
+            data-testid="custom-color-bibleTextColor"
+          />
         </div>
 
         <div class="stage-custom__row-head">
@@ -1327,7 +1462,7 @@ const confirmReset = ref(false)
             :key="preset.color"
             type="button"
             class="stage-custom__swatch"
-            :class="{ 'stage-custom__swatch--active': settings.footerRefColor === preset.color }"
+            :class="{ 'stage-custom__swatch--active': sameColor(settings.footerRefColor, preset.color) }"
             :style="{ '--swatch': preset.color }"
             :aria-label="preset.label"
             @click="patch({ footerRefColor: preset.color })"
@@ -1341,6 +1476,14 @@ const confirmReset = ref(false)
               @input="patch({ footerRefColor: ($event.target as HTMLInputElement).value })"
             >
           </label>
+          <span
+            v-if="isCustomColor(settings.footerRefColor, STAGE_REF_PRESETS)"
+            class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+            :style="{ '--swatch': settings.footerRefColor }"
+            :title="settings.footerRefColor"
+            :aria-label="t('settings.stage.customColor')"
+            data-testid="custom-color-footerRefColor"
+          />
         </div>
       </div>
     </template>
@@ -1735,7 +1878,7 @@ const confirmReset = ref(false)
                 :key="preset.color"
                 type="button"
                 class="stage-custom__swatch"
-                :class="{ 'stage-custom__swatch--active': returnSettings.textColor === preset.color }"
+                :class="{ 'stage-custom__swatch--active': sameColor(returnSettings.textColor, preset.color) }"
                 :style="{ '--swatch': preset.color }"
                 :aria-label="preset.label"
                 @click="patchReturn({ textColor: preset.color })"
@@ -1753,6 +1896,14 @@ const confirmReset = ref(false)
                   @input="patchReturn({ textColor: ($event.target as HTMLInputElement).value })"
                 >
               </label>
+              <span
+                v-if="isCustomColor(returnSettings.textColor, STAGE_FG_PRESETS)"
+                class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+                :style="{ '--swatch': returnSettings.textColor }"
+                :title="returnSettings.textColor"
+                :aria-label="t('settings.stage.customColor')"
+                data-testid="custom-color-textColor"
+              />
             </div>
 
             <div
@@ -1850,7 +2001,7 @@ const confirmReset = ref(false)
                 :key="preset.color"
                 type="button"
                 class="stage-custom__swatch"
-                :class="{ 'stage-custom__swatch--active': returnSettings.bgColor === preset.color }"
+                :class="{ 'stage-custom__swatch--active': sameColor(returnSettings.bgColor, preset.color) }"
                 :style="{ '--swatch': preset.color }"
                 :aria-label="preset.label"
                 @click="patchReturn({ bgColor: preset.color })"
@@ -1868,6 +2019,14 @@ const confirmReset = ref(false)
                   @input="patchReturn({ bgColor: ($event.target as HTMLInputElement).value })"
                 >
               </label>
+              <span
+                v-if="isCustomColor(returnSettings.bgColor, STAGE_BG_PRESETS)"
+                class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+                :style="{ '--swatch': returnSettings.bgColor }"
+                :title="returnSettings.bgColor"
+                :aria-label="t('settings.stage.customColor')"
+                data-testid="custom-color-bgColor"
+              />
             </div>
             <template v-if="returnSettings.bgMode === 'image'">
               <div class="stage-custom__official-grid">
@@ -1926,7 +2085,7 @@ const confirmReset = ref(false)
                 :key="preset.color"
                 type="button"
                 class="stage-custom__swatch"
-                :class="{ 'stage-custom__swatch--active': returnSettings.barColor === preset.color }"
+                :class="{ 'stage-custom__swatch--active': sameColor(returnSettings.barColor, preset.color) }"
                 :style="{ '--swatch': preset.color }"
                 :aria-label="preset.label"
                 @click="patchReturn({ barColor: preset.color })"
@@ -1944,6 +2103,14 @@ const confirmReset = ref(false)
                   @input="patchReturn({ barColor: ($event.target as HTMLInputElement).value })"
                 >
               </label>
+              <span
+                v-if="isCustomColor(returnSettings.barColor, STAGE_REF_PRESETS)"
+                class="stage-custom__swatch stage-custom__swatch--active stage-custom__swatch--custom"
+                :style="{ '--swatch': returnSettings.barColor }"
+                :title="returnSettings.barColor"
+                :aria-label="t('settings.stage.customColor')"
+                data-testid="custom-color-barColor"
+              />
             </div>
 
             <button
@@ -2151,7 +2318,9 @@ const confirmReset = ref(false)
   flex-direction: column;
   gap: 0.75rem;
 
-  &--bible {
+  /* Card de grupo (Título, Bíblia, Fundo, Transições). */
+  &--bible,
+  &--boxed {
     padding: 1.15rem;
     border: 1px solid var(--ds-color-outline);
     border-radius: var(--ds-radius-lg);
@@ -2213,6 +2382,16 @@ const confirmReset = ref(false)
   &--active {
     border-color: var(--ds-color-primary);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--ds-color-primary) 25%, transparent);
+  }
+}
+
+/* Cor personalizada: só mostra (não é clicável). */
+.stage-custom__swatch--custom {
+  display: inline-block;
+  cursor: default;
+
+  &:hover {
+    transform: none;
   }
 }
 

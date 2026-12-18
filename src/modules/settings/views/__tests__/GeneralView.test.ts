@@ -71,8 +71,21 @@ vi.mock("@shared/composables/useUpdateChecker", () => ({
   useUpdateChecker: () => updateCheckerState,
 }));
 
+const downgradeState = {
+  previousVersion: ref<string | null>(null),
+  status: ref<string>("idle"),
+  progress: ref(0),
+  errorCode: ref<string | null>(null),
+  loadPreviousVersion: vi.fn(async () => null),
+  startDowngrade: vi.fn(async () => true),
+  installDowngrade: vi.fn(),
+};
+vi.mock("@shared/composables/useAppDowngrade", () => ({
+  useAppDowngrade: () => downgradeState,
+}));
+
 import GeneralView from "../GeneralView.vue";
-import { isDesktopApp } from "@shared/services/desktop-bridge";
+import { isDesktopApp, getDesktopBridge } from "@shared/services/desktop-bridge";
 import { clearWorkspace } from "@shared/services/workspace-api";
 
 // Minimal i18n mock
@@ -330,5 +343,170 @@ describe("GeneralView.vue", () => {
     updateCheckerState.isChecking.value = false;
     w.unmount();
   });
+  });
+});
+
+describe("GeneralView — item Termos de Uso (EULA) pós-aceite (CDC/LGPD)", () => {
+  const eulaOpen = vi.fn(async () => true);
+  const fakeBridge = {
+    isElectron: true,
+    platform: "linux",
+    eula: { open: eulaOpen },
+  };
+
+  /** Mount local (o helper do describe pai não é visível aqui). */
+  function mountEulaView() {
+    return mount(GeneralView, {
+      attachTo: document.body,
+      global: {
+        stubs: {
+          "v-btn": true,
+          Teleport: true,
+          LegacyMediaImportCard: true,
+          MediaFolderCard: true,
+          AppBackupCard: true,
+        },
+      },
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(isDesktopApp).mockReturnValue(true);
+    vi.mocked(getDesktopBridge).mockReturnValue(fakeBridge as never);
+    mockLocale.value = "pt-BR";
+  });
+
+  afterEach(() => {
+    vi.mocked(isDesktopApp).mockReturnValue(false);
+    vi.mocked(getDesktopBridge).mockReturnValue(null);
+    vi.unstubAllGlobals();
+  });
+
+  it("renderiza botão de consulta do EULA com ícone e tooltip (desktop)", () => {
+    const view = mountEulaView();
+    const btn = view.find('[data-testid="eula-open-btn"]');
+    expect(btn.exists()).toBe(true);
+    expect(btn.attributes("title")).toBe("settings.general.eulaHint");
+    expect(btn.find("i.ti-file-text").exists()).toBe(true);
+  });
+
+  it("oculta o item do EULA fora do desktop (sem bridge)", () => {
+    vi.mocked(isDesktopApp).mockReturnValue(false);
+    const view = mountEulaView();
+    expect(view.find('[data-testid="eula-open-btn"]').exists()).toBe(false);
+  });
+
+  it("clique invoca bridge eula.open (IPC eula:open) sem gravar aceite", async () => {
+    const view = mountEulaView();
+    await view.find('[data-testid="eula-open-btn"]').trigger("click");
+    expect(eulaOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it("openEula envia o locale ativo da interface (en), não o do SO", async () => {
+    mockLocale.value = "en";
+    const view = mountEulaView();
+    await view.find('[data-testid="eula-open-btn"]').trigger("click");
+    expect(eulaOpen).toHaveBeenCalledWith("en");
+  });
+
+  it("openEula envia o locale ativo da interface (es)", async () => {
+    mockLocale.value = "es";
+    const view = mountEulaView();
+    await view.find('[data-testid="eula-open-btn"]').trigger("click");
+    expect(eulaOpen).toHaveBeenCalledWith("es");
+  });
+});
+
+describe("GeneralView.vue — usar versão anterior", () => {
+  let view: ReturnType<typeof mount> | null = null;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(isDesktopApp).mockReturnValue(true);
+    downgradeState.previousVersion.value = "1.38.1";
+    downgradeState.status.value = "idle";
+    downgradeState.progress.value = 0;
+    downgradeState.errorCode.value = null;
+  });
+
+  afterEach(() => {
+    view?.unmount();
+    view = null;
+    vi.mocked(isDesktopApp).mockReturnValue(false);
+    downgradeState.previousVersion.value = null;
+  });
+
+  function mountView() {
+    view = mount(GeneralView, {
+      attachTo: document.body,
+      global: { stubs: { LegacyMediaImportCard: true, MediaFolderCard: true, AppBackupCard: true } },
+    });
+    return view;
+  }
+
+  it("busca a versão anterior ao abrir e mostra o botão", async () => {
+    const w = mountView();
+    await flushPromises();
+    expect(downgradeState.loadPreviousVersion).toHaveBeenCalledTimes(1);
+    expect(w.find('[data-testid="downgrade-btn"]').text()).toContain("settings.general.downgradeAction");
+  });
+
+  it("sem versão anterior ou fora do desktop não mostra a seção", () => {
+    downgradeState.previousVersion.value = null;
+    expect(mountView().find('[data-testid="downgrade-section"]').exists()).toBe(false);
+    view?.unmount();
+    downgradeState.previousVersion.value = "1.38.1";
+    vi.mocked(isDesktopApp).mockReturnValue(false);
+    expect(mountView().find('[data-testid="downgrade-section"]').exists()).toBe(false);
+  });
+
+  it("só baixa depois de confirmar", async () => {
+    const w = mountView();
+    vi.mocked(appConfirm).mockResolvedValueOnce(false);
+    await w.find('[data-testid="downgrade-btn"]').trigger("click");
+    await flushPromises();
+    expect(downgradeState.startDowngrade).not.toHaveBeenCalled();
+
+    vi.mocked(appConfirm).mockResolvedValueOnce(true);
+    await w.find('[data-testid="downgrade-btn"]').trigger("click");
+    await flushPromises();
+    expect(downgradeState.startDowngrade).toHaveBeenCalledTimes(1);
+  });
+
+  it("baixando: botão desabilitado com progresso", async () => {
+    downgradeState.status.value = "downloading";
+    downgradeState.progress.value = 40;
+    const w = mountView();
+    const btn = w.find('[data-testid="downgrade-btn"]');
+    expect((btn.element as HTMLButtonElement).disabled).toBe(true);
+    expect(btn.text()).toContain("settings.general.downgradeDownloading");
+    await btn.trigger("click");
+    expect(appConfirm).not.toHaveBeenCalled();
+  });
+
+  it("baixado: instalar e reiniciar após confirmar", async () => {
+    downgradeState.status.value = "downloaded";
+    const w = mountView();
+    vi.mocked(appConfirm).mockResolvedValueOnce(false);
+    await w.find('[data-testid="downgrade-install-btn"]').trigger("click");
+    await flushPromises();
+    expect(downgradeState.installDowngrade).not.toHaveBeenCalled();
+    vi.mocked(appConfirm).mockResolvedValueOnce(true);
+    await w.find('[data-testid="downgrade-install-btn"]').trigger("click");
+    await flushPromises();
+    expect(downgradeState.installDowngrade).toHaveBeenCalledTimes(1);
+  });
+
+  it("erro e modo manual mostram o aviso certo", () => {
+    downgradeState.status.value = "error";
+    downgradeState.errorCode.value = "dev";
+    expect(mountView().find('[data-testid="downgrade-error"]').text()).toContain("settings.general.downgradeDevOnly");
+    view?.unmount();
+    downgradeState.errorCode.value = "net";
+    expect(mountView().find('[data-testid="downgrade-error"]').text()).toContain("settings.general.downgradeError");
+    view?.unmount();
+    downgradeState.status.value = "manual";
+    expect(mountView().text()).toContain("settings.general.downgradeManual");
   });
 });

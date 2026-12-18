@@ -106,7 +106,9 @@ export default {
       "albums": "Media Hub",
       "timers": "Timers",
       "utilities": "Utilities",
-      "connections": "Remote connections"
+      "connections": "Remote connections",
+
+      "community": "コミュニティ",
     },
     "labels": {
       "nav": {
@@ -136,8 +138,14 @@ export default {
       "settings": {
         "transmission": "Broadcast",
         "remote": "Remote Control",
-        "palco": "Stage"
-      }
+        "palco": "Stage",
+      },
+
+      "community": {
+        "newStanza": "新しいスタンザ",
+        "showLyric": "歌詞を表示",
+
+      },
     }
   },
 
@@ -278,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "更新を確認",
       "checking": "確認中…",
+      "eulaHint": "同意済みの利用規約（EULA）を確認する",
+      "eulaTitle": "利用規約（EULA）",
       "updateAvailable": "更新が利用可能",
       "updateDesktopOnly": "デスクトップのみ",
       "updateError": "更新エラー",

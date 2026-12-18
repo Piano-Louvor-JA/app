@@ -79,6 +79,49 @@ test('sync-msstore-draft exige input tag', () => {
   assert.ok(inputs.tag?.required === true, 'input tag obrigatório');
 });
 
+// ---------------- t_02069f8f: probe API nova MSIX (read-only) ----------------
+
+const probeStep = () => {
+  const parsed = parseYaml(wf('sync-msstore-draft.yml'));
+  const steps = Object.values(parsed.jobs)[0].steps;
+  return steps.find((s) => (s.name ?? '').includes('API nova MSIX'));
+};
+
+test('t_02069f8f: input partner_center_id é opcional (default vazio)', () => {
+  const parsed = parseYaml(wf('sync-msstore-draft.yml'));
+  const input = triggersOf(parsed).workflow_dispatch.inputs.partner_center_id;
+  assert.ok(input, 'input partner_center_id existe');
+  assert.notEqual(input.required, true, 'partner_center_id NÃO é obrigatório');
+});
+
+test('t_02069f8f: probe API nova é GET-only (zero mutação)', () => {
+  const step = probeStep();
+  assert.ok(step, 'step do probe API nova existe');
+  const run = step.run ?? '';
+  assert.ok(run.includes('method: "GET"') || run.includes("method: 'GET'"), 'fetch do probe usa GET');
+  // Mutações proibidas: a partir do fetch do product (api.store) em diante —
+  // só GET. POST existe apenas no fetch do token (login.microsoftonline).
+  const productIdx = run.indexOf('const url =');
+  assert.ok(productIdx > 0, 'probe monta URL do product');
+  const productPart = run.slice(productIdx);
+  assert.ok(!/method:\s*["'](POST|PUT|PATCH|DELETE)["']/.test(productPart), 'probe do product é GET-only (zero mutação)');
+});
+
+test('t_02069f8f: probe API nova usa continue-on-error e env (sem interpolação em run:)', () => {
+  const step = probeStep();
+  assert.equal(step['continue-on-error'], true, 'probe é diagnóstico: não derruba o job');
+  assert.ok(step.env?.PARTNER_CENTER_ID, 'input vai via env:');
+  assert.ok(!step.run.includes('${{'), 'run: não interpola expressões GH (anti-injeção)');
+});
+
+test('t_02069f8f: probe API nova manda token v2 + X-Seller-Account-Id', () => {
+  const run = probeStep().run ?? '';
+  assert.ok(run.includes('https://api.store.microsoft.com/.default'), 'scope v2 da API nova');
+  assert.ok(run.includes('X-Seller-Account-Id'), 'header de seller presente');
+  assert.ok(run.includes('/submission/v1/product/'), 'endpoint product da API nova');
+});
+
+
 // ---------------- Gate D: submit-msstore-certification ----------------
 
 test('submit-msstore-certification só workflow_dispatch e exige expected_submission_id', () => {

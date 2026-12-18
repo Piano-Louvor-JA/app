@@ -1,0 +1,7 @@
+{
+  "client_uuid": "fix-scheduled-items-001",
+  "namespace": "scheduled",
+  "key": "items",
+  "value_json": "{\"v\":1,\"data\":{\"categories\":[{\"id\":\"cat-culto\",\"name\":\"Culto\"},{\"id\":\"cat-sabado\",\"name\":\"Sábado\"}],\"items\":[{\"id\":\"sch-0001\",\"categoryId\":\"cat-culto\",\"date\":\"2026-12-18\",\"title\":\"Culto de sexta\",\"notes\":\"Pregação: Pr. Ezequias\"},{\"id\":\"sch-0002\",\"categoryId\":\"cat-sabado\",\"date\":\"2026-12-19\",\"title\":\"Escola Sabatina\",\"notes\":\"Lição 12\"}]}}",
+  "updated_at": 1765603000000
+}

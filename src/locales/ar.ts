@@ -106,7 +106,9 @@ export default {
       "albums": "Media Hub",
       "timers": "Timers",
       "utilities": "Utilities",
-      "connections": "Remote connections"
+      "connections": "Remote connections",
+
+      "community": "المجتمع",
     },
     "labels": {
       "nav": {
@@ -136,8 +138,14 @@ export default {
       "settings": {
         "transmission": "Broadcast",
         "remote": "Remote Control",
-        "palco": "Stage"
-      }
+        "palco": "Stage",
+      },
+
+      "community": {
+        "newStanza": "مقطع جديد",
+        "showLyric": "إظهار الكلمات",
+
+      },
     }
   },
 
@@ -278,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "التحقق من التحديثات",
       "checking": "جارٍ التحقق…",
+      "eulaHint": "عرض اتفاقية ترخيص المستخدم النهائي المقبولة (EULA)",
+      "eulaTitle": "شروط الاستخدام (EULA)",
       "updateAvailable": "يتوفر تحديث",
       "updateDesktopOnly": "سطح المكتب فقط",
       "updateError": "خطأ في التحديث",

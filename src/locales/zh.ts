@@ -106,7 +106,9 @@ export default {
       "albums": "Media Hub",
       "timers": "Timers",
       "utilities": "Utilities",
-      "connections": "Remote connections"
+      "connections": "Remote connections",
+
+      "community": "社区",
     },
     "labels": {
       "nav": {
@@ -136,8 +138,14 @@ export default {
       "settings": {
         "transmission": "Broadcast",
         "remote": "Remote Control",
-        "palco": "Stage"
-      }
+        "palco": "Stage",
+      },
+
+      "community": {
+        "newStanza": "新段落",
+        "showLyric": "显示歌词",
+
+      },
     }
   },
 
@@ -278,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "检查更新",
       "checking": "正在检查…",
+      "eulaHint": "查看已同意的最终用户许可协议（EULA）",
+      "eulaTitle": "使用条款（EULA）",
       "updateAvailable": "有可用更新",
       "updateDesktopOnly": "仅限桌面版",
       "updateError": "更新错误",

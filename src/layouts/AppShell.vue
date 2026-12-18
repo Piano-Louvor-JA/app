@@ -75,7 +75,6 @@ import { findMinimizedItemRect, playGenie, startGenieGhost } from '@shared/servi
 import { previewArea } from '@shared/services/page-preview'
 import { VIEW_SCROLL_MEMORY, useViewScrollMemory } from '@shared/composables/useViewScrollMemory'
 import logoUrl from '@assets/brand/logo-louvor-ja.svg'
-import CodenameLogo from '@assets/brand/CodenameLogo.vue'
 import { APP_VERSION } from '@shared/constants/app'
 
 const route = useRoute()
@@ -671,7 +670,6 @@ function viewKey(viewRoute: typeof route) {
           </button>
         </div>
         <div class="app-shell__codename-block">
-          <CodenameLogo class="app-shell__codename" />
           <span class="app-shell__version" aria-hidden="true">{{ APP_VERSION }}</span>
         </div>
         <!-- v8 ignore start -- login Google desativado; botão nunca renderiza -->
@@ -953,18 +951,6 @@ function viewKey(viewRoute: typeof route) {
   gap: 0.75rem;
 }
 
-.app-shell__codename {
-  display: block;
-  height: 2.2rem;
-  width: auto;
-  flex-shrink: 0;
-  opacity: 0.4;
-}
-
-:global(html[data-mode='light'] .app-shell__codename) {
-  opacity: 1 !important;
-}
-
 .app-shell__version {
   color: var(--ds-color-on-surface-variant);
   font-size: 15px;
@@ -1073,10 +1059,6 @@ function viewKey(viewRoute: typeof route) {
 
   .app-shell__brand {
     font-size: 20px;
-  }
-
-  .app-shell__codename {
-    height: 1.5rem;
   }
 
   .app-shell__version {

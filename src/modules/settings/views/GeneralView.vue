@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { loadLocale } from "@plugins/i18n";
 
 import { GlassCard } from "@design-system/index";
-import { isDesktopApp } from "@shared/services/desktop-bridge";
+import { getDesktopBridge, isDesktopApp } from "@shared/services/desktop-bridge";
 import { USER_PREFERENCE_KEYS } from "@shared/constants/storage-keys";
 import { useUpdateChecker } from "@shared/composables/useUpdateChecker";
+import { useAppDowngrade } from "@shared/composables/useAppDowngrade";
+import { appConfirm } from "@shared/composables/useAppConfirm";
 import {
   getUserPreference,
   setUserPreference,
@@ -127,6 +129,50 @@ async function changeLanguage(lang: string) {
 async function handleCheckUpdate() {
   await checkForUpdates();
 }
+
+const {
+  previousVersion,
+  status: downgradeStatus,
+  progress: downgradeProgress,
+  errorCode: downgradeError,
+  loadPreviousVersion,
+  startDowngrade,
+  installDowngrade,
+} = useAppDowngrade();
+
+const downgradeBusy = computed(() => downgradeStatus.value === "downloading");
+
+onMounted(() => {
+  if (isDesktopApp()) void loadPreviousVersion();
+});
+
+async function handleDowngrade() {
+  const version = previousVersion.value;
+  if (!version || downgradeBusy.value) return;
+  const confirmed = await appConfirm({
+    title: t("settings.general.downgradeConfirmTitle", { version }),
+    message: t("settings.general.downgradeConfirmMessage", { version }),
+    confirmLabel: t("settings.general.downgradeConfirmAction"),
+    cancelLabel: t("settings.general.downgradeCancel"),
+  });
+  if (!confirmed) return;
+  await startDowngrade();
+}
+
+async function handleInstallDowngrade() {
+  const confirmed = await appConfirm({
+    title: t("settings.general.downgradeInstallTitle", { version: previousVersion.value }),
+    message: t("settings.general.downgradeInstallMessage"),
+    confirmLabel: t("settings.general.downgradeInstall"),
+    cancelLabel: t("settings.general.downgradeCancel"),
+  });
+  if (confirmed) installDowngrade();
+}
+
+/** Consulta pós-aceite do EULA (CDC/LGPD): dialog read-only versionado no main. */
+function openEula() {
+  getDesktopBridge()?.eula?.open(locale.value);
+}
 </script>
 
 <template>
@@ -190,6 +236,65 @@ async function handleCheckUpdate() {
       <p v-if="!isDesktopApp()" class="general-settings__desktop-only">
         {{ t("settings.general.updateDesktopOnly") }}
       </p>
+
+      <!-- Usar versão anterior (downgrade) -->
+      <div
+        v-if="isDesktopApp() && previousVersion"
+        class="general-settings__downgrade"
+        data-testid="downgrade-section"
+      >
+        <p class="general-settings__downgrade-title">
+          <i class="ti ti-history" aria-hidden="true" />
+          {{ t("settings.general.downgradeTitle") }}
+        </p>
+        <p class="general-settings__hint">
+          {{ t("settings.general.downgradeHint", { version: previousVersion }) }}
+        </p>
+        <button
+          v-if="downgradeStatus === 'downloaded'"
+          type="button"
+          class="general-settings__btn general-settings__btn--primary"
+          data-testid="downgrade-install-btn"
+          @click="handleInstallDowngrade"
+        >
+          <i class="ti ti-refresh" aria-hidden="true" />
+          {{ t("settings.general.downgradeInstall") }}
+        </button>
+        <button
+          v-else
+          type="button"
+          class="general-settings__btn general-settings__btn--danger"
+          data-testid="downgrade-btn"
+          :disabled="downgradeBusy"
+          @click="handleDowngrade"
+        >
+          <i class="ti ti-arrow-back-up" aria-hidden="true" />
+          {{
+            downgradeBusy
+              ? t("settings.general.downgradeDownloading", { progress: downgradeProgress })
+              : t("settings.general.downgradeAction", { version: previousVersion })
+          }}
+        </button>
+        <p
+          v-if="downgradeStatus === 'manual'"
+          class="general-settings__status general-settings__status--info"
+        >
+          <i class="ti ti-info-circle" aria-hidden="true" />
+          {{ t("settings.general.downgradeManual") }}
+        </p>
+        <p
+          v-else-if="downgradeStatus === 'error'"
+          class="general-settings__status general-settings__status--error"
+          data-testid="downgrade-error"
+        >
+          <i class="ti ti-alert-circle" aria-hidden="true" />
+          {{
+            downgradeError === "dev"
+              ? t("settings.general.downgradeDevOnly")
+              : t("settings.general.downgradeError")
+          }}
+        </p>
+      </div>
     </GlassCard>
 
     <!-- Idioma -->
@@ -286,6 +391,38 @@ async function handleCheckUpdate() {
           {{ t("settings.general.languageSyncRetry") }}
         </button>
       </div>
+    </GlassCard>
+
+    <!-- Termos de Uso (EULA) — consulta pós-aceite (CDC/LGPD) -->
+    <GlassCard v-if="isDesktopApp()" class="general-settings__card" elevated>
+      <div class="general-settings__accent" aria-hidden="true" />
+
+      <div class="general-settings__header">
+        <div class="general-settings__heading">
+          <i
+            class="ti ti-file-text general-settings__icon"
+            aria-hidden="true"
+          />
+          <h3 class="general-settings__title">
+            {{ t("settings.general.eulaTitle") }}
+          </h3>
+        </div>
+      </div>
+
+      <p class="general-settings__hint">
+        {{ t("settings.general.eulaHint") }}
+      </p>
+
+      <button
+        type="button"
+        class="general-settings__btn general-settings__btn--primary"
+        data-testid="eula-open-btn"
+        :title="t('settings.general.eulaHint')"
+        @click="openEula"
+      >
+        <i class="ti ti-file-text" aria-hidden="true" />
+        {{ t("settings.general.eulaTitle") }}
+      </button>
     </GlassCard>
 
     <!-- Libras — só com interface em pt-BR (línguas de sinais de outros países são diferentes) -->
@@ -741,6 +878,27 @@ async function handleCheckUpdate() {
 .general-settings__status--info {
   color: var(--ds-color-on-surface-variant);
   opacity: 0.8;
+}
+
+.general-settings__downgrade {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--ds-color-on-surface) 10%, transparent);
+}
+
+.general-settings__downgrade-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ds-color-on-surface);
+
+  .ti {
+    font-size: 18px;
+    color: var(--ds-color-primary);
+  }
 }
 
 .general-settings__desktop-only {

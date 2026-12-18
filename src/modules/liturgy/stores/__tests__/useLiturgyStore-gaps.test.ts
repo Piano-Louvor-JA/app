@@ -128,6 +128,49 @@ describe('useLiturgyStore — gaps', () => {
     expect((store.currentItems as LiturgyItem[])[2]!.name).toBe('Novo')
   })
 
+  it('saveItemDraft: categoria nova nasce no padrão; editar mantém a aparência própria', () => {
+    const store = useLiturgyStore()
+    store.selectedDay = LITURGY_WEEKDAYS[0]!
+    store.currentItems = [] as never
+    store.editingIndex = null
+    store.itemDraft = { ...store.itemDraft, type: 'category', name: 'Abertura', startTime: '08:45' } as never
+    expect(store.saveItemDraft()).toBe(true)
+    const created = (store.currentItems as LiturgyItem[])[0]!
+    expect(created.categoryLook).toEqual({
+      background: '', titleAlign: 'left', titleSize: 'md', bold: true, uppercase: false,
+      titleColor: '', showTime: true, showSubtitle: true,
+    })
+
+    store.setCategoryLook(0, { look: { ...created.categoryLook!, background: '#1e3a5f' }, inherit: true, logo: 'escola-sabatina' })
+    store.editingIndex = 0
+    store.itemDraft = { ...store.itemDraft, type: 'category', name: 'Abertura do culto', startTime: '08:45' } as never
+    expect(store.saveItemDraft()).toBe(true)
+    const edited = (store.currentItems as LiturgyItem[])[0]!
+    expect(edited.name).toBe('Abertura do culto')
+    expect(edited.categoryLook?.background).toBe('#1e3a5f')
+    expect(edited.inheritColor).toBe(true)
+    expect(edited.categoryLogo).toBe('escola-sabatina')
+
+    // Categoria antiga (sem aparência própria) continua sem: segue a global.
+    store.currentItems = [mkItem({ type: 'category', name: 'Antiga' })] as never
+    store.editingIndex = 0
+    store.itemDraft = { ...store.itemDraft, type: 'category', name: 'Antiga 2', startTime: '08:45' } as never
+    expect(store.saveItemDraft()).toBe(true)
+    expect((store.currentItems as LiturgyItem[])[0]!.categoryLook).toBeUndefined()
+  })
+
+  it('saveItemDraft edição: item mantém as cores próprias', () => {
+    const store = useLiturgyStore()
+    store.selectedDay = LITURGY_WEEKDAYS[0]!
+    store.currentItems = [mkItem({ name: 'Efeito', itemLook: { background: '#4a1f24', titleColor: '' } })] as never
+    store.editingIndex = 0
+    store.itemDraft = { ...store.itemDraft, type: 'other_files', name: 'Efeito 2' } as never
+    expect(store.saveItemDraft()).toBe(true)
+    const item = (store.currentItems as LiturgyItem[])[0]!
+    expect(item.name).toBe('Efeito 2')
+    expect(item.itemLook).toEqual({ background: '#4a1f24', titleColor: '' })
+  })
+
   it('saveItemDraft edição: mover item para outra categoria reordena', () => {
     const store = useLiturgyStore()
     store.selectedDay = LITURGY_WEEKDAYS[0]!

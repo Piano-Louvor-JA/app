@@ -83,6 +83,14 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  #close {
+    background: var(--accent);
+    color: #1a1a12;
+    border-color: var(--accent);
+  }
+  #close:hover {
+    filter: brightness(1.05);
+  }
   #decline {
     background: transparent;
     color: var(--muted);
@@ -111,6 +119,7 @@
       <pre id="text"></pre>
     </div>
     <footer>
+      <button type="button" id="close" hidden>Fechar</button>
       <button type="button" id="decline">Recusar</button>
       <button type="button" id="accept">Aceitar</button>
     </footer>
@@ -136,11 +145,24 @@
       document.getElementById("decline").textContent = labels.decline || "Recusar";
       document.getElementById("text").textContent = payload?.text || "";
       document.getElementById("scroll").scrollTop = 0;
-      document.getElementById("accept").focus();
+
+      // Modo read-only (consulta pós-aceite): sem aceitar/recusar —
+      // botão único "Fechar" fecha a janela SEM enviar decisão de aceite.
+      const closeButton = document.getElementById("close");
+      if (payload?.readOnly) {
+        document.getElementById("accept").style.display = "none";
+        document.getElementById("decline").style.display = "none";
+        closeButton.hidden = false;
+        closeButton.textContent = labels.close || "Fechar";
+        closeButton.focus();
+      } else {
+        document.getElementById("accept").focus();
+      }
     });
 
     document.getElementById("accept").addEventListener("click", () => decide(true));
     document.getElementById("decline").addEventListener("click", () => decide(false));
+    document.getElementById("close").addEventListener("click", () => window.close());
   </script>
 </body>
 </html>

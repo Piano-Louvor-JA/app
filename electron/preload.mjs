@@ -78,6 +78,10 @@ contextBridge.exposeInMainWorld('__louvorjaDiag', downloadDiagnosticsJson)
 contextBridge.exposeInMainWorld('louvorja', {
   platform: process.platform,
   isElectron: true,
+  // Consulta pós-aceite do EULA (dialog read-only versionado no main).
+  eula: {
+    open: (locale) => ipcRenderer.invoke('eula:open', typeof locale === 'string' && locale ? locale : null),
+  },
   // Telemetria de dispositivos: SO legível (o preload em sandbox não tem `os`).
   systemInfo: () => ipcRenderer.invoke('system:info'),
 
@@ -185,6 +189,16 @@ contextBridge.exposeInMainWorld('louvorja', {
     clear: (id) => ipcRenderer.invoke('storage:clear', { id }),
   },
 
+  cacheCleanup: {
+    usage: () => ipcRenderer.invoke('cache-cleanup:usage'),
+    run: (ids) => ipcRenderer.invoke('cache-cleanup:run', { ids }),
+  },
+
+  // Fundos Musicais: loudness (EBU R128) medido no main, para equalizar o volume.
+  fundosLoudness: {
+    measure: (relativePath) => ipcRenderer.invoke('fundos-loudness:measure', relativePath),
+  },
+
   // Download em background (Provai e Vede): fila no MAIN, eventos de progresso.
   downloadBatch: {
     enqueue: (items) => ipcRenderer.invoke('download-batch:enqueue', items),
@@ -231,6 +245,24 @@ contextBridge.exposeInMainWorld('louvorja', {
     importUserYoutube: (youtubeUrl) => ipcRenderer.invoke('fundos-musicais:import-user-youtube', youtubeUrl),
     deleteUser: (fileName) => ipcRenderer.invoke('fundos-musicais:delete-user', fileName),
     deleteSystem: (fileName) => ipcRenderer.invoke('fundos-musicais:delete-system', fileName),
+  },
+
+  fundosVideo: {
+    list: () => ipcRenderer.invoke('fundos-video:list'),
+    downloadSystem: (relativePath, fileName) =>
+      ipcRenderer.invoke('fundos-video:download-system', relativePath, fileName),
+    cancelDownload: (fileName) => ipcRenderer.invoke('fundos-video:cancel-download', fileName),
+    onDownloadProgress: (callback) => subscribe('fundos-video:download-progress', callback),
+    importUserFile: () => ipcRenderer.invoke('fundos-video:import-user-file'),
+    importUserYoutube: (youtubeUrl) => ipcRenderer.invoke('fundos-video:import-user-youtube', youtubeUrl),
+    deleteUser: (fileName) => ipcRenderer.invoke('fundos-video:delete-user', fileName),
+    deleteSystem: (fileName) => ipcRenderer.invoke('fundos-video:delete-system', fileName),
+  },
+
+  liturgiaLogos: {
+    list: () => ipcRenderer.invoke('liturgia-logos:list'),
+    importUser: () => ipcRenderer.invoke('liturgia-logos:import'),
+    deleteUser: (fileName) => ipcRenderer.invoke('liturgia-logos:delete', fileName),
   },
 
   papelDeParede: {
@@ -516,6 +548,8 @@ contextBridge.exposeInMainWorld('louvorja', {
     check: () => ipcRenderer.invoke('updater:check'),
     download: () => ipcRenderer.invoke('updater:download'),
     install: () => ipcRenderer.invoke('updater:install'),
+    previous: () => ipcRenderer.invoke('updater:previous'),
+    downgrade: () => ipcRenderer.invoke('updater:downgrade'),
     onAvailable: (cb) => {
       const listener = (_event, data) => cb(_event, data)
       ipcRenderer.on('updater:available', listener)

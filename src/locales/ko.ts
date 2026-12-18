@@ -106,7 +106,9 @@ export default {
       "albums": "Media Hub",
       "timers": "Timers",
       "utilities": "Utilities",
-      "connections": "Remote connections"
+      "connections": "Remote connections",
+
+      "community": "커뮤니티",
     },
     "labels": {
       "nav": {
@@ -136,8 +138,14 @@ export default {
       "settings": {
         "transmission": "Broadcast",
         "remote": "Remote Control",
-        "palco": "Stage"
-      }
+        "palco": "Stage",
+      },
+
+      "community": {
+        "newStanza": "새 스탠자",
+        "showLyric": "가사 보기",
+
+      },
     }
   },
 
@@ -278,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "업데이트 확인",
       "checking": "확인 중…",
+      "eulaHint": "동의한 최종 사용자 라이선스 계약(EULA) 보기",
+      "eulaTitle": "이용 약관(EULA)",
       "updateAvailable": "업데이트 사용 가능",
       "updateDesktopOnly": "데스크톱 전용",
       "updateError": "업데이트 오류",

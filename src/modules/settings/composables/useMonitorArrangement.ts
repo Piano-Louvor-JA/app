@@ -90,9 +90,13 @@ export function useMonitorArrangement(stageRef: Ref<HTMLElement | null>) {
     if (!tile) return
 
     event.preventDefault()
-    ;(event.currentTarget as HTMLElement | null)?.setPointerCapture?.(
-      event.pointerId,
-    )
+    try {
+      ;(event.currentTarget as HTMLElement | null)?.setPointerCapture?.(
+        event.pointerId,
+      )
+    } catch {
+      // jsdom e elementos já desconectados rejeitam setPointerCapture.
+    }
 
     drag = {
       displayId,

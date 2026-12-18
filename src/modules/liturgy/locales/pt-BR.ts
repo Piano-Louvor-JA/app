@@ -1,5 +1,17 @@
 export default {
   "liturgy": {
+    "itemLabels": {
+      "title": "Título",
+      "album": "Álbum",
+      "music": "Música",
+      "media": "Mídia",
+      "file": "Arquivo",
+      "text": "Texto",
+      "files": "Arquivos",
+      "url": "URL",
+      "songs": "Músicas",
+      "notes": "Anotações"
+    },
     "transfer": {
       "group": "Exportar e importar liturgia",
       "export": "Exportar liturgia",
@@ -16,6 +28,29 @@ export default {
       "append": "Acrescentar"
     },
     "appearance": {
+      "logoNone": "Sem logo",
+      "logoUpload": "Enviar meu logo",
+      "logoUploadError": "Não foi possível usar esse arquivo. Use PNG, JPG, WEBP ou GIF.",
+      "logoMine": "Meus logos",
+      "logoDepartments": "Departamentos",
+      "logoDelete": "Excluir",
+      "logoDeleteTitle": "Excluir o logo \"{name}\"?",
+      "logoDeleteMessage": "O arquivo será apagado deste computador. Categorias que usam esse logo voltam ao ícone padrão.",
+      "logoCancel": "Cancelar",
+      "logo": "Logo",
+      "logoChoose": "Escolher logo",
+      "logoChange": "Trocar",
+      "logoRemove": "Remover",
+      "logoSearch": "Buscar logo (ex.: Escola Sabatina)",
+      "logoEmpty": "Nenhum logo encontrado entre os {total}.",
+      "itemButton": "Personalizar item",
+      "itemTitle": "Personalizar item: {name}",
+      "itemSection": "Cores do item",
+      "custom": "Personalizada",
+      "categoryButton": "Personalizar categoria",
+      "categoryTitle": "Personalizar categoria: {name}",
+      "inherit": "Itens herdam o fundo e a cor do título",
+      "inheritHint": "Os itens desta categoria ganham o tom do fundo e a cor do título escolhidos acima.",
       "button": "Personalizar liturgia",
       "title": "Personalizar liturgia",
       "categorySection": "Linha das categorias",
@@ -186,6 +221,10 @@ export default {
       "momentNamePlaceholder": "Ex: Boas Vindas, Oração Inicial, Ofertório, avisos",
       "complementaryTitle": "Título Descritivo Complementar",
       "complementaryTitlePlaceholder": "Ex: Regência, Mensagem Musical",
+      "titleReviewPrompt": "Você trocou o conteúdo. Quer atualizar o título?",
+      "titleReviewYes": "Sim",
+      "titleReviewNo": "Não",
+      "notesReviewPrompt": "Você trocou o conteúdo. Quer atualizar as anotações?",
       "categoryMomentName": "Nome do momento da programação",
       "categoryStartTime": "Hora de Início",
       "categoryEndTime": "Hora término",
@@ -260,7 +299,7 @@ export default {
       "playerSelect": "Reproduzir no player",
       "playerDefault": "Padrão das Configurações",
       "playerDefaultNamed": "{name} (padrão)",
-      "playerAssociated": "Player do sistema Piano",
+      "playerAssociated": "Piano",
       "playerSelectHint": "O padrão é o player escolhido em Configurações → Player & Apresentação. Só este item muda se você escolher outro aqui.",
       "engine": {
         "auto": "Automático",
@@ -351,6 +390,9 @@ export default {
       "collapseCategory": "Minimizar categoria",
       "expandCategory": "Expandir categoria",
       "addSubItem": "Adicionar sub item",
+      "itemSpacing": "Espaço entre os itens",
+      "itemSpacingLess": "Diminuir espaço entre os itens",
+      "itemSpacingMore": "Aumentar espaço entre os itens",
       "reorder": "Arrastar para reordenar"
     },
     "messages": {

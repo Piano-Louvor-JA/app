@@ -410,6 +410,49 @@ export type StorageApi = {
   clear: (id: string) => Promise<StorageClearResult>
 }
 
+export type CacheGroupId =
+  | 'app-cache'
+  | 'gpu-cache'
+  | 'presentations'
+  | 'video-compat'
+  | 'temp'
+
+export type CacheGroupUsage = {
+  id: CacheGroupId
+  bytes: number
+  /** Só é apagado na próxima abertura do app (arquivo em uso agora). */
+  nextStart: boolean
+}
+
+export type CacheUsage = {
+  groups: CacheGroupUsage[]
+  totalBytes: number
+  /** Já existe limpeza agendada para a próxima abertura. */
+  pendingNextStart: boolean
+}
+
+export type CacheCleanupResult = {
+  ok: boolean
+  freedBytes: number
+  /** Bytes que só saem na próxima abertura do app. */
+  scheduledBytes: number
+  cleared: CacheGroupId[]
+}
+
+/** Loudness integrado (LUFS) e pico real (dBFS) de um arquivo dos Fundos Musicais. */
+export type FundosLoudnessResult =
+  | { ok: true; lufs: number; peak: number | null }
+  | { ok: false; reason: string }
+
+export type FundosLoudnessApi = {
+  measure: (relativePath: string) => Promise<FundosLoudnessResult>
+}
+
+export type CacheCleanupApi = {
+  usage: () => Promise<CacheUsage | null>
+  run: (ids?: CacheGroupId[]) => Promise<CacheCleanupResult>
+}
+
 export type MediaDownloadFailure = {
   ok: false
   url: string
@@ -858,6 +901,39 @@ export type FundosMusicaisDownloadProgress = {
   total: number
 }
 
+/** Vídeos de fundo dos Fundos Musicais (projetados mudos, em loop, na camada do papel de parede). */
+export type FundosVideoApi = {
+  list: () => Promise<{
+    ok: boolean
+    systemFiles: FundosMusicaisFileInfo[]
+    userFiles: FundosMusicaisFileInfo[]
+  }>
+  downloadSystem: (
+    relativePath: string,
+    fileName: string,
+  ) => Promise<{ ok: boolean; fileName?: string; skipped?: boolean; reason?: string }>
+  cancelDownload?: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
+  onDownloadProgress?: (
+    callback: (progress: FundosMusicaisDownloadProgress) => void,
+  ) => () => void
+  importUserFile: () => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string | null
+    reason?: 'cancelled' | 'unsupported' | 'ffmpeg_missing' | 'convert_failed' | 'error'
+    details?: string
+  }>
+  importUserYoutube: (youtubeUrl: string) => Promise<{
+    ok: boolean
+    fileName?: string
+    title?: string | null
+    reason?: 'invalid_url' | 'ytdlp_missing' | 'download_failed' | 'error'
+    details?: string
+  }>
+  deleteUser: (fileName: string) => Promise<{ ok: boolean; missing?: boolean; reason?: string }>
+  deleteSystem: (fileName: string) => Promise<{ ok: boolean; missing?: boolean; reason?: string }>
+}
+
 export type FundosMusicaisApi = {
   list: () => Promise<{
     ok: boolean
@@ -911,6 +987,13 @@ export type PapelDeParedeFileInfo = {
   bytes: number
   modifiedAt: number
   relativePath: string
+}
+
+/** Logos próprios do usuário (Media/modulos/liturgia/logos/usuario/). */
+export type LiturgiaLogosApi = {
+  list: () => Promise<{ ok: boolean; files: { fileName: string; modifiedAt: number }[] }>
+  importUser: () => Promise<{ ok: true; fileName: string } | { ok: false; reason: string }>
+  deleteUser: (fileName: string) => Promise<{ ok: boolean; reason?: string }>
 }
 
 export type PapelDeParedeApi = {
@@ -986,9 +1069,16 @@ export type SystemInfo = {
   arch: string
 }
 
+/** Consulta do EULA pós-aceite (IPC `eula:open` — dialog read-only versionado). */
+export type EulaApi = {
+  /** Abre o EULA read-only no locale da interface (fallback: locale do SO). */
+  open: (locale?: string) => Promise<boolean>
+}
+
 export type LouvorJaBridge = {
   platform: string
   isElectron: boolean
+  eula?: EulaApi
   systemInfo?: () => Promise<SystemInfo>
   fonts?: FontsApi
   diagnostics?: DiagnosticsApi
@@ -1009,6 +1099,8 @@ export type LouvorJaBridge = {
   mediaFolder?: MediaFolderApi
   backup?: BackupApi
   storage?: StorageApi
+  cacheCleanup?: CacheCleanupApi
+  fundosLoudness?: FundosLoudnessApi
   media: MediaApi
   displays: DisplaysApi
   dialog: DialogApi
@@ -1017,7 +1109,9 @@ export type LouvorJaBridge = {
   remote?: RemoteApi
   monitorShare?: MonitorShareApi
   fundosMusicais?: FundosMusicaisApi
+  fundosVideo?: FundosVideoApi
   papelDeParede?: PapelDeParedeApi
+  liturgiaLogos?: LiturgiaLogosApi
   random?: RandomAudioApi
   sabbathSchool?: SabbathSchoolVideoApi
   announcements?: AnnouncementsFilesApi

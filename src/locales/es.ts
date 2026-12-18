@@ -106,7 +106,9 @@ export default {
       "albums": "Central de Medios",
       "timers": "Temporizadores",
       "utilities": "Utilidades",
-      "connections": "Conexiones remotas"
+      "connections": "Conexiones remotas",
+
+      "community": "Comunidad",
     },
     "labels": {
       "nav": {
@@ -136,8 +138,14 @@ export default {
       "settings": {
         "transmission": "Transmisión",
         "remote": "Control Remoto",
-        "palco": "Palco"
-      }
+        "palco": "Palco",
+      },
+
+      "community": {
+        "newStanza": "Nueva estrofa",
+        "showLyric": "Mostrar letra",
+
+      },
     }
   },
   "independentProjection": {
@@ -277,6 +285,8 @@ export default {
     "general": {
       "checkUpdate": "Buscar actualizaciones",
       "checking": "Comprobando…",
+      "eulaHint": "Consultar el acuerdo de licencia aceptado (EULA)",
+      "eulaTitle": "Términos de uso (EULA)",
       "updateAvailable": "Actualización disponible",
       "updateDesktopOnly": "Solo escritorio",
       "updateError": "Error de actualización",

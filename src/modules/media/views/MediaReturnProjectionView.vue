@@ -417,8 +417,9 @@ const projectionFontStyle = useProjectionFont('hymns')
             {{ shownCurrent }}
           </p>
         </Transition>
+        <!-- Slide vazio (sem letra): sem cartão nem barra, só o "Próximo". -->
         <div
-          v-else
+          v-else-if="shownCurrent"
           class="media-return__block"
         >
           <div class="media-return__card">

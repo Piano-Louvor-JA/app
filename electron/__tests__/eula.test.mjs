@@ -39,6 +39,7 @@ vi.mock("electron", () => ({
   ipcMain: {
     once: vi.fn(),
     removeListener: vi.fn(),
+    handle: vi.fn(),
   },
   screen: {
     getPrimaryDisplay: vi.fn(() => ({
@@ -55,11 +56,16 @@ import {
   __setChangeSummaryPresenterForTests,
   acceptEula,
   checkEulaAcceptance,
+  getCurrentEulaVersion,
   getEulaText,
   isEulaAccepted,
+  openEulaReadOnly,
   presentEulaAcceptanceWindow,
+  registerEulaIpc,
+  __resetEulaIpcForTests,
   showEulaDialog,
 } from "../eula.mjs";
+import { ipcMain } from "electron";
 import { readWorkspaceRecord, writeWorkspaceRecord } from "../workspace.mjs";
 
 describe("isEulaAccepted", () => {
@@ -70,10 +76,19 @@ describe("isEulaAccepted", () => {
   it("retorna true quando record existe com accepted: true e versao atual", () => {
     readWorkspaceRecord.mockReturnValue({
       accepted: true,
-      version: 2,
+      version: 2.1,
       date: "2026-08-07",
     });
     expect(isEulaAccepted()).toBe(true);
+  });
+
+  it("retorna false quando record aceitou v2.0 e versao vigente e v2.1 (re-aceite)", () => {
+    readWorkspaceRecord.mockReturnValue({
+      accepted: true,
+      version: 2,
+      date: "2026-09-12",
+    });
+    expect(isEulaAccepted()).toBe(false);
   });
 
   it("retorna false quando record e null (primeira execucao)", () => {
@@ -104,7 +119,7 @@ describe("acceptEula", () => {
       "eula",
       expect.objectContaining({
         accepted: true,
-        version: 2,
+        version: 2.1,
       }),
     );
   });
@@ -381,7 +396,7 @@ describe("checkEulaAcceptance", () => {
   });
 
   it("retorna true sem mostrar dialog quando EULA ja foi aceito na versao atual", async () => {
-    readWorkspaceRecord.mockReturnValue({ accepted: true, version: 2 });
+    readWorkspaceRecord.mockReturnValue({ accepted: true, version: 2.1 });
     writeWorkspaceRecord.mockReturnValue(true);
 
     const result = await checkEulaAcceptance("pt-BR");
@@ -429,12 +444,46 @@ describe("getEulaChangeSummary / re-aceite v2", () => {
     const summary = getEulaChangeSummary(1);
     expect(summary).toContain("Login opcional");
     expect(summary).toContain("v2.0");
+    expect(summary).toContain("v2.1");
+    expect(summary).toContain("REsp 964.404/ES");
+  });
+
+  it("getEulaChangeSummary(2) inclui apenas a v2.1 (comparação major.minor)", async () => {
+    const { getEulaChangeSummary } = await import("../eula.mjs");
+    const summary = getEulaChangeSummary(2);
+    expect(summary).toContain("v2.1");
+    expect(summary).toContain("REsp 964.404/ES");
+    expect(summary).not.toContain("Login opcional");
+  });
+
+  it("getEulaChangeSummary(2.1) retorna null: nada mais novo que o aceito", async () => {
+    const { getEulaChangeSummary } = await import("../eula.mjs");
+    expect(getEulaChangeSummary(2.1)).toBeNull();
   });
 
   it("getEulaChangeSummary retorna null quando não há versão aceita", async () => {
     const { getEulaChangeSummary } = await import("../eula.mjs");
     expect(getEulaChangeSummary(0)).toBeNull();
     expect(getEulaChangeSummary(null)).toBeNull();
+  });
+
+  it("re-aceite (v2.0 aceita): resumo com v2.1 aceito → grava v2.1 sem texto integral", async () => {
+    readWorkspaceRecord.mockReturnValue({ accepted: true, version: 2 });
+    writeWorkspaceRecord.mockReturnValue(true);
+    let shownSummary = null;
+    __setChangeSummaryPresenterForTests(async (_locale, summary) => {
+      shownSummary = summary;
+      return true;
+    });
+
+    const result = await checkEulaAcceptance("pt-BR");
+    expect(result).toBe(true);
+    expect(shownSummary).toContain("v2.1");
+    expect(shownSummary).toContain("REsp 964.404/ES");
+    expect(writeWorkspaceRecord).toHaveBeenCalledWith(
+      "eula",
+      expect.objectContaining({ accepted: true, version: 2.1 }),
+    );
   });
 
   it("re-aceite (v1 aceita): resumo aceito → grava v2 sem mostrar texto integral", async () => {
@@ -455,5 +504,170 @@ describe("getEulaChangeSummary / re-aceite v2", () => {
     const result = await checkEulaAcceptance("pt-BR");
     expect(result).toBe(false);
     expect(writeWorkspaceRecord).not.toHaveBeenCalled();
+  });
+});
+
+describe("EULA consulta read-only (CDC/LGPD pós-aceite)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    __setEulaPlatformForTests(null);
+    __setEulaPresenterForTests(null);
+  });
+
+  it("getCurrentEulaVersion expõe a versão vigente (título do read-only)", () => {
+    expect(getCurrentEulaVersion()).toBe(2.1);
+  });
+
+  it("openEulaReadOnly abre a janela com payload readOnly + versão atual (win/linux)", async () => {
+    __setEulaPlatformForTests("linux");
+    const opened = openEulaReadOnly("pt-BR");
+
+    expect(BrowserWindow).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Termos de Uso — v2.1" }),
+    );
+    const window = BrowserWindow.mock.results[0].value;
+
+    // did-finish-load dispara o eula:init — payload read-only
+    const onLoad = window.webContents.on.mock.calls.find(
+      ([event]) => event === "did-finish-load",
+    )[1];
+    onLoad();
+    expect(window.webContents.send).toHaveBeenCalledWith(
+      "eula:init",
+      expect.objectContaining({
+        readOnly: true,
+        version: getCurrentEulaVersion(),
+        text: expect.any(String),
+        labels: expect.objectContaining({ close: "Fechar" }),
+      }),
+    );
+
+    // Fechar a janela resolve sem gravar aceite
+    const onClosed = window.on.mock.calls.find(([event]) => event === "closed")[1];
+    onClosed();
+    await expect(opened).resolves.toBe(true);
+    expect(writeWorkspaceRecord).not.toHaveBeenCalled();
+  });
+
+  it("openEulaReadOnly NUNCA grava/re-dispara aceite (isEulaAccepted intocado)", async () => {
+    __setEulaPlatformForTests("linux");
+    const opened = openEulaReadOnly("en");
+    const window = BrowserWindow.mock.results[0].value;
+
+    const onLoad = window.webContents.on.mock.calls.find(
+      ([event]) => event === "did-finish-load",
+    )[1];
+    onLoad();
+    const onClosed = window.on.mock.calls.find(([event]) => event === "closed")[1];
+    onClosed();
+
+    await opened;
+    expect(writeWorkspaceRecord).not.toHaveBeenCalled();
+    expect(readWorkspaceRecord).not.toHaveBeenCalled();
+  });
+
+  it("openEulaReadOnly no macOS: data-URL com v2.1 e sem botões aceitar/recusar", async () => {
+    __setEulaPlatformForTests("darwin");
+    const opened = openEulaReadOnly("pt-BR");
+
+    expect(BrowserWindow).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Termos de Uso — v2.1" }),
+    );
+    const window = BrowserWindow.mock.results[0].value;
+    const html = window.loadURL.mock.calls[0][0];
+    expect(html).toContain("v2.1");
+    expect(html).toContain("Fechar");
+    expect(html).not.toContain("louvorja-eula://accept");
+    expect(html).not.toContain("louvorja-eula://decline");
+
+    const onClosed = window.on.mock.calls.find(([event]) => event === "closed")[1];
+    onClosed();
+    await expect(opened).resolves.toBe(true);
+    expect(writeWorkspaceRecord).not.toHaveBeenCalled();
+  });
+
+  it("registerEulaIpc registra o IPC eula:open e o handler abre o read-only", async () => {
+    registerEulaIpc(() => "pt-BR");
+
+    expect(ipcMain.handle).toHaveBeenCalledWith(
+      "eula:open",
+      expect.any(Function),
+    );
+    const handler = ipcMain.handle.mock.calls[0][1];
+    const result = handler();
+    expect(BrowserWindow).toHaveBeenCalled();
+    const window = BrowserWindow.mock.results[0].value;
+    const onClosed = window.on.mock.calls.find(([event]) => event === "closed")[1];
+    onClosed();
+    await expect(result).resolves.toBe(true);
+    expect(writeWorkspaceRecord).not.toHaveBeenCalled();
+  });
+
+  it("eula:open honra o locale enviado pelo renderer (en) mesmo com SO pt-BR", async () => {
+    __resetEulaIpcForTests();
+    registerEulaIpc(() => "pt-BR");
+
+    const handler = ipcMain.handle.mock.calls[0][1];
+    const result = handler(undefined, "en");
+    const window = BrowserWindow.mock.results[0].value;
+    expect(BrowserWindow.mock.calls[0][0]).toEqual(expect.objectContaining({ title: `Terms of Use — v${getCurrentEulaVersion()}` }));
+    const onClosed = window.on.mock.calls.find(([event]) => event === "closed")[1];
+    onClosed();
+    await expect(result).resolves.toBe(true);
+  });
+
+  it("eula:open honra o locale enviado pelo renderer (es) com SO en", async () => {
+    __resetEulaIpcForTests();
+    registerEulaIpc(() => "en");
+
+    const handler = ipcMain.handle.mock.calls[0][1];
+    const result = handler(undefined, "es");
+    const window = BrowserWindow.mock.results[0].value;
+    expect(BrowserWindow.mock.calls[0][0]).toEqual(expect.objectContaining({ title: `Términos de uso — v${getCurrentEulaVersion()}` }));
+    const onClosed = window.on.mock.calls.find(([event]) => event === "closed")[1];
+    onClosed();
+    await expect(result).resolves.toBe(true);
+  });
+
+  it("eula:open com locale sem EULA próprio cai em en, nunca pt-BR", async () => {
+    __resetEulaIpcForTests();
+    registerEulaIpc(() => "pt-BR");
+
+    const handler = ipcMain.handle.mock.calls[0][1];
+    const result = handler(undefined, "xx");
+    const window = BrowserWindow.mock.results[0].value;
+    expect(BrowserWindow.mock.calls[0][0]).toEqual(expect.objectContaining({ title: `Terms of Use — v${getCurrentEulaVersion()}` }));
+    const onClosed = window.on.mock.calls.find(([event]) => event === "closed")[1];
+    onClosed();
+    await expect(result).resolves.toBe(true);
+  });
+
+  it("eula:open sem locale do renderer cai no fallback do main (getLocale)", async () => {
+    __resetEulaIpcForTests();
+    registerEulaIpc(() => "pt-BR");
+
+    const handler = ipcMain.handle.mock.calls[0][1];
+    const result = handler(undefined, undefined);
+    const window = BrowserWindow.mock.results[0].value;
+    expect(BrowserWindow.mock.calls[0][0]).toEqual(expect.objectContaining({ title: `Termos de Uso — v${getCurrentEulaVersion()}` }));
+    const onClosed = window.on.mock.calls.find(([event]) => event === "closed")[1];
+    onClosed();
+    await expect(result).resolves.toBe(true);
+  });
+
+  it("eula-dialog.html suporta modo read-only (botão único Fechar, sem aceitar/recusar)", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const { fileURLToPath } = await import("node:url");
+    const html = await readFile(
+      fileURLToPath(new URL("../eula-dialog.html", import.meta.url)),
+      "utf-8",
+    );
+    expect(html).toContain('id="close"');
+    expect(html).toContain("readOnly");
+    // read-only nunca envia decisão de aceite pelo canal IPC
+    expect(html).toMatch(/readOnly[\s\S]*?window\.close\(\)/);
   });
 });

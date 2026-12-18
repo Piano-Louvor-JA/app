@@ -39,10 +39,12 @@ export const WORKSPACE_DIRS = {
   /**
    * Módulo Fundos Musicais.
    * Defaults (iguais à VPS): Media/modulos/fundos-musicais/*.mp3
-   * Usuário: Media/modulos/fundos-musicais/usuario/
+   * Usuário: Media/modulos/fundos-musicais/usuario/ (áudios e vídeos dele)
+   * Vídeos de fundo padrão: Media/modulos/fundos-musicais/sistemas/*.mp4
    */
   fundosMusicais: 'fundos-musicais',
   fundosMusicaisUsuario: 'usuario',
+  fundosMusicaisSistemas: 'sistemas',
   /**
    * Papel de parede de projeção (camada base / idle).
    * Defaults: Media/modulos/papel-de-parede-projecao/*.png

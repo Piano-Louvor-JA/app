@@ -106,7 +106,9 @@ export default {
       "albums": "Media Hub",
       "timers": "Timers",
       "utilities": "Utilities",
-      "connections": "Remote connections"
+      "connections": "Remote connections",
+
+      "community": "Topluluk",
     },
     "labels": {
       "nav": {
@@ -136,8 +138,14 @@ export default {
       "settings": {
         "transmission": "Broadcast",
         "remote": "Remote Control",
-        "palco": "Stage"
-      }
+        "palco": "Stage",
+      },
+
+      "community": {
+        "newStanza": "Yeni kıta",
+        "showLyric": "Sözleri göster",
+
+      },
     }
   },
 
@@ -278,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "Güncellemeleri denetle",
       "checking": "Denetleniyor…",
+      "eulaHint": "Kabul edilen son kullanıcı lisans sözleşmesini (EULA) görüntüle",
+      "eulaTitle": "Kullanım Koşulları (EULA)",
       "updateAvailable": "Güncelleme var",
       "updateDesktopOnly": "Yalnızca masaüstü",
       "updateError": "Güncelleme hatası",

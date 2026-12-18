@@ -106,7 +106,9 @@ export default {
       "albums": "Media Hub",
       "timers": "Timers",
       "utilities": "Utilities",
-      "connections": "Remote connections"
+      "connections": "Remote connections",
+
+      "community": "Społeczność",
     },
     "labels": {
       "nav": {
@@ -136,8 +138,14 @@ export default {
       "settings": {
         "transmission": "Broadcast",
         "remote": "Remote Control",
-        "palco": "Stage"
-      }
+        "palco": "Stage",
+      },
+
+      "community": {
+        "newStanza": "Nowa zwrotka",
+        "showLyric": "Pokaż tekst",
+
+      },
     }
   },
 
@@ -278,6 +286,8 @@ export default {
     "general": {
       "checkUpdate": "Sprawdź aktualizacje",
       "checking": "Sprawdzanie…",
+      "eulaHint": "Wyświetl zaakceptowaną licencję użytkownika (EULA)",
+      "eulaTitle": "Warunki użytkowania (EULA)",
       "updateAvailable": "Dostępna aktualizacja",
       "updateDesktopOnly": "Tylko desktop",
       "updateError": "Błąd aktualizacji",

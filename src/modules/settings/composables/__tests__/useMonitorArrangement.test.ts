@@ -131,12 +131,15 @@ describe("useMonitorArrangement", () => {
     const tile1 = result.tiles.value[0]!;
     expect(tile1.id).toBe(1);
 
+    // jsdom ≥31 exige elemento conectado ao DOM para setPointerCapture.
+    const target = document.createElement("div")
+    document.body.appendChild(target)
     // drag completo: pointerdown → move → up (commit via canvasDeltaToVirtual mock)
     result.onPointerDown(
       pointerEvent({
         clientX: 100,
         clientY: 50,
-        currentTarget: document.createElement("div"),
+        currentTarget: target,
       }),
       tile1.id,
     );
