@@ -102,5 +102,176 @@ export default {
     "title": "通知",
     "markRead": "全部标为已读",
     "empty": "暂无通知。"
+  },
+  /* F5 moderation (BD-5: copy provisória) */
+  "moderation": {
+    "report": {
+      "title": "举报内容",
+      "cocSummary": "社区行为准则要求内容荣耀上帝,并尊重他人和版权。轻度举报只会开启评估;严重举报或来自不同人的 3 次举报,会在作出决定前隐藏该内容。",
+      "groupLight": "轻度",
+      "groupGrave": "严重",
+      "reasonOptional": "原因(可选)",
+      "reasonRequired": "原因(必填,至少 {min} 个字符)",
+      "submit": "举报",
+      "sent": "举报已提交。感谢你关爱社区。",
+      "duplicate": "你已经举报过此内容。"
+    },
+    "category": {
+      "spam": "垃圾信息",
+      "outro": "其他",
+      "doutrina": "教义",
+      "improprio": "不当内容",
+      "copyright": "版权"
+    },
+    "target": {
+      "collection": "合集",
+      "music": "歌曲",
+      "edit": "更正"
+    },
+    "gm": {
+      "entry": "GM 面板",
+      "title": "GM 面板",
+      "subtitle": "为社区服务:公正、透明地评估举报。",
+      "tabReports": "举报",
+      "tabCorrections": "更正",
+      "tabMine": "我的意见",
+      "queue": "举报队列",
+      "count": "队列中有 {count} 个案件",
+      "oldest": "最早:{days} 天",
+      "overdue": "已逾期(超过 7 天)",
+      "empty": "没有待处理的举报。",
+      "denied": "你无权访问此面板。",
+      "loadError": "无法加载,请重试。",
+      "more": "加载更多",
+      "pick": "在队列中选择一个案件以查看详情。",
+      "reports": "收到的举报",
+      "reporter": "举报人 #{id}",
+      "authorHistory": "作者记录:{strikes} 次警告,{removed} 项已删除",
+      "filterType": "按类型筛选",
+      "filterCategory": "按类别筛选",
+      "allTypes": "所有类型",
+      "allCategories": "所有类别",
+      "priority": {
+        "grave": "严重",
+        "tres": "3 次举报",
+        "leve": "轻度"
+      },
+      "status": {
+        "open": "待处理",
+        "aguardando_segundo_parecer": "等待第二意见",
+        "escalado_admin": "已转交管理员",
+        "mantido": "已保留",
+        "removido": "已删除"
+      },
+      "decision": {
+        "label": "意见",
+        "mantido": "保留",
+        "removido": "删除"
+      },
+      "cocItem": "行为准则条目",
+      "note": "理由",
+      "noteMin": "请至少写 {min} 个字符。",
+      "submit": "提交意见",
+      "result": {
+        "open": "意见已记录。",
+        "aguardando_segundo_parecer": "第一意见已记录。在第二位 GM 同意之前,内容保持隐藏。",
+        "escalado_admin": "意见不一致:案件已升级至管理员。",
+        "mantido": "内容已保留,已通知举报人。",
+        "removido": "内容已删除,已将原因通知作者。"
+      },
+      "mineEmpty": "你还没有提交过意见。",
+      "diverged": "与最终决定不同"
+    },
+    "governance": {
+      "entry": "治理",
+      "title": "治理",
+      "subtitle": "12 个 Game Master 席位。担任 GM 是服事,而不是特权。",
+      "denied": "只有管理员可以访问治理页面。",
+      "seats": "席位:{total} 个中已占用 {occupied} 个",
+      "vacant": "空缺席位",
+      "decided": "已处理 {count} 件",
+      "overdue": "逾期 {count} 件",
+      "divergence": "分歧率",
+      "term": "任期至 {date}",
+      "status": {
+        "active": "在任",
+        "paused": "已暂停"
+      },
+      "alerts": "提醒",
+      "alert": {
+        "board_below_minimum": "在任 GM 少于 7 人:请启动补充程序。",
+        "queue_overdue": "队列中有超过 7 天的案件。",
+        "gm_inactive": "有 GM 已超过 30 天未活动。"
+      },
+      "manage": "管理 GM",
+      "email": "GM 邮箱",
+      "action": "操作",
+      "actions": {
+        "grant": "授予",
+        "pause": "暂停",
+        "revoke": "撤销",
+        "renew": "续任"
+      },
+      "reason": "原因(GM 会收到此文字)",
+      "reasonMin": "请至少写 {min} 个字符。",
+      "apply": "应用",
+      "done": "更改已应用。",
+      "transparency": "本月透明度",
+      "transparencyError": "无法加载本月数据。",
+      "month": "月份",
+      "reports": "举报",
+      "kept": "保留",
+      "removed": "删除",
+      "appeals": "申诉"
+    },
+    "strike": {
+      "title": "审核通知",
+      "level": "第 {n} 级警告",
+      "underReview": "申诉审核中",
+      "appeal": "申诉",
+      "appealText": "请说明为何应复核该决定(至少 {min} 个字符)",
+      "appealSend": "提交申诉",
+      "appealSent": "申诉已提交,将由管理员审核。",
+      "suspended": "发布已被暂时停止。",
+      "suspendedUntil": "发布已暂停至 {date}。",
+      "banned": "发布已被禁止。你仍可继续使用社区。",
+      "queueKept": "没有任何内容被删除:你创建的内容仍已保存。"
+    },
+    "coc": {
+      "1_1": "1.1 荣耀上帝",
+      "1_2": "1.2 高尚与最好的",
+      "1_3": "1.3 真实的属灵信息",
+      "1_4": "1.4 平衡与真诚",
+      "1_5": "1.5 文化多样性",
+      "1_6": "1.6 成员之间的尊重",
+      "2_doutrina": "2 违背教义的内容",
+      "2_improprio": "2 不当内容",
+      "2_copyright": "2 侵犯版权",
+      "2_spam": "2 垃圾信息",
+      "2_conduta": "2 不当行为"
+    },
+    "error": {
+      "conflict-of-interest": "你不能审理此案件(你是作者或举报人)。",
+      "already-opined": "你已经对此案件提交过意见。",
+      "already-decided": "此案件已作出决定。",
+      "note-too-short": "理由至少需要 20 个字符。",
+      "invalid-coc-item": "行为准则条目无效。",
+      "invalid-decision": "决定无效。",
+      "forbidden": "你没有权限执行此操作。",
+      "network": "无法连接服务器,请重试。",
+      "seat-limit": "已有 12 位在任 GM。",
+      "user-not-found": "没有使用此邮箱的账号。",
+      "role-not-found": "该用户没有此角色。",
+      "reason-too-short": "原因至少需要 10 个字符。",
+      "role-not-allowed": "此角色无法在这里更改。",
+      "account-too-new": "你的账号太新,暂时无法举报,请几天后再试。",
+      "own-content": "你不能举报自己的内容。",
+      "rate-limit": "已达到每日举报上限。",
+      "not-found": "未找到内容。",
+      "appeal-rate-limit": "已达到每日申诉上限。",
+      "text-too-short": "申诉内容太短。",
+      "generic": "出了点问题,请重试。",
+      "session-required": "请登录后继续。"
+    }
   }
 }

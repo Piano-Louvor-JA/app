@@ -102,5 +102,176 @@ export default {
     "title": "Notifiche",
     "markRead": "Segna tutte come lette",
     "empty": "Nessuna notifica qui."
+  },
+  /* F5 moderation (BD-5: copy provisória) */
+  "moderation": {
+    "report": {
+      "title": "Segnala contenuto",
+      "cocSummary": "Il Codice di Condotta della comunità chiede contenuti che glorifichino Dio e rispettino le persone e il diritto d'autore. Una segnalazione lieve apre solo una valutazione; le segnalazioni gravi o 3 segnalazioni di persone diverse nascondono il contenuto fino alla decisione.",
+      "groupLight": "Lieve",
+      "groupGrave": "Grave",
+      "reasonOptional": "Motivo (facoltativo)",
+      "reasonRequired": "Motivo (obbligatorio, min. {min} caratteri)",
+      "submit": "Segnala",
+      "sent": "Segnalazione inviata. Grazie per prenderti cura della comunità.",
+      "duplicate": "Hai già segnalato questo contenuto."
+    },
+    "category": {
+      "spam": "Spam",
+      "outro": "Altro",
+      "doutrina": "Dottrina",
+      "improprio": "Inappropriato",
+      "copyright": "Diritto d'autore"
+    },
+    "target": {
+      "collection": "Raccolta",
+      "music": "Canto",
+      "edit": "Correzione"
+    },
+    "gm": {
+      "entry": "Pannello GM",
+      "title": "Pannello GM",
+      "subtitle": "Servizio alla comunità: valuta le segnalazioni con giustizia e trasparenza.",
+      "tabReports": "Segnalazioni",
+      "tabCorrections": "Correzioni",
+      "tabMine": "I miei pareri",
+      "queue": "Coda di segnalazioni",
+      "count": "{count} caso/i in coda",
+      "oldest": "il più vecchio: {days} giorno/i",
+      "overdue": "Scaduto (oltre 7 giorni)",
+      "empty": "Nessuna segnalazione in sospeso.",
+      "denied": "Non hai accesso a questo pannello.",
+      "loadError": "Impossibile caricare. Riprova.",
+      "more": "Carica altro",
+      "pick": "Scegli un caso in coda per vedere i dettagli.",
+      "reports": "Segnalazioni ricevute",
+      "reporter": "Segnalante n. {id}",
+      "authorHistory": "Storico dell'autore: {strikes} strike, {removed} elemento/i rimosso/i",
+      "filterType": "Filtra per tipo",
+      "filterCategory": "Filtra per categoria",
+      "allTypes": "Tutti i tipi",
+      "allCategories": "Tutte le categorie",
+      "priority": {
+        "grave": "Grave",
+        "tres": "3 segnalazioni",
+        "leve": "Lieve"
+      },
+      "status": {
+        "open": "Aperto",
+        "aguardando_segundo_parecer": "In attesa del 2º parere",
+        "escalado_admin": "Passato all'admin",
+        "mantido": "Mantenuto",
+        "removido": "Rimosso"
+      },
+      "decision": {
+        "label": "Parere",
+        "mantido": "Mantieni",
+        "removido": "Rimuovi"
+      },
+      "cocItem": "Voce del Codice di Condotta",
+      "note": "Motivazione",
+      "noteMin": "Scrivi almeno {min} caratteri.",
+      "submit": "Registra parere",
+      "result": {
+        "open": "Parere registrato.",
+        "aguardando_segundo_parecer": "1º parere registrato. Il contenuto resta nascosto finché un 2º GM non concorda.",
+        "escalado_admin": "Pareri discordanti: il caso è passato all'amministratore.",
+        "mantido": "Contenuto mantenuto. Il segnalante è stato avvisato.",
+        "removido": "Contenuto rimosso. L'autore è stato avvisato con il motivo."
+      },
+      "mineEmpty": "Non hai ancora dato pareri.",
+      "diverged": "Diverso dalla decisione finale"
+    },
+    "governance": {
+      "entry": "Governance",
+      "title": "Governance",
+      "subtitle": "12 seggi di Game Master. Essere GM è servire, non un privilegio.",
+      "denied": "Solo gli amministratori accedono alla Governance.",
+      "seats": "Seggi: {occupied} su {total} occupati",
+      "vacant": "Seggio vacante",
+      "decided": "{count} deciso/i",
+      "overdue": "{count} scaduto/i",
+      "divergence": "Divergenza",
+      "term": "Mandato fino al {date}",
+      "status": {
+        "active": "Attivo",
+        "paused": "In pausa"
+      },
+      "alerts": "Avvisi",
+      "alert": {
+        "board_below_minimum": "Meno di 7 GM attivi: aprire un processo supplementare.",
+        "queue_overdue": "Ci sono casi in coda da oltre 7 giorni.",
+        "gm_inactive": "Un GM è inattivo da oltre 30 giorni."
+      },
+      "manage": "Gestisci i GM",
+      "email": "E-mail del GM",
+      "action": "Azione",
+      "actions": {
+        "grant": "Concedi",
+        "pause": "Metti in pausa",
+        "revoke": "Revoca",
+        "renew": "Rinnova"
+      },
+      "reason": "Motivo (il GM riceve questo testo)",
+      "reasonMin": "Scrivi almeno {min} caratteri.",
+      "apply": "Applica",
+      "done": "Modifica applicata.",
+      "transparency": "Trasparenza del mese",
+      "transparencyError": "Impossibile caricare i numeri del mese.",
+      "month": "Mese",
+      "reports": "Segnalazioni",
+      "kept": "Mantenuti",
+      "removed": "Rimossi",
+      "appeals": "Ricorsi"
+    },
+    "strike": {
+      "title": "Avvisi di moderazione",
+      "level": "Strike livello {n}",
+      "underReview": "Ricorso in esame",
+      "appeal": "Ricorri",
+      "appealText": "Spiega perché la decisione va rivista (min. {min} caratteri)",
+      "appealSend": "Invia ricorso",
+      "appealSent": "Ricorso inviato. Un amministratore lo esaminerà.",
+      "suspended": "Pubblicazione temporaneamente sospesa.",
+      "suspendedUntil": "Pubblicazione sospesa fino al {date}.",
+      "banned": "Pubblicazione bloccata. Puoi comunque usare la comunità.",
+      "queueKept": "Nulla è stato eliminato: ciò che hai creato resta salvato."
+    },
+    "coc": {
+      "1_1": "1.1 Glorificare Dio",
+      "1_2": "1.2 Il nobile e il migliore",
+      "1_3": "1.3 Messaggio spirituale autentico",
+      "1_4": "1.4 Equilibrio e autenticità",
+      "1_5": "1.5 Diversità culturale",
+      "1_6": "1.6 Rispetto tra i membri",
+      "2_doutrina": "2 Contenuto contrario alla dottrina",
+      "2_improprio": "2 Contenuto inappropriato",
+      "2_copyright": "2 Violazione del diritto d'autore",
+      "2_spam": "2 Spam",
+      "2_conduta": "2 Condotta inadeguata"
+    },
+    "error": {
+      "conflict-of-interest": "Non puoi giudicare questo caso (sei autore o segnalante).",
+      "already-opined": "Hai già dato un parere su questo caso.",
+      "already-decided": "Questo caso è già stato deciso.",
+      "note-too-short": "La motivazione richiede almeno 20 caratteri.",
+      "invalid-coc-item": "Voce del Codice di Condotta non valida.",
+      "invalid-decision": "Decisione non valida.",
+      "forbidden": "Non hai il permesso.",
+      "network": "Nessuna connessione al server. Riprova.",
+      "seat-limit": "Ci sono già 12 GM attivi.",
+      "user-not-found": "Nessun account con questa e-mail.",
+      "role-not-found": "Questo utente non ha quel ruolo.",
+      "reason-too-short": "Il motivo richiede almeno 10 caratteri.",
+      "role-not-allowed": "Questo ruolo non può essere modificato qui.",
+      "account-too-new": "Il tuo account è troppo recente per segnalare. Riprova tra qualche giorno.",
+      "own-content": "Non puoi segnalare il tuo contenuto.",
+      "rate-limit": "Limite giornaliero di segnalazioni raggiunto.",
+      "not-found": "Contenuto non trovato.",
+      "appeal-rate-limit": "Limite giornaliero di ricorsi raggiunto.",
+      "text-too-short": "Il testo del ricorso è troppo breve.",
+      "generic": "Qualcosa è andato storto. Riprova.",
+      "session-required": "Accedi per continuare."
+    }
   }
 }

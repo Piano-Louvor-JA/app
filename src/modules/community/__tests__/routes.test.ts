@@ -7,7 +7,7 @@ import { communityRoutes } from "../routes";
 // Adendo premium/clean (23/11): + community-tasks (view própria).
 describe("communityRoutes", () => {
 	it("define as rotas do módulo com navKey community", () => {
-		expect(communityRoutes).toHaveLength(8);
+		expect(communityRoutes).toHaveLength(10);
 		const byName = new Map(communityRoutes.map((r) => [r.name, r]));
 		for (const name of [
 			"community",

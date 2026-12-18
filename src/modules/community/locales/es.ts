@@ -102,5 +102,176 @@ export default {
     "title": "Notificaciones",
     "markRead": "Marcar todas como leídas",
     "empty": "Aún no hay notificaciones."
+  },
+  /* F5 moderation (BD-5: copy provisória) */
+  "moderation": {
+    "report": {
+      "title": "Reportar contenido",
+      "cocSummary": "El Código de Conducta de la comunidad pide contenido que glorifique a Dios y respete a las personas y los derechos de autor. Un reporte leve solo abre una evaluación; los reportes graves o 3 reportes de personas distintas ocultan el contenido hasta la decisión.",
+      "groupLight": "Leve",
+      "groupGrave": "Grave",
+      "reasonOptional": "Motivo (opcional)",
+      "reasonRequired": "Motivo (obligatorio, mín. {min} caracteres)",
+      "submit": "Reportar",
+      "sent": "Reporte enviado. Gracias por cuidar la comunidad.",
+      "duplicate": "Ya reportaste este contenido."
+    },
+    "category": {
+      "spam": "Spam",
+      "outro": "Otro",
+      "doutrina": "Doctrina",
+      "improprio": "Inapropiado",
+      "copyright": "Derechos de autor"
+    },
+    "target": {
+      "collection": "Colección",
+      "music": "Canción",
+      "edit": "Corrección"
+    },
+    "gm": {
+      "entry": "Panel del GM",
+      "title": "Panel del GM",
+      "subtitle": "Servicio a la comunidad: evalúa los reportes con justicia y transparencia.",
+      "tabReports": "Reportes",
+      "tabCorrections": "Correcciones",
+      "tabMine": "Mis dictámenes",
+      "queue": "Cola de reportes",
+      "count": "{count} caso(s) en la cola",
+      "oldest": "más antiguo: {days} día(s)",
+      "overdue": "Vencido (más de 7 días)",
+      "empty": "No hay reportes pendientes.",
+      "denied": "No tienes acceso a este panel.",
+      "loadError": "No se pudo cargar. Inténtalo de nuevo.",
+      "more": "Cargar más",
+      "pick": "Elige un caso en la cola para ver los detalles.",
+      "reports": "Reportes recibidos",
+      "reporter": "Reportante #{id}",
+      "authorHistory": "Historial del autor: {strikes} strike(s), {removed} elemento(s) eliminado(s)",
+      "filterType": "Filtrar por tipo",
+      "filterCategory": "Filtrar por categoría",
+      "allTypes": "Todos los tipos",
+      "allCategories": "Todas las categorías",
+      "priority": {
+        "grave": "Grave",
+        "tres": "3 reportes",
+        "leve": "Leve"
+      },
+      "status": {
+        "open": "Abierto",
+        "aguardando_segundo_parecer": "Esperando 2º dictamen",
+        "escalado_admin": "Escalado al admin",
+        "mantido": "Mantenido",
+        "removido": "Eliminado"
+      },
+      "decision": {
+        "label": "Dictamen",
+        "mantido": "Mantener",
+        "removido": "Eliminar"
+      },
+      "cocItem": "Punto del Código de Conducta",
+      "note": "Justificación",
+      "noteMin": "Escribe al menos {min} caracteres.",
+      "submit": "Registrar dictamen",
+      "result": {
+        "open": "Dictamen registrado.",
+        "aguardando_segundo_parecer": "1.er dictamen registrado. El contenido sigue oculto hasta que un 2.º GM esté de acuerdo.",
+        "escalado_admin": "Dictámenes distintos: el caso pasó al administrador.",
+        "mantido": "Contenido mantenido. Se avisó al reportante.",
+        "removido": "Contenido eliminado. Se avisó al autor con el motivo."
+      },
+      "mineEmpty": "Aún no has emitido dictámenes.",
+      "diverged": "Difirió de la decisión final"
+    },
+    "governance": {
+      "entry": "Gobernanza",
+      "title": "Gobernanza",
+      "subtitle": "12 sillas de Game Masters. Ser GM es servir, no un privilegio.",
+      "denied": "Solo los administradores acceden a la Gobernanza.",
+      "seats": "Sillas: {occupied} de {total} ocupadas",
+      "vacant": "Silla vacante",
+      "decided": "{count} decidido(s)",
+      "overdue": "{count} vencido(s)",
+      "divergence": "Divergencia",
+      "term": "Mandato hasta {date}",
+      "status": {
+        "active": "Activo",
+        "paused": "En pausa"
+      },
+      "alerts": "Alertas",
+      "alert": {
+        "board_below_minimum": "Menos de 7 GMs activos: abrir proceso suplementario.",
+        "queue_overdue": "Hay casos en la cola con más de 7 días.",
+        "gm_inactive": "Hay un GM sin actividad hace más de 30 días."
+      },
+      "manage": "Gestionar GMs",
+      "email": "Correo del GM",
+      "action": "Acción",
+      "actions": {
+        "grant": "Conceder",
+        "pause": "Pausar",
+        "revoke": "Revocar",
+        "renew": "Renovar"
+      },
+      "reason": "Motivo (el GM recibe este texto)",
+      "reasonMin": "Escribe al menos {min} caracteres.",
+      "apply": "Aplicar",
+      "done": "Cambio aplicado.",
+      "transparency": "Transparencia del mes",
+      "transparencyError": "No se pudieron cargar las cifras del mes.",
+      "month": "Mes",
+      "reports": "Reportes",
+      "kept": "Mantenidos",
+      "removed": "Eliminados",
+      "appeals": "Recursos"
+    },
+    "strike": {
+      "title": "Avisos de moderación",
+      "level": "Strike nivel {n}",
+      "underReview": "Recurso en análisis",
+      "appeal": "Recurrir",
+      "appealText": "Explica por qué se debe revisar la decisión (mín. {min} caracteres)",
+      "appealSend": "Enviar recurso",
+      "appealSent": "Recurso enviado. Un administrador lo analizará.",
+      "suspended": "Publicación suspendida temporalmente.",
+      "suspendedUntil": "Publicación suspendida hasta {date}.",
+      "banned": "Publicación bloqueada. Puedes seguir usando la comunidad.",
+      "queueKept": "No se borró nada: lo que creaste sigue guardado."
+    },
+    "coc": {
+      "1_1": "1.1 Glorificar a Dios",
+      "1_2": "1.2 Lo noble y lo mejor",
+      "1_3": "1.3 Mensaje espiritual genuino",
+      "1_4": "1.4 Equilibrio y autenticidad",
+      "1_5": "1.5 Diversidad cultural",
+      "1_6": "1.6 Respeto entre miembros",
+      "2_doutrina": "2 Contenido contrario a la doctrina",
+      "2_improprio": "2 Contenido inapropiado",
+      "2_copyright": "2 Violación de derechos de autor",
+      "2_spam": "2 Spam",
+      "2_conduta": "2 Conducta inadecuada"
+    },
+    "error": {
+      "conflict-of-interest": "No puedes juzgar este caso (eres autor o reportante).",
+      "already-opined": "Ya emitiste dictamen en este caso.",
+      "already-decided": "Este caso ya fue decidido.",
+      "note-too-short": "La justificación necesita al menos 20 caracteres.",
+      "invalid-coc-item": "Punto del Código de Conducta no válido.",
+      "invalid-decision": "Decisión no válida.",
+      "forbidden": "No tienes permiso para esto.",
+      "network": "Sin conexión con el servidor. Inténtalo de nuevo.",
+      "seat-limit": "Ya hay 12 GMs activos.",
+      "user-not-found": "No hay cuenta con este correo.",
+      "role-not-found": "Este usuario no tiene ese rol.",
+      "reason-too-short": "El motivo necesita al menos 10 caracteres.",
+      "role-not-allowed": "Este rol no se puede cambiar aquí.",
+      "account-too-new": "Tu cuenta es demasiado nueva para reportar. Inténtalo en unos días.",
+      "own-content": "No puedes reportar tu propio contenido.",
+      "rate-limit": "Límite diario de reportes alcanzado.",
+      "not-found": "Contenido no encontrado.",
+      "appeal-rate-limit": "Límite diario de recursos alcanzado.",
+      "text-too-short": "El texto del recurso es demasiado corto.",
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "session-required": "Inicia sesión para continuar."
+    }
   }
 }

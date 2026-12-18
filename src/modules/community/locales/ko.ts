@@ -102,5 +102,176 @@ export default {
     "title": "알림",
     "markRead": "모두 읽음으로 표시",
     "empty": "아직 알림이 없습니다."
+  },
+  /* F5 moderation (BD-5: copy provisória) */
+  "moderation": {
+    "report": {
+      "title": "콘텐츠 신고",
+      "cocSummary": "커뮤니티 행동 강령은 하나님을 영화롭게 하고 사람과 저작권을 존중하는 콘텐츠를 요구합니다. 가벼운 신고는 검토만 시작하며, 심각한 신고 또는 서로 다른 3명의 신고는 결정이 날 때까지 콘텐츠를 숨깁니다.",
+      "groupLight": "경미",
+      "groupGrave": "심각",
+      "reasonOptional": "사유(선택)",
+      "reasonRequired": "사유(필수, 최소 {min}자)",
+      "submit": "신고",
+      "sent": "신고가 접수되었습니다. 커뮤니티를 아껴 주셔서 감사합니다.",
+      "duplicate": "이미 이 콘텐츠를 신고했습니다."
+    },
+    "category": {
+      "spam": "스팸",
+      "outro": "기타",
+      "doutrina": "교리",
+      "improprio": "부적절",
+      "copyright": "저작권"
+    },
+    "target": {
+      "collection": "컬렉션",
+      "music": "곡",
+      "edit": "수정"
+    },
+    "gm": {
+      "entry": "GM 패널",
+      "title": "GM 패널",
+      "subtitle": "커뮤니티를 위한 봉사: 신고를 공정하고 투명하게 심사하세요.",
+      "tabReports": "신고",
+      "tabCorrections": "수정",
+      "tabMine": "내 의견",
+      "queue": "신고 대기열",
+      "count": "대기열 {count}건",
+      "oldest": "가장 오래됨: {days}일",
+      "overdue": "기한 초과(7일 이상)",
+      "empty": "대기 중인 신고가 없습니다.",
+      "denied": "이 패널에 접근할 권한이 없습니다.",
+      "loadError": "불러오지 못했습니다. 다시 시도하세요.",
+      "more": "더 불러오기",
+      "pick": "대기열에서 사건을 선택하면 세부 정보가 표시됩니다.",
+      "reports": "접수된 신고",
+      "reporter": "신고자 #{id}",
+      "authorHistory": "작성자 이력: 스트라이크 {strikes}건, 삭제된 항목 {removed}건",
+      "filterType": "유형별 필터",
+      "filterCategory": "범주별 필터",
+      "allTypes": "모든 유형",
+      "allCategories": "모든 범주",
+      "priority": {
+        "grave": "심각",
+        "tres": "신고 3건",
+        "leve": "경미"
+      },
+      "status": {
+        "open": "접수",
+        "aguardando_segundo_parecer": "두 번째 의견 대기",
+        "escalado_admin": "관리자에게 이관",
+        "mantido": "유지",
+        "removido": "삭제"
+      },
+      "decision": {
+        "label": "의견",
+        "mantido": "유지",
+        "removido": "삭제"
+      },
+      "cocItem": "행동 강령 항목",
+      "note": "사유",
+      "noteMin": "최소 {min}자 이상 작성하세요.",
+      "submit": "의견 등록",
+      "result": {
+        "open": "의견이 등록되었습니다.",
+        "aguardando_segundo_parecer": "첫 번째 의견이 등록되었습니다. 두 번째 GM이 동의할 때까지 콘텐츠는 숨겨진 상태로 유지됩니다.",
+        "escalado_admin": "의견이 엇갈려 사건이 관리자에게 넘어갔습니다.",
+        "mantido": "콘텐츠를 유지했습니다. 신고자에게 알렸습니다.",
+        "removido": "콘텐츠를 삭제했습니다. 작성자에게 사유와 함께 알렸습니다."
+      },
+      "mineEmpty": "아직 의견을 등록하지 않았습니다.",
+      "diverged": "최종 결정과 달랐음"
+    },
+    "governance": {
+      "entry": "거버넌스",
+      "title": "거버넌스",
+      "subtitle": "Game Master 12석. GM이 된다는 것은 특권이 아니라 섬김입니다.",
+      "denied": "거버넌스는 관리자만 이용할 수 있습니다.",
+      "seats": "좌석: {total}석 중 {occupied}석 사용 중",
+      "vacant": "빈 좌석",
+      "decided": "처리 {count}건",
+      "overdue": "기한 초과 {count}건",
+      "divergence": "이견 비율",
+      "term": "임기 {date}까지",
+      "status": {
+        "active": "활성",
+        "paused": "일시 중지"
+      },
+      "alerts": "알림",
+      "alert": {
+        "board_below_minimum": "활성 GM이 7명 미만: 보충 절차를 시작하세요.",
+        "queue_overdue": "대기열에 7일이 넘은 사건이 있습니다.",
+        "gm_inactive": "30일 넘게 활동이 없는 GM이 있습니다."
+      },
+      "manage": "GM 관리",
+      "email": "GM 이메일",
+      "action": "작업",
+      "actions": {
+        "grant": "부여",
+        "pause": "일시 중지",
+        "revoke": "철회",
+        "renew": "갱신"
+      },
+      "reason": "사유(GM이 이 내용을 받습니다)",
+      "reasonMin": "최소 {min}자 이상 작성하세요.",
+      "apply": "적용",
+      "done": "변경이 적용되었습니다.",
+      "transparency": "이번 달 투명성 보고",
+      "transparencyError": "이번 달 수치를 불러오지 못했습니다.",
+      "month": "월",
+      "reports": "신고",
+      "kept": "유지",
+      "removed": "삭제",
+      "appeals": "이의 신청"
+    },
+    "strike": {
+      "title": "운영 알림",
+      "level": "스트라이크 {n}단계",
+      "underReview": "이의 신청 검토 중",
+      "appeal": "이의 신청",
+      "appealText": "결정을 재검토해야 하는 이유를 설명하세요(최소 {min}자)",
+      "appealSend": "이의 신청 보내기",
+      "appealSent": "이의 신청이 접수되었습니다. 관리자가 검토합니다.",
+      "suspended": "게시가 일시적으로 정지되었습니다.",
+      "suspendedUntil": "{date}까지 게시가 정지되었습니다.",
+      "banned": "게시가 차단되었습니다. 커뮤니티 이용은 계속할 수 있습니다.",
+      "queueKept": "삭제된 것은 없습니다. 만든 내용은 그대로 저장되어 있습니다."
+    },
+    "coc": {
+      "1_1": "1.1 하나님을 영화롭게 함",
+      "1_2": "1.2 고결하고 최선인 것",
+      "1_3": "1.3 진정한 영적 메시지",
+      "1_4": "1.4 균형과 진정성",
+      "1_5": "1.5 문화적 다양성",
+      "1_6": "1.6 구성원 간의 존중",
+      "2_doutrina": "2 교리에 어긋나는 콘텐츠",
+      "2_improprio": "2 부적절한 콘텐츠",
+      "2_copyright": "2 저작권 침해",
+      "2_spam": "2 스팸",
+      "2_conduta": "2 부적절한 행위"
+    },
+    "error": {
+      "conflict-of-interest": "이 사건은 심사할 수 없습니다(작성자 또는 신고자입니다).",
+      "already-opined": "이미 이 사건에 의견을 등록했습니다.",
+      "already-decided": "이 사건은 이미 결정되었습니다.",
+      "note-too-short": "사유는 최소 20자 이상이어야 합니다.",
+      "invalid-coc-item": "행동 강령 항목이 올바르지 않습니다.",
+      "invalid-decision": "올바르지 않은 결정입니다.",
+      "forbidden": "권한이 없습니다.",
+      "network": "서버에 연결할 수 없습니다. 다시 시도하세요.",
+      "seat-limit": "이미 활성 GM이 12명입니다.",
+      "user-not-found": "이 이메일의 계정이 없습니다.",
+      "role-not-found": "이 사용자에게 해당 역할이 없습니다.",
+      "reason-too-short": "사유는 최소 10자 이상이어야 합니다.",
+      "role-not-allowed": "이 역할은 여기서 변경할 수 없습니다.",
+      "account-too-new": "계정이 너무 새로워 신고할 수 없습니다. 며칠 뒤에 시도하세요.",
+      "own-content": "본인의 콘텐츠는 신고할 수 없습니다.",
+      "rate-limit": "하루 신고 한도에 도달했습니다.",
+      "not-found": "콘텐츠를 찾을 수 없습니다.",
+      "appeal-rate-limit": "하루 이의 신청 한도에 도달했습니다.",
+      "text-too-short": "이의 신청 내용이 너무 짧습니다.",
+      "generic": "문제가 발생했습니다. 다시 시도하세요.",
+      "session-required": "계속하려면 로그인하세요."
+    }
   }
 }

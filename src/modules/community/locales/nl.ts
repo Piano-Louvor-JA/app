@@ -102,5 +102,176 @@ export default {
     "title": "Meldingen",
     "markRead": "Alles als gelezen markeren",
     "empty": "Geen meldingen hier."
+  },
+  /* F5 moderation (BD-5: copy provisória) */
+  "moderation": {
+    "report": {
+      "title": "Inhoud melden",
+      "cocSummary": "De gedragscode van de gemeenschap vraagt om inhoud die God verheerlijkt en mensen en auteursrecht respecteert. Een lichte melding start alleen een beoordeling; ernstige meldingen of 3 meldingen van verschillende mensen verbergen de inhoud tot er een besluit is.",
+      "groupLight": "Licht",
+      "groupGrave": "Ernstig",
+      "reasonOptional": "Reden (optioneel)",
+      "reasonRequired": "Reden (verplicht, min. {min} tekens)",
+      "submit": "Melden",
+      "sent": "Melding verzonden. Bedankt dat je zorgt voor de gemeenschap.",
+      "duplicate": "Je hebt deze inhoud al gemeld."
+    },
+    "category": {
+      "spam": "Spam",
+      "outro": "Anders",
+      "doutrina": "Leer",
+      "improprio": "Ongepast",
+      "copyright": "Auteursrecht"
+    },
+    "target": {
+      "collection": "Collectie",
+      "music": "Lied",
+      "edit": "Correctie"
+    },
+    "gm": {
+      "entry": "GM-paneel",
+      "title": "GM-paneel",
+      "subtitle": "Dienst aan de gemeenschap: beoordeel meldingen eerlijk en transparant.",
+      "tabReports": "Meldingen",
+      "tabCorrections": "Correcties",
+      "tabMine": "Mijn oordelen",
+      "queue": "Meldingswachtrij",
+      "count": "{count} zaak/zaken in de wachtrij",
+      "oldest": "oudste: {days} dag(en)",
+      "overdue": "Verlopen (meer dan 7 dagen)",
+      "empty": "Geen openstaande meldingen.",
+      "denied": "Je hebt geen toegang tot dit paneel.",
+      "loadError": "Laden mislukt. Probeer het opnieuw.",
+      "more": "Meer laden",
+      "pick": "Kies een zaak in de wachtrij voor details.",
+      "reports": "Ontvangen meldingen",
+      "reporter": "Melder #{id}",
+      "authorHistory": "Geschiedenis van de auteur: {strikes} strike(s), {removed} verwijderd(e) item(s)",
+      "filterType": "Filteren op type",
+      "filterCategory": "Filteren op categorie",
+      "allTypes": "Alle typen",
+      "allCategories": "Alle categorieën",
+      "priority": {
+        "grave": "Ernstig",
+        "tres": "3 meldingen",
+        "leve": "Licht"
+      },
+      "status": {
+        "open": "Open",
+        "aguardando_segundo_parecer": "Wacht op 2e oordeel",
+        "escalado_admin": "Doorgezet naar admin",
+        "mantido": "Behouden",
+        "removido": "Verwijderd"
+      },
+      "decision": {
+        "label": "Oordeel",
+        "mantido": "Behouden",
+        "removido": "Verwijderen"
+      },
+      "cocItem": "Punt van de gedragscode",
+      "note": "Motivering",
+      "noteMin": "Schrijf minstens {min} tekens.",
+      "submit": "Oordeel opslaan",
+      "result": {
+        "open": "Oordeel opgeslagen.",
+        "aguardando_segundo_parecer": "1e oordeel opgeslagen. De inhoud blijft verborgen tot een 2e GM het eens is.",
+        "escalado_admin": "Oordelen verschillen: de zaak ging naar de beheerder.",
+        "mantido": "Inhoud behouden. De melder is op de hoogte gebracht.",
+        "removido": "Inhoud verwijderd. De auteur is met de reden op de hoogte gebracht."
+      },
+      "mineEmpty": "Je hebt nog geen oordelen gegeven.",
+      "diverged": "Week af van het definitieve besluit"
+    },
+    "governance": {
+      "entry": "Bestuur",
+      "title": "Bestuur",
+      "subtitle": "12 zetels voor Game Masters. GM zijn is dienen, geen voorrecht.",
+      "denied": "Alleen beheerders hebben toegang tot het Bestuur.",
+      "seats": "Zetels: {occupied} van {total} bezet",
+      "vacant": "Vacante zetel",
+      "decided": "{count} beslist",
+      "overdue": "{count} verlopen",
+      "divergence": "Afwijking",
+      "term": "Mandaat tot {date}",
+      "status": {
+        "active": "Actief",
+        "paused": "Gepauzeerd"
+      },
+      "alerts": "Waarschuwingen",
+      "alert": {
+        "board_below_minimum": "Minder dan 7 actieve GM's: open een aanvullend proces.",
+        "queue_overdue": "Er staan zaken in de wachtrij van meer dan 7 dagen.",
+        "gm_inactive": "Een GM is al meer dan 30 dagen inactief."
+      },
+      "manage": "GM's beheren",
+      "email": "E-mail van de GM",
+      "action": "Actie",
+      "actions": {
+        "grant": "Toekennen",
+        "pause": "Pauzeren",
+        "revoke": "Intrekken",
+        "renew": "Verlengen"
+      },
+      "reason": "Reden (de GM ontvangt deze tekst)",
+      "reasonMin": "Schrijf minstens {min} tekens.",
+      "apply": "Toepassen",
+      "done": "Wijziging toegepast.",
+      "transparency": "Transparantie van de maand",
+      "transparencyError": "De cijfers van de maand konden niet worden geladen.",
+      "month": "Maand",
+      "reports": "Meldingen",
+      "kept": "Behouden",
+      "removed": "Verwijderd",
+      "appeals": "Beroepen"
+    },
+    "strike": {
+      "title": "Moderatiemeldingen",
+      "level": "Strike niveau {n}",
+      "underReview": "Beroep in behandeling",
+      "appeal": "In beroep gaan",
+      "appealText": "Leg uit waarom het besluit herzien moet worden (min. {min} tekens)",
+      "appealSend": "Beroep indienen",
+      "appealSent": "Beroep verzonden. Een beheerder bekijkt het.",
+      "suspended": "Publiceren tijdelijk geschorst.",
+      "suspendedUntil": "Publiceren geschorst tot {date}.",
+      "banned": "Publiceren geblokkeerd. Je kunt de gemeenschap nog steeds gebruiken.",
+      "queueKept": "Er is niets verwijderd: wat je hebt gemaakt blijft bewaard."
+    },
+    "coc": {
+      "1_1": "1.1 God verheerlijken",
+      "1_2": "1.2 Het nobele en het beste",
+      "1_3": "1.3 Oprechte geestelijke boodschap",
+      "1_4": "1.4 Evenwicht en echtheid",
+      "1_5": "1.5 Culturele diversiteit",
+      "1_6": "1.6 Respect tussen leden",
+      "2_doutrina": "2 Inhoud tegen de leer",
+      "2_improprio": "2 Ongepaste inhoud",
+      "2_copyright": "2 Schending van auteursrecht",
+      "2_spam": "2 Spam",
+      "2_conduta": "2 Ongepast gedrag"
+    },
+    "error": {
+      "conflict-of-interest": "Je kunt deze zaak niet beoordelen (je bent auteur of melder).",
+      "already-opined": "Je hebt al een oordeel over deze zaak gegeven.",
+      "already-decided": "Deze zaak is al beslist.",
+      "note-too-short": "De motivering heeft minstens 20 tekens nodig.",
+      "invalid-coc-item": "Ongeldig punt van de gedragscode.",
+      "invalid-decision": "Ongeldig besluit.",
+      "forbidden": "Je hebt hier geen toestemming voor.",
+      "network": "Geen verbinding met de server. Probeer het opnieuw.",
+      "seat-limit": "Er zijn al 12 actieve GM's.",
+      "user-not-found": "Geen account met dit e-mailadres.",
+      "role-not-found": "Deze gebruiker heeft die rol niet.",
+      "reason-too-short": "De reden heeft minstens 10 tekens nodig.",
+      "role-not-allowed": "Deze rol kan hier niet worden gewijzigd.",
+      "account-too-new": "Je account is te nieuw om te melden. Probeer het over een paar dagen.",
+      "own-content": "Je kunt je eigen inhoud niet melden.",
+      "rate-limit": "Dagelijkse meldingslimiet bereikt.",
+      "not-found": "Inhoud niet gevonden.",
+      "appeal-rate-limit": "Dagelijkse beroepslimiet bereikt.",
+      "text-too-short": "De beroepstekst is te kort.",
+      "generic": "Er ging iets mis. Probeer het opnieuw.",
+      "session-required": "Meld je aan om verder te gaan."
+    }
   }
 }

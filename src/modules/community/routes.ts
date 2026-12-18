@@ -76,4 +76,19 @@ export const communityRoutes: RouteRecordRaw[] = [
 			navKey: "community",
 		},
 	},
+	{
+		// F5 RF-2.x: Painel do GM (uma entrada; abas Reports | Correções).
+		// Guard = conforto de UI; a barreira real é o 403 do servidor.
+		path: "community/gm",
+		name: "community-gm",
+		component: () => import("./views/GmPanelView.vue"),
+		meta: { navKey: "community", requiresCommunityRole: "gm" },
+	},
+	{
+		// F5 RF-5.x: Governança (admin).
+		path: "community/governance",
+		name: "community-governance",
+		component: () => import("./views/GovernanceView.vue"),
+		meta: { navKey: "community", requiresCommunityRole: "admin" },
+	},
 ];

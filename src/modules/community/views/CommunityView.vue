@@ -3,8 +3,10 @@ import { GlassCard } from "@design-system/index";
 import { authTokenAsync, getAuthSession } from "@modules/media/services/auth-client";
 import { getAuthReadiness } from "@modules/auth/services/firebase-client";
 
-import ReportDialog from "../components/ReportDialog.vue";
+import ContentReportDialog from "../components/ContentReportDialog.vue";
 import BlockedAuthorsDialog from "../components/BlockedAuthorsDialog.vue";
+import CommunityRoleEntries from "../components/CommunityRoleEntries.vue";
+import StrikeBanner from "../components/StrikeBanner.vue";
 import { blockAuthor } from "../services/blocks";
 import { appConfirm } from "@shared/composables/useAppConfirm";
 import { storeToRefs } from "pinia";
@@ -223,6 +225,14 @@ async function closeBlockedDialog(changed: boolean): Promise<void> {
 	if (changed) await load();
 }
 
+/** F5: relato aceito pela API nova — avisa e recarrega (servidor decide se oculta). */
+async function onReportDone(res?: { duplicate: boolean }): Promise<void> {
+	reportTarget.value = null;
+	notifyOwner(t(res?.duplicate ? "moderation.report.duplicate" : "moderation.report.sent"));
+	await load();
+}
+
+/** @deprecated legado (rota antiga /collections/:id/report) — mantido p/ compat/testes. */
 async function submitReport(reason: string) {
 	const target = reportTarget.value;
 	if (!target) return;
@@ -471,6 +481,8 @@ onMounted(() => {
         >
           <i class="ti ti-trophy" aria-hidden="true" />
         </button>
+        <!-- F5 RF-0.5: Painel do GM / Governança só para quem tem o papel -->
+        <CommunityRoleEntries />
         <a
           :href="cocLink"
           target="_blank"
@@ -500,6 +512,9 @@ onMounted(() => {
         class="community-view__my-edits"
       />
     </header>
+
+    <!-- F5 RF-4.5: transparência do autor (strikes + suspensão de publicar) -->
+    <StrikeBanner v-if="isLogged" />
 
     <!-- (tarefas semanais foram para view própria /community/tasks) -->
 
@@ -823,11 +838,14 @@ onMounted(() => {
       @mark-read="notifications = []"
     />
 
-    <ReportDialog
+    <!-- F5 RF-1.5: categoria leve/grave + resumo do CoC; servidor decide a ocultação -->
+    <ContentReportDialog
       :open="reportTarget !== null"
-      :collection-name="reportTarget?.name"
+      target-type="collection"
+      :target-id="reportTarget?.id ?? 0"
+      :target-name="reportTarget?.name"
       @close="reportTarget = null"
-      @submit="submitReport"
+      @done="onReportDone"
     />
 
     <BlockedAuthorsDialog :open="blockedDialogOpen" @close="closeBlockedDialog" />
