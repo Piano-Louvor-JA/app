@@ -22,3 +22,12 @@ export async function refreshRoles(opts: { force?: boolean } = {}): Promise<void
     /* fail-stale: mantém o último estado */
   }
 }
+
+/** Assina mudanças de papel (fail-closed: sem o helper, nenhuma assinatura). */
+export function onRolesChanged(fn: () => void): () => void {
+  try {
+    return typeof auth.onRolesChanged === 'function' ? auth.onRolesChanged(fn) : () => {}
+  } catch {
+    return () => {}
+  }
+}

@@ -9,7 +9,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
-import { refreshRoles } from '../services/community-roles'
+import { onRolesChanged, refreshRoles } from '../services/community-roles'
 import { visibleCommunityEntries, type CommunityEntry } from '../services/community-role-guard'
 
 const { t } = useI18n()
@@ -29,12 +29,19 @@ function onFocus(): void {
   void revalidate()
 }
 
+let stopWatching: () => void = () => {}
+
 onMounted(() => {
   sync() // pinta já com o que a sessão tem
   void revalidate()
   window.addEventListener('focus', onFocus)
+  // refresh feito em outro lugar (guard de rota/403) também atualiza o menu
+  stopWatching = onRolesChanged(sync)
 })
-onBeforeUnmount(() => window.removeEventListener('focus', onFocus))
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', onFocus)
+  stopWatching()
+})
 </script>
 
 <template>

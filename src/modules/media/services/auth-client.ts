@@ -80,6 +80,22 @@ export function hasCommunityRole(role: 'admin' | 'gm'): boolean {
 
 let rolesInFlight: Promise<void> | null = null
 
+// UIs montadas (menu da Comunidade) reagem a mudança de papéis feita por
+// QUALQUER refresh (guard de rota, foco, 403) — sem isso a revogação só
+// aparecia no próximo mount/foco (achado da prova no Electron, AC-2).
+const rolesListeners = new Set<() => void>()
+export function onRolesChanged(fn: () => void): () => void {
+  rolesListeners.add(fn)
+  return () => rolesListeners.delete(fn)
+}
+const sameRoles = (a: CommunityRole[] = [], b: CommunityRole[] = []): boolean =>
+  JSON.stringify(a.map(r => [r.role, r.status])) === JSON.stringify(b.map(r => [r.role, r.status]))
+function commitRoles(current: AuthSession, roles: CommunityRole[]): void {
+  const changed = !sameRoles(current.roles, roles)
+  saveSession({ ...current, roles, rolesFetchedAt: Date.now() })
+  if (changed) rolesListeners.forEach(fn => fn())
+}
+
 /**
  * RF-0.2 / AC-2: revalida os papéis em GET /auth/me. Respeita o TTL de 10 min
  * (`force` ignora: abertura do app, foco, 403). Falha de rede/5xx mantém o
@@ -100,7 +116,7 @@ export function refreshRoles(opts: { force?: boolean } = {}): Promise<void> {
       const current = getAuthSession()
       if (!current || current.token !== session.token) return // trocou de conta no meio
       if (response.status === 401) {
-        saveSession({ ...current, roles: [], rolesFetchedAt: Date.now() })
+        commitRoles(current, [])
         return
       }
       if (!response.ok) return
@@ -108,7 +124,7 @@ export function refreshRoles(opts: { force?: boolean } = {}): Promise<void> {
       const roles = Array.isArray(json.roles)
         ? (json.roles as CommunityRole[]).filter(r => (r.role === 'admin' || r.role === 'gm') && (r.status === 'active' || r.status === 'paused'))
         : []
-      saveSession({ ...current, roles, rolesFetchedAt: Date.now() })
+      commitRoles(current, roles)
     } catch {
       // fail-stale: mantém o último estado conhecido
     } finally {
