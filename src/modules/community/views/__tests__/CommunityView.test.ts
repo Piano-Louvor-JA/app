@@ -554,7 +554,8 @@ describe("CommunityView — interação de UI (paginação DOM, cópia via botã
 		const wrapper = await mountView();
 		await wrapper.find(".community-view__report-btn").trigger("click");
 		await flushPromises();
-		const dlg = document.body.querySelector(".report-dialog");
+		// F5 RF-1.5: o dialog de report agora é o ContentReportDialog (categorias)
+		const dlg = document.body.querySelector('[data-testid="report-dialog"]');
 		expect(dlg).not.toBeNull();
 		expect(dlg?.textContent).toContain("Coletanea P1");
 	});
@@ -612,13 +613,13 @@ describe("CommunityView — interação de UI (paginação DOM, cópia via botã
 		expect(wrapper.find(".community-view__pagination").exists()).toBe(false);
 	});
 
-	it("ReportDialog: fechar pelo dialog limpa reportTarget", async () => {
+	it("ContentReportDialog: fechar pelo dialog limpa reportTarget", async () => {
 		const wrapper = await mountView();
 		wrapper.vm.openReport(wrapper.vm.collections[0]);
 		await flushPromises();
 		expect(wrapper.vm.reportTarget).not.toBeNull();
 		// fecha via componente (comportamento idêntico ao backdrop click)
-		const dlgComp = wrapper.findComponent({ name: "ReportDialog" });
+		const dlgComp = wrapper.findComponent({ name: "ContentReportDialog" });
 		dlgComp.vm.$emit("close");
 		await flushPromises();
 		expect(wrapper.vm.reportTarget).toBeNull();

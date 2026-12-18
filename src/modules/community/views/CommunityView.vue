@@ -3,7 +3,7 @@ import { GlassCard } from "@design-system/index";
 import { authTokenAsync, getAuthSession } from "@modules/media/services/auth-client";
 import { getAuthReadiness } from "@modules/auth/services/firebase-client";
 
-import ReportDialog from "../components/ReportDialog.vue";
+import ContentReportDialog from "../components/ContentReportDialog.vue";
 import BlockedAuthorsDialog from "../components/BlockedAuthorsDialog.vue";
 import CommunityRoleEntries from "../components/CommunityRoleEntries.vue";
 import StrikeBanner from "../components/StrikeBanner.vue";
@@ -225,6 +225,14 @@ async function closeBlockedDialog(changed: boolean): Promise<void> {
 	if (changed) await load();
 }
 
+/** F5: relato aceito pela API nova — avisa e recarrega (servidor decide se oculta). */
+async function onReportDone(res?: { duplicate: boolean }): Promise<void> {
+	reportTarget.value = null;
+	notifyOwner(t(res?.duplicate ? "moderation.report.duplicate" : "moderation.report.sent"));
+	await load();
+}
+
+/** @deprecated legado (rota antiga /collections/:id/report) — mantido p/ compat/testes. */
 async function submitReport(reason: string) {
 	const target = reportTarget.value;
 	if (!target) return;
@@ -830,11 +838,14 @@ onMounted(() => {
       @mark-read="notifications = []"
     />
 
-    <ReportDialog
+    <!-- F5 RF-1.5: categoria leve/grave + resumo do CoC; servidor decide a ocultação -->
+    <ContentReportDialog
       :open="reportTarget !== null"
-      :collection-name="reportTarget?.name"
+      target-type="collection"
+      :target-id="reportTarget?.id ?? 0"
+      :target-name="reportTarget?.name"
       @close="reportTarget = null"
-      @submit="submitReport"
+      @done="onReportDone"
     />
 
     <BlockedAuthorsDialog :open="blockedDialogOpen" @close="closeBlockedDialog" />
