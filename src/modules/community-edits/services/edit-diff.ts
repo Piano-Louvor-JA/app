@@ -39,6 +39,10 @@ export function normalizeSlides(slides: ReadonlyArray<RawSlide>): Array<{ lyric:
   return slides.map((s) => ({ lyric: s.lyric, time: fmt(s.time), timeEnd: fmt(s.timeEnd) }))
 }
 
+const tm = (v: string | null | undefined): string => v || ''
+const plainWords = (text: string, changed = false): DiffWord[] =>
+  norm(text).split(' ').filter(Boolean).map((w) => ({ text: w, changed }))
+
 const norm = (s: string): string => s.normalize('NFC').replace(/\s+/g, ' ').trim()
 
 /** "MM:SS.mmm" | "MM:SS" | "HH:MM:SS.mmm" → ms; inválido → null. */
@@ -87,17 +91,18 @@ const delta = (before?: string | null, after?: string | null): number => {
 
 function pairRow(o: DiffSlide, p: DiffSlide): DiffRow {
   const textChanged = norm(o.lyric) !== norm(p.lyric)
-  const timeChanged = (o.time ?? '') !== (p.time ?? '')
+  const timeChanged = (tm(o.time)) !== (tm(p.time))
   return {
     kind: textChanged || timeChanged ? 'changed' : 'same',
     beforeText: o.lyric,
     afterText: p.lyric,
-    before: o.time ?? '',
-    after: p.time ?? '',
+    before: tm(o.time),
+    after: tm(p.time),
     deltaMs: delta(o.time, p.time),
     textChanged,
     timeChanged,
-    words: wordDiff(o.lyric, p.lyric),
+    // LCS por palavra só quando o texto mudou: estrofe igual não paga O(n·m).
+    words: textChanged ? wordDiff(o.lyric, p.lyric) : plainWords(p.lyric),
   }
 }
 
@@ -143,12 +148,12 @@ function gapRows(o: DiffSlide[], p: DiffSlide[]): DiffRow[] {
       kind: 'split' as const,
       beforeText: o[0]!.lyric,
       afterText: s.lyric,
-      before: o[0]!.time ?? '',
-      after: s.time ?? '',
+      before: tm(o[0]!.time),
+      after: tm(s.time),
       deltaMs: delta(o[0]!.time, s.time),
       textChanged: false,
-      timeChanged: (o[0]!.time ?? '') !== (s.time ?? ''),
-      words: norm(s.lyric).split(' ').filter(Boolean).map((text) => ({ text, changed: false })),
+      timeChanged: (tm(o[0]!.time)) !== (tm(s.time)),
+      words: plainWords(s.lyric),
     }))
   }
   // mesclar: ≥2 oficiais → 1 proposta
@@ -158,12 +163,12 @@ function gapRows(o: DiffSlide[], p: DiffSlide[]): DiffRow[] {
         kind: 'merged',
         beforeText: o.map((x) => x.lyric).join('\n'),
         afterText: p[0]!.lyric,
-        before: o[0]!.time ?? '',
-        after: p[0]!.time ?? '',
+        before: tm(o[0]!.time),
+        after: tm(p[0]!.time),
         deltaMs: delta(o[0]!.time, p[0]!.time),
         textChanged: false,
-        timeChanged: (o[0]!.time ?? '') !== (p[0]!.time ?? ''),
-        words: norm(p[0]!.lyric).split(' ').filter(Boolean).map((text) => ({ text, changed: false })),
+        timeChanged: (tm(o[0]!.time)) !== (tm(p[0]!.time)),
+        words: plainWords(p[0]!.lyric),
       },
     ]
   }
@@ -176,12 +181,12 @@ function gapRows(o: DiffSlide[], p: DiffSlide[]): DiffRow[] {
     if (a && b) rows.push(pairRow(a, b))
     else if (b)
       rows.push({
-        kind: 'added', beforeText: '', afterText: b.lyric, before: '', after: b.time ?? '', deltaMs: 0,
-        textChanged: true, timeChanged: false, words: norm(b.lyric).split(' ').filter(Boolean).map((text) => ({ text, changed: true })),
+        kind: 'added', beforeText: '', afterText: b.lyric, before: '', after: tm(b.time), deltaMs: 0,
+        textChanged: true, timeChanged: false, words: plainWords(b.lyric, true),
       })
-    else if (a)
+    else
       rows.push({
-        kind: 'removed', beforeText: a.lyric, afterText: '', before: a.time ?? '', after: '', deltaMs: 0,
+        kind: 'removed', beforeText: a!.lyric, afterText: '', before: tm(a!.time), after: '', deltaMs: 0,
         textChanged: true, timeChanged: false, words: [],
       })
   }
@@ -194,9 +199,9 @@ export function countChanged(rows: DiffRow[]): { stanzas: number; timing: number
   let timing = 0
   for (const r of rows) {
     if (r.kind === 'same') continue
-    if (r.textChanged || r.kind === 'added' || r.kind === 'removed') stanzas++
+    // split/merged têm textChanged=false mas mexem na estrutura: contam como estrofe alterada.
+    if (r.textChanged || r.kind === 'split' || r.kind === 'merged') stanzas++
     else if (r.timeChanged) timing++
-    else if (r.kind === 'split' || r.kind === 'merged') stanzas++
   }
   return { stanzas, timing }
 }

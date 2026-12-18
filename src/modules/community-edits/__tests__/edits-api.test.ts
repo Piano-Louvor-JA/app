@@ -51,3 +51,39 @@ describe('edits-api', () => {
     expect(await listPublicEdits({})).toEqual({ edits: [], nextCursor: null, error: 'offline' });
   });
 });
+
+describe('edits-api — ramos de erro', () => {
+  it('listPublicEdits: HTTP não-ok vira erro explícito', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail(500)));
+    expect(await listPublicEdits({})).toEqual({ edits: [], nextCursor: null, error: 'api error 500' });
+  });
+  it('listPublicEdits: erro não-Error vira "network error"', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue('boom'));
+    expect(await listPublicEdits({})).toEqual({ edits: [], nextCursor: null, error: 'network error' });
+  });
+  it('getPublicEdit: 404 → null; rede caída → null', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(fail(404)).mockRejectedValueOnce(new Error('x')));
+    expect(await getPublicEdit(1)).toBeNull();
+    expect(await getPublicEdit(1)).toBeNull();
+  });
+  it('listQueue: 200 com array cru, com {edits}, sem edits; 500; rede', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(ok([{ id: 1 }]))
+      .mockResolvedValueOnce(ok({ edits: [{ id: 2 }] }))
+      .mockResolvedValueOnce(ok({}))
+      .mockResolvedValueOnce(fail(500))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce('x'));
+    expect(await listQueue('t')).toEqual({ ok: true, edits: [{ id: 1 }] });
+    expect(await listQueue('t')).toEqual({ ok: true, edits: [{ id: 2 }] });
+    expect(await listQueue('t')).toEqual({ ok: true, edits: [] });
+    expect(await listQueue('t')).toEqual({ ok: false, edits: [], error: 'api error 500' });
+    expect(await listQueue('t')).toEqual({ ok: false, edits: [], error: 'offline' });
+    expect(await listQueue('t')).toEqual({ ok: false, edits: [], error: 'network error' });
+  });
+  it('decideEdit: rede caída → erro (Error e não-Error)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce('x'));
+    expect(await decideEdit('t', 1, { decision: 'approved' })).toEqual({ ok: false, error: 'offline' });
+    expect(await decideEdit('t', 1, { decision: 'approved' })).toEqual({ ok: false, error: 'network error' });
+  });
+});

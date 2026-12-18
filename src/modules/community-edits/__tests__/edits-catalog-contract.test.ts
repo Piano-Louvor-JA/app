@@ -88,3 +88,37 @@ describe('resolver: regra stale (PLAN §1)', () => {
     expect((r as { lyrics: { lyric: string }[] }).lyrics[0]!.lyric).toBe('meu');
   });
 });
+
+describe('cobertura de bordas (resolver / publish)', () => {
+  it('lyrics do applied corrompido (JSON inválido) cai no ramo sem contagem e aplica só timing', async () => {
+    const official = { id: 9, name: 'O', lyrics: [{ order: 1, lyric: 'a' }] } as never;
+    const r = await resolveEditOverride(9, official, async () => ({ lyrics: '{nao-json', timing: '[0]', stale: null }));
+    expect(r).not.toBeNull();
+  });
+  it('lyrics do applied não-array é ignorado (oficial intacto na letra)', async () => {
+    const official = { id: 9, name: 'O', lyrics: [{ order: 1, lyric: 'a' }] } as never;
+    const r = (await resolveEditOverride(9, official, async () => ({ lyrics: '{"x":1}', timing: '[0]', stale: null }))) as { lyrics: { lyric: string }[] };
+    expect(r.lyrics[0]!.lyric).toBe('a');
+  });
+  it('oficial sem letra: applied com estrofes (stale:null) é ignorado', async () => {
+    const official = { id: 9, name: 'O' } as never;
+    const r = await resolveEditOverride(9, official, async () => ({ lyrics: JSON.stringify([{ order: 1, lyric: 'x' }]), timing: null, stale: null }));
+    expect(r).toBe(official);
+  });
+  it('publishEdit: sem edit local → erro; rede caída (Error e não-Error) mantém rascunho', async () => {
+    expect(await publishEdit(404, { getToken: () => 't' })).toEqual({ published: false, error: 'no local edit for this music' });
+    saveLocalEdit(5, { lyrics: '[{"lyric":"x"}]' });
+    fetchMock.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce('x');
+    expect(await publishEdit(5, { getToken: () => 't' })).toEqual({ published: false, error: 'offline' });
+    expect(await publishEdit(5, { getToken: () => 't' })).toEqual({ published: false, error: 'network error' });
+    expect(getLocalEdit(5)?.status).toBe('draft');
+  });
+});
+
+describe('resolver — applied vazio/nulo', () => {
+  const official = { id: 9, name: 'O', lyrics: [{ order: 1, lyric: 'a' }] } as never;
+  it('applied null e applied sem letra/timing → oficial intacto', async () => {
+    expect(await resolveEditOverride(9, official, async () => null)).toBe(official);
+    expect(await resolveEditOverride(9, official, async () => ({ lyrics: null, timing: null }))).toBe(official);
+  });
+});

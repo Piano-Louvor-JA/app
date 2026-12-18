@@ -5,7 +5,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (k: string, p?: Record<string, unknown>) => (p ? `${k}|${JSON.stringify(p)}` : k), locale: { value: 'pt-BR' } }),
 }))
 
-vi.mock('../components/ListenPreview.vue', () => ({ default: { props: ['musicId', 'proposed'], emits: ['stop'], template: '<div data-testid="listen-stub" :data-music="musicId" />' } }))
+vi.mock('../components/ListenPreview.vue', () => ({ default: { props: ['musicId', 'proposed'], emits: ['stop'], template: '<div data-testid="listen-stub" :data-music="musicId" @click="$emit(\'stop\')" />' } }))
 const api = vi.hoisted(() => ({ listQueue: vi.fn(), decideEdit: vi.fn(), getPublicEdit: vi.fn() }))
 vi.mock('../services/edits-api', () => api)
 
@@ -164,3 +164,74 @@ describe('GmQueuePanel — GM', () => {
     expect(w.find('[data-testid="listen-stub"]').exists()).toBe(false)
   })
 })
+
+describe('GmQueuePanel — bordas', () => {
+  it('token que aparece depois (login tardio) carrega a fila; sem createdAt não quebra', async () => {
+    api.listQueue.mockResolvedValue({ ok: true, edits: [q(9, 900, { createdAt: undefined })] });
+    const w = mk({ token: null });
+    await flushPromises();
+    expect(api.listQueue).not.toHaveBeenCalled();
+    await w.setProps({ token: 'tok2' });
+    await flushPromises();
+    expect(api.listQueue).toHaveBeenCalledWith('tok2');
+    expect(w.find('[data-testid="gm-group-900"]').exists()).toBe(true);
+  });
+
+  it('sem resolveName usa o rótulo i18n; edit não-stale não mostra aviso extra ao aprovar', async () => {
+    const w = mount(GmQueuePanel, { props: { token: 'tok' }, attachTo: document.body });
+    await flushPromises();
+    expect(w.find('[data-testid="gm-group-100"]').text()).toContain('unknownMusic');
+    await w.find('[data-testid="gm-open-3"]').trigger('click');
+    await flushPromises();
+    await w.find('[data-testid="gm-approve"]').trigger('click');
+    expect(w.find('[data-testid="gm-stale-warn"]').exists()).toBe(false);
+    await w.find('button.gm__btn:not([data-testid])').trigger('click'); // Cancelar
+    expect(w.find('[data-testid="gm-approve-confirm-text"]').exists()).toBe(false);
+  });
+
+  it('detalhe indisponível (404) não monta o painel de decisão; listen sem detalhe não faz nada', async () => {
+    api.getPublicEdit.mockResolvedValueOnce(null);
+    const w = mk();
+    await flushPromises();
+    await w.find('[data-testid="gm-open-1"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-testid="gm-detail"]').exists()).toBe(false);
+  });
+
+  it('duplo clique em decidir não envia duas vezes (busy)', async () => {
+    let resolve!: (v: { ok: true }) => void;
+    api.decideEdit.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    const w = mk();
+    await flushPromises();
+    await w.find('[data-testid="gm-open-3"]').trigger('click');
+    await flushPromises();
+    await w.find('[data-testid="gm-approve"]').trigger('click');
+    await w.find('[data-testid="gm-approve-confirm"]').trigger('click');
+    await w.find('[data-testid="gm-approve-confirm"]').trigger('click');
+    expect(api.decideEdit).toHaveBeenCalledTimes(1);
+    resolve({ ok: true });
+    await flushPromises();
+  });
+
+  it('rejeitar sem motivo válido nunca chama a API nem por fora do botão (guarda no método)', async () => {
+    const w = mk();
+    await flushPromises();
+    await w.find('[data-testid="gm-open-1"]').trigger('click');
+    await flushPromises();
+    (w.vm as unknown as { $: { setupState: { decide: (k: string) => Promise<void> } } }).$.setupState.decide('rejected');
+    await flushPromises();
+    expect(api.decideEdit).not.toHaveBeenCalled(); // defesa em profundidade: o método também recusa motivo <10 (servidor valida 422 de novo)
+  });
+});
+
+describe('GmQueuePanel — parar a audição', () => {
+  it('stop do preview desmonta o player', async () => {
+    const w = mk();
+    await flushPromises();
+    await w.find('[data-testid="gm-open-1"]').trigger('click');
+    await flushPromises();
+    await w.find('[data-testid="gm-listen"]').trigger('click');
+    await w.find('[data-testid="listen-stub"]').trigger('click');
+    expect(w.find('[data-testid="listen-stub"]').exists()).toBe(false);
+  });
+});

@@ -123,3 +123,24 @@ describe('MyEditsPanel', () => {
     expect(w.emitted('publish')?.[0]).toEqual([42]);
   });
 });
+
+describe('MyEditsPanel — bordas', () => {
+  const seed = (map: Record<string, unknown>) => localStorage.setItem('louvorja.local-edits.v1', JSON.stringify(map));
+  it('decidida no servidor sem reason → reason null; status desconhecido usa ícone padrão', () => {
+    seed({ '7': { musicId: 7, lyrics: null, timing: null, status: 'published', updatedAtMs: 1 } });
+    const w = mount(MyEditsPanel, { props: { serverStatuses: [{ musicId: 7, status: 'approved' }, { musicId: 8, status: 'weird' }] } });
+    expect(w.find('[data-testid="edit-item-7"]').text()).toContain('state.approved');
+    expect(w.find('[data-testid="edit-item-7"] .my-edits__reason').exists()).toBe(false);
+    expect(w.find('[data-testid="edit-item-8"] .ti-edit').exists()).toBe(true);
+  });
+  it('só-servidor com motivo e stale mostra ambos', () => {
+    const w = mount(MyEditsPanel, { props: { serverStatuses: [{ musicId: 9, status: 'rejected', reason: 'sem fonte', stale: true }] } });
+    expect(w.find('[data-testid="edit-item-9"]').text()).toContain('sem fonte');
+    expect(w.find('[data-testid="edit-stale-9"]').exists()).toBe(true);
+  });
+  it('sem resolveName usa o rótulo i18n', () => {
+    seed({ '3': { musicId: 3, lyrics: '[]', timing: null, status: 'draft', updatedAtMs: 1 } });
+    const w = mount(MyEditsPanel, { props: { serverStatuses: [] } });
+    expect(w.find('[data-testid="edit-item-3"]').text()).toContain('unknownMusic');
+  });
+});

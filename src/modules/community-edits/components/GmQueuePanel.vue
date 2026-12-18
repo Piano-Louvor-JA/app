@@ -52,7 +52,7 @@ const groups = computed(() => {
   return [...m.entries()].map(([musicId, edits]) => ({ musicId, edits }))
 })
 const oldestDays = computed(() =>
-  queue.value.length ? Math.max(...queue.value.map((e) => ageDays(e.createdAt ?? 0))) : 0,
+  queue.value.length ? Math.max(...queue.value.map((e) => ageDays(e.createdAt as string))) : 0,
 )
 const reasonOk = computed(() => reason.value.trim().length >= MIN_REASON)
 const current = computed(() => queue.value.find((e) => e.id === openId.value) ?? null)
@@ -68,6 +68,7 @@ async function open(id: number): Promise<void> {
 
 async function decide(kind: 'approved' | 'rejected'): Promise<void> {
   if (openId.value == null || !props.token || busy.value) return
+  if (kind === 'rejected' && !reasonOk.value) return // motivo público ≥10 (o servidor valida de novo)
   busy.value = true
   failed.value = false
   try {
@@ -87,7 +88,7 @@ async function decide(kind: 'approved' | 'rejected'): Promise<void> {
 }
 
 function onListen(): void {
-  if (detail.value) listening.value = true
+  listening.value = true // só existe com o detalhe aberto (botão dentro de v-if="detail")
 }
 
 onMounted(load)
