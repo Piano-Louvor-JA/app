@@ -11,6 +11,7 @@ import { sabbathSchoolRoutes } from '@modules/sabbath-school/routes'
 import { announcementsRoutes } from '@modules/announcements/routes'
 import { albumsRoutes } from '@modules/albums/routes'
 import { communityRoutes } from '@modules/community/routes'
+import { communityRoleGuard } from '@modules/community/services/community-role-guard'
 import { diagnosticsRoutes } from '@modules/diagnostics/routes'
 import { homeRoutes } from '@modules/home/routes'
 import { liturgyRoutes } from '@modules/liturgy/routes'
@@ -68,5 +69,8 @@ const router = createRouter({
     },
   ],
 })
+
+// F5 RF-0.5: rota com `requiresCommunityRole` nega sem papel ativo (revalida o papel).
+router.beforeEach(communityRoleGuard)
 
 export default router
