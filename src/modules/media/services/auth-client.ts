@@ -13,9 +13,20 @@ export type AuthUser = {
   displayName: string
 }
 
+/** F5 RF-0.1: papel de comunidade vindo de /auth/me (fonte da verdade = servidor). */
+export type CommunityRole = {
+  role: 'admin' | 'gm'
+  status: 'active' | 'paused'
+  term_end: string | null
+}
+
 export type AuthSession = {
   token: string
   user: AuthUser
+  /** F5 RF-0.2: ausente em sessões antigas (lido como []). */
+  roles?: CommunityRole[]
+  /** epoch ms da última revalidação de roles (TTL 10 min). */
+  rolesFetchedAt?: number
 }
 
 const SESSION_KEY = 'louvorja.custom.auth'
@@ -53,6 +64,58 @@ export function saveSession(session: AuthSession | null): void {
   } else {
     localStorage.removeItem(SESSION_KEY)
   }
+}
+
+/** RF-0.2: cache máximo dos papéis antes de revalidar. */
+export const ROLES_TTL_MS = 10 * 60 * 1000
+
+/**
+ * RF-0.5: poder efetivo no cliente (só conforto de UI — a barreira real é o
+ * 403 do servidor). Só `active` conta; `admin` satisfaz `gm`.
+ */
+export function hasCommunityRole(role: 'admin' | 'gm'): boolean {
+  const roles = getAuthSession()?.roles ?? []
+  return roles.some(r => r.status === 'active' && (r.role === role || (role === 'gm' && r.role === 'admin')))
+}
+
+let rolesInFlight: Promise<void> | null = null
+
+/**
+ * RF-0.2 / AC-2: revalida os papéis em GET /auth/me. Respeita o TTL de 10 min
+ * (`force` ignora: abertura do app, foco, 403). Falha de rede/5xx mantém o
+ * último estado (fail-stale); 401 zera só os papéis (sessão inválida não
+ * conserva poder) sem apagar a sessão — quem desloga é o fluxo de auth.
+ */
+export function refreshRoles(opts: { force?: boolean } = {}): Promise<void> {
+  const session = getAuthSession()
+  if (!session) return Promise.resolve()
+  const fresh = session.rolesFetchedAt != null && Date.now() - session.rolesFetchedAt < ROLES_TTL_MS
+  if (fresh && !opts.force) return Promise.resolve()
+  if (rolesInFlight) return rolesInFlight
+  rolesInFlight = (async () => {
+    try {
+      const response = await fetch(`${authBaseUrl()}/me`, {
+        headers: authRequestHeaders({ authorization: `Bearer ${session.token}` }),
+      })
+      const current = getAuthSession()
+      if (!current || current.token !== session.token) return // trocou de conta no meio
+      if (response.status === 401) {
+        saveSession({ ...current, roles: [], rolesFetchedAt: Date.now() })
+        return
+      }
+      if (!response.ok) return
+      const json = (await response.json()) as { roles?: unknown }
+      const roles = Array.isArray(json.roles)
+        ? (json.roles as CommunityRole[]).filter(r => (r.role === 'admin' || r.role === 'gm') && (r.status === 'active' || r.status === 'paused'))
+        : []
+      saveSession({ ...current, roles, rolesFetchedAt: Date.now() })
+    } catch {
+      // fail-stale: mantém o último estado conhecido
+    } finally {
+      rolesInFlight = null
+    }
+  })()
+  return rolesInFlight
 }
 
 /** Headers de auth p/ chamadas autenticadas. */
