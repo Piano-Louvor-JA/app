@@ -337,6 +337,10 @@ onMounted(() => void loadQueue())
 </template>
 
 <style scoped>
+/* alvos de clique >= 40px (UX: controles PARECEM controles) */
+.gm-panel button, .gm-panel select { min-height: 40px; }
+.gm-panel button { padding-inline: 0.9rem; cursor: pointer; }
+.gm-panel select { padding-inline: 0.5rem; }
 .gm-panel { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; }
 .gm-panel__header { display: flex; align-items: center; gap: 0.75rem; }
 .gm-panel__title { margin: 0; font-size: 1.25rem; }

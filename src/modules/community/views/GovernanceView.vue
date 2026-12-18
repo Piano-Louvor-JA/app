@@ -189,6 +189,9 @@ onMounted(() => void load())
 </template>
 
 <style scoped>
+/* alvos de clique >= 40px (UX: controles PARECEM controles) */
+.gov button { min-height: 40px; padding-inline: 0.9rem; cursor: pointer; }
+.gov input[type='email'], .gov select { min-height: 40px; padding-inline: 0.5rem; }
 .gov { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; }
 .gov__header { display: flex; align-items: center; gap: 0.75rem; }
 .gov__title { margin: 0; font-size: 1.25rem; }

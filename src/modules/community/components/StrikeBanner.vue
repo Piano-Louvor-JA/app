@@ -116,6 +116,8 @@ onMounted(() => void load())
 </template>
 
 <style scoped>
+/* alvos de clique >= 40px (UX: controles PARECEM controles) */
+.strike button { min-height: 40px; padding-inline: 0.9rem; cursor: pointer; }
 .strike { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.9rem 1rem; border-radius: 12px; border: 1px solid rgba(255, 183, 77, 0.5); background: rgba(255, 183, 77, 0.08); }
 .strike__title { margin: 0; font-size: 1rem; display: flex; gap: 0.4rem; align-items: center; }
 .strike__block { margin: 0; font-weight: 600; }

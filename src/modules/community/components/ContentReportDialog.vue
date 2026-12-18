@@ -131,6 +131,8 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
+/* alvos de clique >= 40px (UX: controles PARECEM controles) */
+.creport button { min-height: 40px; }
 .creport { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
 .creport__backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
 .creport__panel { position: relative; width: min(520px, 100%); max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; padding: 1.25rem; border-radius: 14px; background: var(--ds-color-surface-elevated, #1e1e1e); color: var(--ds-color-on-surface, #e5e2e1); }
