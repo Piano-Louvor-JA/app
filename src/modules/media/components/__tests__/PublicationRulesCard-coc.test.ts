@@ -1,83 +1,74 @@
-import { describe, expect, it, vi } from "vitest";
-import { mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
+import { mount, type VueWrapper } from "@vue/test-utils";
+import { createI18n } from "vue-i18n";
 import PublicationRulesCard from "../PublicationRulesCard.vue";
 
-// RED primeiro (SPEC comunidade-coc RF-2/RF-3) — espera falhar antes do componente mudar.
-// UX Rafael 13/12: o link do CDC NÃO é fixo — é direcionado conforme o idioma da
-// interface (site i18n prefix_except_default: pt-BR sem prefixo, demais /{locale}/conduta).
-const mockLocale = { current: "pt-BR" };
-
-vi.mock("vue-i18n", () => ({
-	useI18n: () => ({
-		t: (key: string) => {
-			const dict: Record<string, string> = {
-				"media.publishRules.title": "Regras da Comunidade",
-				"media.publishRules.readFull": "Leia o Código completo",
-				"media.publishRules.conduct.title": "Conduta",
-				"media.publishRules.conduct.summary":
-					"Publique conteúdo que glorifique a Deus, com mensagem genuína e respeito aos direitos autorais. Não é permitido conteúdo impróprio, contrário às crenças adventistas, spam ou assédio. Reports e strikes seguem moderação transparente com direito a recurso.",
-			};
-			return dict[key] ?? key;
-		},
-		locale: {
-			// ref-like: o componente usa locale.value (como no vue-i18n real)
-			get value() {
-				return mockLocale.current;
+// SPEC comunidade-coc. UX Rafael 17/12: o CoC abre COMPLETO em modal dentro do app,
+// sem página externa (iframe é bloqueado pelo site no Electron → texto vem do i18n).
+const SECTION_IDS = ["celebrate", "notAllowed", "moderation", "gameMasters", "transparency", "invitation"];
+const sections = Object.fromEntries(
+	SECTION_IDS.map((id) => [id, { title: `T-${id}`, body: [`Corpo de ${id}.`], quote: "Citação." }]),
+);
+const messages = {
+	"pt-BR": {
+		media: {
+			publishRules: {
+				title: "Regras da Comunidade",
+				readFull: "Leia o Código completo",
+				gotIt: "Entendi",
+				conduct: {
+					title: "Conduta",
+					lastUpdated: "Versão 1.0",
+					intro: "Publique conteúdo que glorifique a Deus, com mensagem genuína.",
+					purposeQuote: "Propósito.",
+					tocLabel: "Seções",
+					sections,
+				},
 			},
 		},
-	}),
-}));
+	},
+};
+const i18n = createI18n({ legacy: false, locale: "pt-BR", messages });
+
+let wrapper: VueWrapper | undefined;
+const mountCard = () => {
+	wrapper = mount(PublicationRulesCard, { attachTo: document.body, global: { plugins: [i18n] } });
+	return wrapper;
+};
+afterEach(() => {
+	wrapper?.unmount();
+	wrapper = undefined;
+	document.body.replaceChildren();
+});
 
 describe("PublicationRulesCard — CoC (SPEC comunidade-coc)", () => {
-	it("RF-2: renderiza link para /conduta com noopener em nova aba (pt-BR default, sem prefixo)", () => {
-		mockLocale.current = "pt-BR";
-		const wrapper = mount(PublicationRulesCard, { attachTo: document.body });
-		const link = wrapper.find('a[data-testid="coc-full-link"]');
-		expect(link.exists()).toBe(true);
-		expect(link.attributes("href")).toBe("https://pianolouvorja.com.br/conduta");
-		expect(link.attributes("target")).toBe("_blank");
-		expect(link.attributes("rel")).toContain("noopener");
-		wrapper.unmount();
-	});
-
-	it("UX 13/12: URL do CDC segue o idioma da interface (en → /en/conduta)", () => {
-		mockLocale.current = "en";
-		const wrapper = mount(PublicationRulesCard, { attachTo: document.body });
-		const link = wrapper.find('a[data-testid="coc-full-link"]');
-		expect(link.attributes("href")).toBe("https://pianolouvorja.com.br/en/conduta");
-		wrapper.unmount();
-		mockLocale.current = "pt-BR";
-	});
-
-	it("UX 13/12: URL do CDC segue o idioma da interface (es → /es/conduta; ar → /ar/conduta)", () => {
-		mockLocale.current = "es";
-		const wrapper = mount(PublicationRulesCard, { attachTo: document.body });
-		expect(wrapper.find('a[data-testid="coc-full-link"]').attributes("href")).toBe(
-			"https://pianolouvorja.com.br/es/conduta",
-		);
-		wrapper.unmount();
-
-		mockLocale.current = "ar";
-		const wrapperAr = mount(PublicationRulesCard, { attachTo: document.body });
-		expect(wrapperAr.find('a[data-testid="coc-full-link"]').attributes("href")).toBe(
-			"https://pianolouvorja.com.br/ar/conduta",
-		);
-		wrapperAr.unmount();
-		mockLocale.current = "pt-BR";
-	});
-
 	it("RF-3: renderiza seção Conduta offline (texto fixo, sem rede)", () => {
-		const wrapper = mount(PublicationRulesCard, { attachTo: document.body });
-		const section = wrapper.find('[data-testid="coc-conduct-summary"]');
+		const section = mountCard().find('[data-testid="coc-conduct-summary"]');
 		expect(section.exists()).toBe(true);
 		expect(section.text()).toContain("glorifique a Deus");
 		expect(section.find("a").exists()).toBe(false);
-		wrapper.unmount();
+	});
+
+	it("'Leia o Código completo' é BOTÃO que abre modal in-app (não link externo)", async () => {
+		const w = mountCard();
+		expect(w.find('a[href*="conduta"]').exists()).toBe(false);
+		expect(document.querySelector('[data-testid="coc-dialog"]')).toBeNull();
+
+		await w.find('button[data-testid="coc-open-modal"]').trigger("click");
+
+		expect(document.querySelector('[data-testid="coc-dialog"]')).not.toBeNull();
+		expect(document.querySelector("iframe")).toBeNull();
+	});
+
+	it("fechar o modal com 'Entendi' o remove", async () => {
+		const w = mountCard();
+		await w.find('button[data-testid="coc-open-modal"]').trigger("click");
+		(document.querySelector('[data-testid="coc-dialog-close"]') as HTMLButtonElement).click();
+		await w.vm.$nextTick();
+		expect(document.querySelector('[data-testid="coc-dialog"]')).toBeNull();
 	});
 
 	it("mantém as 5 regras originais de publicação intactas", () => {
-		const wrapper = mount(PublicationRulesCard, { attachTo: document.body });
-		expect(wrapper.findAll(".pub-rules__item").length).toBe(5);
-		wrapper.unmount();
+		expect(mountCard().findAll(".pub-rules__item").length).toBe(5);
 	});
 });

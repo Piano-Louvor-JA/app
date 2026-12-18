@@ -18,8 +18,61 @@ export default {
       "gotIt": "Rozumiem",
       "linkLabel": "Zasady społeczności",
       "conduct": {
-        "title": "Postępowanie",
-        "summary": "Publikuj treści chwalące Boga, z autentycznym przesłaniem i poszanowaniem praw autorskich. Niedozwolone są treści nieodpowiednie, sprzeczne z wierzeniami adwentystycznymi, spam lub nękanie. Zgłoszenia i ostrzeżenia podlegają przejrzystej moderacji z prawem do odwołania."
+        "title": "Kodeks postępowania społeczności",
+        "lastUpdated": "Wersja 1.0 — listopad 2026",
+        "intro": "Społeczność LouvorJA istnieje, aby członkowie mogli tworzyć, dzielić się i świętować treści uwielbieniowe z fortepianem, które uwielbiają Boga i budują kościół. Ten Kodeks jest ugruntowany w oficjalnych zasadach Kościoła Adwentystów Dnia Siódmego, zwłaszcza \"Adwentowej Filozofii Muzyki\" (Rada Rococzna, 2004), 28 Zasadach Wiary i Podręczniku Kościelnym.",
+        "purposeQuote": "„Czy jecie, czy pijecie, czy cokolwiek innego czynicie, wszystko ku chwale Bożej czyńcie.” — 1 Koryntian 10:31",
+        "tocLabel": "Na tej stronie",
+        "sections": {
+          "celebrate": {
+            "title": "1. Co świętujemy",
+            "body": [
+              "Treści, które uwielbiają Boga, dążą do szlachetnego i najlepszego (Flp 4:8), niosą autentyczne duchowe przesłanie, równowagę, autentyczność i różnorodność kulturową — styl muzyczny nie jest podstawą wykluczenia; treść i przesłanie są. Szacunek między członkami: różnice gustu nie są podstawą konfliktu."
+            ]
+          },
+          "notAllowed": {
+            "title": "2. Co nie jest dozwolone",
+            "body": [
+              "Doktryna: teksty lub przesłanie sprzeczne z Pismem lub 28 Zasadami Wiary.",
+              "Niestosowne: treści budzące pożądanie, namiętność, rozpacz, gniew lub nienawiść — obraźliwe, seksualizowane, brutalne lub bluźniercze.",
+              "Prawa autorskie: plagiat lub nieautoryzowane użycie chronionych utworów — pieśni mają właścicieli praw.",
+              "Spam: reklamy, autopromocja, treści niezwiązane z uwielbieniem.",
+              "Zachowanie: nękanie, ataki osobiste, dyskryminacja lub prześladowanie innych członków."
+            ]
+          },
+          "moderation": {
+            "title": "3. Moderacja: zgłoszenia i ostrzeżenia",
+            "body": [
+              "Zasada nadrzędna: ukrycie to nie usunięcie. Podejrzane treści są najpierw ukrywane z pokazu; ostateczne usunięcie dopiero po przeglądzie.",
+              "Pierwsze lekkie zgłoszenie (spam/inne): treść oznaczona \"w przeglądzie\", pozostaje widoczna, trafia do kolejki Game Masterów.",
+              "3 zgłoszenia lub 1 poważne (doktryna, niestosowne, prawa autorskie): automatycznie ukryte z najwyższym priorytetem.",
+              "Przegląd Game Mastera w ciągu 7 dni: zachowana treść wraca z wyjaśnieniem; usunięta treść przynosi autorowi ostrzeżenie z powodem i wskazówką z tego Kodeksu.",
+              "Ostrzeżenia: 1. formalne upomnienie + usunięcie treści; 2. 7-dniowa zawieszenie publikowania; 3. zakaz publikowania (konto zachowuje dostęp do konsumpcji). Usunięcie nie kasuje autorstwa ani należnych punktów. Od każdego ostrzeżenia można się odwołać do devów; poważne sprawy trafiają do zespołu."
+            ]
+          },
+          "gameMasters": {
+            "title": "4. Game Masterzy",
+            "body": [
+              "Wzorem Jetry (Wyjścia 18), dwóch-trzech członków zaproszonych przez zespół developerski prowadzi kolejkę przeglądów, upomnienia i wprowadzanie nowych członków. Stosują ten Kodeks dosłownie; zmiany trafiają do devów. Poważne sprawy idą do zespołu developerskiego. Kolejność decyzji: najpierw ochrona społeczności; potem ochrona twórcy."
+            ]
+          },
+          "transparency": {
+            "title": "5. Przejrzystość i odwołania",
+            "body": [
+              "Ten Kodeks jest publiczny i widoczny w aplikacji w sekcji Społeczność.",
+              "Każdy autor wie, co usunięto, dlaczego (który punkt Kodeksu) i jak się odwołać.",
+              "Zmiany przechodzą przez zespół developerski + przywództwo, w konsultacji z Game Masterami.",
+              "Żadna treść nie jest usuwana po cichu."
+            ]
+          },
+          "invitation": {
+            "title": "6. Zaproszenie",
+            "body": [
+              "Społeczność to miejsce służby. Publikuj z doskonałością, zgłaszaj z sprawiedliwością, przeglądaj z miłosierdziem."
+            ],
+            "quote": "„Śpiewajcie Panu pieśń nową, śpiewaj Panu, cała ziemio!” — Psalm 96:1"
+          }
+        }
       },
       "readFull": "Przeczytaj pełny Kodeks"
     },

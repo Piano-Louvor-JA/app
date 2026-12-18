@@ -2,11 +2,11 @@
 // Regras de publicação na Comunidade — exibidas quando o usuário escolhe
 // tornar uma coletânea pública (opt-in). Card reutilizável (web/apk no futuro).
 // Especificação: Ranking-Gamificacao-Coletaneas-Comunidade-SPEC.md (RF-1/RF-6).
-import { computed } from "vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { buildCocUrl } from "@shared/constants/site";
+import CocDialog from "@modules/community/components/CocDialog.vue";
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 const rules = [
 	{ key: "visibleToAll", icon: "ti-eye" },
@@ -16,11 +16,10 @@ const rules = [
 	{ key: "ranking", icon: "ti-trophy" },
 ] as const;
 
-// SPEC comunidade-coc: URL central do Código de Conduta publicado no site.
-// UX Rafael 13/12: NÃO é mais fixo — direciona conforme o idioma da interface
-// (pt-BR sem prefixo; en/es/ar/... → /{locale}/conduta), para o usuário ler
-// o código de conduta no idioma falado.
-const cocUrl = computed(() => buildCocUrl(locale.value));
+// SPEC comunidade-coc / UX Rafael 17/12: o Código de Conduta abre COMPLETO em modal
+// dentro do app (texto do i18n, offline) — sem mandar o usuário para a página externa.
+const showCocModal = ref(false);
+const cocIntro = "media.publishRules.conduct.intro";
 </script>
 
 <template>
@@ -49,18 +48,18 @@ const cocUrl = computed(() => buildCocUrl(locale.value));
 				class="pub-rules__coc-summary"
 				data-testid="coc-conduct-summary"
 			>
-				{{ t("media.publishRules.conduct.summary") }}
+				{{ t(cocIntro) }}
 			</p>
-			<a
-				:href="cocUrl"
-				target="_blank"
-				rel="noopener noreferrer"
-				data-testid="coc-full-link"
+			<button
+				type="button"
+				data-testid="coc-open-modal"
 				class="pub-rules__coc-link"
+				@click="showCocModal = true"
 			>
 				{{ t("media.publishRules.readFull") }}
-			</a>
+			</button>
 		</div>
+		<CocDialog :open="showCocModal" @close="showCocModal = false" />
 	</div>
 </template>
 

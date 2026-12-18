@@ -4,13 +4,13 @@ import { authTokenAsync, getAuthSession } from "@modules/media/services/auth-cli
 import { getAuthReadiness } from "@modules/auth/services/firebase-client";
 
 import ReportDialog from "../components/ReportDialog.vue";
+import CocDialog from "../components/CocDialog.vue";
 import BlockedAuthorsDialog from "../components/BlockedAuthorsDialog.vue";
 import { blockAuthor } from "../services/blocks";
 import { appConfirm } from "@shared/composables/useAppConfirm";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { buildCocUrl } from "@shared/constants/site";
 import { useRouter } from "vue-router";
 
 import {
@@ -41,10 +41,10 @@ import { useCommunityBrowseStore } from "../stores/useCommunityBrowseStore";
 import PageBackStack from "@shared/components/PageBackStack.vue";
 import { useMinimizablePage } from "@shared/composables/useMinimizablePage";
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
-/** UX Rafael 13/12: CDC direcionado pelo idioma da interface (nunca fixo). */
-const cocLink = computed(() => buildCocUrl(locale.value));
+/** UX Rafael 17/12: o Código de Conduta abre COMPLETO em modal no app (nunca página externa). */
+const showCocModal = ref(false);
 const router = useRouter();
 
 const collections = ref<CommunityCollectionSummary[]>([]);
@@ -471,16 +471,16 @@ onMounted(() => {
         >
           <i class="ti ti-trophy" aria-hidden="true" />
         </button>
-        <a
-          :href="cocLink"
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
           class="community-view__icon-btn"
+          data-testid="coc-open-community"
           :aria-label="t('community.conductLink')"
           :title="t('community.conductLink')"
+          @click="showCocModal = true"
         >
           <i class="ti ti-shield-check" aria-hidden="true" />
-        </a>
+        </button>
         <button
           type="button"
           class="community-view__create-btn"
@@ -823,6 +823,7 @@ onMounted(() => {
       @mark-read="notifications = []"
     />
 
+    <CocDialog :open="showCocModal" @close="showCocModal = false" />
     <ReportDialog
       :open="reportTarget !== null"
       :collection-name="reportTarget?.name"
