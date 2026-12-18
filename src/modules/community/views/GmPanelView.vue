@@ -4,7 +4,7 @@
  * A aba Correções só existe se a fatia do Editor injetar o slot `corrections`
  * (sem aba vazia). Autorização real = 403 do servidor; aqui só estado/UX.
  */
-import { computed, onMounted, ref, useSlots } from 'vue'
+import { computed, nextTick, onMounted, ref, useSlots } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { GlassCard } from '@design-system/index'
@@ -171,6 +171,22 @@ function setTab(next: Tab): void {
   if (next === 'mine') void loadMine()
 }
 
+// Padrão WAI-ARIA tablist: ←/→ circulam, Home/End vão às pontas, foco acompanha.
+const tabOrder = computed<Tab[]>(() => (hasCorrections.value ? ['reports', 'corrections', 'mine'] : ['reports', 'mine']))
+function onTabKey(e: KeyboardEvent): void {
+  const order = tabOrder.value
+  const i = order.indexOf(tab.value)
+  let next: Tab | null = null
+  if (e.key === 'ArrowRight') next = order[(i + 1) % order.length] ?? null
+  else if (e.key === 'ArrowLeft') next = order[(i - 1 + order.length) % order.length] ?? null
+  else if (e.key === 'Home') next = order[0] ?? null
+  else if (e.key === 'End') next = order[order.length - 1] ?? null
+  if (!next) return
+  e.preventDefault()
+  setTab(next)
+  void nextTick(() => document.querySelector<HTMLElement>(`[data-testid="gm-tab-${next}"]`)?.focus())
+}
+
 const ERROR_KEYS = new Set(['conflict-of-interest', 'already-opined', 'already-decided', 'note-too-short', 'invalid-coc-item', 'invalid-decision', 'forbidden', 'network'])
 const decideErrorKey = computed(() =>
   decideError.value === null
@@ -196,13 +212,13 @@ onMounted(() => void loadQueue())
     </header>
 
     <nav class="gm-panel__tabs" role="tablist" :aria-label="t('moderation.gm.title')">
-      <button type="button" role="tab" data-testid="gm-tab-reports" :aria-selected="tab === 'reports'" class="gm-panel__tab" @click="setTab('reports')">
+      <button type="button" role="tab" data-testid="gm-tab-reports" :aria-selected="tab === 'reports'" :tabindex="tab === 'reports' ? 0 : -1" class="gm-panel__tab" @click="setTab('reports')" @keydown="onTabKey">
         {{ t('moderation.gm.tabReports') }}
       </button>
-      <button v-if="hasCorrections" type="button" role="tab" data-testid="gm-tab-corrections" :aria-selected="tab === 'corrections'" class="gm-panel__tab" @click="setTab('corrections')">
+      <button v-if="hasCorrections" type="button" role="tab" data-testid="gm-tab-corrections" :aria-selected="tab === 'corrections'" :tabindex="tab === 'corrections' ? 0 : -1" class="gm-panel__tab" @click="setTab('corrections')" @keydown="onTabKey">
         {{ t('moderation.gm.tabCorrections') }}
       </button>
-      <button type="button" role="tab" data-testid="gm-tab-mine" :aria-selected="tab === 'mine'" class="gm-panel__tab" @click="setTab('mine')">
+      <button type="button" role="tab" data-testid="gm-tab-mine" :aria-selected="tab === 'mine'" :tabindex="tab === 'mine' ? 0 : -1" class="gm-panel__tab" @click="setTab('mine')" @keydown="onTabKey">
         {{ t('moderation.gm.tabMine') }}
       </button>
     </nav>
@@ -263,11 +279,13 @@ onMounted(() => void loadQueue())
           role="listbox"
           tabindex="0"
           :aria-label="t('moderation.gm.queue')"
+          :aria-activedescendant="items[selectedIdx] ? `gm-opt-${items[selectedIdx].id}` : undefined"
           @keydown="onListKey"
         >
           <li
             v-for="(it, i) in items"
             :key="it.id"
+            :id="`gm-opt-${it.id}`"
             :data-testid="`gm-case-${it.id}`"
             role="option"
             :aria-selected="i === selectedIdx"
