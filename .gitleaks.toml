@@ -16,4 +16,7 @@ paths = [
   # gitleaks v8 generic-api-key bate pela entropia do sufixo de data).
   '''src/modules/settings/services/stage-settings-preferences\.ts''',
   '''src/modules/settings/services/stage-settings-runtime\.ts''',
+  # F5: nome da chave de localStorage 'louvorja.publish-suspension.v1' (não é
+  # credencial; gitleaks v8 generic-api-key bate pela entropia do sufixo).
+  '''src/modules/media/services/publish-suspension\.ts''',
 ]
