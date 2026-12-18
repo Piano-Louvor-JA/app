@@ -91,26 +91,16 @@ function seedCollection() {
   ])
 }
 
-/** Monta o editor e seleciona coletânea + música. */
+/** Monta o editor e seleciona coleção + música pela lateral (F2 v1.2.0). */
 async function mountEditorWithMusic() {
   const wrapper = mount(MediaEditorView)
   await flushPromises()
   await flushPromises()
-  // v3.2: painéis viraram comboboxes — abre os popovers antes dos cliques
-  const csel = wrapper.find('[data-testid="collection-select"]')
-  if (csel.exists()) { await csel.trigger('click'); await flushPromises() }
-  await wrapper.find('.editor__list-item').trigger('click')
+  await wrapper.find('[data-testid="aside-collection-9"]').trigger('click')
   await flushPromises()
-  const msel = wrapper.find('[data-testid="music-select"]')
-  if (msel.exists()) { await msel.trigger('click'); await flushPromises() }
-  await wrapper.findAll('.editor__list-item')[0]!.trigger('click') // música (v3.2: só o popover de músicas está aberto)
+  await wrapper.find('[data-testid="aside-music-71"]').trigger('click')
   await flushPromises()
   await flushPromises()
-
-  // reabre o popover de coletâneas (⋮/kebab mora nele; menus fecham ao selecionar)
-  const csel2 = wrapper.find('[data-testid="collection-select"]')
-  if (csel2.exists()) { await csel2.trigger('click'); await flushPromises() }
-
   return wrapper
 }
 
