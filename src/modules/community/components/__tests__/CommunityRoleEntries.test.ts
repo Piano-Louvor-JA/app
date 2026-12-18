@@ -5,8 +5,8 @@
  * Revalida ao montar (abertura) e some quando o papel é revogado, sem relogin.
  * Também: StrikeBanner e a montagem na CommunityView (fiação mínima).
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount, enableAutoUnmount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -21,6 +21,9 @@ vi.mock('@modules/media/services/auth-client', () => ({
 }))
 
 import CommunityRoleEntries from '../CommunityRoleEntries.vue'
+
+// wrappers de testes anteriores não podem deixar listener de foco no window
+enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   vi.clearAllMocks()

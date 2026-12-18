@@ -2,7 +2,7 @@
  * F5 RF-0.5 / AC-1 — guard de rota e entradas por papel. Só conforto de UI:
  * a barreira real é o 403 de `requireCommunityRole` no servidor.
  */
-import { hasCommunityRole, refreshRoles } from '@modules/media/services/auth-client'
+import { hasCommunityRole, refreshRoles } from './community-roles'
 
 export type CommunityRoleName = 'admin' | 'gm'
 

@@ -5,6 +5,8 @@ import { getAuthReadiness } from "@modules/auth/services/firebase-client";
 
 import ReportDialog from "../components/ReportDialog.vue";
 import BlockedAuthorsDialog from "../components/BlockedAuthorsDialog.vue";
+import CommunityRoleEntries from "../components/CommunityRoleEntries.vue";
+import StrikeBanner from "../components/StrikeBanner.vue";
 import { blockAuthor } from "../services/blocks";
 import { appConfirm } from "@shared/composables/useAppConfirm";
 import { storeToRefs } from "pinia";
@@ -471,6 +473,8 @@ onMounted(() => {
         >
           <i class="ti ti-trophy" aria-hidden="true" />
         </button>
+        <!-- F5 RF-0.5: Painel do GM / Governança só para quem tem o papel -->
+        <CommunityRoleEntries />
         <a
           :href="cocLink"
           target="_blank"
@@ -500,6 +504,9 @@ onMounted(() => {
         class="community-view__my-edits"
       />
     </header>
+
+    <!-- F5 RF-4.5: transparência do autor (strikes + suspensão de publicar) -->
+    <StrikeBanner v-if="isLogged" />
 
     <!-- (tarefas semanais foram para view própria /community/tasks) -->
 
