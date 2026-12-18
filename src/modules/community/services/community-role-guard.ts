@@ -2,6 +2,7 @@
  * F5 RF-0.5 / AC-1 — guard de rota e entradas por papel. Só conforto de UI:
  * a barreira real é o 403 de `requireCommunityRole` no servidor.
  */
+import type { NavigationGuard } from 'vue-router'
 import { hasCommunityRole, refreshRoles } from './community-roles'
 
 export type CommunityRoleName = 'admin' | 'gm'
@@ -28,9 +29,7 @@ export function visibleCommunityEntries(): CommunityEntry[] {
  * Revalida os papéis ao abrir a rota protegida (RF-0.2; `force` ignora o TTL,
  * AC-2) e nega sem papel ativo — redireciona para a Comunidade.
  */
-export async function communityRoleGuard(to: {
-  meta: { requiresCommunityRole?: unknown }
-}): Promise<true | { name: 'community' }> {
+export const communityRoleGuard: NavigationGuard = async (to) => {
   const need = to.meta.requiresCommunityRole
   if (need !== 'admin' && need !== 'gm') return true
   await refreshRoles({ force: true })
