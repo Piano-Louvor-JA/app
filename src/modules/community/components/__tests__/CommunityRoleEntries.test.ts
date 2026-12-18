@@ -10,7 +10,7 @@ import { flushPromises, mount, enableAutoUnmount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const st = vi.hoisted(() => ({ gm: false, admin: false, refresh: vi.fn(async () => undefined), push: vi.fn() }))
+const st = vi.hoisted(() => ({ gm: false, admin: false, refresh: vi.fn(async () => undefined), push: vi.fn(), listeners: new Set<() => void>() }))
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k: string) => k, locale: { value: 'pt-BR' } }) }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: st.push, back: vi.fn() }) }))
@@ -18,6 +18,10 @@ vi.mock('@modules/media/services/auth-client', () => ({
   hasCommunityRole: (r: 'admin' | 'gm') => (r === 'admin' ? st.admin : st.gm || st.admin),
   refreshRoles: st.refresh,
   getAuthSession: () => ({ token: 't', user: { id_user: 1 } }),
+  onRolesChanged: (fn: () => void) => {
+    st.listeners.add(fn)
+    return () => st.listeners.delete(fn)
+  },
 }))
 
 import CommunityRoleEntries from '../CommunityRoleEntries.vue'
@@ -97,6 +101,29 @@ describe('CommunityRoleEntries', () => {
     const b = w.find('[data-test="community-entry-gm"]')
     expect(b.element.tagName).toBe('BUTTON')
     expect(b.attributes('aria-label')).toBe('moderation.gm.entry')
+  })
+})
+
+describe('revogação observada fora do componente (achado da prova no Electron)', () => {
+  it('papel zerado por OUTRO refresh (guard de rota, TTL ainda vigente) some do menu sem novo fetch', async () => {
+    st.gm = true
+    const w = mount(CommunityRoleEntries)
+    await flushPromises()
+    expect(w.find('[data-test="community-entry-gm"]').exists()).toBe(true)
+    st.refresh.mockClear()
+    // o guard forçou um refresh em outro lugar: o servidor revogou e a sessão mudou
+    st.gm = false
+    st.listeners.forEach((fn) => fn())
+    await flushPromises()
+    expect(w.find('[data-test="community-entry-gm"]').exists()).toBe(false)
+    expect(st.refresh).not.toHaveBeenCalled() // reagiu à mudança, não re-buscou
+  })
+  it('desmontar remove o listener (sem vazamento)', async () => {
+    const w = mount(CommunityRoleEntries)
+    await flushPromises()
+    expect(st.listeners.size).toBe(1)
+    w.unmount()
+    expect(st.listeners.size).toBe(0)
   })
 })
 

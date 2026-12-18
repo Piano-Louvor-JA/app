@@ -7,6 +7,7 @@ import {
   ROLES_TTL_MS,
   getAuthSession,
   hasCommunityRole,
+  onRolesChanged,
   refreshRoles,
   saveSession,
   type AuthSession,
@@ -132,5 +133,47 @@ describe('AuthSession com roles (RF-0.2)', () => {
     const cur = getAuthSession()!
     saveSession({ ...cur, token: 'novo' })
     expect(getAuthSession()?.roles).toEqual([{ role: 'gm', status: 'active', term_end: null }])
+  })
+})
+
+describe('onRolesChanged (menu montado reage a refresh feito em outro lugar)', () => {
+  it('notifica quando o refresh MUDA os papéis (revogação)', async () => {
+    saveSession({ ...base, roles: [{ role: 'gm', status: 'active', term_end: null }], rolesFetchedAt: 1 })
+    const spy = vi.fn()
+    const off = onRolesChanged(spy)
+    mockMe(200, { user: base.user, roles: [] })
+    await refreshRoles({ force: true })
+    expect(spy).toHaveBeenCalledTimes(1)
+    off()
+  })
+  it('NÃO notifica quando os papéis continuam iguais', async () => {
+    saveSession({ ...base, roles: [{ role: 'gm', status: 'active', term_end: null }], rolesFetchedAt: 1 })
+    const spy = vi.fn()
+    const off = onRolesChanged(spy)
+    mockMe(200, { user: base.user, roles: [{ role: 'gm', status: 'active', term_end: null }] })
+    await refreshRoles({ force: true })
+    expect(spy).not.toHaveBeenCalled()
+    off()
+  })
+  it('notifica no 401 que zera os papéis', async () => {
+    saveSession({ ...base, roles: [{ role: 'admin', status: 'active', term_end: null }], rolesFetchedAt: 1 })
+    const spy = vi.fn()
+    const off = onRolesChanged(spy)
+    mockMe(401, {})
+    await refreshRoles({ force: true })
+    expect(spy).toHaveBeenCalledTimes(1)
+    off()
+  })
+  it('unsubscribe para de notificar; falha de rede não notifica', async () => {
+    saveSession({ ...base, roles: [{ role: 'gm', status: 'active', term_end: null }], rolesFetchedAt: 1 })
+    const spy = vi.fn()
+    const off = onRolesChanged(spy)
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    await refreshRoles({ force: true })
+    expect(spy).not.toHaveBeenCalled()
+    off()
+    mockMe(200, { user: base.user, roles: [] })
+    await refreshRoles({ force: true })
+    expect(spy).not.toHaveBeenCalled()
   })
 })
