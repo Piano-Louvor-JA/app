@@ -92,6 +92,18 @@ describe('suspensão de publicar (AC-9)', () => {
     expect(b.text()).toContain('moderation.strike.suspendedUntil')
     expect(b.text()).toContain('moderation.strike.queueKept')
   })
+  it('prazo é mostrado como DATA legível, nunca ISO cru (achado no Electron)', async () => {
+    m.fetchMyStrikes.mockResolvedValue({ items: [strike({ level: 2 })], block: { blocked: true, level: 2, until: '2026-12-25T12:00:00.000Z' } })
+    const w = await open()
+    const txt = w.find('[data-testid="strike-block"]').text()
+    expect(txt).not.toContain('2026-12-25T12:00:00')
+    expect(txt).toMatch(/25/)
+  })
+  it('prazo inválido não vira "Invalid Date": cai no texto genérico sem data', async () => {
+    m.fetchMyStrikes.mockResolvedValue({ items: [strike({ level: 2 })], block: { blocked: true, level: 2, until: 'lixo' } })
+    const w = await open()
+    expect(w.find('[data-testid="strike-block"]').text()).not.toContain('Invalid')
+  })
   it('nível 3 (ban) sem prazo: mensagem própria, consumo continua', async () => {
     m.fetchMyStrikes.mockResolvedValue({ items: [strike({ level: 3 })], block: { blocked: true, level: 3, until: null } })
     const w = await open()
