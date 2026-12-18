@@ -342,6 +342,8 @@ export default {
       }
     },
     "general": {
+      "eulaHint": "同意済みの利用規約（EULA）を確認する",
+      "eulaTitle": "利用規約（EULA）",
       "languageTitle": "言語",
       "librasTitle": "Libras（自動翻訳）",
       "librasHint": "現在の賛美歌の歌詞を Libras（テキストグロス）で表示します。自動翻訳です。原文はそのまま表示されます。",

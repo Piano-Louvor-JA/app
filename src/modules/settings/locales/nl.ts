@@ -342,6 +342,8 @@ export default {
       }
     },
     "general": {
+      "eulaHint": "Geaccepteerde eindgebruikerslicentie (EULA) bekijken",
+      "eulaTitle": "Gebruiksvoorwaarden (EULA)",
       "languageTitle": "Taal",
       "librasTitle": "Libras (automatische vertaling)",
       "librasHint": "Toont de tekst van het huidige gezang in Libras (tekstuele glos). Automatische vertaling; het origineel blijft zichtbaar.",

@@ -384,6 +384,8 @@ export default {
       },
     },
     general: {
+      "eulaHint": "查看已同意的最终用户许可协议（EULA）",
+      "eulaTitle": "使用条款（EULA）",
       languageTitle: "语言",
       languageHint: "选择应用的界面语言。",
       librasTitle: "Libras（自动翻译）",

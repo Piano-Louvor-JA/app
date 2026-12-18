@@ -342,6 +342,8 @@ export default {
       }
     },
     "general": {
+      "eulaHint": "동의한 최종 사용자 라이선스 계약(EULA) 보기",
+      "eulaTitle": "이용 약관(EULA)",
       "languageTitle": "언어",
       "librasTitle": "Libras(자동 번역)",
       "librasHint": "현재 찬미가 가사를 Libras(텍스트 글로스)로 표시합니다. 자동 번역이며 원문은 그대로 보입니다.",

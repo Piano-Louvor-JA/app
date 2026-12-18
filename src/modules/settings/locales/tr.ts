@@ -342,6 +342,8 @@ export default {
       }
     },
     "general": {
+      "eulaHint": "Kabul edilen son kullanıcı lisans sözleşmesini (EULA) görüntüle",
+      "eulaTitle": "Kullanım Koşulları (EULA)",
       "languageTitle": "Dil",
       "librasTitle": "Libras (otomatik çeviri)",
       "librasHint": "Geçerli ilahinin sözlerini Libras (metin gloss) olarak gösterir. Otomatik çeviri; asıl metin görünür kalır.",

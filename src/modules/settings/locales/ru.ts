@@ -208,6 +208,8 @@ export default {
       },
     },
     general: {
+      "eulaHint": "Просмотреть принятое лицензионное соглашение (EULA)",
+      "eulaTitle": "Условия использования (EULA)",
       languageTitle: "Язык",
       librasTitle: "Libras (автоматический перевод)",
       librasHint:
