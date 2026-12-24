@@ -58,9 +58,20 @@ function place(): void {
   const ph = dlg?.offsetHeight ?? 180
   // RF-12: abaixo do alvo se couber, senão acima, senão fixa no fim da viewport; sempre dentro dela.
   let top = r.bottom + PAD + GAP
+  let left = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), vw - pw - 8)
   if (top + ph > vh - 8) top = r.top - PAD - GAP - ph
-  if (top < 8) top = Math.max(8, vh - ph - 8)
-  const left = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), vw - pw - 8)
+  if (top < 8) {
+    // alvo alto (ex.: lateral): ao lado dele, sem cobri-lo; senão cola no fim da viewport
+    const right = r.right + PAD + GAP
+    const leftSide = r.left - PAD - GAP - pw
+    if (right + pw <= vw - 8) {
+      left = right
+      top = Math.min(Math.max(8, r.top), vh - ph - 8)
+    } else if (leftSide >= 8) {
+      left = leftSide
+      top = Math.min(Math.max(8, r.top), vh - ph - 8)
+    } else top = Math.max(8, vh - ph - 8)
+  }
   pop.value = { top, left }
 }
 
@@ -98,6 +109,7 @@ if (typeof ResizeObserver !== 'undefined') {
 onBeforeUnmount(() => {
   window.removeEventListener('resize', schedulePlace)
   window.removeEventListener('scroll', schedulePlace, true)
+  document.removeEventListener('keydown', onKeydown, true)
   ro?.disconnect()
   cancelAnimationFrame(raf)
   clearTargetAria()
@@ -111,6 +123,14 @@ function focusables(): HTMLElement[] {
 }
 
 function onKeydown(e: KeyboardEvent): void {
+  // Enter em botão = ativação nativa; fora dele = próximo (RF-3).
+  if (e.key === 'Enter') {
+    if ((e.target as HTMLElement | null)?.tagName === 'BUTTON') return
+    e.preventDefault()
+    e.stopPropagation()
+    emit('next')
+    return
+  }
   if (e.key === 'Escape') {
     e.preventDefault()
     e.stopPropagation()
@@ -137,13 +157,9 @@ function onKeydown(e: KeyboardEvent): void {
     }
   }
 }
-// Enter no botão focado ativa o botão (nativo); Enter fora de botão = próximo.
-function onEnter(e: KeyboardEvent): void {
-  if (e.key !== 'Enter') return
-  if ((e.target as HTMLElement | null)?.tagName === 'BUTTON') return
-  e.preventDefault()
-  emit('next')
-}
+// Escopo de documento (capture): o foco pode cair no BODY (clique no shield) e o tour
+// precisa continuar respondendo a Esc/setas; Tab continua preso no popover.
+document.addEventListener('keydown', onKeydown, true)
 
 const spotStyle = computed(() =>
   rect.value
@@ -162,13 +178,12 @@ const spotStyle = computed(() =>
     <div
       class="etour"
       data-testid="editor-tour"
-      @keydown="onKeydown"
-      @keydown.enter="onEnter"
     >
       <!-- D5: captura cliques — alvos ficam inertes durante o tour. -->
       <div
         class="etour__shield"
         aria-hidden="true"
+        @mousedown.prevent="nextBtn?.focus()"
       />
       <div
         class="etour__spot"

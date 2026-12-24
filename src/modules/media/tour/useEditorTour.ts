@@ -33,13 +33,25 @@ export const EDITOR_TOUR_STEPS: readonly EditorTourStep[] = [
   { id: 'shortcuts', target: 'editor-shortcuts-hint' },
 ]
 
+function isShown(el: HTMLElement): boolean {
+  if (el.hidden || getComputedStyle(el).display === 'none') return false
+  // Ancestral oculto (v-show, estrofe recolhida no Clássico): sem caixa. jsdom não tem layout
+  // (rect sempre 0), então só considera `offsetParent`/rect quando o ambiente mede de verdade.
+  if (typeof el.getClientRects === 'function' && !/jsdom/i.test(navigator.userAgent)) {
+    return el.getClientRects().length > 0
+  }
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (getComputedStyle(p).display === 'none') return false
+  }
+  return true
+}
+
+/** Primeiro alvo `data-tour` VISÍVEL (o mesmo id pode repetir por estrofe; recolhidas não valem). */
 export function findTourTarget(target: string): HTMLElement | null {
-  const el = document.querySelector<HTMLElement>(`[data-tour="${target}"]`)
-  if (!el) return null
-  // Presente mas oculto (v-show/display:none) = ausente (RF-7). jsdom não tem layout: só
-  // descarta quando o estilo inline/computado diz display:none.
-  if (el.hidden || getComputedStyle(el).display === 'none') return null
-  return el
+  for (const el of document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)) {
+    if (isShown(el)) return el
+  }
+  return null
 }
 
 function readState(): EditorTourState {

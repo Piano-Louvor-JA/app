@@ -2,7 +2,7 @@
 // EDITOR-TOUR A1 — composable useEditorTour (SPEC-editor-tour-guia v1.0.0 RF-1..RF-8).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { EDITOR_TOUR_PREF_KEY, EDITOR_TOUR_STEPS, useEditorTour } from '../useEditorTour'
+import { EDITOR_TOUR_PREF_KEY, EDITOR_TOUR_STEPS, findTourTarget, useEditorTour } from '../useEditorTour'
 
 const present = (ids: string[]) => {
   document.body.innerHTML = ids.map((id) => `<div data-tour="${id}"></div>`).join('')
@@ -154,5 +154,16 @@ describe('useEditorTour', () => {
     tour.next()
     tour.skip()
     expect(target.outerHTML).toBe(before)
+  })
+
+  it('alvo repetido: ignora cópias em ancestral oculto (estrofe recolhida) e usa a visível', () => {
+    document.body.innerHTML =
+      '<div style="display:none"><i data-tour="stanza-time" id="hidden"></i></div><i data-tour="stanza-time" id="shown"></i>'
+    expect(findTourTarget('stanza-time')?.id).toBe('shown')
+  })
+
+  it('só cópias ocultas => alvo ausente (passo omitido, nunca spotlight 0x0)', () => {
+    document.body.innerHTML = '<div style="display:none"><i data-tour="stanza-time"></i></div>'
+    expect(findTourTarget('stanza-time')).toBeNull()
   })
 })

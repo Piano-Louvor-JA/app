@@ -77,10 +77,12 @@ describe('EditorTourPopover', () => {
 
   it('teclado: → próximo, ← voltar, Esc pula (RF-3)', () => {
     const p = mountPop()
-    const root = q('editor-tour')!
-    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
-    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
-    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    // foco no BODY (ex.: clique no shield) — as teclas ainda valem
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    const fire = (key: string) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    fire('ArrowRight')
+    fire('ArrowLeft')
+    fire('Escape')
     expect(p.emitted('next')).toHaveLength(1)
     expect(p.emitted('back')).toHaveLength(1)
     expect(p.emitted('skip')).toHaveLength(1)
@@ -89,20 +91,19 @@ describe('EditorTourPopover', () => {
   it('Enter fora de botão = próximo; Enter em botão não duplica (RF-3)', () => {
     const p = mountPop()
     const dlg = q('editor-tour-popover')!
-    dlg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    dlg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     expect(p.emitted('next')).toHaveLength(1)
-    q('editor-tour-next')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    q('editor-tour-next')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     expect(p.emitted('next')).toHaveLength(1)
   })
 
   it('focus trap: Tab no último volta ao 1º; Shift+Tab no 1º vai ao último (RF-3)', () => {
     mountPop()
-    const root = q('editor-tour')!
     const btns = [...q('editor-tour-popover')!.querySelectorAll<HTMLElement>('button')]
     btns.at(-1)!.focus()
-    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))
+    btns.at(-1)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))
     expect(document.activeElement).toBe(btns[0])
-    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }))
+    btns[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }))
     expect(document.activeElement).toBe(btns.at(-1))
   })
 
@@ -145,5 +146,13 @@ describe('EditorTourPopover', () => {
     const left = parseFloat(dlg.style.left)
     expect(top).toBeGreaterThanOrEqual(8)
     expect(left).toBeGreaterThanOrEqual(8)
+  })
+
+  it('após desmontar, teclas não emitem mais (listener de documento removido)', () => {
+    const p = mountPop()
+    w!.unmount()
+    w = undefined
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(p.emitted('skip')).toBeUndefined()
   })
 })
