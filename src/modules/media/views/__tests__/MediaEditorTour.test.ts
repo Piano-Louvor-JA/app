@@ -1,0 +1,259 @@
+// @vitest-environment jsdom
+// EDITOR-TOUR A2/A3 na VIEW REAL: entrada via Ajuda, passos ancorados, RF-5 (stores intactos),
+// RF-11 (testids preservados), RF-12 (Piano/Clássico), D5 (somente leitura).
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+
+const mocks = vi.hoisted(() => ({ getSession: vi.fn(() => null as null | { token: string }), fetchMock: vi.fn() }))
+
+vi.mock('../../services/auth-client', () => ({ getAuthSession: mocks.getSession }))
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ name: 'media-editor', path: '/media/editor', query: {} }),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }),
+}))
+vi.mock('vue-i18n', async () => {
+  const { tPtBR } = await import('../../../../test/i18n-stub')
+  return { useI18n: () => ({ t: tPtBR, locale: { value: 'pt-BR' } }) }
+})
+vi.mock('../../components/MediaStageRenderer.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('../../components/MediaAccountBar.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('../../components/PublicationRulesCard.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@shared/components/AppConfirm.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@modules/albums/services/album-music-search', () => ({ filterAlbumMusicIndex: vi.fn(() => []), loadAlbumMusicIndex: vi.fn(async () => []) }))
+vi.mock('../../../../shared/services/slja', () => ({ buildSlja: vi.fn(), parseSljaFile: vi.fn() }))
+vi.mock('@modules/auth/services/firebase-client', () => ({ getAuthReadiness: vi.fn(async () => null) }))
+vi.mock('../../services/outbox-loop', () => ({ startOutboxLoop: vi.fn() }))
+vi.mock('../../services/local-media-store', () => ({ putMedia: vi.fn(async () => {}), getMedia: vi.fn(async () => null), deleteMedia: vi.fn(async () => {}) }))
+vi.mock('../../services/local-custom-store', () => ({
+  getLocalMusic: vi.fn(), getLocalCollection: vi.fn(() => null),
+  isLocalId: vi.fn((id: number | string | null | undefined) => Number(id) < 0),
+  updateLocalMusic: vi.fn(() => true), updateLocalCollection: vi.fn(() => true), publishLocalMusic: vi.fn(() => true),
+  listLocalCollections: vi.fn(() => []), createLocalCollection: vi.fn(() => ({ id: -1, name: 'Singles' })),
+  createLocalMusic: vi.fn(() => ({ id: -5, name: 'x' })), listLocalMusics: vi.fn(() => []),
+  loadLocalDb: vi.fn(() => ({ collections: [], musics: [] })),
+}))
+vi.mock('../../services/custom-catalog', () => ({
+  listCustomCollections: vi.fn(async () => [{ id: 3, name: 'Adoração', coverUrl: null, musicsCount: 1, isOwner: true }]),
+  listCustomMusics: vi.fn(async () => [{ id: 7, name: 'Louvai a Deus', officialMusicId: null }]),
+  createCustomCollection: vi.fn(async () => ({ id: 9 })), createCustomMusic: vi.fn(async () => ({ id: -5 })),
+  createCustomLyric: vi.fn(async () => ({ id: 900 })), updateCustomLyric: vi.fn(async () => true), deleteCustomLyric: vi.fn(async () => true),
+  updateCustomMusic: vi.fn(async () => null), updateCustomCollection: vi.fn(async () => null), deleteCustomCollection: vi.fn(async () => true),
+  deleteCustomMusic: vi.fn(async () => true), uploadCustomFile: vi.fn(async () => null),
+  audioDataUrlFromBase64: (b64: string) => `data:audio/mpeg;base64,${b64}`,
+  customApiUrl: (p: string) => `https://api.test/v1/custom${p}`, customFileUrl: (p: string) => `/files/${p}`,
+  addOfficialMusicToCollection: vi.fn(async () => null), copyCustomMusic: vi.fn(async () => null),
+  listAllCustomMusics: vi.fn(async () => []), resolveMediaTrack: vi.fn(async () => null),
+}))
+
+import MediaEditorView from '../MediaEditorView.vue'
+import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
+import { useMediaStore } from '../../stores/useMediaStore'
+
+interface RawState {
+  lyrics: { value: Array<Record<string, unknown>> }
+  selectedCollectionId: { value: number | null }
+  selectedMusicId: { value: number | null }
+  musicName: { value: string }
+}
+
+let wrapper: VueWrapper | undefined
+const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)
+const ROWS = Array.from({ length: 6 }, (_, i) => ({
+  id: 11 + i, lyric: `Frase ${i + 1}`, auxLyric: '', time: `00:0${i}`, timeEnd: '', imageUrl: '',
+}))
+
+async function mountEditor(withMusic = true): Promise<RawState> {
+  wrapper = mount(MediaEditorView, {
+    attachTo: document.body,
+    global: { stubs: { 'v-snackbar': { name: 'VSnackbar', template: '<div><slot /></div>' } } },
+  })
+  await flushPromises()
+  const st = wrapper.vm.$.devtoolsRawSetupState as unknown as RawState
+  if (withMusic) {
+    st.selectedCollectionId.value = 3
+    st.selectedMusicId.value = 7
+    st.musicName.value = 'Louvai a Deus'
+    st.lyrics.value = ROWS.map((r) => ({ ...r }))
+    await flushPromises()
+  }
+  return st
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
+  setActivePinia(createPinia())
+  global.fetch = mocks.fetchMock as unknown as typeof fetch
+  mocks.fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({}) }))
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+})
+
+describe('entrada Ajuda (D3) + tour completo na view real', () => {
+  it('botão editor-help existe e o menu tem Tour/Guia completo/Atalhos', async () => {
+    await mountEditor()
+    expect(q('editor-help')).not.toBeNull()
+    expect(q('editor-help')!.getAttribute('data-testid')).toBe('editor-help')
+    q('editor-help')!.click()
+    await flushPromises()
+    expect(q('editor-help-menu')).not.toBeNull()
+    expect(q('editor-help-tour')).not.toBeNull()
+    expect(q('editor-help-guide')).not.toBeNull()
+    expect(q('editor-help-shortcuts')).not.toBeNull()
+  })
+
+  it('"Tour do editor" abre o 1º passo com foco no popover (RF-1)', async () => {
+    await mountEditor()
+    q('editor-help')!.click()
+    await flushPromises()
+    q('editor-help-tour')!.click()
+    await flushPromises()
+    const pop = q('editor-tour-popover')
+    expect(pop).not.toBeNull()
+    expect(document.getElementById(pop!.getAttribute('aria-labelledby')!)!.textContent).toContain('Suas coleções')
+    expect(document.activeElement).toBe(q('editor-tour-next'))
+  })
+
+  it('percorre todos os passos existentes no editor com música (RF-2/RF-7)', async () => {
+    await mountEditor()
+    q('editor-help')!.click()
+    await flushPromises()
+    q('editor-help-tour')!.click()
+    await flushPromises()
+    const targets = () =>
+      [...document.querySelectorAll('[data-tour]')].map((e) => e.getAttribute('data-tour'))
+    const seen: string[] = []
+    for (let guard = 0; guard < 25; guard++) {
+      const dlg = q('editor-tour-popover')
+      if (!dlg) break
+      const target = [...document.querySelectorAll('[data-tour]')].find(
+        (e) => e.getAttribute('aria-describedby') === dlg.getAttribute('aria-describedby'),
+      )
+      if (target) seen.push(target.getAttribute('data-tour')!)
+      q('editor-tour-next')!.click()
+      await flushPromises()
+    }
+    // sem áudio vinculado o player não existe => passo omitido, nunca erro (RF-7)
+    expect(seen).not.toContain('editor-player')
+    for (const t of ['content-aside', 'paste-lyric', 'add-stanza', 'stanza-time', 'stanza-bg', 'editor-preview', 'editor-layout-switch', 'editor-shortcuts-hint'])
+      expect(seen).toContain(t)
+    // concluir persiste seenAt e reabrir é possível (RF-6/RF-8)
+    const prefs = JSON.parse(localStorage.getItem('user_data')!)
+    expect(typeof prefs['editorTour.v1'].seenAt).toBe('number')
+    q('editor-help')!.click()
+    await flushPromises()
+    q('editor-help-tour')!.click()
+    await flushPromises()
+    expect(q('editor-tour-popover')).not.toBeNull()
+  })
+
+  it('D6 estado vazio: só passos de estado vazio (aside + onboarding) e nota final', async () => {
+    await mountEditor(false)
+    expect(q('editor-onboarding')).not.toBeNull()
+    expect(q('add-stanza-btn')).toBeNull()
+    q('editor-help')!.click()
+    await flushPromises()
+    q('editor-help-tour')!.click()
+    await flushPromises()
+    expect(q('editor-tour-popover')).not.toBeNull()
+    const seen: string[] = []
+    for (let guard = 0; guard < 5; guard++) {
+      const dlg = q('editor-tour-popover')
+      if (!dlg) break
+      const target = [...document.querySelectorAll('[data-tour]')].find(
+        (e) => e.getAttribute('aria-describedby') === dlg.getAttribute('aria-describedby'),
+      )
+      if (target) seen.push(target.getAttribute('data-tour')!)
+      q('editor-tour-next')!.click()
+      await flushPromises()
+    }
+    expect(seen).toEqual(['content-aside', 'editor-onboarding'])
+    // após concluir, o tour fecha (sem "nada para mostrar" bloqueante) e é reabrível
+    q('editor-help')!.click()
+    await flushPromises()
+    q('editor-help-tour')!.click()
+    await flushPromises()
+    expect(q('editor-tour-popover')).not.toBeNull()
+  })
+
+  it('Pular grava skippedAt e encerra (RF-6)', async () => {
+    await mountEditor()
+    q('editor-help')!.click()
+    await flushPromises()
+    q('editor-help-tour')!.click()
+    await flushPromises()
+    q('editor-tour-skip')!.click()
+    await flushPromises()
+    expect(q('editor-tour-popover')).toBeNull()
+    const prefs = JSON.parse(localStorage.getItem('user_data')!)
+    expect(typeof prefs['editorTour.v1'].skippedAt).toBe('number')
+  })
+})
+
+describe('RF-5 — o tour não muta stores/prefs além de editorTour.v1', () => {
+  it('snapshot idêntico de media store + localStorage (exceto editorTour.v1) antes/depois', async () => {
+    await mountEditor()
+    const store = useMediaStore()
+    const snapStores = () =>
+      JSON.stringify({
+        media: JSON.parse(JSON.stringify(store.$state)),
+        prefs: (() => {
+          const o: Record<string, unknown> = {}
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i)!
+            o[k] = localStorage.getItem(k)
+          }
+          const p = JSON.parse((o['user_data'] as string) ?? '{}')
+          delete p['editorTour.v1']
+          o['user_data'] = p
+          return o
+        })(),
+      })
+    const before = snapStores()
+    q('editor-help')!.click()
+    await flushPromises()
+    q('editor-help-tour')!.click()
+    await flushPromises()
+    for (let i = 0; i < 20 && q('editor-tour-popover'); i++) {
+      q('editor-tour-next')!.click()
+      await flushPromises()
+    }
+    q('editor-help')!.click()
+    await flushPromises()
+    q('editor-help-tour')!.click()
+    await flushPromises()
+    q('editor-tour-skip')!.click()
+    await flushPromises()
+    expect(snapStores()).toBe(before)
+  })
+})
+
+describe('RF-11/RF-12 — testids preservados; tour funciona em Piano e Clássico', () => {
+  const REQUIRED = [
+    'content-aside', 'add-stanza-btn', 'paste-lyric-btn', 'editor-preview',
+    'editor-shortcuts-hint', 'stanza-bg-upload', 'editor-layout-switch', 'editor-help',
+  ]
+
+  it.each(['piano', 'classic'] as const)('layout %s: todos os testids-alvo existem e o tour percorre até o fim', async (layout) => {
+    localStorage.setItem('user_data', JSON.stringify({
+      [USER_PREFERENCE_KEYS.editorLayout]: layout, [USER_PREFERENCE_KEYS.editorLayoutChosen]: true,
+    }))
+    await mountEditor()
+    for (const id of REQUIRED) expect(q(id), id).not.toBeNull()
+    q('editor-help')!.click()
+    await flushPromises()
+    q('editor-help-tour')!.click()
+    await flushPromises()
+    let steps = 0
+    for (let guard = 0; guard < 25 && q('editor-tour-popover'); guard++) {
+      steps++
+      q('editor-tour-next')!.click()
+      await flushPromises()
+    }
+    // 10 passos do roteiro - onboarding (estado vazio) - player (sem áudio) = 8
+    expect(steps).toBe(8)
+    expect(q('editor-tour-popover')).toBeNull()
+  })
+})

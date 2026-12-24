@@ -56,6 +56,9 @@ import ContentAside from '../components/ContentAside.vue'
 import CreateCollectionDialog from '../components/CreateCollectionDialog.vue'
 import EditorLayoutSwitch from '../components/EditorLayoutSwitch.vue'
 import EditorLayoutChooserDialog from '../components/EditorLayoutChooserDialog.vue'
+import EditorHelpMenu from '../tour/EditorHelpMenu.vue'
+import EditorTourPopover from '../tour/EditorTourPopover.vue'
+import { useEditorTour } from '../tour/useEditorTour'
 import { useEditorLayoutStore, type EditorLayoutId } from '../stores/useEditorLayoutStore'
 import type { PickableSingle } from '../components/SinglesPicker.vue'
 import { customApiUrl } from '../services/custom-catalog'
@@ -288,6 +291,23 @@ const asideCollapsed = ref(false)
 // EDITOR-LAYOUTS F1: layout = atributo em .editor (um template, N layouts em CSS).
 const layoutStore = useEditorLayoutStore()
 layoutStore.hydrate()
+
+// EDITOR-TOUR: tour contextual (somente leitura, nunca automático). Entrada = botão Ajuda.
+const tour = useEditorTour()
+const helpMenuRef = ref<InstanceType<typeof EditorHelpMenu> | null>(null)
+function onStartTour(): void {
+  if (!tour.start()) notify(t('media.editor.tour.nothing'))
+}
+/** "Atalhos" do menu Ajuda: leva ao resumo de atalhos já visível no rodapé do editor. */
+function onHelpShortcuts(): void {
+  const el = document.querySelector<HTMLElement>('[data-testid="editor-shortcuts-hint"]')
+  if (!el) {
+    notify(t('media.editor.tour.nothing'))
+    return
+  }
+  el.scrollIntoView?.({ block: 'center' })
+  notify(el.textContent?.trim() ?? '')
+}
 /** Modal de escolha: só no 1º acesso (D8); pular/fechar = piano + visto. */
 const showLayoutChooser = ref(!layoutStore.chosen)
 const chooserDraft = ref<EditorLayoutId>(layoutStore.layout)
@@ -2731,7 +2751,26 @@ onMounted(async () => {
         :model-value="layoutStore.layout"
         @update:model-value="layoutStore.setLayout"
       />
+      <EditorHelpMenu
+        ref="helpMenuRef"
+        @tour="onStartTour"
+        @shortcuts="onHelpShortcuts"
+      />
     </header>
+
+    <EditorTourPopover
+      v-if="tour.active.value && tour.current.value"
+      :step="tour.current.value"
+      :index="tour.index.value"
+      :total="tour.total.value"
+      :is-first="tour.isFirst.value"
+      :is-last="tour.isLast.value"
+      :empty="tour.empty.value"
+      :return-focus="helpMenuRef?.btnEl ?? null"
+      @next="tour.next"
+      @back="tour.back"
+      @skip="tour.skip"
+    />
 
     <EditorLayoutChooserDialog
       v-if="hasSelection && showLayoutChooser"
@@ -2761,6 +2800,7 @@ onMounted(async () => {
     <div class="editor__body" :class="{ 'editor__body--aside-collapsed': asideCollapsed }">
 
       <ContentAside
+        data-tour="content-aside"
         v-show="!asideCollapsed"
         :collections="realCollections"
         :singles="singleMusics"
@@ -2810,6 +2850,7 @@ onMounted(async () => {
                 class="editor__btn editor__btn--add"
                 :disabled="saving"
                 data-testid="add-stanza-btn"
+                data-tour="add-stanza"
                 :title="`${t('media.editor.addStanza')} (${formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)})`"
                 @click="onAddStanza"
               >
@@ -2832,6 +2873,7 @@ onMounted(async () => {
                 class="editor__btn editor__btn--paste"
                 :disabled="saving"
                 data-testid="paste-lyric-btn"
+                data-tour="paste-lyric"
                 :title="t('media.editor.pasteLyricTitle')"
                 @click="onOpenPaste"
               >
@@ -2966,6 +3008,7 @@ onMounted(async () => {
                   'editor__preview--hidden': playerManualFloat,
                 }"
                 data-testid="editor-preview"
+                data-tour="editor-preview"
               >
                 <!-- Preview WYSIWYG: MediaStageRenderer (o MESMO da projeção,
                      RF-2.1 — mesma árvore/estilos, só a escala do container) -->
@@ -3011,6 +3054,7 @@ onMounted(async () => {
                     }"
                     :style="playerIsFloating ? playerDragStyle : undefined"
                     data-testid="editor-player"
+                    data-tour="editor-player"
                     @pointerdown="playerIsFloating ? onPlayerPointerDown($event) : undefined"
                   >
                     <!-- MINI-PALCO (só no flutuante): bg + letra atual minificados,
@@ -3221,6 +3265,7 @@ onMounted(async () => {
               <p
                 class="editor__shortcuts-hint"
                 data-testid="editor-shortcuts-hint"
+                data-tour="editor-shortcuts-hint"
               >
                 <i
                   class="ti ti-keyboard"
@@ -3305,7 +3350,10 @@ onMounted(async () => {
                    inteiro na coluna da direita (display:contents nos demais layouts => DOM
                    visual do Piano/Clássico idêntico ao anterior). -->
               <div class="editor__stanza-edit">
-                <div class="editor__stanza-head">
+                <div
+                  class="editor__stanza-head"
+                  data-tour="stanza-time"
+                >
                   <span class="editor__stanza-index">#{{ index + 1 }}</span>
                   <label class="editor__time-label">
                     Início
@@ -3412,7 +3460,10 @@ onMounted(async () => {
                   :aria-label="t('media.editor.voiceLabel')"
                   :title="t('media.editor.voiceHint')"
                 >
-                <div class="editor__stanza-media">
+                <div
+                  class="editor__stanza-media"
+                  data-tour="stanza-bg"
+                >
                   <div
                     class="editor__stanza-thumb"
                     :style="
@@ -3576,6 +3627,7 @@ onMounted(async () => {
         v-else
         class="editor__onboarding"
           data-testid="editor-onboarding"
+          data-tour="editor-onboarding"
         >
           <h2 class="editor__onboarding-title">{{ t('media.editor.onboardingTitle') }}</h2>
           <p class="editor__onboarding-sub">

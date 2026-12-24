@@ -154,6 +154,33 @@ export default {
       "existedNotice": "{n} already existed in the collection — not copied again.",
       "copyReuseTitle": "Copy “{name}” (with lyrics and audio) to this collection",
       "reuseIn": "in {name}",
+      "tour": {
+        "help": "Help",
+        "helpTitle": "Editor help",
+        "menuTour": "Editor tour",
+        "menuGuide": "Full guide",
+        "menuShortcuts": "Shortcuts",
+        "counter": "{n} of {total}",
+        "next": "Next",
+        "back": "Back",
+        "skip": "Skip",
+        "finish": "Finish",
+        "close": "Close tour",
+        "nothing": "Nothing to show right now.",
+        "emptyDone": "Come back here when you have a song to edit.",
+        "steps": {
+          "aside": { "title": "Your collections and songs", "text": "Your collections (albums) and single songs live here. Pick the song you want to edit." },
+          "onboarding": { "title": "Start by creating", "text": "No song is open yet. Create a collection or a single song to begin." },
+          "paste": { "title": "Paste or edit all the lyrics", "text": "Paste or edit the whole lyric at once. Separate stanzas with a blank line and check the preview before saving. Timing and background of stanzas you did not change are kept." },
+          "stanza": { "title": "New stanza", "text": "Adds a stanza. Then edit the text and timing of each one in the list." },
+          "time": { "title": "Stanza timing", "text": "Mark when the stanza starts. The Mark button uses the current audio position, so play the song and mark at the right moment." },
+          "bg": { "title": "Stanza background", "text": "Choose a background image for each stanza." },
+          "preview": { "title": "Projection preview", "text": "Shows live how the stanza will look on the projection." },
+          "player": { "title": "Player controls", "text": "Play, pause and move through the song. When you scroll, the player floats; the K key minimizes and restores it." },
+          "layout": { "title": "Editor layout", "text": "Switch between Piano and Classic. Nothing changes now, this is only an introduction." },
+          "shortcuts": { "title": "Keyboard shortcuts", "text": "Summary of the editor shortcuts. The full guide is in Help → Full guide." }
+        }
+      },
       "editorTitle": "Lyrics Editor",
       "layout": {
         "switch": "Layout",

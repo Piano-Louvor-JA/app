@@ -155,6 +155,33 @@ export default {
       "existedNotice": "{n} já existia(m) na coleção — não copiei de novo.",
       "copyReuseTitle": "Copiar “{name}” (com letra e áudio) para esta coletânea",
       "reuseIn": "em {name}",
+      "tour": {
+        "help": "Ajuda",
+        "helpTitle": "Ajuda do editor",
+        "menuTour": "Tour do editor",
+        "menuGuide": "Guia completo",
+        "menuShortcuts": "Atalhos",
+        "counter": "{n} de {total}",
+        "next": "Próximo",
+        "back": "Voltar",
+        "skip": "Pular",
+        "finish": "Concluir",
+        "close": "Fechar tour",
+        "nothing": "Nada para mostrar agora.",
+        "emptyDone": "Volte aqui quando tiver uma música para editar.",
+        "steps": {
+          "aside": { "title": "Suas coleções e músicas", "text": "Aqui ficam suas coleções (álbuns) e músicas avulsas. Escolha a música que quer editar." },
+          "onboarding": { "title": "Comece criando", "text": "Ainda não há música aberta. Crie uma coleção ou uma música avulsa para começar." },
+          "paste": { "title": "Colar ou editar a letra toda", "text": "Cole ou edite a letra inteira de uma vez. Separe as estrofes com uma linha em branco e confira a prévia antes de salvar. Tempo e fundo das estrofes que você não mudou são mantidos." },
+          "stanza": { "title": "Nova estrofe", "text": "Adiciona uma estrofe. Depois edite o texto e o tempo de cada uma na lista." },
+          "time": { "title": "Tempo da estrofe", "text": "Marque quando a estrofe entra. O botão Marcar usa o ponto atual do áudio, então toque a música e marque no momento certo." },
+          "bg": { "title": "Fundo da estrofe", "text": "Escolha uma imagem de fundo para cada estrofe." },
+          "preview": { "title": "Prévia da projeção", "text": "Mostra ao vivo como a estrofe aparece na projeção." },
+          "player": { "title": "Controles do player", "text": "Toque, pause e navegue pela música. Ao rolar a página o player fica flutuante; a tecla K minimiza e restaura." },
+          "layout": { "title": "Layout do editor", "text": "Troque entre Piano e Clássico. Nada muda agora, é só uma apresentação." },
+          "shortcuts": { "title": "Atalhos de teclado", "text": "Resumo dos atalhos do editor. O guia completo está em Ajuda → Guia completo." }
+        }
+      },
       "editorTitle": "Editor de Letras",
       "layout": {
         "switch": "Layout",

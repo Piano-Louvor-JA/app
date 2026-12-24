@@ -154,6 +154,33 @@ export default {
       "existedNotice": "{n} zaten koleksiyonda vardı — tekrar kopyalanmadı.",
       "copyReuseTitle": "«{name}» (söz ve sesle) bu koleksiyona kopyala",
       "reuseIn": "{name} içinde",
+      "tour": {
+        "help": "Yardım",
+        "helpTitle": "Düzenleyici yardımı",
+        "menuTour": "Düzenleyici turu",
+        "menuGuide": "Tam kılavuz",
+        "menuShortcuts": "Kısayollar",
+        "counter": "{n} / {total}",
+        "next": "İleri",
+        "back": "Geri",
+        "skip": "Atla",
+        "finish": "Bitir",
+        "close": "Turu kapat",
+        "nothing": "Şu an gösterilecek bir şey yok.",
+        "emptyDone": "Düzenleyecek bir şarkınız olunca buraya dönün.",
+        "steps": {
+          "aside": { "title": "Koleksiyonlarınız ve şarkılarınız", "text": "Koleksiyonlarınız (albümler) ve tekil şarkılarınız burada. Düzenlemek istediğiniz şarkıyı seçin." },
+          "onboarding": { "title": "Oluşturarak başlayın", "text": "Henüz açık bir şarkı yok. Başlamak için bir koleksiyon veya tekil şarkı oluşturun." },
+          "paste": { "title": "Tüm sözleri yapıştırın veya düzenleyin", "text": "Tüm sözleri tek seferde yapıştırın veya düzenleyin. Kıtaları boş satırla ayırın ve kaydetmeden önce önizlemeyi kontrol edin. Değişmeyen kıtaların zamanı ve arka planı korunur." },
+          "stanza": { "title": "Yeni kıta", "text": "Bir kıta ekler. Sonra listede her birinin metnini ve zamanını düzenleyin." },
+          "time": { "title": "Kıta zamanı", "text": "Kıtanın ne zaman başladığını işaretleyin. İşaretle düğmesi sesin geçerli konumunu kullanır: şarkıyı çalın ve doğru anda işaretleyin." },
+          "bg": { "title": "Kıta arka planı", "text": "Her kıta için bir arka plan görseli seçin." },
+          "preview": { "title": "Projeksiyon önizlemesi", "text": "Kıtanın projeksiyonda nasıl görüneceğini canlı gösterir." },
+          "player": { "title": "Oynatıcı denetimleri", "text": "Şarkıyı oynatın, duraklatın ve ilerletin. Kaydırınca oynatıcı yüzer; K tuşu onu küçültür ve geri getirir." },
+          "layout": { "title": "Düzenleyici yerleşimi", "text": "Piano ve Klasik arasında geçiş yapın. Şimdi hiçbir şey değişmez, yalnızca bir tanıtımdır." },
+          "shortcuts": { "title": "Klavye kısayolları", "text": "Düzenleyici kısayollarının özeti. Tam kılavuz Yardım → Tam kılavuz içindedir." }
+        }
+      },
       "editorTitle": "Şarkı Sözü Düzenleyici",
       "layout": {
         "switch": "Düzen",

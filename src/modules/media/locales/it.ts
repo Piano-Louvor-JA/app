@@ -149,6 +149,33 @@ export default {
       "existedNotice": "{n} già presente/i nella raccolta — non copiato/i di nuovo.",
       "copyReuseTitle": "Copia “{name}” (con testo e audio) in questa raccolta",
       "reuseIn": "in {name}",
+      "tour": {
+        "help": "Aiuto",
+        "helpTitle": "Aiuto dell'editor",
+        "menuTour": "Tour dell'editor",
+        "menuGuide": "Guida completa",
+        "menuShortcuts": "Scorciatoie",
+        "counter": "{n} di {total}",
+        "next": "Avanti",
+        "back": "Indietro",
+        "skip": "Salta",
+        "finish": "Fine",
+        "close": "Chiudi il tour",
+        "nothing": "Niente da mostrare ora.",
+        "emptyDone": "Torna qui quando avrai un brano da modificare.",
+        "steps": {
+          "aside": { "title": "Le tue raccolte e i tuoi brani", "text": "Qui trovi le tue raccolte (album) e i brani singoli. Scegli il brano da modificare." },
+          "onboarding": { "title": "Inizia creando", "text": "Nessun brano è aperto. Crea una raccolta o un brano singolo per iniziare." },
+          "paste": { "title": "Incolla o modifica tutto il testo", "text": "Incolla o modifica l'intero testo in una volta. Separa le strofe con una riga vuota e controlla l'anteprima prima di salvare. Tempo e sfondo delle strofe non modificate restano invariati." },
+          "stanza": { "title": "Nuova strofa", "text": "Aggiunge una strofa. Poi modifica testo e tempo di ciascuna nell’elenco." },
+          "time": { "title": "Tempo della strofa", "text": "Segna quando entra la strofa. Il pulsante Segna usa la posizione attuale dell'audio: riproduci il brano e segna al momento giusto." },
+          "bg": { "title": "Sfondo della strofa", "text": "Scegli un’immagine di sfondo per ogni strofa." },
+          "preview": { "title": "Anteprima della proiezione", "text": "Mostra in tempo reale come apparirà la strofa nella proiezione." },
+          "player": { "title": "Controlli del player", "text": "Riproduci, metti in pausa e scorri il brano. Scorrendo, il player diventa mobile; il tasto K lo riduce e lo ripristina." },
+          "layout": { "title": "Layout dell'editor", "text": "Passa tra Piano e Classico. Ora non cambia nulla, è solo una presentazione." },
+          "shortcuts": { "title": "Scorciatoie da tastiera", "text": "Riepilogo delle scorciatoie dell’editor. La guida completa è in Aiuto → Guida completa." }
+        }
+      },
       "editorTitle": "Editor dei testi",
       "layout": {
         "switch": "Layout",
