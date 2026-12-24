@@ -298,16 +298,30 @@ const helpMenuRef = ref<InstanceType<typeof EditorHelpMenu> | null>(null)
 function onStartTour(): void {
   if (!tour.start()) notify(t('media.editor.tour.nothing'))
 }
-/** "Atalhos" do menu Ajuda: leva ao resumo de atalhos já visível no rodapé do editor. */
+/** Destaque temporário da legenda de atalhos (Ajuda → Atalhos). Sai por prazo, blur ou desmontagem. */
+const SHORTCUTS_HIGHLIGHT_MS = 6000
+const shortcutsHighlight = ref(false)
+let shortcutsHighlightTimer: ReturnType<typeof setTimeout> | null = null
+function clearShortcutsHighlight(): void {
+  if (shortcutsHighlightTimer != null) clearTimeout(shortcutsHighlightTimer)
+  shortcutsHighlightTimer = null
+  shortcutsHighlight.value = false
+}
+/** "Atalhos" do menu Ajuda: rola, foca e destaca a legenda já visível no rodapé (sem toast). */
 function onHelpShortcuts(): void {
   const el = document.querySelector<HTMLElement>('[data-testid="editor-shortcuts-hint"]')
   if (!el) {
     notify(t('media.editor.tour.nothing'))
     return
   }
-  el.scrollIntoView?.({ block: 'center' })
-  notify(el.textContent?.trim() ?? '')
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  el.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+  shortcutsHighlight.value = true
+  if (shortcutsHighlightTimer != null) clearTimeout(shortcutsHighlightTimer)
+  shortcutsHighlightTimer = setTimeout(clearShortcutsHighlight, SHORTCUTS_HIGHLIGHT_MS)
+  el.focus({ preventScroll: true })
 }
+onUnmounted(clearShortcutsHighlight)
 /** Modal de escolha: só no 1º acesso (D8); pular/fechar = piano + visto. */
 const showLayoutChooser = ref(!layoutStore.chosen)
 const chooserDraft = ref<EditorLayoutId>(layoutStore.layout)
@@ -3264,8 +3278,11 @@ onMounted(async () => {
                    sempre visível no rodapé do editor, i18n 15 locales. -->
               <p
                 class="editor__shortcuts-hint"
+                :class="{ 'editor__shortcuts-hint--active': shortcutsHighlight }"
+                tabindex="-1"
                 data-testid="editor-shortcuts-hint"
                 data-tour="editor-shortcuts-hint"
+                @blur="clearShortcutsHighlight"
               >
                 <i
                   class="ti ti-keyboard"
@@ -5679,6 +5696,23 @@ onMounted(async () => {
 .editor__shortcuts-hint i {
   font-size: 0.85rem;
   flex: none;
+}
+
+/* Ajuda → Atalhos: destaque temporário (opacidade total, contorno e fundo por tokens).
+   Sem animação: vale igual com prefers-reduced-motion. */
+.editor__shortcuts-hint:focus:not(.editor__shortcuts-hint--active) {
+  /* foco programático sem destaque (após o prazo): volta a ficar discreta, sem anel do navegador */
+  outline: none;
+}
+
+.editor__shortcuts-hint--active {
+  opacity: 1;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--ds-radius-md, 8px);
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 1px;
+  background: var(--ds-color-surface-elevated);
+  color: var(--ds-color-on-surface, inherit);
 }
 
 /* Faixa topo: slide + player embutido em coluna (como /media) */

@@ -257,3 +257,93 @@ describe('RF-11/RF-12 — testids preservados; tour funciona em Piano e Clássic
     expect(q('editor-tour-popover')).toBeNull()
   })
 })
+
+describe('Ajuda → Atalhos: foca e destaca a legenda, sem toast', () => {
+  const hint = () => q('editor-shortcuts-hint')!
+  const pickShortcuts = async (via: 'click' | 'enter') => {
+    q('editor-help')!.click()
+    await flushPromises()
+    const item = q('editor-help-shortcuts')!
+    if (via === 'click') item.click()
+    else {
+      item.focus()
+      // Enter num <button> dispara click nativo; jsdom não — reproduz o comportamento do navegador.
+      item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      item.click()
+    }
+    await flushPromises()
+  }
+  const snackbarText = () => document.body.textContent ?? ''
+
+  it.each(['click', 'enter'] as const)('%s: foco + destaque na legenda e nenhum toast', async (via) => {
+    await mountEditor()
+    expect(hint().getAttribute('tabindex')).toBe('-1')
+    expect(hint().classList.contains('editor__shortcuts-hint--active')).toBe(false)
+    await pickShortcuts(via)
+    expect(document.activeElement).toBe(hint())
+    expect(hint().classList.contains('editor__shortcuts-hint--active')).toBe(true)
+    // toast antigo copiava o texto da legenda para o snackbar: agora só existe 1 ocorrência
+    const txt = hint().textContent!.trim()
+    expect(snackbarText().split(txt).length - 1).toBe(1)
+  })
+
+  it('destaque sai sozinho após o prazo e ao perder o foco; novo clique reinicia', async () => {
+    vi.useFakeTimers()
+    try {
+      await mountEditor()
+      await pickShortcuts('click')
+      expect(hint().classList.contains('editor__shortcuts-hint--active')).toBe(true)
+      await vi.advanceTimersByTimeAsync(3000)
+      await pickShortcuts('click') // reinicia o relógio
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(hint().classList.contains('editor__shortcuts-hint--active')).toBe(true)
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(hint().classList.contains('editor__shortcuts-hint--active')).toBe(false)
+      await pickShortcuts('click')
+      expect(hint().classList.contains('editor__shortcuts-hint--active')).toBe(true)
+      hint().blur()
+      await flushPromises()
+      expect(hint().classList.contains('editor__shortcuts-hint--active')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('desmontar com destaque ativo limpa o timer (sem pendências)', async () => {
+    vi.useFakeTimers()
+    try {
+      await mountEditor()
+      await pickShortcuts('click')
+      const before = vi.getTimerCount()
+      wrapper!.unmount()
+      wrapper = undefined
+      // desmontar cancela ao menos o timer do destaque
+      expect(vi.getTimerCount()).toBeLessThan(before)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('sem música aberta (legenda ausente): mantém o aviso media.editor.tour.nothing', async () => {
+    await mountEditor(false)
+    await pickShortcuts('click')
+    expect(snackbarText()).toContain('Nada')
+  })
+
+  it.each([
+    ['piano', 'K player'],
+    ['classic', ''],
+    ['slides', ''],
+  ] as const)('layout %s: destaca a legenda com o texto do layout', async (layout, needle) => {
+    localStorage.setItem('user_data', JSON.stringify({
+      [USER_PREFERENCE_KEYS.editorLayout]: layout, [USER_PREFERENCE_KEYS.editorLayoutChosen]: true,
+    }))
+    await mountEditor()
+    expect(hint().getAttribute('data-tour')).toBe('editor-shortcuts-hint')
+    await pickShortcuts('click')
+    expect(document.activeElement).toBe(hint())
+    expect(hint().classList.contains('editor__shortcuts-hint--active')).toBe(true)
+    if (needle) expect(hint().textContent).toContain(needle)
+    else expect(hint().textContent).not.toContain('K player')
+  })
+})
