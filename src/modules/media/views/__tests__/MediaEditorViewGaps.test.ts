@@ -3,7 +3,7 @@
 // reuso de músicas custom, hino oficial, deleção via AppConfirm, painel de letra,
 // aside colapsável, import/export .slja e áudio (upload local/API).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, DOMWrapper } from '@vue/test-utils'
 import { tPtBR } from '../../../../test/i18n-stub'
 
 const mocks = vi.hoisted(() => ({
@@ -107,27 +107,27 @@ function seedCollection() {
   ])
 }
 
-/** Monta o editor e seleciona coletânea + música. */
+/** Monta o editor e seleciona coleção + música pela LATERAL (F2 v1.2.0). */
 async function mountEditorWithMusic() {
-  const wrapper = mount(MediaEditorView)
+  const wrapper = mount(MediaEditorView, { attachTo: document.body })
   await flushPromises()
   await flushPromises()
-  // v3.2: painéis viraram comboboxes — abre os popovers antes dos cliques
-  const csel = wrapper.find('[data-testid="collection-select"]')
-  if (csel.exists()) { await csel.trigger('click'); await flushPromises() }
-  await wrapper.find('.editor__list-item').trigger('click')
+  await wrapper.find('[data-testid="aside-collection-9"]').trigger('click')
   await flushPromises()
-  const msel = wrapper.find('[data-testid="music-select"]')
-  if (msel.exists()) { await msel.trigger('click'); await flushPromises() }
-  await wrapper.findAll('.editor__list-item')[0]!.trigger('click') // música (v3.2: só o popover de músicas está aberto)
+  await wrapper.find('[data-testid="aside-music-71"]').trigger('click')
   await flushPromises()
   await flushPromises()
-
-  // reabre o popover de coletâneas (⋮/kebab mora nele; menus fecham ao selecionar)
-  const csel2 = wrapper.find('[data-testid="collection-select"]')
-  if (csel2.exists()) { await csel2.trigger('click'); await flushPromises() }
-
   return wrapper
+}
+
+/** Busca no DOM inteiro (modais são teleportados p/ body). */
+const doc = (sel: string) => new DOMWrapper(document.querySelector(sel) as Element)
+const docAll = (sel: string) => Array.from(document.querySelectorAll(sel)).map((e) => new DOMWrapper(e))
+
+/** Abre o modal de gestão (fora da lateral). */
+async function openManage(wrapper: ReturnType<typeof mount>) {
+  await wrapper.find('[data-testid="editor-manage"]').trigger('click')
+  await flushPromises()
 }
 
 /** FileReader + File com arrayBuffer disponível (jsdom). */
@@ -148,6 +148,7 @@ async function setInputFile(wrapper: ReturnType<typeof mount>, selector: string,
 }
 
 beforeEach(() => {
+  document.body.replaceChildren() // modais teleportados de testes anteriores
   vi.clearAllMocks()
   // clearAllMocks NÃO reseta implementações — restaura os defaults explícitos
   uploadCustomFile.mockResolvedValue({ url: 'https://f/x.png', idFile: 3 })
@@ -197,8 +198,8 @@ describe('MediaEditorView — capa da coletânea', () => {
     mocks.updateCustomCollection.mockResolvedValue(updated)
     const wrapper = await mountEditorWithMusic()
     // SPEC editor-ux: capa via menu ⋮ da coletânea → "Editar capa"
-    await wrapper.find('button[data-testid="collection-kebab"]').trigger('click')
-    await wrapper.find('button[data-testid="kebab-cover"]').trigger('click')
+    await openManage(wrapper)
+    ;(document.querySelector('[data-testid="manage-cover"]') as HTMLElement).click()
     await flushPromises()
     await setInputFile(wrapper, 'input[accept="image/*"]', makeFile('capa.png'))
     expect(uploadCustomFile).toHaveBeenCalled()
@@ -230,8 +231,8 @@ describe('MediaEditorView — capa da coletânea', () => {
       .mockResolvedValue({ id: 9, name: 'C', coverUrl: null, musicsCount: 1 })
     const wrapper = await mountEditorWithMusic()
     // sobe a capa primeiro
-    await wrapper.find('button[data-testid="collection-kebab"]').trigger('click')
-    await wrapper.find('button[data-testid="kebab-cover"]').trigger('click')
+    await openManage(wrapper)
+    ;(document.querySelector('[data-testid="manage-cover"]') as HTMLElement).click()
     await flushPromises()
     await setInputFile(wrapper, 'input[accept="image/*"]', makeFile('capa.png'))
     await flushPromises()
@@ -249,8 +250,8 @@ describe('MediaEditorView — capa da coletânea', () => {
       .mockResolvedValueOnce({ id: 9, name: 'C', coverUrl: 'u', musicsCount: 1 })
       .mockResolvedValue(null)
     const wrapper = await mountEditorWithMusic()
-    await wrapper.find('button[data-testid="collection-kebab"]').trigger('click')
-    await wrapper.find('button[data-testid="kebab-cover"]').trigger('click')
+    await openManage(wrapper)
+    ;(document.querySelector('[data-testid="manage-cover"]') as HTMLElement).click()
     await flushPromises()
     await setInputFile(wrapper, 'input[accept="image/*"]', makeFile('capa.png'))
     await flushPromises()
@@ -265,14 +266,13 @@ describe('MediaEditorView — busca de hino oficial e reuso de custom', () => {
   it('busca oficial: resultados aparecem e clique adiciona à coletânea', async () => {
     seedCollection()
     const wrapper = await mountEditorWithMusic()
-    const msel2 = wrapper.find('[data-testid="music-select"]')
-    if (msel2.exists()) { await msel2.trigger('click'); await flushPromises() }
-    const search = wrapper.find('input[data-testid="official-search"]')
+    await openManage(wrapper)
+    const search = doc('input[data-testid="official-search"]')
     await search.setValue('san')
     await search.trigger('input')
     await flushPromises()
     await flushPromises()
-    const results = wrapper.findAll('.editor__list--search .editor__list-item')
+    const results = docAll('.rules-dialog .editor__list--search .editor__list-item')
     expect(results.length).toBe(1)
     await results[0]!.trigger('click')
     await flushPromises()
@@ -284,13 +284,12 @@ describe('MediaEditorView — busca de hino oficial e reuso de custom', () => {
     seedCollection()
     addOfficialMusicToCollection.mockResolvedValue(null)
     const wrapper = await mountEditorWithMusic()
-    const msel2 = wrapper.find('[data-testid="music-select"]')
-    if (msel2.exists()) { await msel2.trigger('click'); await flushPromises() }
-    const search = wrapper.find('input[data-testid="official-search"]')
+    await openManage(wrapper)
+    const search = doc('input[data-testid="official-search"]')
     await search.setValue('san')
     await search.trigger('input')
     await flushPromises()
-    await wrapper.findAll('.editor__list--search .editor__list-item')[0]!.trigger('click')
+    await docAll('.rules-dialog .editor__list--search .editor__list-item')[0]!.trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Falha ao adicionar hino')
   })
@@ -298,14 +297,13 @@ describe('MediaEditorView — busca de hino oficial e reuso de custom', () => {
   it('reuso: busca música de outra coletânea, copia com letra/áudio', async () => {
     seedCollection()
     const wrapper = await mountEditorWithMusic()
-    const msel2 = wrapper.find('[data-testid="music-select"]')
-    if (msel2.exists()) { await msel2.trigger('click'); await flushPromises() }
-    const search = wrapper.find('input[placeholder="Reutilizar música existente…"]')
+    await openManage(wrapper)
+    const search = doc('input[data-testid="manage-reuse-search"]')
     await search.setValue('santo')
     await search.trigger('input')
     await flushPromises()
     await flushPromises()
-    const hit = wrapper.findAll('.editor__list--search .editor__list-item').at(-1)!
+    const hit = docAll('.rules-dialog .editor__list--search .editor__list-item').at(-1)!
     await hit.trigger('click')
     await flushPromises()
     await flushPromises()
@@ -317,14 +315,13 @@ describe('MediaEditorView — busca de hino oficial e reuso de custom', () => {
     seedCollection()
     copyCustomMusic.mockResolvedValue(null)
     const wrapper = await mountEditorWithMusic()
-    const msel2 = wrapper.find('[data-testid="music-select"]')
-    if (msel2.exists()) { await msel2.trigger('click'); await flushPromises() }
-    const search = wrapper.find('input[placeholder="Reutilizar música existente…"]')
+    await openManage(wrapper)
+    const search = doc('input[data-testid="manage-reuse-search"]')
     await search.setValue('santo')
     await search.trigger('input')
     await flushPromises()
     await flushPromises()
-    await wrapper.findAll('.editor__list--search .editor__list-item').at(-1)!.trigger('click')
+    await docAll('.rules-dialog .editor__list--search .editor__list-item').at(-1)!.trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Falha ao copiar música')
   })
@@ -383,8 +380,8 @@ describe('MediaEditorView — estrofes, painel de letra e deleção', () => {
     deleteCustomCollection.mockResolvedValue(false)
     const wrapper = await mountEditorWithMusic()
     // SPEC editor-ux AC2: excluir via menu ⋮ da coletânea
-    await wrapper.find('button[data-testid="collection-kebab"]').trigger('click')
-    await wrapper.find('button[data-testid="kebab-delete"]').trigger('click')
+    await openManage(wrapper)
+    ;(document.querySelector('[data-testid="manage-delete"]') as HTMLElement).click()
     await flushPromises()
     wrapper.findComponent(AppConfirm).vm.$emit('confirm')
     await flushPromises()

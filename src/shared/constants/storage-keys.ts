@@ -68,6 +68,10 @@ export const USER_PREFERENCE_KEYS = {
   editorPlayerPosition: 'media.editorPlayerPosition',
   /** Volume (0–1) do player do EDITOR (UX Rafael 13/12). */
   editorPlayerVolume: 'media.editorPlayerVolume',
+  /** Layout do Editor de Letras (piano|slides|classic); ausente/inválido = piano. Local, não sincroniza. */
+  editorLayout: 'media.editorLayout',
+  /** Já viu/escolheu o layout (modal do 1º acesso ao Editor não reaparece). */
+  editorLayoutChosen: 'media.editorLayoutChosen',
   /** Posição (left/top em px) da prévia flutuante da Bíblia; ausente = canto padrão. */
   bibleChromePosition: 'bible.chromePosition',
   /** Posição (left/top em px) da prévia flutuante do Timer; ausente = canto padrão. */
