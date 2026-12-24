@@ -154,6 +154,11 @@ export default {
       "existedNotice": "{n} 曲は既にコレクションにあるため、再コピーしませんでした。",
       "copyReuseTitle": "「{name}」（歌詞・音声付き）をこのコレクションにコピー",
       "reuseIn": "{name} 内",
+      "guide": {
+        "close": "ガイドを閉じる",
+        "toc": "このガイドの内容",
+        "error": "このガイドはこの言語では利用できません。"
+      },
       "tour": {
         "help": "ヘルプ",
         "helpTitle": "エディターのヘルプ",

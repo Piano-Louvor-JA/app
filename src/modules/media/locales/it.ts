@@ -149,6 +149,11 @@ export default {
       "existedNotice": "{n} già presente/i nella raccolta — non copiato/i di nuovo.",
       "copyReuseTitle": "Copia “{name}” (con testo e audio) in questa raccolta",
       "reuseIn": "in {name}",
+      "guide": {
+        "close": "Chiudi la guida",
+        "toc": "In questa guida",
+        "error": "La guida non è disponibile in questa lingua."
+      },
       "tour": {
         "help": "Aiuto",
         "helpTitle": "Aiuto dell'editor",

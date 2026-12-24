@@ -154,6 +154,11 @@ export default {
       "existedNotice": "{n} zaten koleksiyonda vardı — tekrar kopyalanmadı.",
       "copyReuseTitle": "«{name}» (söz ve sesle) bu koleksiyona kopyala",
       "reuseIn": "{name} içinde",
+      "guide": {
+        "close": "Kılavuzu kapat",
+        "toc": "Bu kılavuzda",
+        "error": "Kılavuz bu dilde kullanılamıyor."
+      },
       "tour": {
         "help": "Yardım",
         "helpTitle": "Düzenleyici yardımı",

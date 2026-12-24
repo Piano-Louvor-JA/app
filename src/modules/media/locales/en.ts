@@ -154,6 +154,11 @@ export default {
       "existedNotice": "{n} already existed in the collection — not copied again.",
       "copyReuseTitle": "Copy “{name}” (with lyrics and audio) to this collection",
       "reuseIn": "in {name}",
+      "guide": {
+        "close": "Close guide",
+        "toc": "In this guide",
+        "error": "The guide is not available in this language."
+      },
       "tour": {
         "help": "Help",
         "helpTitle": "Editor help",

@@ -219,6 +219,11 @@ export default {
       "existedNotice": "{n} existai(en)t déjà dans la collection — non recopié(s).",
       "copyReuseTitle": "Copier « {name} » (avec paroles et audio) vers cette collection",
       "reuseIn": "dans {name}",
+      "guide": {
+        "close": "Fermer le guide",
+        "toc": "Dans ce guide",
+        "error": "Le guide n'est pas disponible dans cette langue."
+      },
       "tour": {
         "help": "Aide",
         "helpTitle": "Aide de l'éditeur",

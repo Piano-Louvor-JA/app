@@ -347,3 +347,89 @@ describe('Ajuda → Atalhos: foca e destaca a legenda, sem toast', () => {
     else expect(hint().textContent).not.toContain('K player')
   })
 })
+
+describe('Ajuda → Guia completo: modal dentro do app (RF-18b/25/31)', () => {
+  async function openGuide(): Promise<void> {
+    q('editor-help')!.click()
+    await flushPromises()
+    q('editor-help-guide')!.click()
+    await flushPromises()
+  }
+
+  it('abre o modal do guia, não abre navegador, e devolve o foco ao botão Ajuda ao fechar', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    await mountEditor()
+    q('editor-help')!.focus()
+    await openGuide()
+    expect(q('guide-dialog')).not.toBeNull()
+    expect(open).not.toHaveBeenCalled()
+    q('guide-close')!.click()
+    await flushPromises()
+    expect(q('guide-dialog')).toBeNull()
+    expect(document.activeElement).toBe(q('editor-help'))
+    open.mockRestore()
+  })
+
+  it('RF-31: com o guia aberto, atalhos do editor não disparam (espaço/K/J/Backspace) e o tour não é afetado', async () => {
+    const st = await mountEditor()
+    const before = JSON.stringify(st.lyrics.value)
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async () => {})
+    await openGuide()
+    const body = q('guide-body') ?? q('guide-dialog')!
+    for (const code of ['Space', 'KeyK', 'KeyJ', 'Backspace', 'KeyM', 'Enter']) {
+      body.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }))
+    }
+    expect(pause).not.toHaveBeenCalled()
+    expect(JSON.stringify(st.lyrics.value)).toBe(before)
+    pause.mockRestore()
+  })
+
+  it('RF-31: snapshot de media store + localStorage idêntico antes/depois de abrir, navegar e fechar o guia', async () => {
+    await mountEditor()
+    const store = useMediaStore()
+    const snap = () =>
+      JSON.stringify({
+        media: JSON.parse(JSON.stringify(store.$state)),
+        ls: Object.fromEntries(Array.from({ length: localStorage.length }, (_, i) => [localStorage.key(i)!, localStorage.getItem(localStorage.key(i)!)])),
+      })
+    const before = snap()
+    await openGuide()
+    q('guide-toc')?.querySelector('button')?.click()
+    await flushPromises()
+    q('guide-close')!.click()
+    await flushPromises()
+    expect(snap()).toBe(before)
+  })
+
+  it('o tour não inicia com o guia aberto (Esc fecha só o guia)', async () => {
+    await mountEditor()
+    await openGuide()
+    q('guide-dialog')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+    expect(q('editor-tour-popover')).toBeNull()
+  })
+})
+
+describe('Enter/Espaço no menu Ajuda ativam o item (o atalho Enter=Marcar do editor não pode engolir)', () => {
+  it('Enter com foco em "Guia completo" não é cancelado pelo editor (defaultPrevented=false)', async () => {
+    await mountEditor()
+    q('editor-help')!.click()
+    await flushPromises()
+    const item = q('editor-help-guide')!
+    item.focus()
+    const ev = new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true, cancelable: true })
+    item.dispatchEvent(ev)
+    expect(ev.defaultPrevented).toBe(false)
+  })
+
+  it('Espaço com foco em item do menu não alterna o play do editor', async () => {
+    await mountEditor()
+    q('editor-help')!.click()
+    await flushPromises()
+    const item = q('editor-help-tour')!
+    item.focus()
+    const ev = new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true })
+    item.dispatchEvent(ev)
+    expect(ev.defaultPrevented).toBe(false)
+  })
+})

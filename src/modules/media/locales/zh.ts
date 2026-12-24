@@ -154,6 +154,11 @@ export default {
       "existedNotice": "{n} 首已在合集中，未重复复制。",
       "copyReuseTitle": "复制「{name}」（含歌词和音频）到此合集",
       "reuseIn": "在 {name} 中",
+      "guide": {
+        "close": "关闭指南",
+        "toc": "本指南内容",
+        "error": "该语言暂无指南。"
+      },
       "tour": {
         "help": "帮助",
         "helpTitle": "编辑器帮助",

@@ -154,6 +154,11 @@ export default {
       "existedNotice": "{n}곡은 이미 컬렉션에 있어 다시 복사하지 않았습니다.",
       "copyReuseTitle": "「{name}」(가사·오디오 포함)을 이 컬렉션에 복사",
       "reuseIn": "{name} 안에",
+      "guide": {
+        "close": "가이드 닫기",
+        "toc": "이 가이드의 내용",
+        "error": "이 언어로는 가이드를 사용할 수 없습니다."
+      },
       "tour": {
         "help": "도움말",
         "helpTitle": "편집기 도움말",

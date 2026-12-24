@@ -13,12 +13,3 @@ export const MEDIA_PACK_PAGE_URL = `${PIANO_SITE_ORIGIN}/midias`
  * quando `/api/media-pack` apontar para URL direta (ex.: Cloudflare R2).
  */
 export const MEDIA_PACK_SITE_DOWNLOAD_ENABLED = false
-
-/**
- * Guia oficial do Editor de Letras no site (SPEC-editor-tour-guia D7): slug ASCII único
- * em todos os locales; mesmo prefixo i18n do `buildCocUrl` (pt-BR sem prefixo).
- */
-export function buildEditorGuideUrl(locale: string): string {
-  const prefix = locale && locale !== 'pt-BR' ? `/${locale}` : ''
-  return `${PIANO_SITE_ORIGIN}${prefix}/docs/lyrics-editor`
-}

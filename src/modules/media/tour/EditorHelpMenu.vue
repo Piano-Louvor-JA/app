@@ -1,13 +1,12 @@
 <script setup lang="ts">
 // EDITOR-TOUR A3: botão Ajuda (`editor-help`) com menu: Tour do editor · Guia completo · Atalhos.
+// "Guia completo" abre o modal do guia dentro do app (SPEC v1.1.0 RF-18b) — nunca o navegador.
 // Mesmo padrão de teclado do EditorLayoutSwitch (setas/Home/End/Esc; foco volta ao botão).
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { buildEditorGuideUrl } from '@shared/constants/site'
-
-const emit = defineEmits<{ tour: []; shortcuts: [] }>()
-const { t, locale } = useI18n()
+const emit = defineEmits<{ tour: []; shortcuts: []; guide: [] }>()
+const { t } = useI18n()
 const open = ref(false)
 const btnEl = ref<HTMLButtonElement | null>(null)
 const menuEl = ref<HTMLElement | null>(null)
@@ -66,9 +65,10 @@ function pickShortcuts(): void {
 }
 
 function openGuide(): void {
-  // Electron: setWindowOpenHandler → shell.openExternal; web: nova aba noopener.
-  window.open(buildEditorGuideUrl(String(locale.value)), '_blank', 'noopener,noreferrer')
-  closeMenu()
+  // foco de retorno do modal = este botão: foca ANTES de emitir (o modal guarda o ativo ao abrir)
+  closeMenu(false)
+  btnEl.value?.focus()
+  emit('guide')
 }
 
 onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside, true))

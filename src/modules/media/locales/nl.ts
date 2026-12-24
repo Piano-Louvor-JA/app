@@ -149,6 +149,11 @@ export default {
       "existedNotice": "{n} stond(en) al in de collectie — niet opnieuw gekopieerd.",
       "copyReuseTitle": "“{name}” kopiëren (met tekst en audio) naar deze collectie",
       "reuseIn": "in {name}",
+      "guide": {
+        "close": "Gids sluiten",
+        "toc": "In deze gids",
+        "error": "De gids is niet beschikbaar in deze taal."
+      },
       "tour": {
         "help": "Help",
         "helpTitle": "Help voor de editor",

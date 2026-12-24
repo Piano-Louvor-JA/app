@@ -58,6 +58,7 @@ import EditorLayoutSwitch from '../components/EditorLayoutSwitch.vue'
 import EditorLayoutChooserDialog from '../components/EditorLayoutChooserDialog.vue'
 import EditorHelpMenu from '../tour/EditorHelpMenu.vue'
 import EditorTourPopover from '../tour/EditorTourPopover.vue'
+import EditorGuideDialog from '../guide/EditorGuideDialog.vue'
 import { useEditorTour } from '../tour/useEditorTour'
 import { useEditorLayoutStore, type EditorLayoutId } from '../stores/useEditorLayoutStore'
 import type { PickableSingle } from '../components/SinglesPicker.vue'
@@ -295,6 +296,8 @@ const helpMenuRef = ref<InstanceType<typeof EditorHelpMenu> | null>(null)
 function onStartTour(): void {
   if (!tour.start()) notify(t('media.editor.tour.nothing'))
 }
+/** Ajuda → Guia completo: modal dentro do app (SPEC editor-tour-guia v1.1.0 RF-18b); somente leitura. */
+const showGuide = ref(false)
 /** Destaque temporário da legenda de atalhos (Ajuda → Atalhos). Sai por prazo, blur ou desmontagem. */
 const SHORTCUTS_HIGHLIGHT_MS = 6000
 const shortcutsHighlight = ref(false)
@@ -2183,9 +2186,17 @@ watch(
   { flush: 'post', immediate: true },
 )
 
+/** Botão/link/item de menu focado: Enter/Espaço pertencem ao controle (ativação nativa), não ao atalho. */
+function isActivatableTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el || typeof el.closest !== 'function') return false
+  return !!el.closest('button, a[href], [role="menuitem"], [role="menuitemradio"], summary')
+}
+
 function onEditorShortcutKeydown(event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey) return
   if (isTypingTarget(event.target)) return
+  if ((event.code === 'Enter' || event.code === 'Space') && isActivatableTarget(event.target)) return
   // O ref só é atualizado por syncStanzaHighlight (timeupdate/rAF); teclas
   // podem chegar antes de qualquer tick — resolve o índice na hora.
   syncStanzaHighlight()
@@ -2744,6 +2755,7 @@ onMounted(async () => {
         ref="helpMenuRef"
         @tour="onStartTour"
         @shortcuts="onHelpShortcuts"
+        @guide="showGuide = true"
       />
     </header>
 
@@ -2759,6 +2771,11 @@ onMounted(async () => {
       @next="tour.next"
       @back="tour.back"
       @skip="tour.skip"
+    />
+
+    <EditorGuideDialog
+      :open="showGuide"
+      @close="showGuide = false"
     />
 
     <EditorLayoutChooserDialog
