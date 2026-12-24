@@ -192,7 +192,8 @@ watch(
 .coc-dialog {
 	position: fixed;
 	inset: 0;
-	z-index: 90;
+	/* acima do rules-dialog (90) do editor, de onde também é aberto */
+	z-index: 100;
 	display: flex;
 	align-items: center;
 	justify-content: center;

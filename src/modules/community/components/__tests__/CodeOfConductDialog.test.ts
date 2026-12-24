@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { createI18n } from "vue-i18n";
 import { nextTick } from "vue";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import CodeOfConductDialog from "../CodeOfConductDialog.vue";
 import ptBR from "@modules/community/locales/pt-BR";
 import en from "@modules/community/locales/en";
@@ -155,5 +157,11 @@ describe("CodeOfConductDialog", () => {
 	it("AC5: corpo rolável interno (container com data-testid coc-scroll)", () => {
 		mountDialog(true);
 		expect(q("coc-scroll")).not.toBeNull();
+	});
+
+	it("empilha ACIMA do rules-dialog do editor (z-index > 90): CoC abre por dentro dele", () => {
+		const src = readFileSync(resolve(__dirname, "../CodeOfConductDialog.vue"), "utf-8");
+		const z = /\.coc-dialog\s*\{[^}]*z-index:\s*(\d+)/.exec(src);
+		expect(Number(z?.[1])).toBeGreaterThan(90);
 	});
 });
