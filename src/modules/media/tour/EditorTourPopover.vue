@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // EDITOR-TOUR A2 (SPEC-editor-tour-guia v1.0.0): spotlight CSS + popover. Somente leitura (D5).
 // RF-2 controles · RF-3 teclado/a11y · RF-4 acompanha scroll/resize · RF-12 <900px.
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { findTourTarget, type EditorTourStep } from './useEditorTour'
@@ -26,7 +26,7 @@ const pop = ref<{ top: number; left: number }>({ top: 16, left: 16 })
 
 const PAD = 6
 const GAP = 12
-const uid = `editor-tour-${Math.random().toString(36).slice(2, 8)}`
+const uid = `editor-tour-${useId()}`
 const titleId = `${uid}-title`
 const descId = `${uid}-desc`
 
