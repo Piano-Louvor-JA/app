@@ -152,17 +152,38 @@ describe('MediaEditorView — atalhos da Comunidade', () => {
     wrapper.unmount()
   })
 
-  it('badge + tooltip: botões mostram a bolinha e o combo Ctrl+N / Ctrl+L', async () => {
+  it('sem badge solto: atalho vira tooltip/title + aria-keyshortcuts no próprio botão (Ctrl+N / Ctrl+L)', async () => {
     seedCollection()
     const wrapper = await mountEditorWithMusic()
-    expect(wrapper.find('[data-testid="shortcut-badge-community.newStanza"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="shortcut-badge-community.showLyric"]').exists()).toBe(true)
-    const addBtn = wrapper.find('.editor__btn--add')
+    // AC2: nenhum badge posicionado fora do botão (remap fica no mapa de atalhos).
+    expect(wrapper.find('[data-testid="shortcut-badge-community.newStanza"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="shortcut-badge-community.showLyric"]').exists()).toBe(false)
+    const addBtn = wrapper.find('[data-testid="add-stanza-btn"]')
     expect(addBtn.attributes('title')).toContain('Ctrl+N')
+    expect(addBtn.attributes('aria-keyshortcuts')).toBe('Control+N')
+    expect(addBtn.attributes('data-shortcut')).toBe('Ctrl+N')
+    // "Editar letra" não carrega o atalho de Nova frase.
+    const paste = wrapper.find('[data-testid="paste-lyric-btn"]')
+    expect(paste.attributes('aria-keyshortcuts')).toBeUndefined()
     await runRegisteredShortcut('community.showLyric') // fecha o painel
     await flushPromises()
     const showBtn = wrapper.find('.editor__lyric-pane-toggle--floating')
     expect(showBtn.attributes('title')).toContain('Ctrl+L')
+    expect(showBtn.attributes('aria-keyshortcuts')).toBe('Control+L')
+    wrapper.unmount()
+  })
+
+  it('remapear o atalho (mapa de atalhos) atualiza title/aria/tooltip do botão Nova frase', async () => {
+    seedCollection()
+    const wrapper = await mountEditorWithMusic()
+    const { useModuleShortcutsState } = await import('@shared/composables/useModuleShortcuts')
+    const r = useModuleShortcutsState().assignShortcut('community.newStanza', 'J')
+    expect(r.ok).toBe(true)
+    await flushPromises()
+    const addBtn = wrapper.find('[data-testid="add-stanza-btn"]')
+    expect(addBtn.attributes('title')).toContain('Ctrl+J')
+    expect(addBtn.attributes('aria-keyshortcuts')).toBe('Control+J')
+    expect(addBtn.attributes('data-shortcut')).toBe('Ctrl+J')
     wrapper.unmount()
   })
 
