@@ -102,5 +102,62 @@ export default {
     "title": "Notifiche",
     "markRead": "Segna tutte come lette",
     "empty": "Nessuna notifica qui."
+  },
+  "conduct": {
+    "title": "Codice di condotta della comunità",
+    "lastUpdated": "Versione 1.0 — Novembre 2026",
+    "tocLabel": "In questa pagina",
+    "intro": "La Comunità LouvorJA esiste affinché i membri possano creare, condividere e celebrare contenuti di culto al pianoforte che glorificano Dio ed edificano la chiesa. Questo Codice è fondato sui principi ufficiali della Chiesa avventista del settimo giorno, in particolare \"A Seventh-day Adventist Philosophy of Music\" (Annual Council, 2004), i 28 Punti fondamentali di credenza e il Church Manual.",
+    "purposeQuote": "«Sia dunque che mangiate o beviate o facciate qualsiasi altra cosa, fate tutto alla gloria di Dio.» — 1 Corinzi 10:31",
+    "sections": {
+      "celebrate": {
+        "title": "1. Cosa celebriamo",
+        "body": [
+          "Contenuti che glorificano Dio, che ricercano il nobile e il migliore (Fp 4:8), che portano un genuino messaggio spirituale, equilibrio, autenticità e diversità culturale — lo stile musicale non è motivo di esclusione; lo sono il contenuto e il messaggio. Rispetto tra i membri: le differenze di gusto non sono motivo di conflitto."
+        ]
+      },
+      "notAllowed": {
+        "title": "2. Cosa non è permesso",
+        "body": [
+          "Dottrina: testi o messaggi contrari alla Scrittura o ai 28 Punti fondamentali di credenza.",
+          "Improprio: contenuti che suscitano lussuria, passione, disperazione, rabbia o odio — offensivi, sessualizzati, violenti o volgari.",
+          "Copyright: plagio o uso non autorizzato di opere protette — gli inni hanno titolari di diritti.",
+          "Spam: pubblicità, autopromozione, contenuti estranei al culto.",
+          "Condotta: molestie, attacchi personali, discriminazione o persecuzione di altri membri."
+        ]
+      },
+      "moderation": {
+        "title": "3. Moderazione: segnalazioni e richiami",
+        "body": [
+          "Principio cardine: nascondere non è rimuovere. I contenuti sospetti vengono prima nascosti dalla vetrina; la rimozione definitiva avviene solo dopo la revisione.",
+          "Prima segnalazione leggera (spam/altro): contenuto marcato \"in revisione\", resta visibile, entra nella coda dei Game Master.",
+          "3 segnalazioni, oppure 1 segnalazione grave (dottrina, improprio, copyright): nascosto automaticamente con priorità massima.",
+          "Revisione del Game Master entro 7 giorni: i contenuti confermati tornano visibili con spiegazione; quelli rimossi valgono all'autore un richiamo motivato con indicazioni di questo Codice.",
+          "Richiami: 1° avviso formale + contenuto rimosso; 2° sospensione della pubblicazione per 7 giorni; 3° divieto di pubblicazione (l'account mantiene l'accesso ai contenuti). La rimozione non cancella la paternità né i punti legittimamente guadagnati. Ogni richiamo può essere appellato agli sviluppatori; i casi gravi vanno al team."
+        ]
+      },
+      "gameMasters": {
+        "title": "4. Game Master",
+        "body": [
+          "Sul modello di Ietro (Esodo 18), due o tre membri invitati dal team di sviluppo gestiscono la coda di revisione, gli avvisi e l'accoglienza dei nuovi membri. Applicano questo Codice così com'è scritto; le modifiche salgono agli sviluppatori. I casi gravi vanno al team di sviluppo. Ordine di decisione: prima proteggere la comunità; poi preservare il creatore."
+        ]
+      },
+      "transparency": {
+        "title": "5. Trasparenza e ricorsi",
+        "body": [
+          "Questo Codice è pubblico e visibile nell'app nella sezione Comunità.",
+          "Ogni autore sa cosa è stato rimosso, perché (quale punto del Codice) e come appellarsi.",
+          "Le modifiche passano dal team di sviluppo + leadership, consultando i Game Master.",
+          "Nessun contenuto viene rimosso in silenzio."
+        ]
+      },
+      "invitation": {
+        "title": "6. Un invito",
+        "body": [
+          "La Comunità è un luogo per servire. Pubblica con eccellenza, segnala con giustizia, revisiona con misericordia."
+        ],
+        "quote": "«Cantate al Signore un cantico nuovo; cantate al Signore, tutta la terra.» — Salmo 96:1"
+      }
+    }
   }
 }
