@@ -69,8 +69,6 @@ import { buildSlja, parseSljaFile } from '../../../shared/services/slja'
 import type { SljaArchive, SljaSlide } from '../../../shared/services/slja'
 import { getDesktopBridge } from '../../../shared/services/desktop-bridge'
 import { collectionNameForImport } from '../services/import-collection-name'
-import ShortcutBadge from '@shared/components/ShortcutBadge.vue'
-import { appConfirm } from '@shared/composables/useAppConfirm'
 import { useNavigationHistory } from '@shared/composables/useNavigationHistory'
 import {
   registerModuleShortcutAction,
@@ -78,7 +76,6 @@ import {
 } from '@shared/composables/useModuleShortcuts'
 import {
   formatCtrlShortcut,
-  type ModuleShortcutId,
 } from '@shared/services/module-shortcuts'
 
 /**
@@ -383,33 +380,11 @@ const lyricPaneOpen = ref(true)
  * Mesma registry global de module-shortcuts: o listener vive no App.vue
  * (useGlobalModuleShortcuts) e a view registra as ações enquanto montada.
  * Ctrl+N = Nova estrofe, Ctrl+L = mostrar/ocultar painel de letra. */
-const { shortcuts: moduleShortcuts, assignShortcut } = useModuleShortcutsState()
+const { shortcuts: moduleShortcuts } = useModuleShortcutsState()
 
-function shortcutLabel(id: ModuleShortcutId): string {
-  return t(`shortcuts.labels.${id}`)
-}
-
-async function onShortcutChange(id: ModuleShortcutId, key: string) {
-  const result = assignShortcut(id, key)
-  if (result.ok) return
-  if (result.reason === 'conflict' && result.conflictId) {
-    await appConfirm({
-      title: t('shortcuts.conflictTitle'),
-      message: t('shortcuts.conflictMessage', {
-        combo: formatCtrlShortcut(key),
-        owner: shortcutLabel(result.conflictId),
-      }),
-      confirmLabel: t('common.ok'),
-      cancelLabel: t('common.close'),
-    })
-    return
-  }
-  await appConfirm({
-    title: t('shortcuts.invalidTitle'),
-    message: t('shortcuts.invalidMessage'),
-    confirmLabel: t('common.ok'),
-    cancelLabel: t('common.close'),
-  })
+/** Valor de `aria-keyshortcuts` (Ctrl+N -> Control+N). Atalho remapeável no mapa de atalhos. */
+function ariaShortcut(key: string): string {
+  return `Control+${key}`
 }
 
 function toggleLyricPane() {
@@ -2866,6 +2841,8 @@ onMounted(async () => {
                 data-testid="add-stanza-btn"
                 data-tour="add-stanza"
                 :title="`${t('media.editor.addStanza')} (${formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)})`"
+                :data-shortcut="formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)"
+                :aria-keyshortcuts="ariaShortcut(moduleShortcuts['community.newStanza'].key)"
                 @click="onAddStanza"
               >
                 <i
@@ -2874,13 +2851,6 @@ onMounted(async () => {
                 />
                 {{ t('media.editor.addStanza') }}
               </button>
-              <ShortcutBadge
-                v-if="selectedMusicId != null"
-                shortcut-id="community.newStanza"
-                :shortcut-key="moduleShortcuts['community.newStanza'].key"
-                :label="shortcutLabel('community.newStanza')"
-                @change="(key) => onShortcutChange('community.newStanza', key)"
-              />
               <button
                 v-if="selectedMusicId != null"
                 type="button"
@@ -3703,6 +3673,8 @@ onMounted(async () => {
               type="button"
               class="editor__lyric-pane-toggle"
               :title="`${t('media.editor.hideLyric')} (${formatCtrlShortcut(moduleShortcuts['community.showLyric'].key)})`"
+              :aria-label="t('media.editor.hideLyric')"
+              :aria-keyshortcuts="ariaShortcut(moduleShortcuts['community.showLyric'].key)"
               @click="lyricPaneOpen = false"
             >
               <i
@@ -3710,12 +3682,6 @@ onMounted(async () => {
                 aria-hidden="true"
               />
             </button>
-            <ShortcutBadge
-              shortcut-id="community.showLyric"
-              :shortcut-key="moduleShortcuts['community.showLyric'].key"
-              :label="shortcutLabel('community.showLyric')"
-              @change="(key) => onShortcutChange('community.showLyric', key)"
-            />
           </div>
         </div>
         <ul class="editor__lyric-list">
@@ -3745,6 +3711,8 @@ onMounted(async () => {
           class="editor__lyric-pane-toggle editor__lyric-pane-toggle--floating"
           data-testid="show-lyric-toggle"
           :title="`${t('media.editor.showLyric')} (${formatCtrlShortcut(moduleShortcuts['community.showLyric'].key)})`"
+          :aria-label="t('media.editor.showLyric')"
+          :aria-keyshortcuts="ariaShortcut(moduleShortcuts['community.showLyric'].key)"
           @click="lyricPaneOpen = true"
         >
           <i
@@ -3752,12 +3720,6 @@ onMounted(async () => {
             aria-hidden="true"
           />
         </button>
-        <ShortcutBadge
-          shortcut-id="community.showLyric"
-          :shortcut-key="moduleShortcuts['community.showLyric'].key"
-          :label="shortcutLabel('community.showLyric')"
-          @change="(key) => onShortcutChange('community.showLyric', key)"
-        />
       </div>
     </div>
     <AppConfirm
@@ -5422,14 +5384,43 @@ onMounted(async () => {
    `.editor__btn--add` (era p/ o botão solto no fim da lista; aqui desalinhava 12px)
    e sem quebrar o rótulo. */
 .editor__music-head-actions .editor__btn {
+  box-sizing: border-box;
   margin: 0;
-  min-height: 2.25rem;
+  height: var(--ds-editor-head-btn-height, 2.25rem);
+  padding-block: 0;
   white-space: nowrap;
   justify-content: center;
 }
 
 .editor__music-head-actions .editor__btn--icon {
-  min-width: 2.25rem;
+  width: var(--ds-editor-head-btn-height, 2.25rem);
+  padding-inline: 0;
+}
+
+/* Atalho como legenda do próprio botão (tooltip), no hover e no foco do
+   teclado — substitui a bolinha solta no canto. Remapear: mapa de atalhos. */
+.editor__btn[data-shortcut] {
+  position: relative;
+}
+
+.editor__btn[data-shortcut]:hover::after,
+.editor__btn[data-shortcut]:focus-visible::after {
+  content: attr(data-shortcut);
+  position: absolute;
+  top: calc(100% + var(--ds-spacing-1, 4px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: var(--ds-spacing-1, 4px) var(--ds-spacing-2, 8px);
+  border: 1px solid var(--ds-color-outline-strong);
+  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
+  background: var(--ds-color-surface-card);
+  color: var(--ds-color-on-surface);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .editor__file-input {

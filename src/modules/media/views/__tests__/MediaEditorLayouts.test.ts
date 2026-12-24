@@ -611,8 +611,25 @@ describe('Cabeçalho da música: botões padronizados (Rafael 17/12)', () => {
     const m = r.match(/\.editor__music-head-actions\s+\.editor__btn\s*\{([^}]*)\}/)
     expect(m, 'regra dos botões do cabeçalho').not.toBeNull()
     expect(m![1]).toMatch(/margin:\s*0/)
-    expect(m![1]).toMatch(/min-height:\s*2\.25rem/)
     expect(m![1]).toMatch(/white-space:\s*nowrap/)
+  })
+
+  it('AC1: botões do cabeçalho têm a MESMA altura via token (height fixa, padding vertical 0), inclusive o icon', async () => {
+    const r = await rulesOf()
+    const m = r.match(/\.editor__music-head-actions\s+\.editor__btn\s*\{([^}]*)\}/)
+    expect(m![1]).toMatch(/height:\s*var\(--ds-editor-head-btn-height,\s*2\.25rem\)/)
+    expect(m![1]).toMatch(/padding-block:\s*0/)
+    expect(m![1]).toMatch(/box-sizing:\s*border-box/)
+    const icon = r.match(/\.editor__music-head-actions\s+\.editor__btn--icon\s*\{([^}]*)\}/)
+    expect(icon![1]).toMatch(/width:\s*var\(--ds-editor-head-btn-height,\s*2\.25rem\)/)
+    expect(icon![1]).not.toMatch(/height:/) // herda a altura comum
+  })
+
+  it('AC1b: tooltip de atalho no botão (data-shortcut) aparece em hover e foco do teclado', async () => {
+    const r = await rulesOf()
+    expect(r).toMatch(/\.editor__btn\[data-shortcut\]:hover::after/)
+    expect(r).toMatch(/\.editor__btn\[data-shortcut\]:focus-visible::after/)
+    expect(r).toMatch(/content:\s*attr\(data-shortcut\)/)
   })
 })
 
