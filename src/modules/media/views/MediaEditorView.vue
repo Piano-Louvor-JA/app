@@ -3304,7 +3304,7 @@ onMounted(async () => {
                 class="editor__hint editor__hint--compact"
                 data-tour="editor-player"
               >
-                {{ audioSrc ? t('media.editor.tour.steps.player.title') : t('media.editor.noAudioHint') }}
+                {{ audioSrc ? t('media.editor.playerPendingHint') : t('media.editor.noAudioHint') }}
               </p>
 
               <!-- Descobribilidade dos atalhos (UX Rafael 13/12): o usuário

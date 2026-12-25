@@ -232,6 +232,7 @@ export default {
       "musicCoverTitle": "Hoofdfoto van dit nummer (verschijnt in projectie en lijsten)",
       "emptyPreviewHint": "Voeg de 1e strofe toe om de dia hier te zien",
       "noAudioHint": "Dit nummer heeft geen gekoppelde audio.",
+      "playerPendingHint": "De speler verschijnt na de 1e zin.",
       "searchCollections": "Zoek verzameling…",
       "searchMusics": "Zoek lied…",
       "shortcutsHint": "Toetsen: Spatie afspelen · Enter begin · Shift+Enter einde · ↓/↑ regel · ←/→ zoeken (Shift = fijn) · +/− volume · M dempen · K speler · J panelen · Backspace terug",

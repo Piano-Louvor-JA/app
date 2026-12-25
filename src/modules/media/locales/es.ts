@@ -237,6 +237,7 @@ export default {
       "musicCoverTitle": "Portada de esta canción (aparece en la proyección y en las listas)",
       "emptyPreviewHint": "Añade la 1.ª estrofa para ver la diapositiva aquí",
       "noAudioHint": "Esta canción no tiene audio vinculado.",
+      "playerPendingHint": "El reproductor aparece después de la 1ª frase.",
       "searchCollections": "Buscar colección…",
       "searchMusics": "Buscar canción…",
       "shortcutsHint": "Teclado: Espacio reproducir · Enter marca inicio · Shift+Enter fin · ↓/↑ frase · ←/→ buscar (Shift = fino) · +/− volumen · M silencio · K reproductor · J paneles · Backspace volver",

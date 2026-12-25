@@ -695,6 +695,10 @@ describe('música vazia COM áudio: player real não monta, o passo continua', (
     st.lyrics.value = []
     ;(st as unknown as { audioSrc: { value: string } }).audioSrc.value = 'data:audio/mpeg;base64,AAAA'
     await flushPromises()
+    // âncora única, com texto que faz sentido fora do tour (nunca o título de um passo)
+    const anchors = document.querySelectorAll('[data-tour="editor-player"]')
+    expect(anchors).toHaveLength(1)
+    expect(anchors[0]!.textContent).toMatch(/playerPendingHint|depois da 1ª frase/)
     q('editor-help')!.click(); await flushPromises()
     q('editor-help-tour')!.click(); await flushPromises()
     expect(q('editor-tour-counter')!.textContent!.trim().endsWith('9')).toBe(true)

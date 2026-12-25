@@ -237,6 +237,7 @@ export default {
       "musicCoverTitle": "غلاف هذه الأغنية (يظهر في العرض والقوائم)",
       "emptyPreviewHint": "أضف المقطع الأول لرؤية الشريحة هنا",
       "noAudioHint": "لا يوجد صوت مرتبط بهذه الأغنية.",
+      "playerPendingHint": "يظهر المشغّل بعد العبارة الأولى.",
       "searchCollections": "ابحث في المجموعة…",
       "searchMusics": "ابحث عن ترنيمة…",
       "shortcutsHint": "لوحة المفاتيح: مسافة تشغيل · Enter بداية · Shift+Enter نهاية · ↓/↑ سطر · ←/→ تنقل (Shift=دقيق) · +/− الصوت · M كتم · K المشغل · J اللوحات · Backspace رجوع",

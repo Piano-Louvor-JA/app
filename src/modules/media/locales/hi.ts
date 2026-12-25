@@ -237,6 +237,7 @@ export default {
       "musicCoverTitle": "इस गीत का कवर (प्रोजेक्शन और सूचियों में दिखता है)",
       "emptyPreviewHint": "स्लाइड यहाँ देखने के लिए पहला पद जोड़ें",
       "noAudioHint": "इस गीत से कोई ऑडियो जुड़ा नहीं है।",
+      "playerPendingHint": "पहली पंक्ति के बाद प्लेयर दिखाई देगा।",
       "searchCollections": "संग्रह खोजें…",
       "searchMusics": "गीत खोजें…",
       "shortcutsHint": "कीबोर्ड: Space चलाएँ · Enter प्रारंभ · Shift+Enter अंत · ↓/↑ पंक्ति · ←/→ सीक (Shift = सूक्ष्म) · +/− वॉल्यूम · M म्यूट · K प्लेयर · J पैनल · Backspace वापस",

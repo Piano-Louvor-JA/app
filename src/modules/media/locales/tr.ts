@@ -237,6 +237,7 @@ export default {
       "musicCoverTitle": "Bu şarkının kapağı (projeksiyonda ve listelerde görünür)",
       "emptyPreviewHint": "Slaydı burada görmek için 1. kıtayı ekleyin",
       "noAudioHint": "Bu şarkıya bağlı ses yok.",
+      "playerPendingHint": "Oynatıcı 1. cümleden sonra görünür.",
       "searchCollections": "Koleksiyon ara…",
       "searchMusics": "Şarkı ara…",
       "shortcutsHint": "Klavye: Boşluk oynat · Enter başlangıç · Shift+Enter bitiş · ↓/↑ satır · ←/→ sar (Shift = ince) · +/− ses · M sessize al · K oynatıcı · J paneller · Backspace geri",
