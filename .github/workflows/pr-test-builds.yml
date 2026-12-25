@@ -113,7 +113,35 @@ jobs:
           ref=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.head.ref')
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
+      # guard:homologation-never-publishes — recusa branch sem a trava de publicação
+      # (build-*.yml vem da branch despachada; branch velha poderia publicar em release pública).
+      - name: Check publication guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ok=true
+          for f in build-windows.yml build-macos.yml; do
+            gh api "repos/${{ github.repository }}/contents/.github/workflows/$f?ref=$SHA" --jq .content \
+              | base64 -d | grep -q 'guard:homologation-never-publishes' || ok=false
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          if [ "$ok" != "true" ]; then
+            body="Branch sem a trava de publicação: atualize com staging (\`git merge origin/staging\`) e comente \`/build-test\`.
+
+          <!-- pr-test-builds -->"
+            existing=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" \
+              --jq '[.[] | select(.body | contains("<!-- pr-test-builds -->"))][0].id' 2>/dev/null || true)
+            if [ -n "$existing" ] && [ "$existing" != "null" ]; then
+              gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$existing" -f body="$body" >/dev/null
+            else
+              gh api -X POST "repos/${{ github.repository }}/issues/$PR/comments" -f body="$body" >/dev/null
+            fi
+          fi
+
       - name: Dispatch builds (homologação)
+        if: steps.guard.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REF: ${{ steps.ref.outputs.ref }}
@@ -124,6 +152,7 @@ jobs:
           gh workflow run "Build Linux" --ref "$REF" -R "${{ github.repository }}"
 
       - name: Wait runs
+        if: steps.guard.outputs.ok == 'true'
         id: wait
         env:
           GH_REPO: ${{ github.repository }}
@@ -152,6 +181,7 @@ jobs:
           done
 
       - name: Sum SHA-256 dos artefatos e posta comentário sticky
+        if: steps.guard.outputs.ok == 'true'
         env:
           GH_REPO: ${{ github.repository }}  # runner sem checkout: gh precisa do repo explicito
           GH_TOKEN: ${{ github.token }}
