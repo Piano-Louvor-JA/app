@@ -18,7 +18,9 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ next: []; back: []; skip: [] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+// RFC-P6: o app não tem RTL global; o popover (teleportado ao body) define a própria direção.
+const dir = computed(() => (String(locale.value) === 'ar' ? 'rtl' : 'ltr'))
 const dialogEl = ref<HTMLElement | null>(null)
 const nextBtn = ref<HTMLButtonElement | null>(null)
 const rect = ref<{ top: number; left: number; width: number; height: number } | null>(null)
@@ -200,6 +202,7 @@ const spotStyle = computed(() =>
         aria-modal="true"
         :aria-labelledby="titleId"
         :aria-describedby="descId"
+        :dir="dir"
         :style="{ top: `${pop.top}px`, left: `${pop.left}px` }"
       >
         <header class="etour__head">

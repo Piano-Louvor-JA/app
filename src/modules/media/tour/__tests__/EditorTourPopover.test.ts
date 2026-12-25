@@ -6,8 +6,9 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import EditorTourPopover from '../EditorTourPopover.vue'
 import { EDITOR_TOUR_STEPS } from '../useEditorTour'
 
+const loc = vi.hoisted(() => ({ value: 'pt-BR' }))
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (k: string, p?: Record<string, unknown>) => (p ? `${k}:${JSON.stringify(p)}` : k), locale: { value: 'pt-BR' } }),
+  useI18n: () => ({ t: (k: string, p?: Record<string, unknown>) => (p ? `${k}:${JSON.stringify(p)}` : k), locale: loc }),
 }))
 
 let w: VueWrapper | undefined
@@ -154,5 +155,18 @@ describe('EditorTourPopover', () => {
     w = undefined
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     expect(p.emitted('skip')).toBeUndefined()
+  })
+})
+
+describe('RFC-P6 — RTL', () => {
+  afterEach(() => { loc.value = 'pt-BR' })
+  it('ar: popover com dir=rtl; demais idiomas ltr', () => {
+    loc.value = 'ar'
+    mountPop()
+    expect(q('editor-tour-popover')!.getAttribute('dir')).toBe('rtl')
+    w!.unmount(); w = undefined
+    loc.value = 'ja'
+    mountPop()
+    expect(q('editor-tour-popover')!.getAttribute('dir')).toBe('ltr')
   })
 })

@@ -607,3 +607,55 @@ describe('música vazia: exemplo inerte ancora tempo/fundo e some com a 1ª estr
     expect(typeof JSON.parse(lsAfter['user_data'] as string)[EDITOR_TOUR_PREF_KEY].seenAt).toBe('number')
   })
 })
+
+describe('decisão Rafael 25/12 (RF-C3 revogado): o disparo depende só de seenAt/skippedAt, nunca do layout escolhido', () => {
+  it('layout JÁ escolhido + tour nunca visto: tour abre sozinho; ao fechar, NENHUM modal', async () => {
+    localStorage.setItem('user_data', JSON.stringify({
+      [USER_PREFERENCE_KEYS.editorLayout]: 'slides', [USER_PREFERENCE_KEYS.editorLayoutChosen]: true,
+    }))
+    await mountEditor(true, true)
+    expect(q('editor-tour-popover')).not.toBeNull()
+    expect(q('editor-layout-chooser')).toBeNull()
+    q('editor-tour-skip')!.click(); await flushPromises()
+    expect(q('editor-tour-popover')).toBeNull()
+    expect(q('editor-layout-chooser')).toBeNull()
+    expect(typeof (prefsOf()[EDITOR_TOUR_PREF_KEY] as { skippedAt?: number }).skippedAt).toBe('number')
+  })
+
+  it('layout NÃO escolhido + tour nunca visto: tour primeiro, modal depois', async () => {
+    await mountEditor(true, true)
+    expect(q('editor-tour-popover')).not.toBeNull()
+    expect(q('editor-layout-chooser')).toBeNull()
+    q('editor-tour-skip')!.click(); await flushPromises()
+    expect(q('editor-layout-chooser')).not.toBeNull()
+  })
+
+  it('layout escolhido + tour já visto: nada abre sozinho', async () => {
+    localStorage.setItem('user_data', JSON.stringify({
+      [USER_PREFERENCE_KEYS.editorLayoutChosen]: true, [EDITOR_TOUR_PREF_KEY]: { seenAt: 1 },
+    }))
+    await mountEditor(true, true)
+    expect(q('editor-tour-popover')).toBeNull()
+    expect(q('editor-layout-chooser')).toBeNull()
+  })
+})
+
+describe('abertura automática espera a música terminar de carregar (nenhum passo omitido por corrida)', () => {
+  it('música com áudio: o tour automático inclui o player (passo não é perdido por start() precoce)', async () => {
+    const st = await mountEditor(false, true)
+    ;(st as unknown as { loading: { value: boolean } }).loading.value = true
+    st.selectedCollectionId.value = 3
+    st.selectedMusicId.value = 7
+    st.musicName.value = 'Louvai a Deus'
+    st.lyrics.value = ROWS.map((r) => ({ ...r }))
+    await flushPromises()
+    // carregando: o tour ainda não abriu (alvos incompletos)
+    expect(q('editor-tour-popover')).toBeNull()
+    ;(st as unknown as { audioSrc: { value: string } }).audioSrc.value = 'data:audio/mpeg;base64,AAAA'
+    ;(st as unknown as { loading: { value: boolean } }).loading.value = false
+    await flushPromises()
+    expect(q('editor-tour-popover')).not.toBeNull()
+    const total = Number(q('editor-tour-counter')!.textContent!.trim().split(' ').pop())
+    expect(total).toBe(9) // 10 passos - onboarding (só no estado vazio)
+  })
+})

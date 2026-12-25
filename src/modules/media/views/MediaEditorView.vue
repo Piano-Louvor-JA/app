@@ -330,25 +330,40 @@ const showLayoutChooser = ref(!layoutStore.chosen)
  * sem tour automático pendente. Reabrir o tour por Ajuda nunca abre o modal por conta própria.
  */
 const tourAutoPending = ref(false)
+const tourDue = computed(() => tour.state.value.seenAt == null && tour.state.value.skippedAt == null)
 const chooserVisible = computed(
-  () => hasSelection.value && showLayoutChooser.value && !tour.active.value && !tourAutoPending.value,
+  () =>
+    hasSelection.value &&
+    showLayoutChooser.value &&
+    !tour.active.value &&
+    !tourAutoPending.value &&
+    // tour ainda devido (música carregando): o modal espera; nunca antes do tour
+    !(tourDue.value && loading.value),
 )
 /** 1ª edição (sem seenAt/skippedAt): abre o tour sozinho assim que a área de edição montou. */
 async function maybeAutoStartTour(): Promise<void> {
   if (tour.state.value.seenAt != null || tour.state.value.skippedAt != null) return
   if (tour.active.value || !hasSelection.value) return
   tourAutoPending.value = true
-  await nextTick()
-  await nextTick()
+  // Música ainda carregando (letra/áudio assíncronos): espera, senão passos (ex.: player) somem.
   try {
+    if (loading.value) return
+    await nextTick()
+    // Com áudio vinculado o player (Teleport) monta depois das estrofes: espera ele existir
+    // (limite curto) para o passo "player" não ser omitido por corrida. Sem áudio, não espera.
+    for (let i = 0; i < 20 && audioSrc.value && !document.querySelector('[data-tour="editor-player"]'); i++) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      await nextTick()
+    }
+    if (loading.value) return
     // Sem alvos (ex.: edição oficial sem painel): não prende o usuário — segue para o modal.
     tour.start()
   } finally {
     tourAutoPending.value = false
   }
 }
-watch(hasSelection, (has) => {
-  if (has) void maybeAutoStartTour()
+watch([hasSelection, loading], ([has, busy]) => {
+  if (has && !busy) void maybeAutoStartTour()
 })
 onMounted(() => {
   if (hasSelection.value) void maybeAutoStartTour()
@@ -1472,7 +1487,7 @@ async function onSelectMusic(id: number): Promise<void> {
           imageUrl,
         }
       }))
-      loadAudioForMusic(local.audioBase64 || local.audioMediaId ? `local:${local.id}` : null)
+      await loadAudioForMusic(local.audioBase64 || local.audioMediaId ? `local:${local.id}` : null)
       if (local.officialMusicId != null) {
         notify(t('media.editor.officialLinked'))
       }
@@ -1510,7 +1525,7 @@ async function onSelectMusic(id: number): Promise<void> {
         timeEnd: row.time_end ?? '',
         imageUrl: row.image_url ?? '',
       }))
-      loadAudioForMusic(data.audio_url ?? null)
+      await loadAudioForMusic(data.audio_url ?? null)
     } else if (response.status === 404) {
       // Música não existe mais (apagada em outra sessão/coletânea):
       // limpa a seleção em vez de deixar a tela em estado quebrado.
