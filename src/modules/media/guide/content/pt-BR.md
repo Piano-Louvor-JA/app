@@ -1,7 +1,7 @@
-<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@18f53209 — NÃO EDITAR (edição manual = teste falha) -->
+<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@aac02b91 — NÃO EDITAR (edição manual = teste falha) -->
 ---
 title: Guia do Editor de Letras
-description: Aprenda a criar letras de hinos no Editor de Letras do PIANO LouvorJA (layouts Piano e Clássico) passo a passo, sem ajuda externa.
+description: Aprenda a criar letras de hinos no Editor de Letras do PIANO LouvorJA (layouts Piano, Clássico e Slides) passo a passo, sem ajuda externa.
 nav_order: 7
 platform: app
 reviewed_at: 2026-12-24
@@ -10,9 +10,9 @@ toc: true
 
 # Guia do Editor de Letras
 
-Crie e edite letras de hinos para projeção no culto usando o Editor de Letras do PIANO LouvorJA (Piano ou Clássico). Este guia mostra cada passo com capturas do aplicativo real.
+Crie e edite letras de hinos para projeção no culto usando o Editor de Letras do PIANO LouvorJA (Piano, Clássico ou Slides). Este guia mostra cada passo com capturas do aplicativo real.
 
-> **Antes de começar:** este guia vale para os layouts **Piano** e **Clássico**. As capturas mostram a interface em português; os nomes dos botões no texto seguem o idioma do aplicativo.
+> **Antes de começar:** este guia vale para os layouts **Piano**, **Clássico** e **Slides**. As capturas mostram a interface em português; os nomes dos botões no texto seguem o idioma do aplicativo.
 
 ## O que é
 
@@ -95,15 +95,17 @@ O player controla a prévia e as marcações:
 - 🔊: ajusta o volume.
 - 🔇: silencia / reativa o som.
 - Barra de posição: arraste para mudar o tempo atual.
-- No layout **Piano**, o ícone de ocultar player (ou a tecla `K`) deixa só o player flutuante; para voltar, use o botão de restaurar do player flutuante ou `K` de novo.
+- No layout **Piano**, o ícone de ocultar player (ou a tecla `K`) deixa só o player flutuante; para voltar, use o botão de restaurar do player flutuante ou `K` de novo. Em **Clássico** e **Slides** o player é fixo e `K` não tem efeito.
 
 Use a prévia antes de salvar para confirmar marcações e fundo.
 
-## 7. Trocar layout (Piano / Clássico)
+## 7. Trocar layout (Piano / Clássico / Slides)
 
 <img src="/img/docs-editor/editor-trocar-layout.png" alt="Trocar layout do editor" width="1280" height="800" loading="lazy">
 
-No cabeçalho do editor, clique em **Layout** e escolha **Piano** ou **Clássico**. A letra e as marcações se mantêm; muda apenas a disposição da tela do editor.
+<img src="/img/docs-editor/editor-layout-slides.png" alt="Layout Slides do editor" width="1280" height="800" loading="lazy">
+
+No cabeçalho do editor, clique em **Layout** e escolha **Piano**, **Clássico** ou **Slides**. A letra e as marcações se mantêm; muda apenas a disposição da tela do editor.
 
 ## Atalhos do editor
 
@@ -132,8 +134,12 @@ Atalhos lidos do código do PIANO 2.0.0 (editor de letras e atalhos de módulo).
 | Marcar está desativado       | Clique em **Adicionar áudio** e toque o áudio: **Marcar** e **Fim** só funcionam com o áudio tocando.     |
 | Marcação não grava           | Confirme que o áudio está tocando quando clicar em **Marcar** e que o foco não está em um campo de texto. |
 | Fundo não projeta            | Use o endereço direto da imagem ou **Enviar imagem de fundo**; remova e envie de novo se não carregar.    |
-| Layout não muda              | Clique em **Layout** no cabeçalho e escolha **Piano** ou **Clássico**.                                    |
+| Layout não muda              | Clique em **Layout** no cabeçalho e escolha **Piano**, **Clássico** ou **Slides**.                        |
+
+<!-- piano-dev-note-start -->
 
 ---
 
 > Validado no PIANO 2.0.0 (commit 3afa58f1; rótulos e atalhos conferidos no código do commit 3afa58f1) em Linux, 24/12/2026. Dados de demonstração sem PII.
+
+<!-- piano-dev-note-end -->

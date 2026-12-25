@@ -57,7 +57,11 @@ const cells = (row: string): string[] =>
   row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
 
 export function renderGuide(md: string, opts: RenderOptions): RenderedGuide {
-  let src = md.replace(/^<!--[\s\S]*?-->\n/, '')
+  // nota técnica do site: produção corta o bloco (com o separador); dev corta só os marcadores
+  const devNote = import.meta.env.DEV
+    ? /<!-- piano-dev-note-(?:start|end) -->/g
+    : /<!-- piano-dev-note-start -->[\s\S]*?<!-- piano-dev-note-end -->/g
+  let src = md.replace(/^<!--[\s\S]*?-->\n/, '').replace(devNote, '')
   let title = ''
   const fm = /^---\n([\s\S]*?)\n---\n?/.exec(src)
   if (fm) {

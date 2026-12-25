@@ -142,8 +142,8 @@ describe('entrada Ajuda (D3) + tour completo na view real', () => {
       q('editor-tour-next')!.click()
       await flushPromises()
     }
-    // sem áudio vinculado o player não existe => passo omitido, nunca erro (RF-7)
-    expect(seen).not.toContain('editor-player')
+    // sem áudio o passo do player ancora no aviso inerte
+    expect(seen).toContain('editor-player')
     for (const t of ['content-aside', 'paste-lyric', 'add-stanza', 'stanza-time', 'stanza-bg', 'editor-preview', 'editor-layout-switch', 'editor-shortcuts-hint'])
       expect(seen).toContain(t)
     // concluir persiste seenAt e reabrir é possível (RF-6/RF-8)
@@ -259,8 +259,8 @@ describe('RF-11/RF-12 — testids preservados; tour funciona em Piano e Clássic
       q('editor-tour-next')!.click()
       await flushPromises()
     }
-    // 10 passos do roteiro - onboarding (estado vazio) - player (sem áudio) = 8
-    expect(steps).toBe(8)
+    // 10 passos do roteiro - onboarding (estado vazio) = 9 (player ancorado mesmo sem áudio)
+    expect(steps).toBe(9)
     expect(q('editor-tour-popover')).toBeNull()
   })
 })
@@ -538,8 +538,7 @@ describe('música vazia (sem estrofes): tour completo, sem alterar dados', () =>
       ids.push(document.querySelector('[data-testid="editor-tour-popover"] h2')!.textContent!)
       q('editor-tour-next')!.click(); await flushPromises()
     }
-    // aside, paste, stanza, time, bg, preview, layout, shortcuts (sem player: sem áudio) = 8
-    expect(ids.length).toBe(8)
+    expect(ids.length).toBe(9)
     expect(JSON.stringify(st.lyrics.value)).toBe(before)
   })
 })
@@ -582,7 +581,7 @@ describe('música vazia: exemplo inerte ancora tempo/fundo e some com a 1ª estr
     expect(q('editor-stanza-demo')).toBeNull()
   })
 
-  it('perfil novo + música vazia: tour completo (8 passos) e seenAt gravado, store/prefs intactos', async () => {
+  it('perfil novo + música vazia: tour completo (9 passos) e seenAt gravado, store/prefs intactos', async () => {
     const st = await mountEditor(false, true)
     st.selectedCollectionId.value = 3
     st.selectedMusicId.value = 7
@@ -596,7 +595,7 @@ describe('música vazia: exemplo inerte ancora tempo/fundo e some com a 1ª estr
     expect(q('editor-tour-popover')).not.toBeNull()
     let n = 0
     for (let g = 0; g < 25 && q('editor-tour-popover'); g++) { n++; q('editor-tour-next')!.click(); await flushPromises() }
-    expect(n).toBe(8)
+    expect(n).toBe(9)
     expect(JSON.stringify(store.$state)).toBe(before)
     const ud = JSON.parse(localStorage.getItem('user_data')!)
     delete ud[EDITOR_TOUR_PREF_KEY]
@@ -657,5 +656,47 @@ describe('abertura automática espera a música terminar de carregar (nenhum pas
     expect(q('editor-tour-popover')).not.toBeNull()
     const total = Number(q('editor-tour-counter')!.textContent!.trim().split(' ').pop())
     expect(total).toBe(9) // 10 passos - onboarding (só no estado vazio)
+  })
+})
+
+describe('sem áudio: mesmos 9 passos da música completa, âncora do player inerte (3 layouts)', () => {
+  const layouts = ['piano', 'classic', 'slides'] as const
+  const cases = layouts.flatMap((l) => [[l, 'vazia'], [l, 'letra sem áudio']] as const)
+
+  it.each(cases)('layout %s, música %s', async (layout, kind) => {
+    localStorage.setItem('user_data', JSON.stringify({
+      [USER_PREFERENCE_KEYS.editorLayout]: layout, [USER_PREFERENCE_KEYS.editorLayoutChosen]: true,
+      [EDITOR_TOUR_PREF_KEY]: { seenAt: 1 },
+    }))
+    const st = await mountEditor()
+    if (kind === 'vazia') st.lyrics.value = []
+    await flushPromises()
+    const anchor = document.querySelector<HTMLElement>('[data-tour="editor-player"]')!
+    expect(anchor).not.toBeNull()
+    expect(anchor.querySelector('button,input,audio,a')).toBeNull()
+    expect(q('editor-player')).toBeNull()
+    const before = JSON.stringify(st.lyrics.value)
+    q('editor-help')!.click(); await flushPromises()
+    q('editor-help-tour')!.click(); await flushPromises()
+    let n = 0
+    for (let g = 0; g < 25 && q('editor-tour-popover'); g++) { n++; q('editor-tour-next')!.click(); await flushPromises() }
+    expect(n).toBe(9)
+    expect(JSON.stringify(st.lyrics.value)).toBe(before)
+  })
+})
+
+describe('música vazia COM áudio: player real não monta, o passo continua', () => {
+  it.each(['piano', 'classic', 'slides'] as const)('layout %s', async (layout) => {
+    localStorage.setItem('user_data', JSON.stringify({
+      [USER_PREFERENCE_KEYS.editorLayout]: layout, [USER_PREFERENCE_KEYS.editorLayoutChosen]: true,
+      [EDITOR_TOUR_PREF_KEY]: { seenAt: 1 },
+    }))
+    const st = await mountEditor()
+    st.lyrics.value = []
+    ;(st as unknown as { audioSrc: { value: string } }).audioSrc.value = 'data:audio/mpeg;base64,AAAA'
+    await flushPromises()
+    q('editor-help')!.click(); await flushPromises()
+    q('editor-help-tour')!.click(); await flushPromises()
+    expect(q('editor-tour-counter')!.textContent!.trim().endsWith('9')).toBe(true)
   })
 })

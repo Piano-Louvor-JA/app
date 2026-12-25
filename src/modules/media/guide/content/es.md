@@ -1,7 +1,7 @@
-<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@18f53209 — NÃO EDITAR (edição manual = teste falha) -->
+<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@aac02b91 — NÃO EDITAR (edição manual = teste falha) -->
 ---
 title: Guía del Editor de letras
-description: Aprende a crear letras de himnos en el Editor de letras de PIANO LouvorJA (diseños Piano y Clásico) paso a paso, sin ayuda externa.
+description: Aprende a crear letras de himnos en el Editor de letras de PIANO LouvorJA (diseños Piano, Clásico y Diapositivas) paso a paso, sin ayuda externa.
 nav_order: 7
 platform: app
 reviewed_at: 2026-12-24
@@ -11,9 +11,9 @@ translation_review: pending-native
 
 # Guía del Editor de letras
 
-Crea y edita letras de himnos para proyectarlas en el culto con el Editor de letras de PIANO LouvorJA (Piano o Clásico). Esta guía muestra cada paso con capturas de la aplicación real.
+Crea y edita letras de himnos para proyectarlas en el culto con el Editor de letras de PIANO LouvorJA (Piano, Clásico o Diapositivas). Esta guía muestra cada paso con capturas de la aplicación real.
 
-> **Antes de empezar:** esta guía vale para los diseños **Piano** y **Clásico**. Las capturas muestran la interfaz en portugués; los nombres de los botones en el texto siguen el idioma de la aplicación.
+> **Antes de empezar:** esta guía vale para los diseños **Piano**, **Clásico** y **Diapositivas**. Las capturas muestran la interfaz en portugués; los nombres de los botones en el texto siguen el idioma de la aplicación.
 
 ## Qué es
 
@@ -96,15 +96,17 @@ El reproductor controla la vista previa y las marcas:
 - 🔊: ajusta el volumen.
 - 🔇: silencia / reactiva el sonido.
 - Barra de posición: arrastra para cambiar el tiempo actual.
-- En el diseño **Piano**, el icono de ocultar el reproductor (o la tecla `K`) deja solo el reproductor flotante; para volver, usa el botón de restaurar del reproductor flotante o pulsa `K` otra vez.
+- En el diseño **Piano**, el icono de ocultar el reproductor (o la tecla `K`) deja solo el reproductor flotante; para volver, usa el botón de restaurar del reproductor flotante o pulsa `K` otra vez. En los diseños **Clásico** y **Diapositivas** el reproductor está fijo y `K` no tiene efecto.
 
 Usa la vista previa antes de guardar para confirmar las marcas y el fondo.
 
-## 7. Cambiar de diseño (Piano / Clásico)
+## 7. Cambiar de diseño (Piano / Clásico / Diapositivas)
 
 <img src="/img/docs-editor/editor-trocar-layout.png" alt="Cambiar el diseño del editor" width="1280" height="800" loading="lazy">
 
-En la cabecera del editor, haz clic en **Diseño** y elige **Piano** o **Clásico**. La letra y las marcas se conservan; solo cambia la disposición de la pantalla del editor.
+<img src="/img/docs-editor/editor-layout-slides.png" alt="Diseño Diapositivas del editor" width="1280" height="800" loading="lazy">
+
+En la cabecera del editor, haz clic en **Diseño** y elige **Piano**, **Clásico** o **Diapositivas**. La letra y las marcas se conservan; solo cambia la disposición de la pantalla del editor.
 
 ## Atajos del editor
 
@@ -133,8 +135,12 @@ Atajos leídos del código de PIANO 2.0.0 (editor de letras y atajos de módulo)
 | Marcar está desactivado          | Haz clic en **Añadir audio** y reproduce el audio: **Marcar** y **Fim** solo funcionan con el audio en reproducción. |
 | La marca no se guarda            | Confirma que el audio se está reproduciendo al hacer clic en **Marcar** y que el foco no está en un campo de texto.  |
 | El fondo no se proyecta          | Usa la dirección directa de la imagen o **Subir imagen de fondo**; quítala y súbela de nuevo si no carga.            |
-| El diseño no cambia              | Haz clic en **Diseño** en la cabecera y elige **Piano** o **Clásico**.                                               |
+| El diseño no cambia              | Haz clic en **Diseño** en la cabecera y elige **Piano**, **Clásico** o **Diapositivas**.                             |
+
+<!-- piano-dev-note-start -->
 
 ---
 
 > Validado en PIANO 2.0.0 (commit 3afa58f1; etiquetas y atajos comprobados en el código del commit 3afa58f1) en Linux, 24/12/2026. Datos de demostración sin PII.
+
+<!-- piano-dev-note-end -->

@@ -1,7 +1,7 @@
-<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@18f53209 — NÃO EDITAR (edição manual = teste falha) -->
+<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@aac02b91 — NÃO EDITAR (edição manual = teste falha) -->
 ---
 title: 歌词编辑器指南
-description: 学习在 PIANO LouvorJA 的歌词编辑器（Piano 和经典布局）中，无需外部帮助，分步创建圣诗歌词。
+description: 学习在 PIANO LouvorJA 的歌词编辑器（Piano、经典、幻灯片 布局）中，无需外部帮助，分步创建圣诗歌词。
 nav_order: 7
 platform: app
 reviewed_at: 2026-12-24
@@ -11,9 +11,9 @@ translation_review: pending-native
 
 # 歌词编辑器指南
 
-使用 PIANO LouvorJA 的歌词编辑器（Piano 或经典）创建和编辑用于崇拜投影的圣诗歌词。本指南通过真实应用的截图展示每一步。
+使用 PIANO LouvorJA 的歌词编辑器（Piano、经典、幻灯片）创建和编辑用于崇拜投影的圣诗歌词。本指南通过真实应用的截图展示每一步。
 
-> **开始之前：** 本指南适用于 **Piano** 和 **经典** 布局。截图显示的是葡萄牙语界面；正文中的按钮名称遵循应用的语言。
+> **开始之前：** 本指南适用于 **Piano**、 **经典**、 **幻灯片** 布局。截图显示的是葡萄牙语界面；正文中的按钮名称遵循应用的语言。
 
 ## 简介
 
@@ -96,15 +96,17 @@ translation_review: pending-native
 - 🔊：调节音量。
 - 🔇：静音 / 取消静音。
 - 位置条：拖动以改变当前时间。
-- 在 **Piano** 布局中，隐藏播放器图标（或 `K` 键）只保留悬浮播放器；要恢复，请使用悬浮播放器的还原按钮，或再次按 `K`。
+- 在 **Piano** 布局中，隐藏播放器图标（或 `K` 键）只保留悬浮播放器；要恢复，请使用悬浮播放器的还原按钮，或再次按 `K`。在 **经典** 和 **幻灯片** 布局中播放器固定，`K` 键无效。
 
 保存前请先用预览确认标记和背景。
 
-## 7. 切换布局（Piano / 经典）
+## 7. 切换布局（Piano / 经典 / 幻灯片）
 
 <img src="/img/docs-editor/editor-trocar-layout.png" alt="切换编辑器布局" width="1280" height="800" loading="lazy">
 
-在编辑器顶部点击 **布局**，然后选择 **Piano** 或 **经典**。歌词和标记会保留，只是编辑器界面的排布发生变化。
+<img src="/img/docs-editor/editor-layout-slides.png" alt="编辑器的幻灯片布局" width="1280" height="800" loading="lazy">
+
+在编辑器顶部点击 **布局**，然后选择 **Piano**、 **经典**、 **幻灯片**。歌词和标记会保留，只是编辑器界面的排布发生变化。
 
 ## 编辑器快捷键
 
@@ -133,8 +135,12 @@ translation_review: pending-native
 | 标记按钮不可用     | 点击 **添加音频** 并播放音频：**标记** 和 **Fim** 仅在音频播放时有效。  |
 | 标记没有保存       | 点击 **标记** 时请确认音频正在播放，且焦点不在文本框中。                |
 | 背景没有投影       | 使用图片的直接地址或 **上传背景图片**；如果无法加载，请移除后重新上传。 |
-| 布局没有变化       | 点击顶部的 **布局**，然后选择 **Piano** 或 **经典**。                   |
+| 布局没有变化       | 点击顶部的 **布局**，然后选择 **Piano**、 **经典**、 **幻灯片**。       |
+
+<!-- piano-dev-note-start -->
 
 ---
 
 > 已在 PIANO 2.0.0（提交 3afa58f1；标签和快捷键已对照提交 3afa58f1 的代码核实）于 Linux 上验证，2026 年 12 月 24 日。演示数据不含 PII。
+
+<!-- piano-dev-note-end -->

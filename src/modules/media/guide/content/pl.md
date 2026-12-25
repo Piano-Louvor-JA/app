@@ -1,7 +1,7 @@
-<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@18f53209 — NÃO EDITAR (edição manual = teste falha) -->
+<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@aac02b91 — NÃO EDITAR (edição manual = teste falha) -->
 ---
 title: Przewodnik po Edytorze tekstu
-description: Dowiedz się krok po kroku, jak tworzyć teksty pieśni w Edytorze tekstu PIANO LouvorJA (układy Piano i Klasyczny), bez zewnętrznej pomocy.
+description: Dowiedz się krok po kroku, jak tworzyć teksty pieśni w Edytorze tekstu PIANO LouvorJA (układy Piano, Klasyczny i Slajdy), bez zewnętrznej pomocy.
 nav_order: 7
 platform: app
 reviewed_at: 2026-12-24
@@ -11,9 +11,9 @@ translation_review: pending-native
 
 # Przewodnik po Edytorze tekstu
 
-Twórz i edytuj teksty pieśni do wyświetlania podczas nabożeństwa w Edytorze tekstu PIANO LouvorJA (Piano lub Klasyczny). Ten przewodnik pokazuje każdy krok na zrzutach ekranu prawdziwej aplikacji.
+Twórz i edytuj teksty pieśni do wyświetlania podczas nabożeństwa w Edytorze tekstu PIANO LouvorJA (Piano, Klasyczny oraz Slajdy). Ten przewodnik pokazuje każdy krok na zrzutach ekranu prawdziwej aplikacji.
 
-> **Zanim zaczniesz:** ten przewodnik dotyczy układów **Piano** i **Klasyczny**. Zrzuty ekranu pokazują interfejs po portugalsku; nazwy przycisków w tekście odpowiadają językowi aplikacji.
+> **Zanim zaczniesz:** ten przewodnik dotyczy układów **Piano**, **Klasyczny** i **Slajdy**. Zrzuty ekranu pokazują interfejs po portugalsku; nazwy przycisków w tekście odpowiadają językowi aplikacji.
 
 ## Czym jest
 
@@ -96,15 +96,17 @@ Odtwarzacz steruje podglądem i znacznikami:
 - 🔊: reguluje głośność.
 - 🔇: wycisza / włącza dźwięk.
 - Pasek położenia: przeciągnij, aby zmienić bieżący czas.
-- W układzie **Piano** ikona ukrywania odtwarzacza (lub klawisz `K`) zostawia tylko odtwarzacz pływający; aby wrócić, użyj przycisku przywracania odtwarzacza pływającego lub ponownie naciśnij `K`.
+- W układzie **Piano** ikona ukrywania odtwarzacza (lub klawisz `K`) zostawia tylko odtwarzacz pływający; aby wrócić, użyj przycisku przywracania odtwarzacza pływającego lub ponownie naciśnij `K`. W układach **Klasyczny** i **Slajdy** odtwarzacz jest stały, a klawisz `K` nie działa.
 
 Użyj podglądu przed zapisaniem, aby sprawdzić znaczniki i tło.
 
-## 7. Zmiana układu (Piano / Klasyczny)
+## 7. Zmiana układu (Piano / Klasyczny / Slajdy)
 
 <img src="/img/docs-editor/editor-trocar-layout.png" alt="Zmiana układu edytora" width="1280" height="800" loading="lazy">
 
-W nagłówku edytora kliknij **Układ** i wybierz **Piano** lub **Klasyczny**. Tekst i znaczniki zostają zachowane; zmienia się tylko rozmieszczenie elementów ekranu edytora.
+<img src="/img/docs-editor/editor-layout-slides.png" alt="Układ Slajdy edytora" width="1280" height="800" loading="lazy">
+
+W nagłówku edytora kliknij **Układ** i wybierz **Piano**, **Klasyczny** lub **Slajdy**. Tekst i znaczniki zostają zachowane; zmienia się tylko rozmieszczenie elementów ekranu edytora.
 
 ## Skróty edytora
 
@@ -133,8 +135,12 @@ Skróty odczytane z kodu PIANO 2.0.0 (edytor tekstu i skróty modułów). Klawis
 | Oznacz jest wyłączone              | Kliknij **Dodaj audio** i odtwórz dźwięk: **Oznacz** i **Fim** działają tylko podczas odtwarzania dźwięku.  |
 | Znacznik się nie zapisuje          | Upewnij się, że dźwięk jest odtwarzany, gdy klikasz **Oznacz**, i że fokus nie jest w polu tekstowym.       |
 | Tło nie jest wyświetlane           | Użyj bezpośredniego adresu obrazu lub **Wyślij obraz tła**; usuń i wyślij ponownie, jeśli się nie wczytuje. |
-| Układ się nie zmienia              | Kliknij **Układ** w nagłówku i wybierz **Piano** lub **Klasyczny**.                                         |
+| Układ się nie zmienia              | Kliknij **Układ** w nagłówku i wybierz **Piano**, **Klasyczny** lub **Slajdy**.                             |
+
+<!-- piano-dev-note-start -->
 
 ---
 
 > Zweryfikowano w PIANO 2.0.0 (commit 3afa58f1; etykiety i skróty sprawdzone w kodzie commita 3afa58f1) na Linuksie, 24.12.2026. Dane demonstracyjne bez PII.
+
+<!-- piano-dev-note-end -->

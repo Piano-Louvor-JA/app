@@ -1,7 +1,7 @@
-<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@18f53209 — NÃO EDITAR (edição manual = teste falha) -->
+<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@aac02b91 — NÃO EDITAR (edição manual = teste falha) -->
 ---
 title: Gids voor de Teksteditor
-description: Leer stap voor stap liedteksten van gezangen maken in de Teksteditor van PIANO LouvorJA (indelingen Piano en Klassiek), zonder externe hulp.
+description: Leer stap voor stap liedteksten van gezangen maken in de Teksteditor van PIANO LouvorJA (indelingen Piano, Klassiek en Dia’s), zonder externe hulp.
 nav_order: 7
 platform: app
 reviewed_at: 2026-12-24
@@ -11,9 +11,9 @@ translation_review: pending-native
 
 # Gids voor de Teksteditor
 
-Maak en bewerk teksten van gezangen om tijdens de dienst te projecteren met de Teksteditor van PIANO LouvorJA (Piano of Klassiek). Deze gids toont elke stap met schermafbeeldingen van de echte applicatie.
+Maak en bewerk teksten van gezangen om tijdens de dienst te projecteren met de Teksteditor van PIANO LouvorJA (Piano, Klassiek en Dia’s). Deze gids toont elke stap met schermafbeeldingen van de echte applicatie.
 
-> **Voordat je begint:** deze gids geldt voor de indelingen **Piano** en **Klassiek**. De schermafbeeldingen tonen de interface in het Portugees; de knopnamen in de tekst volgen de taal van de applicatie.
+> **Voordat je begint:** deze gids geldt voor de indelingen **Piano**, **Klassiek** en **Dia’s**. De schermafbeeldingen tonen de interface in het Portugees; de knopnamen in de tekst volgen de taal van de applicatie.
 
 ## Wat is het
 
@@ -96,15 +96,17 @@ De speler bedient het voorbeeld en de markeringen:
 - 🔊: past het volume aan.
 - 🔇: dempt / heractiveert het geluid.
 - Positiebalk: sleep om de huidige tijd te wijzigen.
-- In de indeling **Piano** laat het pictogram voor het verbergen van de speler (of de toets `K`) alleen de zwevende speler over; gebruik om terug te keren de herstelknop van de zwevende speler of druk nogmaals op `K`.
+- In de indeling **Piano** laat het pictogram voor het verbergen van de speler (of de toets `K`) alleen de zwevende speler over; gebruik om terug te keren de herstelknop van de zwevende speler of druk nogmaals op `K`. In de indelingen **Klassiek** en **Dia’s** is de speler vast en werkt `K` niet.
 
 Gebruik het voorbeeld vóór het opslaan om markeringen en achtergrond te controleren.
 
-## 7. De indeling wisselen (Piano / Klassiek)
+## 7. De indeling wisselen (Piano / Klassiek / Dia’s)
 
 <img src="/img/docs-editor/editor-trocar-layout.png" alt="De indeling van de editor wisselen" width="1280" height="800" loading="lazy">
 
-Klik in de kop van de editor op **Indeling** en kies **Piano** of **Klassiek**. De tekst en de markeringen blijven behouden; alleen de opstelling van het editorscherm verandert.
+<img src="/img/docs-editor/editor-layout-slides.png" alt="Dia’s-indeling van de editor" width="1280" height="800" loading="lazy">
+
+Klik in de kop van de editor op **Indeling** en kies **Piano**, **Klassiek** of **Dia’s**. De tekst en markeringen blijven behouden; alleen de opstelling van het editorscherm verandert.
 
 ## Sneltoetsen van de editor
 
@@ -133,8 +135,12 @@ Sneltoetsen gelezen uit de code van PIANO 2.0.0 (teksteditor en modulesneltoetse
 | Markeren is uitgeschakeld            | Klik op **Audio toevoegen** en speel de audio af: **Markeren** en **Fim** werken alleen terwijl de audio speelt.                   |
 | De markering wordt niet opgeslagen   | Controleer of de audio speelt wanneer je op **Markeren** klikt en of de focus niet in een tekstveld staat.                         |
 | Achtergrond wordt niet geprojecteerd | Gebruik het directe adres van de afbeelding of **Achtergrondafbeelding uploaden**; verwijder en upload opnieuw als het niet laadt. |
-| Indeling verandert niet              | Klik in de kop op **Indeling** en kies **Piano** of **Klassiek**.                                                                  |
+| Indeling verandert niet              | Klik in de kop op **Indeling** en kies **Piano**, **Klassiek** of **Dia’s**.                                                       |
+
+<!-- piano-dev-note-start -->
 
 ---
 
 > Gevalideerd op PIANO 2.0.0 (commit 3afa58f1; labels en sneltoetsen gecontroleerd in de code van commit 3afa58f1) op Linux, 24/12/2026. Demogegevens zonder PII.
+
+<!-- piano-dev-note-end -->

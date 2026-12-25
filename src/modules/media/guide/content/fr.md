@@ -1,7 +1,7 @@
-<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@18f53209 — NÃO EDITAR (edição manual = teste falha) -->
+<!-- GERADO por scripts/guide-sync.mjs a partir de Piano-Louvor-JA/site@aac02b91 — NÃO EDITAR (edição manual = teste falha) -->
 ---
 title: Guide de l'Éditeur de paroles
-description: Apprenez à créer des paroles de cantiques dans l'Éditeur de paroles de PIANO LouvorJA (dispositions Piano et Classique) pas à pas, sans aide extérieure.
+description: Apprenez à créer des paroles de cantiques dans l'Éditeur de paroles de PIANO LouvorJA (dispositions Piano, Classique et Diapositives) pas à pas, sans aide extérieure.
 nav_order: 7
 platform: app
 reviewed_at: 2026-12-24
@@ -11,9 +11,9 @@ translation_review: pending-native
 
 # Guide de l'Éditeur de paroles
 
-Créez et modifiez des paroles de cantiques pour la projection pendant le culte avec l'Éditeur de paroles de PIANO LouvorJA (Piano ou Classique). Ce guide montre chaque étape avec des captures de l'application réelle.
+Créez et modifiez des paroles de cantiques pour la projection pendant le culte avec l'Éditeur de paroles de PIANO LouvorJA (Piano, Classique ou Diapositives). Ce guide montre chaque étape avec des captures de l'application réelle.
 
-> **Avant de commencer :** ce guide s'applique aux dispositions **Piano** et **Classique**. Les captures montrent l'interface en portugais ; les noms des boutons dans le texte suivent la langue de l'application.
+> **Avant de commencer :** ce guide s'applique aux dispositions **Piano**, **Classique** et **Diapositives**. Les captures montrent l'interface en portugais ; les noms des boutons dans le texte suivent la langue de l'application.
 
 ## De quoi s'agit-il
 
@@ -96,15 +96,17 @@ Le lecteur commande l'aperçu et les repères :
 - 🔊 : règle le volume.
 - 🔇 : coupe / rétablit le son.
 - Barre de position : faites glisser pour changer le temps courant.
-- Avec la disposition **Piano**, l'icône pour masquer le lecteur (ou la touche `K`) ne laisse que le lecteur flottant ; pour revenir, utilisez le bouton de restauration du lecteur flottant ou appuyez de nouveau sur `K`.
+- Avec la disposition **Piano**, l'icône pour masquer le lecteur (ou la touche `K`) ne laisse que le lecteur flottant ; pour revenir, utilisez le bouton de restauration du lecteur flottant ou appuyez de nouveau sur `K`. Avec les dispositions **Classique** et **Diapositives**, le lecteur est fixe et `K` n'a aucun effet.
 
 Utilisez l'aperçu avant d'enregistrer pour vérifier les repères et l'arrière-plan.
 
-## 7. Changer de disposition (Piano / Classique)
+## 7. Changer de disposition (Piano / Classique / Diapositives)
 
 <img src="/img/docs-editor/editor-trocar-layout.png" alt="Changer la disposition de l'éditeur" width="1280" height="800" loading="lazy">
 
-Dans l'en-tête de l'éditeur, cliquez sur **Disposition** et choisissez **Piano** ou **Classique**. Les paroles et les repères sont conservés ; seule la disposition de l'écran de l'éditeur change.
+<img src="/img/docs-editor/editor-layout-slides.png" alt="Disposition Diapositives de l'éditeur" width="1280" height="800" loading="lazy">
+
+Dans l'en-tête de l'éditeur, cliquez sur **Disposition** et choisissez **Piano**, **Classique** ou **Diapositives**. Les paroles et les repères sont conservés ; seule la disposition de l'écran de l'éditeur change.
 
 ## Raccourcis de l'éditeur
 
@@ -133,8 +135,12 @@ Raccourcis lus dans le code de PIANO 2.0.0 (éditeur de paroles et raccourcis de
 | Marquer est désactivé                        | Cliquez sur **Ajouter l'audio** et lancez l'audio : **Marquer** et **Fim** ne fonctionnent que pendant la lecture.        |
 | Le repère ne s'enregistre pas                | Vérifiez que l'audio est en lecture quand vous cliquez sur **Marquer** et que le focus n'est pas dans un champ de texte.  |
 | L'arrière-plan ne se projette pas            | Utilisez l'adresse directe de l'image ou **Envoyer une image de fond** ; retirez-la et renvoyez-la si elle ne charge pas. |
-| La disposition ne change pas                 | Cliquez sur **Disposition** dans l'en-tête et choisissez **Piano** ou **Classique**.                                      |
+| La disposition ne change pas                 | Cliquez sur **Disposition** dans l'en-tête et choisissez **Piano**, **Classique** ou **Diapositives**.                    |
+
+<!-- piano-dev-note-start -->
 
 ---
 
 > Validé sur PIANO 2.0.0 (commit 3afa58f1 ; libellés et raccourcis vérifiés dans le code du commit 3afa58f1) sous Linux, 24/12/2026. Données de démonstration sans PII.
+
+<!-- piano-dev-note-end -->

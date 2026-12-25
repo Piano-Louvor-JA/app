@@ -3298,11 +3298,13 @@ onMounted(async () => {
                 <span>{{ t('media.editor.emptyPreviewHint') }}</span>
               </div>
 
+              <!-- Sem áudio não há player: o aviso (texto puro, inerte) ancora o passo do tour. -->
               <p
-                v-if="!audioSrc && activeStanza"
+                v-if="selectedMusicId != null ? !audioSrc || !activeStanza : !audioSrc && activeStanza"
                 class="editor__hint editor__hint--compact"
+                data-tour="editor-player"
               >
-                {{ t('media.editor.noAudioHint') }}
+                {{ audioSrc ? t('media.editor.tour.steps.player.title') : t('media.editor.noAudioHint') }}
               </p>
 
               <!-- Descobribilidade dos atalhos (UX Rafael 13/12): o usuário

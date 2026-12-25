@@ -2,7 +2,7 @@
 // SPEC v1.1.0 D13/RF-26: renderizador próprio, subconjunto fechado de markdown, saída sanitizada.
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { renderGuide } from '../renderGuide'
 
@@ -120,15 +120,41 @@ describe('guia embutido usa só o subconjunto D13 (RF-26)', () => {
     expect(bad).toEqual([])
   })
 
-  it('todos os 15 renderizam: título, toc >= 5 seções, 7 imagens, 0 <script', () => {
+  it('todos os 15 renderizam: título, toc >= 5 seções, 8 imagens, 0 <script', () => {
     const assets: Record<string, string> = {}
     for (const a of readdirSync(resolve(dir, '../assets'))) assets[a] = `/a/${a}`
     for (const f of files) {
       const out = renderGuide(readFileSync(resolve(dir, f), 'utf8'), { assets })
       expect(out.title, f).toBeTruthy()
       expect(out.toc.length, f).toBeGreaterThanOrEqual(5)
-      expect((out.html.match(/<img /g) ?? []).length, f).toBe(7)
+      expect((out.html.match(/<img /g) ?? []).length, f).toBe(8)
       expect(out.html, f).not.toMatch(/<script/i)
     }
+  })
+})
+
+describe('nota técnica nos 15 .md reais', () => {
+  const dir = resolve(import.meta.dirname, '../content')
+  const files = readdirSync(dir).filter((f) => f.endsWith('.md'))
+  const render = (f: string) => r(readFileSync(resolve(dir, f), 'utf8')).html
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('são 15', () => expect(files).toHaveLength(15))
+
+  it.each(files)('%s produção: sem nota, sem separador solto, sem marcador', (f) => {
+    vi.stubEnv('DEV', false)
+    const html = render(f)
+    expect(html).not.toContain('3afa58f1')
+    expect(html).not.toContain('piano-dev-note')
+    expect(html).not.toContain('<hr>')
+    expect(html).toContain('</table>')
+  })
+
+  it.each(files)('%s dev: mantém a nota e não mostra o marcador', (f) => {
+    vi.stubEnv('DEV', true)
+    const html = render(f)
+    expect(html).toContain('3afa58f1')
+    expect(html).toContain('<hr>')
+    expect(html).not.toContain('piano-dev-note')
   })
 })
