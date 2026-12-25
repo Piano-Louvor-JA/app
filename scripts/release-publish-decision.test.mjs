@@ -264,7 +264,8 @@ test('CLI invocada por diretório symlink executa a decisão fail-closed', async
   const root = mkdtempSync(join(tmpdir(), 'publisher-link-'))
   symlinkSync(join(repoRoot, 'scripts'), join(root, 'alias'), 'dir')
   const result = spawnSync(process.execPath, [join(root, 'alias/release-publish-decision.mjs'),
-    '--fetch', '--repo', repo, '--ref', 'invalid-tag'], { encoding: 'utf8' })
+    '--fetch', '--repo', repo, '--ref', 'v9.9.9'], { encoding: 'utf8', env: { ...process.env, PATH: '/nonexistent' } })
+  // tag válida mas gh indisponível (não resolve o commit): fail-closed
   assert.equal(result.status, 1)
   assert.match(result.stdout, /publish=false/)
   assert.match(result.stdout, /reason=/)
@@ -303,4 +304,80 @@ test('Snap empacota como root num host igual à base core24', () => {
   assert.match(job, /sudo snapcraft pack --destructive-mode/)
   assert.doesNotMatch(job, /snapcore\/action-build/)
   assert.match(readFileSync(join(repoRoot, 'snap/snapcraft.yaml'), 'utf8'), /^base: core24$/m)
+})
+
+// --- homologação nunca publica (SPEC-homologacao-nao-publica v1.0.0) ---
+// Casos reais do incidente de 24/12: dispatch de branch (ref = SHA) publicava em v2.0.0/v2.1.0.
+function pkgFixtures(version, extra = []) {
+  return [
+    { match: 'contents/package.json', raw: JSON.stringify({ version }) },
+    { match: 'tag-only-promotions.json', status: 404, error: 'Not Found' },
+    ...extra,
+  ]
+}
+const pad = (head) => head + '0'.repeat(40 - head.length)
+const homologCases = [
+  // T1: SHA real (run 51688006575, feat/editor-tour)
+  ['T1 win v2.0.0 feat/editor-tour', '31f2eec710d13c486db1cb4a4b56ebf419518c1f', '2.0.0'],
+  // T2–T4: SHAs SINTÉTICOS (8 hex reais do run + zeros) — SHA completo original não registrado
+  ['T2 mac v2.0.0', pad('3afa58f1'), '2.0.0'],
+  ['T3 win v2.1.0 dependabot', pad('d6a6a1c8'), '2.1.0'],
+  ['T4 mac v2.1.0 dependabot', pad('d6a6a1c8'), '2.1.0'],
+]
+for (const [name, sha, version] of homologCases) {
+  test(`${name}: ref SHA (dispatch de branch) não publica e sai 0`, () => {
+    const result = runFetch(installFakeGh(pkgFixtures(version)), sha)
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /publish=false/)
+    assert.doesNotMatch(result.stdout, /publish=true/)
+  })
+}
+
+const tagCases = [
+  ['T5 tag v2.0.0', 'v2.0.0', '2.0.0', '4f2cebbbeee8e41d42c9c55ca12a54435bf241d5'],
+  ['T6 tag v2.1.0', 'v2.1.0', '2.1.0', 'e7b1ac923ccbc41c90dbd83bf7487c8206c725e9'],
+  ['T8 refs/tags/v2.1.0', 'refs/tags/v2.1.0', '2.1.0', 'e7b1ac923ccbc41c90dbd83bf7487c8206c725e9'],
+]
+for (const [name, ref, version, sha] of tagCases) {
+  test(`${name}: tag oficial continua publicando`, () => {
+    const env = installFakeGh([{ match: '/commits/v', jq: sha }, ...pkgFixtures(version)])
+    const result = runFetch(env, ref)
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /publish=true/)
+  })
+}
+
+test('T7 tag + HOMOLOGATION=true não publica e sai 0', () => {
+  const env = installFakeGh([
+    { match: '/commits/v2.1.0', jq: 'e7b1ac923ccbc41c90dbd83bf7487c8206c725e9' },
+    ...pkgFixtures('2.1.0'),
+  ])
+  const result = runFetch({ ...env, HOMOLOGATION: 'true' }, 'v2.1.0')
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /publish=false/)
+})
+
+const read = (rel) => readFileSync(join(repoRoot, rel), 'utf8')
+const GUARD = '# guard:homologation-never-publishes'
+
+test('T9 build-windows/macos: attach só em tag e fora de homologação', () => {
+  for (const name of ['build-windows.yml', 'build-macos.yml']) {
+    const text = read(`.github/workflows/${name}`)
+    assert.match(text, /HOMOLOGATION: \$\{\{ inputs\.homologation \}\}/, name)
+    const at = text.indexOf('- name: Attach assets to the GitHub Release')
+    assert.ok(at > 0, name)
+    const step = text.slice(text.lastIndexOf('\n', text.lastIndexOf(GUARD, at + 400)), at + 400)
+    assert.ok(text.slice(at - 200, at + 400).includes(GUARD), `${name}: marcador no step Attach`)
+    assert.match(text.slice(at, at + 400), /github\.ref_type == 'tag'/, name)
+    assert.match(text.slice(at, at + 400), /inputs\.homologation != true/, name)
+    assert.ok(step.length > 0)
+  }
+})
+
+test('T10 pr-test-builds recusa despachar branch sem o marcador', () => {
+  const text = read('.github/workflows/pr-test-builds.yml')
+  const guard = text.indexOf('guard:homologation-never-publishes')
+  const dispatch = text.indexOf('gh workflow run "Build')
+  assert.ok(guard > 0, 'marcador ausente')
+  assert.ok(guard < dispatch, 'verificação do marcador deve vir antes do dispatch')
 })
