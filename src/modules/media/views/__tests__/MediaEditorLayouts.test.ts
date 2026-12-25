@@ -97,6 +97,12 @@ const ROWS = Array.from({ length: 6 }, (_, i) => ({
 }))
 
 async function mountEditor(withMusic = true): Promise<RawState> {
+  // Estes testes cobrem o modal/troca de layout isoladamente: o tour (abre sozinho no 1º acesso,
+  // coberto em MediaEditorTour.test.ts) já foi visto, senão ele seguraria o modal.
+  const prefs = JSON.parse(localStorage.getItem('user_data') ?? '{}') as Record<string, unknown>
+  if (prefs['editorTour.v1'] === undefined) {
+    localStorage.setItem('user_data', JSON.stringify({ ...prefs, 'editorTour.v1': { seenAt: 1 } }))
+  }
   wrapper = mount(MediaEditorView, {
     attachTo: document.body,
     global: { stubs: { 'v-snackbar': { name: 'VSnackbar', template: '<div><slot /></div>' } } },

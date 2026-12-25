@@ -174,6 +174,8 @@ export default {
         "close": "Fechar tour",
         "nothing": "Nada para mostrar agora.",
         "emptyDone": "Volte aqui quando tiver uma música para editar.",
+        "demoTime": "Aqui você marca o tempo da estrofe",
+        "demoBg": "Aqui você escolhe o fundo da estrofe",
         "steps": {
           "aside": { "title": "Suas coleções e músicas", "text": "Aqui ficam suas coleções (álbuns) e músicas avulsas. Escolha a música que quer editar." },
           "onboarding": { "title": "Comece criando", "text": "Ainda não há música aberta. Crie uma coleção ou uma música avulsa para começar." },
@@ -183,7 +185,7 @@ export default {
           "bg": { "title": "Fundo da estrofe", "text": "Escolha uma imagem de fundo para cada estrofe." },
           "preview": { "title": "Prévia da projeção", "text": "Mostra ao vivo como a estrofe aparece na projeção." },
           "player": { "title": "Controles do player", "text": "Toque, pause e navegue pela música. Ao rolar a página o player fica flutuante; a tecla K minimiza e restaura." },
-          "layout": { "title": "Layout do editor", "text": "Troque entre Piano e Clássico. Nada muda agora, é só uma apresentação." },
+          "layout": { "title": "Layout do editor", "text": "Troque entre três modelos. Piano: palco, frases e letra; só nele a tecla K minimiza o player flutuante. Clássico: lista de slides numerados à esquerda e palco grande à direita. Slides: grade de miniaturas dos slides. Nada muda agora, é só uma apresentação." },
           "shortcuts": { "title": "Atalhos de teclado", "text": "Resumo dos atalhos do editor. O guia completo está em Ajuda → Guia completo." }
         }
       },

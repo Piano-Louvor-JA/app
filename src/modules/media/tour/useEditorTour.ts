@@ -25,8 +25,8 @@ export const EDITOR_TOUR_STEPS: readonly EditorTourStep[] = [
   { id: 'onboarding', target: 'editor-onboarding', emptyOk: true },
   { id: 'paste', target: 'paste-lyric' },
   { id: 'stanza', target: 'add-stanza' },
-  { id: 'time', target: 'stanz-time' },
-  { id: 'bg', target: 'stanz-bg' },
+  { id: 'time', target: 'stanza-time' },
+  { id: 'bg', target: 'stanza-bg' },
   { id: 'preview', target: 'editor-preview' },
   { id: 'player', target: 'editor-player' },
   { id: 'layout', target: 'editor-layout-switch' },
@@ -48,7 +48,7 @@ function isShown(el: HTMLElement): boolean {
 
 /** Primeiro alvo `data-tour` VISÍVEL (o mesmo id pode repetir por estrofe; recolhidas não valem). */
 export function findTourTarget(target: string): HTMLElement | null {
-  for (const el of document.querySelectorAll<HTMLElement>('[data-tour="' + target + '"]')) {
+  for (const el of document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)) {
     if (isShown(el)) return el
   }
   return null

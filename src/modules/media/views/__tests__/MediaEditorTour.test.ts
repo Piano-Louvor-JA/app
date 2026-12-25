@@ -63,7 +63,14 @@ const ROWS = Array.from({ length: 6 }, (_, i) => ({
   id: 11 + i, lyric: `Frase ${i + 1}`, auxLyric: '', time: `00:0${i}`, timeEnd: '', imageUrl: '',
 }))
 
-async function mountEditor(withMusic = true): Promise<RawState> {
+/** `fresh` = perfil sem seenAt/skippedAt (abertura automática). Padrão: tour já visto + layout escolhido. */
+async function mountEditor(withMusic = true, fresh = false): Promise<RawState> {
+  if (!fresh && localStorage.getItem('user_data') === null) {
+    localStorage.setItem('user_data', JSON.stringify({
+      [USER_PREFERENCE_KEYS.editorLayoutChosen]: true,
+      'editorTour.v1': { seenAt: 1 },
+    }))
+  }
   wrapper = mount(MediaEditorView, {
     attachTo: document.body,
     global: { stubs: { 'v-snackbar': { name: 'VSnackbar', template: '<div><slot /></div>' } } },
@@ -431,5 +438,172 @@ describe('Enter/Espaço no menu Ajuda ativam o item (o atalho Enter=Marcar do ed
     const ev = new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true })
     item.dispatchEvent(ev)
     expect(ev.defaultPrevented).toBe(false)
+  })
+})
+
+// ── Rework #706 (t_9d59a047): contrato alvo↔DOM, abertura automática e ordem tour→modal ──
+import { EDITOR_TOUR_STEPS, EDITOR_TOUR_PREF_KEY } from '../../tour/useEditorTour'
+
+const prefsOf = () => JSON.parse(localStorage.getItem('user_data') ?? '{}') as Record<string, unknown>
+
+describe('contrato: cada alvo de EDITOR_TOUR_STEPS existe no DOM real da view montada', () => {
+  it.each(['piano', 'classic', 'slides'] as const)('layout %s com música + áudio + estrofes: nenhum alvo some', async (layout) => {
+    localStorage.setItem('user_data', JSON.stringify({
+      [USER_PREFERENCE_KEYS.editorLayout]: layout, [USER_PREFERENCE_KEYS.editorLayoutChosen]: true,
+      [EDITOR_TOUR_PREF_KEY]: { seenAt: 1 },
+    }))
+    const st = await mountEditor()
+    ;(st as unknown as { audioSrc?: { value: string } }).audioSrc && ((st as unknown as { audioSrc: { value: string } }).audioSrc.value = 'data:audio/mpeg;base64,AAAA')
+    await flushPromises()
+    const missing = EDITOR_TOUR_STEPS.filter((s) => s.target !== 'editor-onboarding' && s.target !== 'editor-player')
+      .filter((s) => document.querySelector(`[data-tour="${s.target}"]`) === null)
+      .map((s) => s.target)
+    expect(missing).toEqual([])
+  })
+})
+
+describe('abertura automática no 1º acesso (tour → modal, nunca simultâneos)', () => {
+  it('perfil novo + música aberta: o tour abre sozinho e o modal de layout NÃO aparece junto', async () => {
+    await mountEditor(true, true)
+    expect(q('editor-tour-popover')).not.toBeNull()
+    expect(q('editor-layout-chooser')).toBeNull()
+  })
+
+  it('concluir o tour abre o modal de layout em seguida; reabrir o editor não repete nenhum', async () => {
+    await mountEditor(true, true)
+    for (let g = 0; g < 25 && q('editor-tour-popover'); g++) {
+      q('editor-tour-next')!.click()
+      await flushPromises()
+    }
+    expect(q('editor-tour-popover')).toBeNull()
+    expect(q('editor-layout-chooser')).not.toBeNull()
+    expect(typeof (prefsOf()[EDITOR_TOUR_PREF_KEY] as { seenAt?: number }).seenAt).toBe('number')
+  })
+
+  it.each(['skip-first', 'esc'] as const)('%s: modal de layout aparece em seguida', async (how) => {
+    await mountEditor(true, true)
+    if (how === 'skip-first') q('editor-tour-skip')!.click()
+    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+    expect(q('editor-tour-popover')).toBeNull()
+    expect(q('editor-layout-chooser')).not.toBeNull()
+  })
+
+  it('já viu o tour (seenAt) e nunca escolheu layout: só o modal, sem tour', async () => {
+    localStorage.setItem('user_data', JSON.stringify({ [EDITOR_TOUR_PREF_KEY]: { seenAt: 1 } }))
+    await mountEditor(true, true)
+    expect(q('editor-tour-popover')).toBeNull()
+    expect(q('editor-layout-chooser')).not.toBeNull()
+  })
+
+  it('fechar o app no meio (nada gravado): remontar recomeça do passo 1', async () => {
+    await mountEditor(true, true)
+    q('editor-tour-next')!.click()
+    await flushPromises()
+    expect(prefsOf()[EDITOR_TOUR_PREF_KEY]).toBeUndefined()
+    wrapper!.unmount()
+    wrapper = undefined
+    document.body.innerHTML = ''
+    await mountEditor(true, true)
+    expect(q('editor-tour-counter')!.textContent).toMatch(/^1 /)
+  })
+
+  it('reabrir por Ajuda (modal ainda pendente) não abre o modal de layout', async () => {
+    await mountEditor(true, true)
+    q('editor-tour-skip')!.click() // pula → modal abre
+    await flushPromises()
+    q('editor-layout-chooser-skip')?.click()
+    await flushPromises()
+    q('editor-help')!.click(); await flushPromises()
+    q('editor-help-tour')!.click(); await flushPromises()
+    expect(q('editor-tour-popover')).not.toBeNull()
+    expect(q('editor-layout-chooser')).toBeNull()
+  })
+})
+
+describe('música vazia (sem estrofes): tour completo, sem alterar dados', () => {
+  it('todos os passos essenciais presentes e nada omitido em silêncio', async () => {
+    localStorage.setItem('user_data', JSON.stringify({
+      [USER_PREFERENCE_KEYS.editorLayoutChosen]: true,
+      [EDITOR_TOUR_PREF_KEY]: { seenAt: 1 },
+    }))
+    const st = await mountEditor(true, true)
+    st.lyrics.value = []
+    await flushPromises()
+    const before = JSON.stringify(st.lyrics.value)
+    q('editor-help')!.click(); await flushPromises()
+    q('editor-help-tour')!.click(); await flushPromises()
+    const ids: string[] = []
+    for (let g = 0; g < 25 && q('editor-tour-popover'); g++) {
+      ids.push(document.querySelector('[data-testid="editor-tour-popover"] h2')!.textContent!)
+      q('editor-tour-next')!.click(); await flushPromises()
+    }
+    // aside, paste, stanza, time, bg, preview, layout, shortcuts (sem player: sem áudio) = 8
+    expect(ids.length).toBe(8)
+    expect(JSON.stringify(st.lyrics.value)).toBe(before)
+  })
+})
+
+describe('Ajuda nunca abre/fecha o modal de layout por conta própria', () => {
+  it('modal pendente (layout nunca escolhido): abrir o tour por Ajuda esconde o modal e, ao fechar, ele volta (uma vez)', async () => {
+    localStorage.setItem('user_data', JSON.stringify({ [EDITOR_TOUR_PREF_KEY]: { seenAt: 1 } }))
+    await mountEditor(true, true)
+    expect(q('editor-layout-chooser')).not.toBeNull()
+    q('editor-help')!.click(); await flushPromises()
+    q('editor-help-tour')!.click(); await flushPromises()
+    expect(q('editor-tour-popover')).not.toBeNull()
+    expect(q('editor-layout-chooser')).toBeNull() // nunca simultâneos
+    q('editor-tour-skip')!.click(); await flushPromises()
+    expect(q('editor-layout-chooser')).not.toBeNull()
+  })
+
+  it('layout já escolhido: Ajuda → tour não abre modal ao terminar', async () => {
+    await mountEditor() // seed padrão: layout escolhido + tour visto
+    q('editor-help')!.click(); await flushPromises()
+    q('editor-help-tour')!.click(); await flushPromises()
+    q('editor-tour-skip')!.click(); await flushPromises()
+    expect(q('editor-layout-chooser')).toBeNull()
+  })
+})
+
+describe('música vazia: exemplo inerte ancora tempo/fundo e some com a 1ª estrofe', () => {
+  it('demo existe só sem estrofes, inerte, sem testids de edição e sem dados', async () => {
+    const st = await mountEditor()
+    st.lyrics.value = []
+    await flushPromises()
+    const demo = q('editor-stanza-demo')!
+    expect(demo).not.toBeNull()
+    expect(demo.hasAttribute('inert')).toBe(true)
+    expect(demo.querySelector('input,textarea,button')).toBeNull()
+    expect(demo.querySelector('[data-tour="stanza-time"]')).not.toBeNull()
+    expect(demo.querySelector('[data-tour="stanza-bg"]')).not.toBeNull()
+    st.lyrics.value = ROWS.map((r) => ({ ...r }))
+    await flushPromises()
+    expect(q('editor-stanza-demo')).toBeNull()
+  })
+
+  it('perfil novo + música vazia: tour completo (8 passos) e seenAt gravado, store/prefs intactos', async () => {
+    const st = await mountEditor(false, true)
+    st.selectedCollectionId.value = 3
+    st.selectedMusicId.value = 7
+    st.musicName.value = 'Louvai a Deus'
+    st.lyrics.value = []
+    await flushPromises()
+    const store = useMediaStore()
+    const before = JSON.stringify(store.$state)
+    const lsBefore = Object.fromEntries(Array.from({ length: localStorage.length }, (_, i) => [localStorage.key(i)!, localStorage.getItem(localStorage.key(i)!)]))
+    // o tour automático já abriu ao selecionar a música
+    expect(q('editor-tour-popover')).not.toBeNull()
+    let n = 0
+    for (let g = 0; g < 25 && q('editor-tour-popover'); g++) { n++; q('editor-tour-next')!.click(); await flushPromises() }
+    expect(n).toBe(8)
+    expect(JSON.stringify(store.$state)).toBe(before)
+    const ud = JSON.parse(localStorage.getItem('user_data')!)
+    delete ud[EDITOR_TOUR_PREF_KEY]
+    const lsAfter = Object.fromEntries(Array.from({ length: localStorage.length }, (_, i) => [localStorage.key(i)!, localStorage.getItem(localStorage.key(i)!)]))
+    const udBefore = JSON.parse((lsBefore['user_data'] as string) ?? '{}'); delete udBefore[EDITOR_TOUR_PREF_KEY]
+    expect(ud).toEqual(udBefore)
+    expect(Object.keys(lsAfter).filter((k) => k !== 'user_data').sort()).toEqual(Object.keys(lsBefore).filter((k) => k !== 'user_data').sort())
+    expect(typeof JSON.parse(lsAfter['user_data'] as string)[EDITOR_TOUR_PREF_KEY].seenAt).toBe('number')
   })
 })

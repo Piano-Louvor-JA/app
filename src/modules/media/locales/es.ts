@@ -173,6 +173,8 @@ export default {
         "close": "Cerrar tour",
         "nothing": "Nada que mostrar ahora.",
         "emptyDone": "Vuelve aquí cuando tengas una canción para editar.",
+        "demoTime": "Aquí marcas el tiempo de la estrofa",
+        "demoBg": "Aquí eliges el fondo de la estrofa",
         "steps": {
           "aside": { "title": "Tus colecciones y canciones", "text": "Aquí están tus colecciones (álbumes) y canciones sueltas. Elige la canción que quieres editar." },
           "onboarding": { "title": "Empieza creando", "text": "Aún no hay ninguna canción abierta. Crea una colección o una canción suelta para empezar." },
@@ -182,7 +184,7 @@ export default {
           "bg": { "title": "Fondo de la estrofa", "text": "Elige una imagen de fondo para cada estrofa." },
           "preview": { "title": "Vista previa de la proyección", "text": "Muestra en vivo cómo se verá la estrofa en la proyección." },
           "player": { "title": "Controles del reproductor", "text": "Reproduce, pausa y avanza por la canción. Al desplazarte, el reproductor flota; la tecla K lo minimiza y lo restaura." },
-          "layout": { "title": "Diseño del editor", "text": "Cambia entre Piano y Clásico. Ahora no cambia nada, es solo una presentación." },
+          "layout": { "title": "Diseño del editor", "text": "Cambia entre tres modelos. Piano: escenario, frases y letra; solo aquí la tecla K minimiza el reproductor flotante. Clásico: lista de diapositivas numeradas a la izquierda y escenario grande a la derecha. Diapositivas: cuadrícula de miniaturas. Ahora no cambia nada, es solo una presentación." },
           "shortcuts": { "title": "Atajos de teclado", "text": "Resumen de los atajos del editor. La guía completa está en Ayuda → Guía completa." }
         }
       },

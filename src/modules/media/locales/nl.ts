@@ -168,6 +168,8 @@ export default {
         "close": "Rondleiding sluiten",
         "nothing": "Nu niets om te tonen.",
         "emptyDone": "Kom terug als je een lied hebt om te bewerken.",
+        "demoTime": "Stel hier de tijd van het couplet in",
+        "demoBg": "Kies hier de achtergrond van het couplet",
         "steps": {
           "aside": { "title": "Je collecties en liederen", "text": "Hier staan je collecties (albums) en losse liederen. Kies het lied dat je wilt bewerken." },
           "onboarding": { "title": "Begin met aanmaken", "text": "Er is nog geen lied geopend. Maak een collectie of een los lied om te beginnen." },
@@ -177,7 +179,7 @@ export default {
           "bg": { "title": "Achtergrond van het couplet", "text": "Kies een achtergrondafbeelding voor elk couplet." },
           "preview": { "title": "Voorbeeld van de projectie", "text": "Toont live hoe het couplet in de projectie verschijnt." },
           "player": { "title": "Bediening van de speler", "text": "Speel af, pauzeer en navigeer door het lied. Bij scrollen zweeft de speler; de K-toets verkleint en herstelt hem." },
-          "layout": { "title": "Indeling van de editor", "text": "Wissel tussen Piano en Klassiek. Er verandert nu niets, dit is alleen een introductie." },
+          "layout": { "title": "Indeling van de editor", "text": "Wissel tussen drie modellen. Piano: podium, regels en tekst; alleen hier minimaliseert de K-toets de zwevende speler. Klassiek: genummerde dialijst links, groot podium rechts. Dia’s: raster met miniaturen. Er verandert nu niets, dit is alleen een introductie." },
           "shortcuts": { "title": "Sneltoetsen", "text": "Overzicht van de sneltoetsen van de editor. De volledige gids staat onder Help → Volledige gids." }
         }
       },

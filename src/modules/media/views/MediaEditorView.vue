@@ -290,7 +290,8 @@ const asideCollapsed = ref(false)
 const layoutStore = useEditorLayoutStore()
 layoutStore.hydrate()
 
-// EDITOR-TOUR: tour contextual (somente leitura, nunca automático). Entrada = botão Ajuda.
+// EDITOR-TOUR: tour contextual (somente leitura). 1º acesso = abre sozinho (antes do modal de
+// layout); depois, só pelo botão Ajuda.
 const tour = useEditorTour()
 const helpMenuRef = ref<InstanceType<typeof EditorHelpMenu> | null>(null)
 function onStartTour(): void {
@@ -324,6 +325,34 @@ function onHelpShortcuts(): void {
 onUnmounted(clearShortcutsHighlight)
 /** Modal de escolha: só no 1º acesso (D8); pular/fechar = piano + visto. */
 const showLayoutChooser = ref(!layoutStore.chosen)
+/**
+ * Tour e modal nunca simultâneos: o modal só aparece com o tour fechado (concluir/pular/Esc) e
+ * sem tour automático pendente. Reabrir o tour por Ajuda nunca abre o modal por conta própria.
+ */
+const tourAutoPending = ref(false)
+const chooserVisible = computed(
+  () => hasSelection.value && showLayoutChooser.value && !tour.active.value && !tourAutoPending.value,
+)
+/** 1ª edição (sem seenAt/skippedAt): abre o tour sozinho assim que a área de edição montou. */
+async function maybeAutoStartTour(): Promise<void> {
+  if (tour.state.value.seenAt != null || tour.state.value.skippedAt != null) return
+  if (tour.active.value || !hasSelection.value) return
+  tourAutoPending.value = true
+  await nextTick()
+  await nextTick()
+  try {
+    // Sem alvos (ex.: edição oficial sem painel): não prende o usuário — segue para o modal.
+    tour.start()
+  } finally {
+    tourAutoPending.value = false
+  }
+}
+watch(hasSelection, (has) => {
+  if (has) void maybeAutoStartTour()
+})
+onMounted(() => {
+  if (hasSelection.value) void maybeAutoStartTour()
+})
 const chooserDraft = ref<EditorLayoutId>(layoutStore.layout)
 function onChooserContinue(): void {
   layoutStore.setLayout(chooserDraft.value)
@@ -2779,7 +2808,7 @@ onMounted(async () => {
     />
 
     <EditorLayoutChooserDialog
-      v-if="hasSelection && showLayoutChooser"
+      v-if="chooserVisible"
       v-model="chooserDraft"
       @continue="onChooserContinue"
       @skip="onChooserSkip"
@@ -3245,6 +3274,7 @@ onMounted(async () => {
               <div
                 v-else
                 class="editor__preview editor__preview--empty"
+                data-tour="editor-preview"
               >
                 <i
                   class="ti ti-movie"
@@ -3314,6 +3344,29 @@ onMounted(async () => {
             v-else
             class="editor__stanzas"
           >
+            <!-- Música vazia: exemplo estático (sem dados, inerte) que ancora os passos tempo/fundo do
+                 tour; some assim que existir a 1ª estrofe. Nunca grava nada. -->
+            <li
+              v-if="lyrics.length === 0 && selectedMusicId != null"
+              class="editor__stanza editor__stanza--demo"
+              data-testid="editor-stanza-demo"
+              aria-hidden="true"
+              inert
+            >
+              <div
+                class="editor__stanza-head"
+                data-tour="stanza-time"
+              >
+                <span class="editor__stanza-index">#1</span>
+                <span class="editor__time-label">{{ t('media.editor.tour.demoTime') }}</span>
+              </div>
+              <div
+                class="editor__stanza-media"
+                data-tour="stanza-bg"
+              >
+                <span class="editor__time-label">{{ t('media.editor.tour.demoBg') }}</span>
+              </div>
+            </li>
             <li
               v-for="(stanza, index) in lyrics"
               :key="stanza.id ?? index"
@@ -5301,6 +5354,12 @@ onMounted(async () => {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+.editor__stanza--demo {
+  opacity: 0.85;
+  border-style: dashed;
+  pointer-events: none;
 }
 
 .editor__stanza-edit {

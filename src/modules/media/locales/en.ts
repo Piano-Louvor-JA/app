@@ -173,6 +173,8 @@ export default {
         "close": "Close tour",
         "nothing": "Nothing to show right now.",
         "emptyDone": "Come back here when you have a song to edit.",
+        "demoTime": "Set the stanza timing here",
+        "demoBg": "Pick the stanza background here",
         "steps": {
           "aside": { "title": "Your collections and songs", "text": "Your collections (albums) and single songs live here. Pick the song you want to edit." },
           "onboarding": { "title": "Start by creating", "text": "No song is open yet. Create a collection or a single song to begin." },
@@ -182,7 +184,7 @@ export default {
           "bg": { "title": "Stanza background", "text": "Choose a background image for each stanza." },
           "preview": { "title": "Projection preview", "text": "Shows live how the stanza will look on the projection." },
           "player": { "title": "Player controls", "text": "Play, pause and move through the song. When you scroll, the player floats; the K key minimizes and restores it." },
-          "layout": { "title": "Editor layout", "text": "Switch between Piano and Classic. Nothing changes now, this is only an introduction." },
+          "layout": { "title": "Editor layout", "text": "Switch between three models. Piano: stage, lines and lyrics; only here the K key minimizes the floating player. Classic: numbered slide list on the left, big stage on the right. Slides: grid of slide thumbnails. Nothing changes now, this is only an introduction." },
           "shortcuts": { "title": "Keyboard shortcuts", "text": "Summary of the editor shortcuts. The full guide is in Help → Full guide." }
         }
       },

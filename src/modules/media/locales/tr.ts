@@ -173,6 +173,8 @@ export default {
         "close": "Turu kapat",
         "nothing": "Şu an gösterilecek bir şey yok.",
         "emptyDone": "Düzenleyecek bir şarkınız olunca buraya dönün.",
+        "demoTime": "Kıtanın zamanını buradan ayarlarsınız",
+        "demoBg": "Kıtanın arka planını buradan seçersiniz",
         "steps": {
           "aside": { "title": "Koleksiyonlarınız ve şarkılarınız", "text": "Koleksiyonlarınız (albümler) ve tekil şarkılarınız burada. Düzenlemek istediğiniz şarkıyı seçin." },
           "onboarding": { "title": "Oluşturarak başlayın", "text": "Henüz açık bir şarkı yok. Başlamak için bir koleksiyon veya tekil şarkı oluşturun." },
@@ -182,7 +184,7 @@ export default {
           "bg": { "title": "Kıta arka planı", "text": "Her kıta için bir arka plan görseli seçin." },
           "preview": { "title": "Projeksiyon önizlemesi", "text": "Kıtanın projeksiyonda nasıl görüneceğini canlı gösterir." },
           "player": { "title": "Oynatıcı denetimleri", "text": "Şarkıyı oynatın, duraklatın ve ilerletin. Kaydırınca oynatıcı yüzer; K tuşu onu küçültür ve geri getirir." },
-          "layout": { "title": "Düzenleyici yerleşimi", "text": "Piano ve Klasik arasında geçiş yapın. Şimdi hiçbir şey değişmez, yalnızca bir tanıtımdır." },
+          "layout": { "title": "Düzenleyici yerleşimi", "text": "Üç model arasında geçiş yapın. Piano: sahne, dizeler ve söz; K tuşu yüzen oynatıcıyı yalnızca burada küçültür. Klasik: solda numaralı slayt listesi, sağda büyük sahne. Slaytlar: küçük resim ızgarası. Şimdi hiçbir şey değişmez, yalnızca bir tanıtımdır." },
           "shortcuts": { "title": "Klavye kısayolları", "text": "Düzenleyici kısayollarının özeti. Tam kılavuz Yardım → Tam kılavuz içindedir." }
         }
       },

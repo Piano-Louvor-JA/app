@@ -168,6 +168,8 @@ export default {
         "close": "Zamknij przewodnik",
         "nothing": "Na razie nie ma nic do pokazania.",
         "emptyDone": "Wróć tutaj, gdy będziesz mieć utwór do edycji.",
+        "demoTime": "Tutaj ustawisz czas zwrotki",
+        "demoBg": "Tutaj wybierzesz tło zwrotki",
         "steps": {
           "aside": { "title": "Twoje kolekcje i utwory", "text": "Tu są Twoje kolekcje (albumy) i pojedyncze utwory. Wybierz utwór do edycji." },
           "onboarding": { "title": "Zacznij od utworzenia", "text": "Żaden utwór nie jest otwarty. Utwórz kolekcję lub pojedynczy utwór, aby zacząć." },
@@ -177,7 +179,7 @@ export default {
           "bg": { "title": "Tło zwrotki", "text": "Wybierz obraz tła dla każdej zwrotki." },
           "preview": { "title": "Podgląd projekcji", "text": "Pokazuje na żywo, jak zwrotka wygląda w projekcji." },
           "player": { "title": "Sterowanie odtwarzaczem", "text": "Odtwarzaj, pauzuj i przewijaj utwór. Podczas przewijania strony odtwarzacz staje się pływający; klawisz K minimalizuje go i przywraca." },
-          "layout": { "title": "Układ edytora", "text": "Przełączaj między Piano a Klasycznym. Teraz nic się nie zmienia, to tylko prezentacja." },
+          "layout": { "title": "Układ edytora", "text": "Przełączaj między trzema modelami. Piano: scena, wersy i tekst; tylko tutaj klawisz K minimalizuje pływający odtwarzacz. Klasyczny: numerowana lista slajdów po lewej, duża scena po prawej. Slajdy: siatka miniatur. Teraz nic się nie zmienia, to tylko prezentacja." },
           "shortcuts": { "title": "Skróty klawiszowe", "text": "Podsumowanie skrótów edytora. Pełny poradnik jest w Pomoc → Pełny poradnik." }
         }
       },

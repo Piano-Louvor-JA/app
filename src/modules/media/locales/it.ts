@@ -168,6 +168,8 @@ export default {
         "close": "Chiudi il tour",
         "nothing": "Niente da mostrare ora.",
         "emptyDone": "Torna qui quando avrai un brano da modificare.",
+        "demoTime": "Qui imposti il tempo della strofa",
+        "demoBg": "Qui scegli lo sfondo della strofa",
         "steps": {
           "aside": { "title": "Le tue raccolte e i tuoi brani", "text": "Qui trovi le tue raccolte (album) e i brani singoli. Scegli il brano da modificare." },
           "onboarding": { "title": "Inizia creando", "text": "Nessun brano è aperto. Crea una raccolta o un brano singolo per iniziare." },
@@ -177,7 +179,7 @@ export default {
           "bg": { "title": "Sfondo della strofa", "text": "Scegli un’immagine di sfondo per ogni strofa." },
           "preview": { "title": "Anteprima della proiezione", "text": "Mostra in tempo reale come apparirà la strofa nella proiezione." },
           "player": { "title": "Controlli del player", "text": "Riproduci, metti in pausa e scorri il brano. Scorrendo, il player diventa mobile; il tasto K lo riduce e lo ripristina." },
-          "layout": { "title": "Layout dell'editor", "text": "Passa tra Piano e Classico. Ora non cambia nulla, è solo una presentazione." },
+          "layout": { "title": "Layout dell'editor", "text": "Passa tra tre modelli. Piano: palco, frasi e testo; solo qui il tasto K riduce il player mobile. Classico: elenco di diapositive numerate a sinistra, palco grande a destra. Diapositive: griglia di miniature. Ora non cambia nulla, è solo una presentazione." },
           "shortcuts": { "title": "Scorciatoie da tastiera", "text": "Riepilogo delle scorciatoie dell’editor. La guida completa è in Aiuto → Guida completa." }
         }
       },

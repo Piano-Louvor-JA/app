@@ -238,6 +238,8 @@ export default {
         "close": "Fermer la visite",
         "nothing": "Rien à montrer pour le moment.",
         "emptyDone": "Revenez ici quand vous aurez un chant à modifier.",
+        "demoTime": "Réglez ici le temps de la strophe",
+        "demoBg": "Choisissez ici le fond de la strophe",
         "steps": {
           "aside": { "title": "Vos collections et chants", "text": "Vos collections (albums) et chants isolés sont ici. Choisissez le chant à modifier." },
           "onboarding": { "title": "Commencez par créer", "text": "Aucun chant n'est ouvert. Créez une collection ou un chant isolé pour commencer." },
@@ -247,7 +249,7 @@ export default {
           "bg": { "title": "Fond de la strophe", "text": "Choisissez une image de fond pour chaque strophe." },
           "preview": { "title": "Aperçu de la projection", "text": "Montre en direct le rendu de la strophe à la projection." },
           "player": { "title": "Commandes du lecteur", "text": "Lancez, mettez en pause et parcourez le chant. En faisant défiler, le lecteur devient flottant ; la touche K le réduit et le restaure." },
-          "layout": { "title": "Disposition de l'éditeur", "text": "Basculez entre Piano et Classique. Rien ne change maintenant, c'est une simple présentation." },
+          "layout": { "title": "Disposition de l'éditeur", "text": "Basculez entre trois modèles. Piano : scène, phrases et paroles ; seule ici la touche K réduit le lecteur flottant. Classique : liste de diapositives numérotées à gauche, grande scène à droite. Diapositives : grille de miniatures. Rien ne change maintenant, c'est une simple présentation." },
           "shortcuts": { "title": "Raccourcis clavier", "text": "Résumé des raccourcis de l'éditeur. Le guide complet est dans Aide → Guide complet." }
         }
       },
