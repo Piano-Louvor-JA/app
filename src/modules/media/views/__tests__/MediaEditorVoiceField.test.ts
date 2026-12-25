@@ -245,7 +245,9 @@ describe('SPEC vozes T3 — massa textual reconhece marcadores de voz', () => {
 
     await w.find('[data-testid="paste-lyric-btn"]').trigger('click')
     const textarea = document.querySelector<HTMLTextAreaElement>('[data-testid="paste-lyric-textarea"]')!
-    textarea.value = 'Homens: A\nMulheres: B'
+    // EDITOR-LETRA-BLOCO: o modal abre pré-preenchido; as 2 frases existentes
+    // (11/12) ficam intocadas e as 2 novas no fim viram create.
+    textarea.value = `${textarea.value}\nHomens: A\nMulheres: B`
     textarea.dispatchEvent(new Event('input'))
     await flushPromises()
     ;(document.querySelector('[data-testid="paste-lyric-confirm"]') as HTMLElement).click()
@@ -286,7 +288,7 @@ describe('SPEC vozes T3 — massa textual reconhece marcadores de voz', () => {
 
     await w.find('[data-testid="paste-lyric-btn"]').trigger('click')
     const textarea = document.querySelector<HTMLTextAreaElement>('[data-testid="paste-lyric-textarea"]')!
-    textarea.value = 'frase normal'
+    textarea.value = `${textarea.value}\nfrase normal`
     textarea.dispatchEvent(new Event('input'))
     await flushPromises()
     ;(document.querySelector('[data-testid="paste-lyric-confirm"]') as HTMLElement).click()

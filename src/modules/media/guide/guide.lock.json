@@ -1,0 +1,29 @@
+{
+  "siteRepo": "Piano-Louvor-JA/site",
+  "siteSha": "aac02b91d1a057a51ac41b06dab630acd0801b2f",
+  "files": {
+    "ar": "0f22779cb4486142a0d960f99bec04b5c4972169f85aba533b0e4b893a396d9e",
+    "en": "ef1c032a044c78e385b7c2112cee1bceddba1fc47056dc9eb84393b357863c62",
+    "es": "cca29b9b94271228be0d9167a536787eb928769c498be4a183a8ecb8b4f6094d",
+    "fr": "98f408ad22937c81a4c14f4f2edebc203bd5ef75469b3fa317a52b225aeb24e8",
+    "hi": "106da0802fa7d064673756595000470e4a460ee27fa5ec2fc474cd08e8e29cb3",
+    "it": "040f489e8bd4177448d5c4b77a60b078cab970dab390ca2e5618de76f29558b9",
+    "ja": "8c80d899b18614fc0bae51b98d88f3fdc50d3f883254aad13a9d82b8c6ac9a51",
+    "ko": "9386486ac7a8f793f23f4a681da0d14c2fb8601155765eef040c839edbaf8f6d",
+    "nl": "80a5bb1739da0132b22e239212e8610b1f61919fd47f1cafdc4193550a01a0c8",
+    "pl": "709a9b657550eca379ce4eb333b794e60a18582864833169ce1e47e202ed418d",
+    "pt-BR": "0a93dce32f7f2c6392db74f4b289730814fe4bbffd6699039d31673447c84184",
+    "ru": "2f00cc5e9b8379896af3fbeb4456ca2c31d9ff3df76779f8525cf765c3183147",
+    "tr": "5dac5b054d5308769d10c4981a7303602b8df27121748c9d2ce99ae37216cbe6",
+    "uk": "226d3a62c4bd5f667abd5fd43dde702cf28daab3a7216330f3c74164c2541bd3",
+    "zh": "3837b64944bb499c4a8a875fe59ecd4368c298a8ac5aa23817f4ab2b5a3f634a",
+    "assets/editor-abrir-colecao.png": "d14b29a0932aad44faa26d1265848d24865b0987e2eadcdd81a33708521464e5",
+    "assets/editor-colar-letra.png": "86af362cd48bf3cb6991b50ee39b3838ff82b65460f3f8f07445dcd6fb29dddb",
+    "assets/editor-editar-estrofe.png": "5535073c4b6776fd190ed0cadfd6124d129d1c98e63e9c251d3e489cae964481",
+    "assets/editor-fundo.png": "bd4123d8bd8fff575be62c9dacc35e262753779a5807ef7e450c9d4209e018bd",
+    "assets/editor-layout-slides.png": "b788209fba3883fce5f1c38f53f5bc9895d390f1f808b33fea9e45e64da6b486",
+    "assets/editor-marcar-tempo.png": "30382d5f6fac47494b49f731e04a7805b316766f4c5f3b717e44e0841a0b38af",
+    "assets/editor-previa-player.png": "6a2964b102f4f65fbb968aa396cb3ed32e52b613da97691bf9234b7836ff852a",
+    "assets/editor-trocar-layout.png": "80b8621f21493789d1d097182cd94fb99a3a7996c648b66a0f698ee350092212"
+  }
+}

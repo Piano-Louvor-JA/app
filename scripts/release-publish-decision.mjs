@@ -87,17 +87,17 @@ function isNotFound(result) {
   return result.status !== 0 && /not found|404/i.test(text)
 }
 
-export function fetchDecision({ repo, ref }) {
+export function fetchDecision({ repo, ref, homologation = false }) {
   if (!repo || !ref) return blocked('repositório ou ref ausente')
+  // Homologação nunca publica; skip (exit 0) e não blocked, para não derrubar o build STG.
+  if (homologation === true) return skip('homologação nunca publica em release pública')
   const versionFromRef = normalizeVersion(ref)
-  let commit = SHA.test(ref) ? ref : ''
-  if (!commit) {
-    if (!versionFromRef) return blocked('ref sem tag semver nem commit')
-    const resolved = ghApi([`repos/${repo}/commits/v${versionFromRef}`, '--jq', '.sha'])
-    if (resolved.status !== 0) return blocked('não foi possível resolver o commit da tag')
-    commit = resolved.stdout.trim()
-    if (!SHA.test(commit)) return blocked('commit da tag inválido')
-  }
+  // SHA/branch não é ref de publicação: só tag semver publica.
+  if (!versionFromRef) return skip('ref não é tag semver; build sem publicação')
+  const resolved = ghApi([`repos/${repo}/commits/v${versionFromRef}`, '--jq', '.sha'])
+  if (resolved.status !== 0) return blocked('não foi possível resolver o commit da tag')
+  const commit = resolved.stdout.trim()
+  if (!SHA.test(commit)) return blocked('commit da tag inválido')
 
   const manifest = ghApi([
     `repos/${repo}/contents/package.json?ref=${commit}`,
@@ -130,7 +130,7 @@ export function fetchDecision({ repo, ref }) {
     return blocked('não foi possível ler a política tag_only')
   }
 
-  const tag = versionFromRef ? `v${versionFromRef}` : `v${packageVersion}`
+  const tag = `v${versionFromRef}`
   const version = normalizeVersion(tag)
   const entry = Array.isArray(policy?.promotions)
     ? policy.promotions.find((item) => item?.version === version && item?.mode === 'tag_only')
@@ -171,7 +171,11 @@ function argValue(name) {
 
 function main() {
   if (!process.argv.includes('--fetch')) return
-  const result = fetchDecision({ repo: argValue('--repo'), ref: argValue('--ref') })
+  const result = fetchDecision({
+    repo: argValue('--repo'),
+    ref: argValue('--ref'),
+    homologation: process.env.HOMOLOGATION === 'true',
+  })
   writeDecision(result)
   if (result.fail) process.exit(1)
 }

@@ -61,3 +61,28 @@ describe('habilitar atalhos', () => {
     wrapper.unmount()
   })
 })
+
+describe('com diálogo modal aberto, o atalho global é do diálogo (guia do editor, etc.)', () => {
+  it('Ctrl+tecla não roda a ação enquanto há [role=dialog][aria-modal=true]; volta ao fechar', async () => {
+    const action = vi.fn()
+    const stop = registerModuleShortcutAction('albums.youtube', action)
+    const Host = defineComponent({
+      setup() {
+        useGlobalModuleShortcuts(() => false)
+        return () => h('div')
+      },
+    })
+    const wrapper = mount(Host, { attachTo: document.body })
+    const dlg = document.createElement('div')
+    dlg.setAttribute('role', 'dialog')
+    dlg.setAttribute('aria-modal', 'true')
+    document.body.appendChild(dlg)
+    press('y')
+    expect(action).not.toHaveBeenCalled()
+    dlg.remove()
+    press('y')
+    expect(action).toHaveBeenCalledTimes(1)
+    stop()
+    wrapper.unmount()
+  })
+})

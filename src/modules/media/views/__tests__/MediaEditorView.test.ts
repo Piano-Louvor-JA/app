@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { flushPromises, mount } from "@vue/test-utils";
+import { flushPromises, mount, DOMWrapper } from "@vue/test-utils";
 import type { VueWrapper } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createI18n } from "vue-i18n";
@@ -12,6 +12,11 @@ import mediaLocale from "../../locales/pt-BR";
 import MediaEditorView from "../MediaEditorView.vue";
 
 const pushMock = vi.fn().mockResolvedValue(undefined);
+const backMock = vi.fn();
+const canGoBack = { value: false };
+vi.mock("@shared/composables/useNavigationHistory", () => ({
+	useNavigationHistory: () => ({ canGoBack, back: backMock }),
+}));
 const routeQuery: Record<string, string> = {};
 vi.mock("vue-router", () => ({
 	useRouter: () => ({ push: pushMock, back: vi.fn(), replace: vi.fn() }),
@@ -117,14 +122,18 @@ async function mountEditor() {
 
 // v3.2: coletâneas/músicas agora são comboboxes — abre o popover antes de
 // interagir com itens/inputs que vivem dentro dele.
-async function openCollectionMenu(w: VueWrapper) {
-	await w.find('[data-testid="collection-select"]').trigger("click");
+// F2 v1.2.0: a lateral lista tudo; criação/gestão vive no modal "Novo / Organizar".
+async function openCollectionMenu(_w: VueWrapper) {
 	await flushPromises();
 }
-async function openMusicMenu(w: VueWrapper) {
-	await w.find('[data-testid="music-select"]').trigger("click");
+async function openMusicMenu(_w: VueWrapper) {
 	await flushPromises();
 }
+async function openManage(w: VueWrapper) {
+	await w.find('[data-testid="editor-manage"]').trigger("click");
+	await flushPromises();
+}
+const docEl = (sel: string) => new DOMWrapper(document.querySelector(sel) as Element);
 
 beforeEach(async () => {
 	vi.clearAllMocks();
@@ -165,10 +174,7 @@ describe("MediaEditorView — carregamento", () => {
 	it("selecionar coletânea na lista carrega as músicas", async () => {
 		const w = await mountEditor();
 		await openCollectionMenu(w);
-		const item = w
-			.findAll(".editor__list-item")
-			.find((b) => b.text().includes("Coletânea Teste"));
-		await item?.trigger("click");
+		await w.find('[data-testid="aside-collection-1"]').trigger("click");
 		await flushPromises();
 		expect(listCustomMusics).toHaveBeenCalledWith(1);
 		w.unmount();
@@ -179,10 +185,13 @@ describe("MediaEditorView — criação", () => {
 	it("criar coletânea: chama API, recarrega e seleciona", async () => {
 		vi.mocked(createCustomCollection).mockResolvedValue({ id: 7 });
 		const w = await mountEditor();
-		await openCollectionMenu(w);
-		const input = w.find('input[placeholder="Nova coletânea…"]');
-		await input.setValue("Nova");
-		await input.trigger("keyup.enter");
+		(w.find('[data-testid="onboarding-collection"]').element as HTMLElement).click();
+		await flushPromises();
+		const input = document.querySelector('[data-testid="create-collection-name"]') as HTMLInputElement;
+		input.value = "Nova";
+		input.dispatchEvent(new Event("input"));
+		await flushPromises();
+		(document.querySelector('[data-testid="create-collection-submit"]') as HTMLElement).click();
 		await flushPromises();
 		expect(createCustomCollection).toHaveBeenCalledWith("Nova", undefined, undefined, "private");
 		w.unmount();
@@ -190,9 +199,11 @@ describe("MediaEditorView — criação", () => {
 
 	it("criar coletânea com nome vazio: não chama API", async () => {
 		const w = await mountEditor();
-		await openCollectionMenu(w);
-		const input = w.find('input[placeholder="Nova coletânea…"]');
-		await input.trigger("keyup.enter");
+		(w.find('[data-testid="onboarding-collection"]').element as HTMLElement).click();
+		await flushPromises();
+		const submit = document.querySelector('[data-testid="create-collection-submit"]') as HTMLButtonElement;
+		expect(submit.disabled).toBe(true);
+		submit.click();
 		await flushPromises();
 		expect(createCustomCollection).not.toHaveBeenCalled();
 		w.unmount();
@@ -202,13 +213,10 @@ describe("MediaEditorView — criação", () => {
 		vi.mocked(createCustomMusic).mockResolvedValue({ id: 20 });
 		const w = await mountEditor();
 		await openCollectionMenu(w);
-		const item = w
-			.findAll(".editor__list-item")
-			.find((b) => b.text().includes("Coletânea Teste"));
-		await item?.trigger("click");
+		await w.find('[data-testid="aside-collection-1"]').trigger("click");
 		await flushPromises();
-		await openMusicMenu(w);
-		const input = w.find('input[placeholder="Nova música…"]');
+		await openManage(w);
+		const input = docEl('input[data-testid="manage-new-music-input"]');
 		await input.setValue("Novo Hino");
 		await input.trigger("keyup.enter");
 		await flushPromises();
@@ -223,16 +231,10 @@ describe("MediaEditorView — frases", () => {
 		const w = await mountEditor();
 		await openCollectionMenu(w);
 		// prepara estado via UI: coletânea + música
-		const item = w
-			.findAll(".editor__list-item")
-			.find((b) => b.text().includes("Coletânea Teste"));
-		await item?.trigger("click");
+		await w.find('[data-testid="aside-collection-1"]').trigger("click");
 		await flushPromises();
 		await openMusicMenu(w);
-		const musicItem = w
-			.findAll(".editor__list-item")
-			.find((b) => b.text().includes("Música Um"));
-		await musicItem?.trigger("click");
+		await w.find('[data-testid="aside-music-10"]').trigger("click");
 		await flushPromises();
 		const addBtn = w
 			.findAll("button")
@@ -1196,11 +1198,50 @@ describe("MediaEditorView — deleção", () => {
 });
 
 describe("MediaEditorView — navegação", () => {
-	it("botão voltar navega pra community (editor mora no fluxo da comunidade)", async () => {
+	it("voltar com histórico: volta UM passo (não força o hub da comunidade)", async () => {
+		canGoBack.value = true;
+		backMock.mockClear();
+		pushMock.mockClear();
 		const w = await mountEditor();
 		(
 			w.vm.$.devtoolsRawSetupState as unknown as { onBack: () => void }
 		).onBack();
+		expect(backMock).toHaveBeenCalledTimes(1);
+		expect(pushMock).not.toHaveBeenCalled();
+		w.unmount();
+	});
+
+	it("voltar de dentro da EDIÇÃO: primeiro volta ao Comece por aqui (sem sair do editor); só o 2º Voltar usa o histórico", async () => {
+		canGoBack.value = true;
+		backMock.mockClear();
+		pushMock.mockClear();
+		const w = await mountEditor();
+		const st = w.vm.$.devtoolsRawSetupState as unknown as {
+			onBack: () => void;
+			selectedMusicId: { value: number | null };
+			lyrics: { value: unknown[] };
+		};
+		st.selectedMusicId.value = 7;
+		await flushPromises();
+		st.onBack();
+		await flushPromises();
+		expect(backMock).not.toHaveBeenCalled();
+		expect(pushMock).not.toHaveBeenCalled();
+		expect(st.selectedMusicId.value).toBeNull();
+		st.onBack();
+		expect(backMock).toHaveBeenCalledTimes(1);
+		w.unmount();
+	});
+
+	it("voltar sem histórico (entrada direta): cai na comunidade", async () => {
+		canGoBack.value = false;
+		backMock.mockClear();
+		pushMock.mockClear();
+		const w = await mountEditor();
+		(
+			w.vm.$.devtoolsRawSetupState as unknown as { onBack: () => void }
+		).onBack();
+		expect(backMock).not.toHaveBeenCalled();
 		expect(pushMock).toHaveBeenCalledWith({ name: "community" });
 		w.unmount();
 	});
@@ -2363,11 +2404,12 @@ describe("MediaEditorView — últimos gaps", () => {
 		const w = await mountEditor();
 		(w.vm.$.devtoolsRawSetupState as unknown as { selectedCollectionId: { value: number | null } }).selectedCollectionId.value = 1;
 		await flushPromises();
-		await openMusicMenu(w);
-		const input = w.find('input[data-testid="official-search"]');
+		await openManage(w);
+		const input = docEl('input[data-testid="official-search"]');
 		await input.setValue("hino");
+		await input.trigger("input");
 		await flushPromises();
-		const hit = w.find("button.editor__list-item--search");
+		const hit = docEl(".rules-dialog button.editor__list-item--search");
 		await hit.trigger("click");
 		await flushPromises();
 		expect(addOfficialMusicToCollection).toHaveBeenCalled();
