@@ -2820,7 +2820,7 @@ function srSnap(m){
   srEl('.stage-return__next-lyric').classList.remove('out','enter');
   sr.cover=m.isCover===true;sr.current=String(m.current||'');sr.next=String(m.next||'');sr.nextCover=m.nextIsCover===true;
   title.hidden=!sr.cover;title.textContent=sr.cover?sr.current:'';
-  srEl('.stage-return__block').hidden=sr.cover;lyric.textContent=sr.cover?'':sr.current;
+  srEl('.stage-return__block').hidden=sr.cover||!sr.current;lyric.textContent=sr.cover?'':sr.current;
   srShowNext(sr.next,sr.nextCover);
 }
 function srNextFrame(){return new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(function(){resolve()})})})}

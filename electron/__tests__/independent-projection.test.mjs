@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createIndependentProjectionRegistry,
   isIndependentProjectionUrl,
+  isUnderlayProjectionUrl,
 } from '../independent-projection.mjs'
 
 function fakeWindow() {
@@ -135,5 +136,85 @@ describe('createIndependentProjectionRegistry', () => {
     expect(win.setVisibleOnAllWorkspaces).toHaveBeenCalledWith(true, {
       visibleOnFullScreen: true,
     })
+  })
+})
+
+describe('isUnderlayProjectionUrl', () => {
+  it('reconhece o fundo transparente dos avisos (hash e query)', () => {
+    expect(isUnderlayProjectionUrl('file:///app/index.html#/popup?module=announcements-overlay&independent=1&transparent=1')).toBe(true)
+    expect(isUnderlayProjectionUrl('http://localhost:5173/popup?module=announcements-overlay&transparent=1')).toBe(true)
+  })
+
+  it('compartilhamento transparente (share=1) e popups comuns não são camada de fundo', () => {
+    expect(isUnderlayProjectionUrl('file:///app/index.html#/popup?module=timer&independent=1&share=1&transparent=1')).toBe(false)
+    expect(isUnderlayProjectionUrl('file:///app/index.html#/popup?module=bible')).toBe(false)
+    expect(isUnderlayProjectionUrl('not a url')).toBe(false)
+    expect(isUnderlayProjectionUrl('')).toBe(false)
+    expect(isUnderlayProjectionUrl(undefined)).toBe(false)
+  })
+})
+
+describe('camadas encadeadas (fundo transparente → módulos → independentes)', () => {
+  function layers() {
+    /** @type {string[]} */
+    const order = []
+    const tracked = (name) => {
+      const win = fakeWindow()
+      win.moveTop.mockImplementation(() => order.push(name))
+      return win
+    }
+    const independent = createIndependentProjectionRegistry({
+      schedule: () => {},
+      beforeRaise: () => {
+        underlay.raiseOwn()
+        modules.raiseOwn()
+      },
+    })
+    const modules = createIndependentProjectionRegistry({
+      schedule: () => {},
+      beforeRaise: () => underlay.raiseOwn(),
+      afterRaise: () => independent.raiseOwn(),
+    })
+    const underlay = createIndependentProjectionRegistry({
+      schedule: () => {},
+      afterRaise: () => {
+        modules.raiseOwn()
+        independent.raiseOwn()
+      },
+    })
+    return { order, tracked, independent, modules, underlay }
+  }
+
+  it('reerguer o fundo transparente devolve os módulos para cima dele', () => {
+    const { order, tracked, modules, underlay } = layers()
+    underlay.add(tracked('overlay'))
+    modules.add(tracked('bible'))
+    underlay.raise()
+    expect(order).toEqual(['overlay', 'bible'])
+  })
+
+  it('reerguer os módulos mantém o fundo transparente por baixo deles', () => {
+    const { order, tracked, independent, modules, underlay } = layers()
+    underlay.add(tracked('overlay'))
+    modules.add(tracked('bible'))
+    independent.add(tracked('share'))
+    modules.raise()
+    expect(order).toEqual(['overlay', 'bible', 'share'])
+  })
+
+  it('outra janela (espelho do YouTube) aparecendo reergue o fundo transparente', () => {
+    const { order, tracked, underlay } = layers()
+    underlay.add(tracked('overlay'))
+    const mirror = fakeWindow()
+    underlay.watch(mirror)
+    mirror.emit('show')
+    expect(order).toEqual(['overlay'])
+  })
+
+  it('camada vazia não reergue as vizinhas', () => {
+    const { order, tracked, modules, underlay } = layers()
+    modules.add(tracked('bible'))
+    underlay.raise()
+    expect(order).toEqual([])
   })
 })

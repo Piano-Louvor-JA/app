@@ -47,8 +47,9 @@ describe('web-projection clicker focus', () => {
     expect(source).toContain('globalShortcut.register')
   })
 
-  it('espelhos do Player ficam em floating abaixo dos módulos', () => {
-    expect(source).toContain("win.setAlwaysOnTop(true, 'floating')")
+  it('espelhos do Player ficam acima do papel de parede e abaixo dos módulos', () => {
+    expect(source).toContain('showAudienceAboveBase(win)')
+    expect(source).toContain('registerAudienceRaiser(')
     expect(source).toContain('raiseModuleOverlaysSoon()')
     expect(source).toContain('export function setModuleOverlayRaiseHooks')
   })
@@ -64,7 +65,7 @@ describe('web-projection clicker focus', () => {
     expect(source).toContain('audienceLayersSuppressed')
     expect(source).toContain('syncAudienceWindowVisibility')
     expect(source).toContain('win.hide()')
-    expect(source).toContain('win.showInactive()')
+    expect(source).toContain('showAudienceAboveBase(win)')
     expect(source).toContain('audienceLayersSuppressed = false')
   })
 })

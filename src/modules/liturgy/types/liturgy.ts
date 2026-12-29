@@ -1,3 +1,4 @@
+import type { LiturgyCategoryAppearance, LiturgyItemLook } from '../services/liturgy-appearance'
 import type { PresentationEngine } from '@shared/types/desktop-bridge'
 
 export const LITURGY_WEEKDAYS = [
@@ -169,6 +170,17 @@ export interface LiturgyItem {
   /** Playlist da Central de Mídia (playlist): id em playlist-storage. */
   playlistId?: string | null
   url?: string
+  /**
+   * Só categoria: aparência da própria linha. Ausente = categoria antiga,
+   * que segue a configuração global de antes (mantém o visual).
+   */
+  categoryLook?: LiturgyCategoryAppearance
+  /** Só categoria: os itens dela herdam o fundo e a cor do título. */
+  inheritColor?: boolean
+  /** Só categoria: logo do departamento (id de LITURGY_LOGOS). */
+  categoryLogo?: string
+  /** Só item: cores próprias (têm prioridade sobre as herdadas da categoria). */
+  itemLook?: LiturgyItemLook
 }
 
 export interface CustomLiturgy {

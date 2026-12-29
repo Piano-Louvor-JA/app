@@ -182,12 +182,13 @@ describe('SPEC vozes T7 (CA-6) — paridade estrutural operator × projection', 
 })
 
 describe('SPEC-voz-label-personalizavel T2/T5 — voz no renderer (paridade)', () => {
-  it('CA-1: sem settings de voz → inline = defaults de fábrica (55%/700, sem cor)', () => {
+  it('CA-1: sem settings de voz → inline = defaults de fábrica (55%/700, cor do título)', () => {
     const w = mountRenderer(LYRIC_PROPS)
     const style = w.find('.media-projection__lyric-aux').attributes('style') ?? ''
     expect(style).toContain('font-size: 2.0625cqw') // 55% da letra efetiva (72px no mock) em cqw
     expect(style).toContain('font-weight: 700')
-    expect(style).not.toContain('color:')
+    // Sem cor de voz: herda a do título (que, sem cor própria, herda a do texto).
+    expect(style).toContain('color: rgb(238, 238, 238)')
     expect(w.find('.media-projection__lyric-aux--above').exists()).toBe(false)
   })
 
@@ -217,5 +218,104 @@ describe('SPEC-voz-label-personalizavel T2/T5 — voz no renderer (paridade)', (
     expect(op.find('.media-projection__lyric-aux').classes()).toEqual(
       pr.find('.media-projection__lyric-aux').classes(),
     )
+  })
+})
+
+// Caso real de usuário (hinário 234): a primeira estrofe entrava enquanto o
+// título ainda saía, e os dois ficavam empilhados na tela. Título e estrofe
+// precisam ser ramos da MESMA Transition out-in: o próximo só entra depois
+// que o anterior saiu.
+describe('MediaStageRenderer — troca capa → estrofe sem sobrepor', () => {
+  it('a estrofe não aparece enquanto o título ainda está na tela', async () => {
+    const wrapper = mount(MediaStageRenderer, {
+      props: { variant: 'operator', title: 'Somos a Igreja', isCover: true },
+      global: { stubs: { transition: false } },
+    })
+    expect(wrapper.find('.media-projection__titlecard').exists()).toBe(true)
+
+    await wrapper.setProps({ isCover: false, lyric: 'Você e eu' })
+
+    const titleOnScreen = wrapper.find('.media-projection__titlecard').exists()
+    const lyricOnScreen = wrapper.find('.media-projection__lyric').exists()
+    expect(titleOnScreen && lyricOnScreen).toBe(false)
+    expect(wrapper.findAllComponents({ name: 'Transition' })).toHaveLength(1)
+    wrapper.unmount()
+  })
+})
+
+describe('MediaStageRenderer — transição com tempo limitado', () => {
+  it('passa tempo explícito à Transition e respeita o teto no lento', () => {
+    vi.mocked(readEffectiveStageSettings).mockReturnValueOnce({
+      ...SETTINGS,
+      lyricTransitionEnabled: true,
+      lyricTransition: 'zoom',
+      lyricTransitionSpeed: 'slow',
+    } as never)
+    const wrapper = mount(MediaStageRenderer, {
+      props: { title: 'Somos a Igreja', isCover: true },
+    })
+    const transition = wrapper.findComponent({ name: 'Transition' })
+    expect(transition.props('duration')).toBe(300)
+    expect(transition.props('name')).toBe('scr-zoom')
+    expect(wrapper.get('.media-projection').attributes('style')).toContain('--scr-transition-ms: 300ms')
+    wrapper.unmount()
+  })
+
+  it('transição desligada troca na hora (duração 0)', () => {
+    const wrapper = mount(MediaStageRenderer, {
+      props: { title: 'Somos a Igreja', isCover: true },
+    })
+    expect(wrapper.findComponent({ name: 'Transition' }).props('duration')).toBe(0)
+    wrapper.unmount()
+  })
+
+  it('a animação de entrada do título não segura a saída', async () => {
+    const { readFileSync } = await import('node:fs')
+    const source = readFileSync('src/modules/media/components/MediaStageRenderer.vue', 'utf8')
+    expect(source).toMatch(/&\[class\*='-leave-active'\] \{\s*animation: none;/)
+  })
+})
+
+describe('MediaStageRenderer — cor da estrofe repetida', () => {
+  function lyricColor(settings: Record<string, unknown>) {
+    vi.mocked(readEffectiveStageSettings).mockReturnValueOnce({ ...SETTINGS, ...settings } as never)
+    const wrapper = mount(MediaStageRenderer, {
+      props: { lyric: 'Sim, ajuda hoje a alguém!', isRepeated: true },
+    })
+    const color = (wrapper.get('.media-projection__lyric').element as HTMLElement).style.color
+    wrapper.unmount()
+    return color
+  }
+
+  it('padrão: mesma cor do título (não o azul antigo)', () => {
+    expect(lyricColor({ titleTextColor: '#ff0000' })).toBe('rgb(255, 0, 0)')
+    // Sem cor de título: o título herda a cor do texto, e a repetida também.
+    expect(lyricColor({ titleTextColor: null })).toBe('rgb(238, 238, 238)')
+  })
+
+  it('cor escolhida pelo usuário vence', () => {
+    expect(lyricColor({ titleTextColor: '#ff0000', repeatedTextColor: '#00ff00' })).toBe('rgb(0, 255, 0)')
+  })
+
+  it('estrofe normal continua com a cor das estrofes', () => {
+    vi.mocked(readEffectiveStageSettings).mockReturnValueOnce({ ...SETTINGS, repeatedTextColor: '#00ff00' } as never)
+    const wrapper = mount(MediaStageRenderer, { props: { lyric: 'Inda que seja pequeno o favor' } })
+    expect((wrapper.get('.media-projection__lyric').element as HTMLElement).style.color).toBe('rgb(171, 205, 239)')
+    wrapper.unmount()
+  })
+})
+
+describe('MediaStageRenderer — cor do rótulo de voz', () => {
+  function voiceColor(settings: Record<string, unknown>) {
+    vi.mocked(readEffectiveStageSettings).mockReturnValueOnce({ ...SETTINGS, ...settings } as never)
+    const wrapper = mount(MediaStageRenderer, { props: { lyric: 'Se alguém que eu amo', auxLyric: 'MULHERES:' } })
+    const color = (wrapper.get('.media-projection__lyric-aux').element as HTMLElement).style.color
+    wrapper.unmount()
+    return color
+  }
+
+  it('padrão: mesma cor do título; escolhida pelo usuário vence', () => {
+    expect(voiceColor({ titleTextColor: '#ff0000', voiceTextColor: null })).toBe('rgb(255, 0, 0)')
+    expect(voiceColor({ titleTextColor: '#ff0000', voiceTextColor: '#00ff00' })).toBe('rgb(0, 255, 0)')
   })
 })

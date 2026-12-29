@@ -33,6 +33,7 @@ import LegacyMediaImportCard from '../components/LegacyMediaImportCard.vue'
 import MediaFolderCard from '../components/MediaFolderCard.vue'
 import AppBackupCard from '../components/AppBackupCard.vue'
 import StorageUsageCard from '../components/StorageUsageCard.vue'
+import CacheCleanupCard from '../components/CacheCleanupCard.vue'
 import DisabledAlbumsCard from '@modules/albums/components/DisabledAlbumsCard.vue'
 
 const { t } = useI18n()
@@ -230,8 +231,11 @@ async function clearAllLocalData() {
     <!-- Backup completo da pasta de dados + mídias -->
     <AppBackupCard />
 
-    <!-- Armazenamento / caches -->
+    <!-- Armazenamento por tipo de mídia -->
     <StorageUsageCard />
+
+    <!-- Manutenção: limpar cache (só o que o app recria sozinho) -->
+    <CacheCleanupCard />
 
     <!-- Sincronização (.louvorja) — acima de Dados locais -->
     <GlassCard class="data-mgmt__card" elevated>

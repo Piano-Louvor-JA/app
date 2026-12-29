@@ -37,7 +37,35 @@ export function isIndependentProjectionUrl(url) {
 const RAISE_RETRY_MS = Object.freeze([50, 250, 600])
 
 /**
- * @param {{ schedule?: (fn: () => void, ms: number) => unknown }} [options]
+ * Projeção de fundo transparente (overlay dos avisos): camada intermediária,
+ * acima do Player (YouTube, vídeo, PDF…) e abaixo da Bíblia e demais módulos.
+ * O compartilhamento em faixa/canto (share=1) também é transparente, mas fica
+ * no topo como as demais independentes.
+ * @param {string} url
+ * @returns {boolean}
+ */
+export function isUnderlayProjectionUrl(url) {
+  if (typeof url !== 'string' || url === '') return false
+  try {
+    const parsed = new URL(url)
+    const queryText = parsed.hash.includes('?')
+      ? parsed.hash.slice(parsed.hash.indexOf('?') + 1)
+      : parsed.search.slice(1)
+    const params = new URLSearchParams(queryText)
+    return params.get('transparent') === '1' && params.get('share') !== '1'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * @param {{
+ *   schedule?: (fn: () => void, ms: number) => unknown,
+ *   beforeRaise?: () => void,
+ *   afterRaise?: () => void,
+ * }} [options]
+ *   beforeRaise / afterRaise: camadas que precisam ficar abaixo / acima destas
+ *   janelas a cada reerguida (use o `raiseOwn` delas, sem ganchos).
  */
 export function createIndependentProjectionRegistry(options = {}) {
   const schedule = options.schedule ?? ((fn, ms) => setTimeout(fn, ms))
@@ -66,8 +94,16 @@ export function createIndependentProjectionRegistry(options = {}) {
     }
   }
 
-  function raise() {
+  /** Só estas janelas, sem as camadas vizinhas. */
+  function raiseOwn() {
     for (const win of [...windows]) raiseOne(win)
+  }
+
+  function raise() {
+    if (windows.size === 0) return
+    try { options.beforeRaise?.() } catch { /* ignore */ }
+    raiseOwn()
+    try { options.afterRaise?.() } catch { /* ignore */ }
   }
 
   /** Reergue agora e de novo após o WM terminar de mapear a outra janela. */
@@ -104,5 +140,5 @@ export function createIndependentProjectionRegistry(options = {}) {
     })
   }
 
-  return { add, has, raise, raiseOne, raiseSoon, watch, size: () => windows.size }
+  return { add, has, raise, raiseOwn, raiseOne, raiseSoon, watch, size: () => windows.size }
 }

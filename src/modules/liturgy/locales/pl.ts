@@ -1,5 +1,17 @@
 export default {
   "liturgy": {
+    "itemLabels": {
+      "title": "Tytuł",
+      "album": "Album",
+      "music": "Pieśń",
+      "media": "Media",
+      "file": "Plik",
+      "text": "Tekst",
+      "files": "Pliki",
+      "url": "URL",
+      "songs": "Pieśni",
+      "notes": "Notatki"
+    },
     "transfer": {
       "group": "Eksport i import liturgii",
       "export": "Eksportuj liturgię",
@@ -16,6 +28,29 @@ export default {
       "append": "Dodaj"
     },
     "appearance": {
+      "logoNone": "Bez logo",
+      "logoUpload": "Wyślij moje logo",
+      "logoUploadError": "Nie można użyć tego pliku. Użyj PNG, JPG, WEBP lub GIF.",
+      "logoMine": "Moje loga",
+      "logoDepartments": "Działy",
+      "logoDelete": "Usuń",
+      "logoDeleteTitle": "Usunąć logo „{name}”?",
+      "logoDeleteMessage": "Plik zostanie usunięty z tego komputera. Kategorie z tym logo wrócą do domyślnej ikony.",
+      "logoCancel": "Anuluj",
+      "logo": "Logo",
+      "logoChoose": "Wybierz logo",
+      "logoChange": "Zmień",
+      "logoRemove": "Usuń",
+      "logoSearch": "Szukaj logo (np. Szkoła Sobotnia)",
+      "logoEmpty": "Nie znaleziono logo spośród {total}.",
+      "itemButton": "Dostosuj element",
+      "itemTitle": "Dostosuj element: {name}",
+      "itemSection": "Kolory elementu",
+      "custom": "Własny",
+      "categoryButton": "Dostosuj kategorię",
+      "categoryTitle": "Dostosuj kategorię: {name}",
+      "inherit": "Elementy dziedziczą tło i kolor tytułu",
+      "inheritHint": "Elementy tej kategorii otrzymują tło i kolor tytułu wybrane powyżej.",
       "button": "Dostosuj liturgię",
       "title": "Dostosuj liturgię",
       "categorySection": "Wiersz kategorii",
@@ -186,6 +221,10 @@ export default {
       "momentNamePlaceholder": "Np.: Powitanie, Modlitwa wstępna, Ofiarowanie, Ogłoszenia",
       "complementaryTitle": "Uzupełniający tytuł opisowy",
       "complementaryTitlePlaceholder": "Np.: Prowadzenie śpiewu, Pieśń",
+      "titleReviewPrompt": "Zmieniono zawartość. Zaktualizować tytuł?",
+      "titleReviewYes": "Tak",
+      "titleReviewNo": "Nie",
+      "notesReviewPrompt": "Zmieniono zawartość. Zaktualizować notatki?",
       "categoryMomentName": "Nazwa momentu programu",
       "categoryStartTime": "Godzina rozpoczęcia",
       "categoryEndTime": "Godzina zakończenia",
@@ -260,7 +299,7 @@ export default {
       "playerSelect": "Odtwórz w odtwarzaczu",
       "playerDefault": "Domyślny z Ustawień",
       "playerDefaultNamed": "{name} (domyślny)",
-      "playerAssociated": "Odtwarzacz systemowy Piano",
+      "playerAssociated": "Piano",
       "playerSelectHint": "Domyślnym jest odtwarzacz wybrany w Ustawienia → Multimedia i Odtwarzacz. Tylko ten element ulegnie zmianie, jeśli wybierzesz tutaj inny.",
       "engine": {
         "auto": "Automatyczny",
@@ -351,6 +390,9 @@ export default {
       "collapseCategory": "Zwiń kategorię",
       "expandCategory": "Rozwiń kategorię",
       "addSubItem": "Dodaj podelement",
+      "itemSpacing": "Spacing between items",
+      "itemSpacingLess": "Less space between items",
+      "itemSpacingMore": "More space between items",
       "reorder": "Przeciągnij, aby zmienić kolejność"
     },
     "messages": {

@@ -33,7 +33,6 @@ vi.mock('@modules/media/composables/useMediaPlayer', () => ({
   useMediaPlayer: () => mediaState,
 }))
 vi.mock('@assets/brand/logo-louvor-ja.svg', () => ({ default: 'logo.svg' }))
-vi.mock('@assets/brand/CodenameLogo.vue', () => ({ default: { template: '<svg />' } }))
 vi.mock('@modules/media/components/MediaChrome.vue', () => ({ default: { template: '<div class="media-chrome-stub" />' } }))
 vi.mock('@modules/albums/components/FundosMusicaisChrome.vue', () => ({ default: { template: '<div class="fundos-chrome-stub" />' } }))
 vi.mock('@shared/components/MonitorTargetSelect.vue', () => ({ default: { template: '<div class="monitor-select-stub" />' } }))

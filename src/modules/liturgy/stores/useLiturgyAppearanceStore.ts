@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 import {
+  clampItemSpacing,
   DEFAULT_LITURGY_APPEARANCE,
   loadLiturgyAppearance,
   saveLiturgyAppearance,
@@ -30,9 +31,16 @@ export const useLiturgyAppearanceStore = defineStore('liturgy-appearance', () =>
     save({ ...appearance.value, typeColors })
   }
 
+  /** Espaço entre os itens (liturgia toda): +1 / -1 a partir do atual. */
+  function adjustItemSpacing(delta: number) {
+    const itemSpacing = clampItemSpacing(appearance.value.itemSpacing + delta)
+    if (itemSpacing === appearance.value.itemSpacing) return
+    save({ ...appearance.value, itemSpacing })
+  }
+
   function reset() {
     save(DEFAULT_LITURGY_APPEARANCE)
   }
 
-  return { appearance, updateCategory, setTypeColor, reset }
+  return { appearance, updateCategory, setTypeColor, adjustItemSpacing, reset }
 })

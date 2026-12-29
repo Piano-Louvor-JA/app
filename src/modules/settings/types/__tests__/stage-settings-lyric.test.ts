@@ -109,3 +109,18 @@ describe('teste-gêmeo app↔web: mesma tabela de configs → mesmo estilo', () 
     expect(DEFAULT_STAGE_SETTINGS.lyricTextShadow).toBeNull()
   })
 })
+
+describe('cor da estrofe repetida (rFg)', () => {
+  it('padrão é null (= mesma cor do título) e não vai ao storage', () => {
+    expect(DEFAULT_STAGE_SETTINGS.repeatedTextColor).toBeNull()
+    expect(parseStageSettings({}).repeatedTextColor).toBeNull()
+    expect(serializeStageSettings(DEFAULT_STAGE_SETTINGS)).not.toHaveProperty('rFg')
+  })
+
+  it('ida e volta no formato do APK; cor inválida vira null', () => {
+    const saved = serializeStageSettings({ ...DEFAULT_STAGE_SETTINGS, repeatedTextColor: '#22AA55' })
+    expect(saved.rFg).toBe('#22AA55')
+    expect(parseStageSettings(saved).repeatedTextColor).toBe('#22AA55')
+    expect(parseStageSettings({ rFg: 'azul' }).repeatedTextColor).toBeNull()
+  })
+})

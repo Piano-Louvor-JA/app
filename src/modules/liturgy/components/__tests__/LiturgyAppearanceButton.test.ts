@@ -34,7 +34,7 @@ describe('LiturgyAppearanceButton', () => {
 
     await open.trigger('click')
     expect(wrapper.find('[data-dialog="Personalizar liturgia"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="appearance-align-center"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="appearance-type-color-music"]').exists()).toBe(true)
 
     await wrapper.get('[data-testid="appearance-open-stage"]').trigger('click')
     expect(wrapper.find('[data-dialog="Personalizar liturgia"]').exists()).toBe(false)
