@@ -1,5 +1,17 @@
 export default {
   "liturgy": {
+    "itemLabels": {
+      "title": "Titel",
+      "album": "Album",
+      "music": "Lied",
+      "media": "Media",
+      "file": "Bestand",
+      "text": "Tekst",
+      "files": "Bestanden",
+      "url": "URL",
+      "songs": "Liederen",
+      "notes": "Notities"
+    },
     "transfer": {
       "group": "Liturgie exporteren en importeren",
       "export": "Liturgie exporteren",
@@ -16,6 +28,29 @@ export default {
       "append": "Toevoegen"
     },
     "appearance": {
+      "logoNone": "Geen logo",
+      "logoUpload": "Mijn logo uploaden",
+      "logoUploadError": "Dit bestand kan niet worden gebruikt. Gebruik PNG, JPG, WEBP of GIF.",
+      "logoMine": "Mijn logo's",
+      "logoDepartments": "Afdelingen",
+      "logoDelete": "Verwijderen",
+      "logoDeleteTitle": "Logo \"{name}\" verwijderen?",
+      "logoDeleteMessage": "Het bestand wordt van deze computer verwijderd. Categorieën met dit logo krijgen weer het standaardpictogram.",
+      "logoCancel": "Annuleren",
+      "logo": "Logo",
+      "logoChoose": "Logo kiezen",
+      "logoChange": "Wijzigen",
+      "logoRemove": "Verwijderen",
+      "logoSearch": "Logo zoeken (bv. Sabbatschool)",
+      "logoEmpty": "Geen logo gevonden tussen de {total}.",
+      "itemButton": "Item aanpassen",
+      "itemTitle": "Item aanpassen: {name}",
+      "itemSection": "Kleuren van het item",
+      "custom": "Aangepast",
+      "categoryButton": "Categorie aanpassen",
+      "categoryTitle": "Categorie aanpassen: {name}",
+      "inherit": "Items nemen achtergrond en titelkleur over",
+      "inheritHint": "Items in deze categorie krijgen de achtergrond en titelkleur die hierboven zijn gekozen.",
       "button": "Liturgie aanpassen",
       "title": "Liturgie aanpassen",
       "categorySection": "Categorierij",
@@ -186,6 +221,10 @@ export default {
       "momentNamePlaceholder": "Bijv.: Welkom, Openingsgebed, Collecte, Mededelingen",
       "complementaryTitle": "Aanvullende beschrijvende titel",
       "complementaryTitlePlaceholder": "Bijv.: Zangleiding, Muzikale boodschap",
+      "titleReviewPrompt": "Je hebt de inhoud gewijzigd. Titel bijwerken?",
+      "titleReviewYes": "Ja",
+      "titleReviewNo": "Nee",
+      "notesReviewPrompt": "Je hebt de inhoud gewijzigd. Notities bijwerken?",
       "categoryMomentName": "Naam van het programmamoment",
       "categoryStartTime": "Begintijd",
       "categoryEndTime": "Eindtijd",
@@ -260,7 +299,7 @@ export default {
       "playerSelect": "Afspelen in speler",
       "playerDefault": "Standaard uit Instellingen",
       "playerDefaultNamed": "{name} (standaard)",
-      "playerAssociated": "Piano-systeemspeler",
+      "playerAssociated": "Piano",
       "playerSelectHint": "De standaard is de speler gekozen in Instellingen → Media & Speler. Alleen dit item verandert als u hier een andere kiest.",
       "engine": {
         "auto": "Automatisch",
@@ -351,6 +390,9 @@ export default {
       "collapseCategory": "Categorie samenvouwen",
       "expandCategory": "Categorie uitvouwen",
       "addSubItem": "Subitem toevoegen",
+      "itemSpacing": "Spacing between items",
+      "itemSpacingLess": "Less space between items",
+      "itemSpacingMore": "More space between items",
       "reorder": "Sleep om te herschikken"
     },
     "messages": {

@@ -18,6 +18,7 @@ import { readWorkspaceRecord, writeWorkspaceRecord } from '../workspace.mjs'
 import { getPalcoManager } from '../palco-server.mjs'
 import { addProjectionWindowProvider, ensureProjectionHotkey, releaseProjectionHotkey } from '../projection-hotkey.mjs'
 import { projectionPowerSaveAcquire, projectionPowerSaveRelease } from '../projection-power-save.mjs'
+import { registerAudienceRaiser, showAudienceAboveBase } from '../projection-base.mjs'
 import { sharedVideoCompat } from '../video-compat.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -3163,8 +3164,7 @@ function syncAudienceWindowVisibility(win) {
       if (win.isVisible()) win.hide()
       return
     }
-    win.setAlwaysOnTop(true, 'floating')
-    if (!win.isVisible()) win.showInactive()
+    showAudienceAboveBase(win)
   } catch {
     /* ignore */
   }
@@ -3193,6 +3193,12 @@ export function promotePresentationAudienceLayers() {
   for (const win of audienceProjectionWindows()) syncAudienceWindowVisibility(win)
   promoteLibreOfficeAudienceLayers()
 }
+
+// Papel de parede reaberto por cima: telas da plateia voltam para a frente.
+registerAudienceRaiser(() => {
+  if (audienceLayersSuppressed) return
+  for (const win of audienceProjectionWindows()) syncAudienceWindowVisibility(win)
+})
 
 export function arePresentationAudienceLayersSuppressed() {
   return audienceLayersSuppressed

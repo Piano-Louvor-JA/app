@@ -22,34 +22,11 @@ describe('LiturgyAppearancePanel', () => {
     setActivePinia(createPinia())
   })
 
-  it('alinhamento, tamanho e opções do título da categoria são salvos', async () => {
+  it('a linha das categorias saiu do painel global (fica no botão de cada categoria)', () => {
     const wrapper = mountPanel()
-    await wrapper.get('[data-testid="appearance-align-center"]').trigger('click')
-    await wrapper.get('[data-testid="appearance-size-xl"]').trigger('click')
-    await wrapper.get('[data-testid="appearance-uppercase"]').setValue(true)
-    await wrapper.get('[data-testid="appearance-bold"]').setValue(false)
-    await wrapper.get('[data-testid="appearance-show-time"]').setValue(false)
-    await wrapper.get('[data-testid="appearance-show-subtitle"]').setValue(false)
-
-    expect(loadLiturgyAppearance().category).toMatchObject({
-      titleAlign: 'center',
-      titleSize: 'xl',
-      uppercase: true,
-      bold: false,
-      showTime: false,
-      showSubtitle: false,
-    })
-    expect(wrapper.get('[data-testid="appearance-align-center"]').attributes('aria-pressed')).toBe('true')
-  })
-
-  it('fundo e cor do título: escolher e voltar ao padrão', async () => {
-    const wrapper = mountPanel()
-    await wrapper.get('[data-testid="appearance-background"]').setValue('#1e3a5f')
-    await wrapper.get('[data-testid="appearance-title-color"]').setValue('#ffd600')
-    expect(loadLiturgyAppearance().category).toMatchObject({ background: '#1e3a5f', titleColor: '#ffd600' })
-
-    await wrapper.get('[data-testid="appearance-background-reset"]').trigger('click')
-    expect(loadLiturgyAppearance().category.background).toBe('')
+    expect(wrapper.find('[data-testid="appearance-align-center"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="appearance-background"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Linha das categorias')
   })
 
   it('lista todos os tipos; a cor escolhida vale e pode voltar à original', async () => {

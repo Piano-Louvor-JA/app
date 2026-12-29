@@ -1,5 +1,6 @@
 import { app, ipcMain, shell } from "electron";
 import { needsManualMacUpdate, macInstallerUrl } from './mac-update-mode.mjs';
+import { findPreviousVersion, releaseDownloadBase, RELEASES_OWNER, RELEASES_REPO } from './updater-downgrade.mjs';
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 const { autoUpdater } = require("electron-updater");
@@ -18,6 +19,8 @@ let updaterState = {
 	error: null,
 };
 let manualMacUpdate = false;
+/** Baixando a versão anterior: não anuncia como "atualização disponível". */
+let downgrading = false;
 
 /**
  * Detecta execução via pacote Microsoft Store (MSIX/APPX).
@@ -67,6 +70,7 @@ export function initUpdater(mainWindowGetter) {
 		updaterState.available = true;
 		updaterState.version = info.version;
 		updaterState.releaseNotes = info.releaseNotes || null;
+		if (downgrading) return;
 		sendToRenderer(mainWindowGetter, "updater:available", {
 			version: info.version,
 			releaseNotes: info.releaseNotes || "",
@@ -106,6 +110,7 @@ export function initUpdater(mainWindowGetter) {
  * Registra os IPC handlers para o renderer controlar o update.
  */
 function registerIpc(mainWindowGetter) {
+	registerDowngradeIpc();
 	ipcMain.handle("updater:check", async () => {
 		if (!isPackaged()) return { available: false };
 		// Pacote Store: atualizações vêm pela Store, nunca pelo electron-updater.
@@ -151,10 +156,70 @@ function registerIpc(mainWindowGetter) {
 			return { success: false, error: "Updates gerenciados pela Microsoft Store" };
 		}
 		if (updaterState.downloaded) {
+			if (downgrading) console.log(`[updater] instalando a versão anterior ${updaterState.version}`);
 			autoUpdater.quitAndInstall(false, true);
 			return { success: true };
 		}
 		return { success: false, error: "Download não concluído" };
+	});
+}
+
+/** Volta o feed para o canal normal (última release no GitHub). */
+function restoreReleaseFeed() {
+	downgrading = false;
+	try {
+		autoUpdater.allowDowngrade = false;
+		autoUpdater.setFeedURL({ provider: "github", owner: RELEASES_OWNER, repo: RELEASES_REPO });
+	} catch {
+		/* ignore */
+	}
+}
+
+/**
+ * "Usar versão anterior": consulta e downgrade para a release estável logo
+ * abaixo da instalada.
+ */
+function registerDowngradeIpc() {
+	ipcMain.handle("updater:previous", async () => {
+		if (isWindowsStorePackage()) return { version: null, storeManaged: true };
+		return findPreviousVersion(app.getVersion());
+	});
+
+	ipcMain.handle("updater:downgrade", async () => {
+		if (isWindowsStorePackage()) {
+			return { success: false, error: "Updates gerenciados pela Microsoft Store" };
+		}
+		if (!isPackaged()) return { success: false, error: "dev" };
+		const found = await findPreviousVersion(app.getVersion());
+		if (!found.version) return { success: false, error: found.error || "no-previous" };
+		const version = found.version;
+		if (manualMacUpdate) {
+			const url = macInstallerUrl(version);
+			if (!url) return { success: false, error: "no-previous" };
+			await shell.openExternal(url);
+			return { success: true, manual: true, version };
+		}
+		const base = releaseDownloadBase(version);
+		if (!base) return { success: false, error: "no-previous" };
+		downgrading = true;
+		updaterState.downloaded = false;
+		updaterState.progress = 0;
+		try {
+			autoUpdater.allowDowngrade = true;
+			autoUpdater.setFeedURL({ provider: "generic", url: base });
+			console.log(`[updater] baixando a versão anterior ${version}`);
+			const result = await autoUpdater.checkForUpdates();
+			if (!result?.updateInfo || result.updateInfo.version !== version) {
+				restoreReleaseFeed();
+				return { success: false, error: "no-previous" };
+			}
+			await autoUpdater.downloadUpdate();
+			return { success: true, version };
+		} catch (error) {
+			console.error("[updater] downgrade falhou:", error?.message || error);
+			restoreReleaseFeed();
+			return { success: false, error: error?.message || "downgrade-failed" };
+		}
 	});
 }
 

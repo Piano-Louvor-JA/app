@@ -69,7 +69,7 @@ describe('LiturgyTimelineItem — SPEC liturgia v1 (A1–A5)', () => {
       subtitle: 'videoplayback (21).mp4',
     })
     const file = wrapper.get('[data-testid="liturgy-item-file"]')
-    expect(file.text()).toBe('videoplayback (21).mp4')
+    expect(file.text()).toBe('Arquivo: videoplayback (21).mp4')
     expect(file.attributes('title')).toBe(fullPath)
   })
 
@@ -78,20 +78,19 @@ describe('LiturgyTimelineItem — SPEC liturgia v1 (A1–A5)', () => {
       id: 'v-2', type: 'video', name: 'Video', durationMs: 0,
       accentColor: '#00B8D4', done: false, filePath: '/home/user/Downloads/filme sagrado.mp4',
     })
-    expect(wrapper.get('[data-testid="liturgy-item-file"]').text()).toBe('filme sagrado.mp4')
+    expect(wrapper.get('[data-testid="liturgy-item-file"]').text()).toBe('Arquivo: filme sagrado.mp4')
     expect(wrapper.get('[data-testid="liturgy-item-file"]').attributes('title')).toBe('/home/user/Downloads/filme sagrado.mp4')
   })
 
   it('A2: múltiplos arquivos mantêm contador; tooltip lista basenames', () => {
-    const filesCount = (liturgyLocale as { liturgy?: { fields?: { timelineFilesCount?: string } } })
-      .liturgy?.fields?.timelineFilesCount
     const wrapper = mountItem({
       id: 'i-1', type: 'images', name: '2 imagens', durationMs: 0,
       accentColor: '#6D4C41', done: false,
       filePaths: ['/a/imagem-um.png', '/b/imagem-dois.png'],
     })
     const file = wrapper.get('[data-testid="liturgy-item-file"]')
-    expect(file.text()).toBe(filesCount?.replace('{count}', '2') ?? '2 arquivos')
+    // Imagens têm etiqueta: "Arquivos: 2" (sem repetir a palavra).
+    expect(file.text()).toBe('Arquivos: 2')
     expect(file.attributes('title')).toContain('imagem-um.png')
     expect(file.attributes('title')).toContain('imagem-dois.png')
     expect(file.attributes('title')).not.toContain('/a/')
@@ -105,7 +104,7 @@ describe('LiturgyTimelineItem — SPEC liturgia v1 (A1–A5)', () => {
       filePath: `C:\\Users\\iasdn\\Downloads\\${longName}`,
     })
     const file = wrapper.get('[data-testid="liturgy-item-file"]')
-    expect(file.text()).toBe(longName)
+    expect(file.text()).toBe(`Arquivo: ${longName}`)
     // Bloco de ações existe e fica fixo: o CSS do componente declara largura
     // fixa e flex: none (jsdom não calcula layout — a medição em pixels é do
     // QA no dev-tudo; aqui travamos o contrato do CSS).
@@ -135,7 +134,7 @@ describe('LiturgyTimelineItem — SPEC liturgia v1 (A1–A5)', () => {
       id: 'm-1', type: 'music', name: '571 - Tu És Digno', subtitle: 'Adoradores 5',
       durationMs: 0, accentColor: '#00E676', done: false, musicId: 42,
     })
-    expect(withDesc.get('.liturgy-item__subtitle').text()).toBe('Adoradores 5')
+    expect(withDesc.get('.liturgy-item__subtitle').text()).toBe('Álbum: Adoradores 5')
 
     const withoutDesc = mountItem({
       id: 'm-2', type: 'music', name: '571 - Tu És Digno', subtitle: '',
@@ -150,8 +149,8 @@ describe('LiturgyTimelineItem — SPEC liturgia v1 (A1–A5)', () => {
       complementaryTitle: 'Louvor da abertura', subtitle: 'Adoradores 5',
       durationMs: 0, accentColor: '#00E676', done: false, musicId: 42,
     })
-    expect(wrapper.get('.liturgy-item__name').text()).toBe('Louvor da abertura')
-    expect(wrapper.get('[data-testid="liturgy-item-music-name"]').text()).toBe('571 - Tu És Digno')
+    expect(wrapper.get('.liturgy-item__name').text()).toBe('Título: Louvor da abertura')
+    expect(wrapper.get('[data-testid="liturgy-item-music-name"]').text()).toBe('Música: 571 - Tu És Digno')
 
     // Sem título complementar: nada de linha extra
     const plain = mountItem({

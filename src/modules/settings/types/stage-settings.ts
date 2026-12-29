@@ -130,6 +130,11 @@ export type StageSettings = {
   lyricTextColor: string | null
   lyricUpperCase: boolean
   lyricTextShadow: boolean | null
+  /**
+   * Estrofe que se repete logo em seguida (ex.: refrão cantado duas vezes).
+   * `null` = mesma cor do título da capa (1º slide).
+   */
+  repeatedTextColor: string | null
   /** Liga as animações de transição ao trocar o slide da música (padrão: desligado). */
   lyricTransitionEnabled: boolean
   /** Transição ao trocar o slide da música (só vale com `lyricTransitionEnabled`). */
@@ -142,7 +147,7 @@ export type StageSettings = {
   voiceAbove: boolean
   /** Label de voz: tamanho % RELATIVO à fonte da letra (30–100; default 55 = CSS atual). */
   voiceScalePercent: number
-  /** Cor do label de voz null-first: null = cor de fábrica rgb(79 132 235). */
+  /** Cor do label de voz null-first: null = mesma cor do título da capa. */
   voiceTextColor: string | null
   /** Peso do label de voz (mesmos passos do segmento Normal/Média/Forte; default 700 = atual). */
   voiceWeight: 400 | 600 | 700
@@ -352,6 +357,7 @@ export const DEFAULT_STAGE_SETTINGS: StageSettings = {
   lyricTextColor: null,
   lyricUpperCase: false,
   lyricTextShadow: null,
+  repeatedTextColor: null,
   lyricTransitionEnabled: false,
   lyricTransition: 'fade',
   lyricTransitionSpeed: 'normal',
@@ -672,6 +678,7 @@ export function parseStageSettings(raw: unknown): StageSettings {
     lyricTextColor: s['lFg'] == null ? null : asColorOrNull(s['lFg']),
     lyricUpperCase: typeof s['lUpper'] === 'boolean' ? s['lUpper'] : false,
     lyricTextShadow: typeof s['tsOnL'] === 'boolean' ? s['tsOnL'] : null,
+    repeatedTextColor: s['rFg'] == null ? null : asColorOrNull(s['rFg']),
     lyricTransitionEnabled:
       typeof s['lTransOn'] === 'boolean'
         ? s['lTransOn']
@@ -842,6 +849,7 @@ export function serializeStageSettings(s: StageSettings): Record<string, unknown
     ...(s.lyricTextColor != null ? { lFg: s.lyricTextColor } : {}),
     ...(s.lyricUpperCase ? { lUpper: true } : {}),
     ...(s.lyricTextShadow != null ? { tsOnL: s.lyricTextShadow } : {}),
+    ...(s.repeatedTextColor != null ? { rFg: s.repeatedTextColor } : {}),
     lTransOn: s.lyricTransitionEnabled,
     lTrans: s.lyricTransition,
     lTransSpd: s.lyricTransitionSpeed,

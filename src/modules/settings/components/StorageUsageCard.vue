@@ -23,7 +23,6 @@ type StorageSection = {
   test: string
   totalTest: string
   danger: boolean
-  showClearAllCaches?: boolean
 }
 
 const SECTION_DEFS: StorageSection[] = [
@@ -59,15 +58,6 @@ const SECTION_DEFS: StorageSection[] = [
     totalTest: 'storage-youtube-total',
     danger: true,
   },
-  {
-    id: 'cache',
-    kind: 'cache',
-    titleKey: 'settings.general.storageCacheSection',
-    test: 'storage-cache-section',
-    totalTest: 'storage-cache-total',
-    danger: false,
-    showClearAllCaches: true,
-  },
 ]
 
 function entriesOf(kind: StorageUsageEntry['kind']) {
@@ -83,10 +73,9 @@ const sections = computed(() =>
     ...def,
     entries: entriesOf(def.kind),
     totalBytes: totalOf(def.kind),
-  })).filter((section) => section.kind === 'media' || section.kind === 'cache' || section.entries.length > 0),
+  })).filter((section) => section.kind === 'media' || section.entries.length > 0),
 )
 
-const cacheTotalBytes = computed(() => totalOf('cache'))
 const grandTotalBytes = computed(() =>
   SECTION_DEFS.reduce((sum, def) => sum + totalOf(def.kind), 0),
 )
@@ -175,37 +164,6 @@ async function clearEntry(entry: StorageUsageEntry) {
     await refresh()
   } catch (error) {
     console.error('[storage] clear falhou', entry.id, error)
-    errorKey.value = 'settings.general.storageClearError'
-  } finally {
-    clearingId.value = null
-  }
-}
-
-async function clearAllCaches() {
-  if (!supported.value || clearingId.value || cacheTotalBytes.value <= 0) return
-
-  const confirmed = await appConfirm({
-    title: t('settings.general.storageClearAllCachesTitle'),
-    message: t('settings.general.storageClearAllCachesMessage', {
-      size: formatBytes(cacheTotalBytes.value),
-    }),
-    confirmLabel: t('settings.general.storageClearAllCachesAction'),
-    cancelLabel: t('common.cancel'),
-    danger: false,
-  })
-  if (!confirmed) return
-
-  clearingId.value = 'all-caches'
-  errorKey.value = null
-  try {
-    const result = await getDesktopBridge()?.storage?.clear('all-caches')
-    if (!result?.ok) {
-      errorKey.value = 'settings.general.storageClearError'
-      return
-    }
-    await refresh()
-  } catch (error) {
-    console.error('[storage] clear all-caches falhou', error)
     errorKey.value = 'settings.general.storageClearError'
   } finally {
     clearingId.value = null
@@ -327,21 +285,6 @@ onMounted(() => {
         </li>
       </ul>
 
-      <button
-        v-if="section.showClearAllCaches"
-        type="button"
-        class="data-mgmt__btn data-mgmt__btn--primary storage-usage__clear-all"
-        data-test="storage-clear-all-caches"
-        :disabled="cacheTotalBytes <= 0 || Boolean(clearingId) || loading"
-        @click="clearAllCaches"
-      >
-        <i
-          class="ti"
-          :class="clearingId === 'all-caches' ? 'ti-loader-2 general-settings__spin' : 'ti-broom'"
-          aria-hidden="true"
-        />
-        {{ t('settings.general.storageClearAllCachesAction') }}
-      </button>
     </section>
 
     <p

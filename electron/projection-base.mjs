@@ -69,3 +69,41 @@ export function raiseContentAboveBase(win) {
     /* ignore */
   }
 }
+
+/**
+ * Telas da plateia do Player (YouTube, vídeo, PDF, site, espelho do
+ * LibreOffice): mesmo nível de topo da base, e a ordem vem do `moveTop`.
+ * Com `floating` elas ficavam abaixo do papel de parede (nível screen-saver)
+ * e o vídeo não aparecia com o papel ativo.
+ * @param {import('electron').BrowserWindow} win
+ */
+export function showAudienceAboveBase(win) {
+  if (win.isDestroyed()) return
+  win.setAlwaysOnTop(true, 'screen-saver', 0)
+  if (!win.isVisible()) win.showInactive()
+  win.moveTop()
+}
+
+/** @type {Set<() => void>} */
+const audienceRaisers = new Set()
+
+/**
+ * Cada dono de telas da plateia registra como reerguê-las.
+ * @param {() => void} raise
+ * @returns {() => void} remove o registro
+ */
+export function registerAudienceRaiser(raise) {
+  audienceRaisers.add(raise)
+  return () => audienceRaisers.delete(raise)
+}
+
+/** O papel de parede (re)apareceu: devolve as telas da plateia para cima dele. */
+export function raiseAudienceAboveBase() {
+  for (const raise of audienceRaisers) {
+    try {
+      raise()
+    } catch {
+      /* ignore */
+    }
+  }
+}

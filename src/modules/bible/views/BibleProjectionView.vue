@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useProjectionFont } from '@modules/settings/composables/useProjectionFont'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { ProjectionBackground } from '@design-system/index'
 
@@ -18,6 +18,7 @@ import {
   readBibleIndependentFromStorage,
 } from '../services/bible-independent-runtime'
 import { isIndependentProjectionLocation } from '@shared/services/projection-window-location'
+import { readPopupShareLayout, shareLayoutClearsStageBackground } from '@shared/services/share-layout'
 import { readEffectiveStageSettings, subscribeStageSettings } from '../../settings/services/stage-settings-runtime'
 import type { StageSettings } from '../../settings/types/stage-settings'
 import { bibleTransitionMs, effectiveBibleTransition, resolveBackgroundImage, stageFlexAlign } from '../../settings/types/stage-settings'
@@ -37,6 +38,44 @@ const independent = isIndependentProjectionLocation()
 const runtimeKey = independent ? BIBLE_INDEPENDENT_STORAGE_KEY : BIBLE_RUNTIME_STORAGE_KEY
 const runtimeChannelName = independent ? BIBLE_INDEPENDENT_CHANNEL : BIBLE_RUNTIME_CHANNEL
 let runtimeChannel: BroadcastChannel | null = null
+
+/**
+ * Compartilhar em faixa/canto: sem fundo do palco (o versículo fica sobre o
+ * que já está projetado) e o texto encolhe até caber no espaço da faixa.
+ */
+const shareLayout = props.embedded ? null : readPopupShareLayout()
+const shareSlot = shareLayout != null && shareLayoutClearsStageBackground(shareLayout)
+const stageEl = ref<HTMLElement | null>(null)
+/** Fator extra só da faixa/canto (1 = tamanho do Palco). */
+const fitScale = ref(1)
+const FIT_MIN_SCALE = 0.2
+const FIT_STEP = 0.9
+let fitRun = 0
+let resizeObserver: ResizeObserver | null = null
+
+function contentOverflows(): boolean {
+  const stageNode = stageEl.value
+  const content = stageNode?.querySelector<HTMLElement>('.bible-projection__content')
+  if (!stageNode || !content) return false
+  const styles = getComputedStyle(stageNode)
+  const innerHeight =
+    stageNode.clientHeight - parseFloat(styles.paddingTop || '0') - parseFloat(styles.paddingBottom || '0')
+  const innerWidth =
+    stageNode.clientWidth - parseFloat(styles.paddingLeft || '0') - parseFloat(styles.paddingRight || '0')
+  return content.scrollHeight > innerHeight + 1 || content.scrollWidth > innerWidth + 1
+}
+
+/** Reduz o texto em passos até caber na faixa/canto. */
+async function fitToSlot() {
+  if (!shareSlot) return
+  const run = ++fitRun
+  fitScale.value = 1
+  await nextTick()
+  while (run === fitRun && fitScale.value > FIT_MIN_SCALE && contentOverflows()) {
+    fitScale.value = Math.max(FIT_MIN_SCALE, fitScale.value * FIT_STEP)
+    await nextTick()
+  }
+}
 
 // Personalização do Palco (escopo bible)
 const stage = ref<StageSettings>(readEffectiveStageSettings('bible'))
@@ -64,6 +103,14 @@ onMounted(() => {
     stage.value = readEffectiveStageSettings('bible')
   })
 
+  if (shareSlot) {
+    void fitToSlot()
+    if (typeof ResizeObserver !== 'undefined' && stageEl.value) {
+      resizeObserver = new ResizeObserver(() => { void fitToSlot() })
+      resizeObserver.observe(stageEl.value)
+    }
+  }
+
   try {
     runtimeChannel = new BroadcastChannel(runtimeChannelName)
     runtimeChannel.addEventListener('message', onRuntimeMessage)
@@ -75,6 +122,9 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('storage', onStorage)
   unsubStage?.()
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  fitRun += 1
   runtimeChannel?.removeEventListener('message', onRuntimeMessage)
   runtimeChannel?.close()
   runtimeChannel = null
@@ -89,8 +139,8 @@ const contentKey = computed(
 )
 
 const stageStyle = computed(() => ({
-  backgroundColor: stage.value.backgroundColor ?? '#000000',
-  backgroundImage: resolveBackgroundImage(stage.value.backgroundImage)
+  backgroundColor: shareSlot ? 'transparent' : (stage.value.backgroundColor ?? '#000000'),
+  backgroundImage: !shareSlot && resolveBackgroundImage(stage.value.backgroundImage)
     ? `url(${resolveBackgroundImage(stage.value.backgroundImage)})`
     : undefined,
   backgroundSize: 'cover',
@@ -117,7 +167,7 @@ const adaptiveBibleFontScale = computed(() => {
 
 const verseStyle = computed(() => {
   const cqw =
-    (stage.value.bibleFontSize / 1920) * 100 * adaptiveBibleFontScale.value
+    (stage.value.bibleFontSize / 1920) * 100 * adaptiveBibleFontScale.value * fitScale.value
   return {
     color: stage.value.bibleTextColor ?? undefined,
     fontSize: `${cqw}cqw`,
@@ -163,7 +213,7 @@ const referenceStyle = computed(() => {
   const position = stage.value.bibleRefPosition ?? 'below-right'
   return {
     color: stage.value.footerRefColor ?? undefined,
-    fontSize: `${((stage.value.refFontSize ?? Math.round(stage.value.bibleFontSize * 0.4)) / 1920) * 100}cqw`,
+    fontSize: `${((stage.value.refFontSize ?? Math.round(stage.value.bibleFontSize * 0.4)) / 1920) * 100 * fitScale.value}cqw`,
     fontWeight: String(stage.value.footerRefWeight),
     textTransform: stage.value.refTextTransform,
     ...(referenceCorner.value ? {} : { textAlign: position.replace('below-', '') as 'left' | 'center' | 'right' }),
@@ -171,21 +221,28 @@ const referenceStyle = computed(() => {
 })
 
 const projectionFontStyle = useProjectionFont('bible')
+
+if (shareSlot) {
+  watch([contentKey, showContent, stage, displayReference], () => { void fitToSlot() }, { deep: true })
+}
 </script>
 
 <template>
   <ProjectionBackground
     class="bible-projection"
     :class="{ 'bible-projection--embedded': embedded }"
+    :clear="shareSlot"
     :style="[stageStyle, projectionFontStyle]"
   >
     <div
+      ref="stageEl"
       class="bible-projection__stage"
       :style="stageAlign"
     >
       <Transition
         :name="transitionName"
         mode="out-in"
+        @enter="fitToSlot"
       >
         <div
           v-if="showContent"

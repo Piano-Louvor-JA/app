@@ -131,6 +131,8 @@ const {
   closeItemDialog,
   saveItemDraft,
   setItemPlayer,
+  setCategoryLook,
+  setItemLook,
   confirmRemoveItem,
   duplicateItem,
   confirmClearLiturgy,
@@ -456,6 +458,7 @@ async function onSljaImported(): Promise<void> {
           @play-screens="playItemOnScreens"
           @edit="openEditDialog"
           @add-sub-item="openAddSubItemDialog"
+          @adjust-spacing="appearanceStore.adjustItemSpacing"
           @duplicate="duplicateItem"
           @remove="confirmRemoveItem"
           @toggle-done="toggleItemDone"
@@ -470,6 +473,8 @@ async function onSljaImported(): Promise<void> {
           @playlist-no-audio="onPlaylistNoAudio"
           @playlist-shuffle="onPlaylistShuffle"
           @set-player="setItemPlayer"
+          @set-category-look="setCategoryLook"
+          @set-item-look="setItemLook"
         />
       </div>
     </div>

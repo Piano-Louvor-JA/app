@@ -65,7 +65,7 @@ describe('StorageUsageCard', () => {
     vi.clearAllMocks()
   })
 
-  it('lista mídias, agendados, youtube e caches com tamanhos', async () => {
+  it('lista mídias, agendados e youtube com tamanhos; caches ficam no card Limpar cache', async () => {
     const { default: Card } = await import('../StorageUsageCard.vue')
     const w = mount(Card)
     await flushPromises()
@@ -83,15 +83,15 @@ describe('StorageUsageCard', () => {
     expect(w.find('[data-test="storage-youtube-section"]').exists()).toBe(true)
     expect(w.find('[data-test="storage-row-youtube-system"]').exists()).toBe(true)
     expect(w.find('[data-test="storage-row-youtube-custom"]').exists()).toBe(true)
-    expect(w.find('[data-test="storage-row-pptx-cache"]').exists()).toBe(true)
+    expect(w.find('[data-test="storage-row-pptx-cache"]').exists()).toBe(false)
+    expect(w.find('[data-test="storage-cache-section"]').exists()).toBe(false)
     expect(w.text()).toContain('2.0 KB')
-    // media 2048+800+200+56=3104 → 3.0 KB; fundos 3200; agendados 512; youtube 4096; cache 1024; total 11936 → 12 KB
-    expect(w.find('[data-test="storage-grand-total"]').text()).toContain('12 KB')
+    // media 2048+800+200+56=3104 → 3.0 KB; fundos 3200; agendados 512; youtube 4096; total 10912 → 11 KB (sem caches)
+    expect(w.find('[data-test="storage-grand-total"]').text()).toContain('11 KB')
     expect(w.find('[data-test="storage-media-total"]').text()).toContain('3.0 KB')
     expect(w.find('[data-test="storage-fundos-total"]').text()).toContain('3.1 KB')
     expect(w.find('[data-test="storage-agendados-total"]').text()).toContain('512 B')
     expect(w.find('[data-test="storage-youtube-total"]').text()).toContain('4.0 KB')
-    expect(w.find('[data-test="storage-cache-total"]').text()).toContain('1.0 KB')
     w.unmount()
   })
 
@@ -136,16 +136,6 @@ describe('StorageUsageCard', () => {
       }),
     )
     expect(clear).toHaveBeenCalledWith('escola-sabatina')
-    w.unmount()
-  })
-
-  it('limpar todos os caches', async () => {
-    const { default: Card } = await import('../StorageUsageCard.vue')
-    const w = mount(Card)
-    await flushPromises()
-    await w.find('[data-test="storage-clear-all-caches"]').trigger('click')
-    await flushPromises()
-    expect(clear).toHaveBeenCalledWith('all-caches')
     w.unmount()
   })
 })
