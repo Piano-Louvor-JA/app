@@ -47,6 +47,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TARGET_REF: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
           WORKFLOW_SHA: ${{ github.sha }}
+          HOMOLOGATION: ${{ inputs.homologation }}
         run: |
           set -euo pipefail
           script="$(mktemp --suffix=.mjs)"
@@ -189,8 +190,9 @@ jobs:
 
       # Tag: espera o draft criado pelo release.yml (nunca cria). Dispatch
       # manual: não há release.yml concorrente, então cria se faltar.
+      # guard:homologation-never-publishes
       - name: Attach assets to the GitHub Release
-        if: steps.decision.outputs.publish == 'true'
+        if: steps.decision.outputs.publish == 'true' && github.ref_type == 'tag' && inputs.homologation != true
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

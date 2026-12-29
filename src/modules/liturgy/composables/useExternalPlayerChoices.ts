@@ -16,7 +16,8 @@ export function useExternalPlayerChoices() {
 
   function labelFor(id: string, detectedLabel?: string): string {
     if (id === 'associated') {
-      return t('settings.externalPlayer.player.associated')
+      // Na liturgia o player interno aparece só como "Piano" (o seletor acrescenta "(padrão)").
+      return t('liturgy.fields.playerAssociated')
     }
     if (id.startsWith('custom:')) {
       return t('settings.externalPlayer.player.custom', {

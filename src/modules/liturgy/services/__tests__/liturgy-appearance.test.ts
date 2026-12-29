@@ -42,6 +42,7 @@ describe('aparência da lista da liturgia', () => {
         showSubtitle: false,
       },
       typeColors: { music: '#ff0000', online_video: '#00ff00' },
+      itemSpacing: 4,
     }
     saveLiturgyAppearance(custom)
     expect(loadLiturgyAppearance()).toEqual(custom)
@@ -62,5 +63,14 @@ describe('aparência da lista da liturgia', () => {
     const appearance = normalizeLiturgyAppearance({ typeColors: { music: '#ff0000' } })
     expect(liturgyTypeColor(appearance, 'music', '#00E676')).toBe('#ff0000')
     expect(liturgyTypeColor(appearance, 'video', '#00B8D4')).toBe('#00B8D4')
+  })
+
+  it('espaço entre os itens: inteiro entre 0 e o máximo; inválido = 0', () => {
+    expect(normalizeLiturgyAppearance({}).itemSpacing).toBe(0)
+    expect(normalizeLiturgyAppearance({ itemSpacing: 3 }).itemSpacing).toBe(3)
+    expect(normalizeLiturgyAppearance({ itemSpacing: 2.6 }).itemSpacing).toBe(3)
+    expect(normalizeLiturgyAppearance({ itemSpacing: 50 }).itemSpacing).toBe(8)
+    expect(normalizeLiturgyAppearance({ itemSpacing: -2 }).itemSpacing).toBe(0)
+    expect(normalizeLiturgyAppearance({ itemSpacing: 'muito' }).itemSpacing).toBe(0)
   })
 })

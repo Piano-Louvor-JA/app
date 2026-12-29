@@ -31,6 +31,7 @@ import { resolveMediaRoot } from './windows-media-root.mjs'
  * @property {string} sorteios
  * @property {string} fundosMusicais
  * @property {string} fundosMusicaisUsuario
+ * @property {string} fundosMusicaisSistemas
  * @property {string} papelDeParede
  * @property {string} papelDeParedeUsuario
  * @property {string} papelDeParedeComposed
@@ -60,6 +61,7 @@ export function getWorkspacePaths() {
     sorteios: path.join(modulos, WORKSPACE_DIRS.sorteios),
     fundosMusicais,
     fundosMusicaisUsuario: path.join(fundosMusicais, WORKSPACE_DIRS.fundosMusicaisUsuario),
+    fundosMusicaisSistemas: path.join(fundosMusicais, WORKSPACE_DIRS.fundosMusicaisSistemas),
     papelDeParede,
     papelDeParedeUsuario: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeUsuario),
     papelDeParedeComposed: path.join(papelDeParede, WORKSPACE_DIRS.papelDeParedeComposed),
@@ -103,6 +105,7 @@ export function ensureWorkspaceDirectories() {
     paths.sorteios,
     paths.fundosMusicais,
     paths.fundosMusicaisUsuario,
+    paths.fundosMusicaisSistemas,
     paths.papelDeParede,
     paths.papelDeParedeUsuario,
     paths.papelDeParedeComposed,

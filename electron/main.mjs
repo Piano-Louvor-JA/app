@@ -13,6 +13,7 @@ import {
 import { APP_PRODUCT_NAME } from "./constants.mjs";
 import { startRendererServer, rendererUrl } from "./renderer-server.mjs";
 import { configureUserDataPath } from "./user-data-path.mjs";
+import { applyPendingCleanup } from "./cache-cleanup.mjs";
 import { checkEulaAcceptance, registerEulaIpc } from "./eula.mjs";
 import { eulaLocale } from "./eula-locale.mjs";
 import { resolveAppLocale } from "./locale.mjs";
@@ -46,13 +47,16 @@ import {
 } from "./ipc/web-projection.mjs";
 import { OnlineVideoService, registerOnlineVideoIpc, setSharedOnlineVideoService } from "./online-video/ipc.mjs";
 import { VideoCompat, createFfmpegResolver, setSharedVideoCompat } from "./video-compat.mjs";
+import { FundosLoudness, LOUDNESS_CACHE_FILE, setSharedFundosLoudness } from "./fundos-loudness.mjs";
+import { resolveMediaRoot } from "./windows-media-root.mjs";
 import { readWorkspaceRecord, writeWorkspaceRecord } from "./workspace.mjs";
 import { buildProjectionWindowBounds } from "./projection-display.mjs";
-import { createIndependentProjectionRegistry, isIndependentProjectionUrl } from "./independent-projection.mjs";
+import { createIndependentProjectionRegistry, isIndependentProjectionUrl, isUnderlayProjectionUrl } from "./independent-projection.mjs";
 import {
   addBaseProjectionWindow,
   isBaseProjectionUrl,
   isBaseProjectionWindow,
+  raiseAudienceAboveBase,
   raiseContentAboveBase,
 } from "./projection-base.mjs";
 import {
@@ -215,6 +219,16 @@ if (gotLock && !relaunchingForX11 && !shouldBypassGlobalLock()) {
   } else {
     globalInstanceLock = lock;
     lock.onFocus(() => focusMainWindow());
+  }
+}
+
+// Limpeza de cache agendada em Configurações > Dados & Mídia: roda antes do
+// app ficar pronto, quando o processo de GPU ainda não abriu os caches.
+if (gotLock && !relaunchingForX11) {
+  try {
+    applyPendingCleanup(app.getPath("userData"));
+  } catch (error) {
+    console.warn("[cache-cleanup] limpeza pendente falhou", error);
   }
 }
 
@@ -595,7 +609,8 @@ function applyProjectionDisplayMode(childWindow, fullscreen, options = {}) {
   if (process.platform === 'darwin') {
     childWindow.setSimpleFullScreen(true)
   }
-  childWindow.setAlwaysOnTop(true, 'screen-saver', 1)
+  // Base no 0 (como no Win/Linux): o Player fica no 0 por cima dela e os módulos no 1.
+  childWindow.setAlwaysOnTop(true, 'screen-saver', options.base === true ? 0 : 1)
   try {
     childWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
   } catch {
@@ -631,10 +646,31 @@ function attachProjectionWindowHandlers(parentWindow) {
   const standbyWindows = new WeakSet()
   /** @type {WeakSet<import('electron').BrowserWindow>} */
   const standbyReady = new WeakSet()
+  // Ordem das camadas (de baixo para cima): papel de parede → Player (YouTube,
+  // vídeo, PDF…) → fundo transparente dos avisos → módulos → independentes.
+  // Cada camada, ao subir, recoloca as de cima por cima dela.
   /** Projeções independentes: fora do fechar-tudo e sempre acima das demais. */
-  const independentPopups = createIndependentProjectionRegistry()
+  const independentPopups = createIndependentProjectionRegistry({
+    beforeRaise: () => {
+      underlayPopups.raiseOwn()
+      moduleOverlayPopups.raiseOwn()
+    },
+  })
   /** Qualquer módulo projetado (Bíblia, mídia, relógio…) — só z-order, fecha no close-all. */
-  const moduleOverlayPopups = createIndependentProjectionRegistry()
+  const moduleOverlayPopups = createIndependentProjectionRegistry({
+    beforeRaise: () => underlayPopups.raiseOwn(),
+    afterRaise: () => independentPopups.raiseOwn(),
+  })
+  /**
+   * Fundo transparente dos avisos: fora do fechar-tudo, acima do Player e
+   * abaixo dos módulos. Não conta como módulo no ar (não oculta o Player).
+   */
+  const underlayPopups = createIndependentProjectionRegistry({
+    afterRaise: () => {
+      moduleOverlayPopups.raiseOwn()
+      independentPopups.raiseOwn()
+    },
+  })
   // Qualquer janela nova (popups, vídeo/pdf/site da web-projection) que
   // aparecer ou mudar de nível devolve os overlays ao topo.
   /** Projeção compartilhada: divide o monitor com o que já está projetado nele. */
@@ -646,6 +682,7 @@ function attachProjectionWindowHandlers(parentWindow) {
     if (win === parentWindow) return
     independentPopups.watch(win)
     moduleOverlayPopups.watch(win)
+    underlayPopups.watch(win)
     sharedLayout.watch(win)
   })
   const promoteAudienceIfNoOverlay = () => {
@@ -683,6 +720,8 @@ function attachProjectionWindowHandlers(parentWindow) {
         demotePresentationAudienceLayers()
         moduleOverlayPopups.raiseSoon()
       }
+      // Fundo transparente volta para cima do Player (e os módulos acima dele).
+      underlayPopups.raiseSoon()
     },
   })
   // Overlay ativo (Bíblia etc.): passador não rouba foco de volta ao Player.
@@ -783,7 +822,7 @@ function attachProjectionWindowHandlers(parentWindow) {
     for (const win of popupProvider()) {
       // Trocar/fechar a projeção principal não derruba a independente
       // (player Sobrepor/Compartilhar nem overlay transparente de avisos).
-      if (independentPopups.has(win)) continue
+      if (independentPopups.has(win) || underlayPopups.has(win)) continue
       // Nem a camada base (papel de parede) — fica por baixo do conteúdo.
       if (isBaseProjectionWindow(win)) continue
       try {
@@ -837,8 +876,22 @@ function attachProjectionWindowHandlers(parentWindow) {
     const independent = isProjection && isIndependentProjectionUrl(childUrl)
     const baseLayer = isProjection && isBaseProjectionUrl(childUrl)
     const transparentLayer = isProjection && isTransparentProjectionUrl(childUrl)
-    if (independent) independentPopups.add(childWindow)
-    if (baseLayer) addBaseProjectionWindow(childWindow)
+    const underlay = isProjection && isUnderlayProjectionUrl(childUrl)
+    if (underlay) underlayPopups.add(childWindow)
+    else if (independent) independentPopups.add(childWindow)
+    if (baseLayer) {
+      addBaseProjectionWindow(childWindow)
+      // O papel (re)apareceu por cima de tudo: devolve o Player (YouTube,
+      // vídeo, PDF…) e depois os módulos/overlays para a frente dele.
+      childWindow.on('show', () => {
+        setTimeout(() => {
+          raiseAudienceAboveBase()
+          underlayPopups.raiseSoon()
+          moduleOverlayPopups.raiseSoon()
+          independentPopups.raiseSoon()
+        }, 0)
+      })
+    }
     const sharedProjection = independent && isSharedProjectionUrl(childUrl)
     const sharedProjectionLayout = sharedProjection ? shareLayoutFromUrl(childUrl) : 'split'
     if (sharedProjection) {
@@ -853,7 +906,7 @@ function attachProjectionWindowHandlers(parentWindow) {
     // A janela aquecida fica de fora até ser revelada no play.
     if (isProjection && !warm) {
       projectionPopups.add(childWindow)
-      if (!baseLayer) {
+      if (!baseLayer && !underlay) {
         moduleOverlayPopups.add(childWindow)
         childWindow.on('closed', promoteAudienceIfNoOverlay)
       }
@@ -973,10 +1026,13 @@ function attachProjectionWindowHandlers(parentWindow) {
         } catch { /* ignore */ }
       }
       // Papel de parede não suspende o PPTX nem conta como módulo em primeiro plano.
-      if (isProjection && !baseLayer && !warm) {
+      // Fundo transparente fica por cima do Player sem tirá-lo das telas.
+      if (isProjection && !baseLayer && !warm && !underlay) {
         demotePresentationAudienceLayers()
       }
-      if (independent) {
+      if (underlay) {
+        underlayPopups.raise()
+      } else if (independent) {
         independentPopups.raiseOne(childWindow)
       } else if (isProjection && !baseLayer && !warm) {
         moduleOverlayPopups.raiseOne(childWindow)
@@ -986,7 +1042,10 @@ function attachProjectionWindowHandlers(parentWindow) {
       if (transparentLayer) {
         try { childWindow.setBackgroundColor('#00000000') } catch { /* ignore */ }
       }
-      if (isProjection && !baseLayer && !warm) {
+      if (underlay) {
+        raiseContentAboveBase(childWindow)
+        underlayPopups.raiseSoon()
+      } else if (isProjection && !baseLayer && !warm) {
         raiseContentAboveBase(childWindow)
         moduleOverlayPopups.raiseSoon()
       }
@@ -1092,6 +1151,28 @@ function startVideoCompat(service) {
 	});
 	setSharedVideoCompat(compat);
 	void compat.prune().catch(() => {});
+	startFundosLoudness(service);
+}
+
+/**
+ * Fundos Musicais na mesma altura: mede o loudness (EBU R128) de cada arquivo
+ * uma vez, com o mesmo FFmpeg do vídeo, e guarda em cache.
+ * @param {OnlineVideoService} service dono do FFmpeg gerenciado.
+ */
+function startFundosLoudness(service) {
+	const userData = app.getPath("userData");
+	setSharedFundosLoudness(
+		new FundosLoudness({
+			cacheFile: path.join(userData, LOUDNESS_CACHE_FILE),
+			mediaRoot: () => resolveMediaRoot(userData),
+			getFfmpeg: createFfmpegResolver({
+				tools: service.tools,
+				canInstall: !service.hidden,
+				log: (message) => mainLog.warn(`fundos-loudness ${message}`),
+			}),
+			log: (message) => mainLog.info(`fundos-loudness ${message}`),
+		}),
+	);
 }
 
 function createWindow(locale = 'pt-BR') {

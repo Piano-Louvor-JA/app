@@ -33,6 +33,8 @@ import {
   normalizeItemType,
 } from './liturgy-item-helpers'
 import { normalizeTitleColor, sanitizeNotesHtml } from './rich-notes'
+import { normalizeCategoryAppearance, normalizeItemLook } from './liturgy-appearance'
+import { normalizeLiturgyLogoId } from './liturgy-logos'
 
 const CHECKS_CLEARED_KEY = 'liturgy_checks_cleared'
 
@@ -127,6 +129,19 @@ function normalizeItem(raw: unknown): LiturgyItem | null {
     ...(['auto','powerpoint','libreoffice','onlyoffice','wps','keynote','calligra','custom'].includes(asString(source.presentationEngine)) ? { presentationEngine: source.presentationEngine as LiturgyItem['presentationEngine'] } : {}),
     ...(notesHtml ? { notesHtml } : {}),
     ...(titleColor ? { titleColor } : {}),
+    ...(type === 'category' && source.categoryLook && typeof source.categoryLook === 'object'
+      ? { categoryLook: normalizeCategoryAppearance(source.categoryLook) }
+      : {}),
+    ...(type === 'category' && source.inheritColor === true ? { inheritColor: true } : {}),
+    ...(() => {
+      const categoryLogo = type === 'category' ? normalizeLiturgyLogoId(source.categoryLogo) : ''
+      return categoryLogo ? { categoryLogo } : {}
+    })(),
+    ...(() => {
+      if (type === 'category') return {}
+      const itemLook = normalizeItemLook(source.itemLook)
+      return itemLook ? { itemLook } : {}
+    })(),
   }
 }
 

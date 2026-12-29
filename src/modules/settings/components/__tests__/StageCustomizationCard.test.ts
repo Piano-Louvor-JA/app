@@ -95,6 +95,46 @@ describe('StageCustomizationCard', () => {
     expect(store.activeScope).toBe('bible')
   })
 
+  it('cor da estrofe repetida: escolher, picker e voltar ao padrão (cor do título)', async () => {
+    const w = await mountCard({ initialScope: 'hymns' })
+    active = w
+    const store = useStageSettingsStore()
+    expect(store.settings.repeatedTextColor).toBeNull()
+
+    const group = w.get('[data-testid="repeated-color-swatches"]')
+    const presets = group.findAll('.stage-custom__swatch:not(.stage-custom__swatch--auto)')
+    expect(presets.length).toBeGreaterThan(0)
+    await presets[0].trigger('click')
+    expect(store.settings.repeatedTextColor).not.toBeNull()
+
+    const picker = w.get('[data-testid="repeated-color-picker"]')
+    ;(picker.element as HTMLInputElement).value = '#22aa55'
+    await picker.trigger('input')
+    expect(store.settings.repeatedTextColor).toBe('#22aa55')
+
+    await w.get('[data-testid="repeated-color-auto"]').trigger('click')
+    expect(store.settings.repeatedTextColor).toBeNull()
+  })
+
+  it('cor do conta-gotas aparece como bolinha ativa; cor pronta não duplica', async () => {
+    const w = await mountCard({ initialScope: 'hymns' })
+    active = w
+    const custom = () => w.find('[data-testid="custom-color-repeatedTextColor"]')
+    expect(custom().exists()).toBe(false)
+
+    const picker = w.get('[data-testid="repeated-color-picker"]')
+    ;(picker.element as HTMLInputElement).value = '#22aa55'
+    await picker.trigger('input')
+    expect(custom().exists()).toBe(true)
+    expect(custom().classes()).toContain('stage-custom__swatch--active')
+    expect(custom().attributes('style')).toContain('#22aa55')
+
+    // Cor pronta já tem bolinha própria: não mostra a personalizada.
+    const group = w.get('[data-testid="repeated-color-swatches"]')
+    await group.findAll('.stage-custom__swatch:not(.stage-custom__swatch--auto)')[0].trigger('click')
+    expect(custom().exists()).toBe(false)
+  })
+
   it('swatch de cor de fundo aplica patch', async () => {
     const w = await mountCard()
     active = w

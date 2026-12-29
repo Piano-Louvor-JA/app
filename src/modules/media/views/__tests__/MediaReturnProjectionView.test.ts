@@ -126,10 +126,21 @@ describe('MediaReturnProjectionView', () => {
     w.unmount()
   })
 
-  it('capa detectada por lyric vazia + título (isCoverSlide)', async () => {
+  it('slide vazio (sem letra) não mostra o nome da música, só o "Próximo"', async () => {
     const w = await mountView()
-    await publish(w, { lyric: '', title: 'Só título' })
-    expect(w.find('.media-return__title--cover').exists()).toBe(true)
+    await publish(w, { lyric: '', title: 'Vim para Adorar-Te', isCover: false, nextLyric: 'Eterno rei exaltado' })
+    expect(w.find('.media-return__title--cover').exists()).toBe(false)
+    expect(w.text()).not.toContain('Vim para Adorar-Te')
+    expect(w.find('.media-return__block').exists()).toBe(false)
+    expect(w.find('.media-return__bar').exists()).toBe(false)
+    expect(w.find('.media-return__next').text()).toContain('Eterno rei exaltado')
+    w.unmount()
+  })
+
+  it('capa continua mostrando o nome da música', async () => {
+    const w = await mountView()
+    await publish(w, { lyric: '', title: 'Só título', isCover: true })
+    expect(w.find('.media-return__title--cover').text()).toBe('Só título')
     w.unmount()
   })
 

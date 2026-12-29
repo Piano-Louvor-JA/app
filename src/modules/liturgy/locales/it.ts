@@ -1,5 +1,17 @@
 export default {
   "liturgy": {
+    "itemLabels": {
+      "title": "Titolo",
+      "album": "Album",
+      "music": "Canto",
+      "media": "Media",
+      "file": "File",
+      "text": "Testo",
+      "files": "File",
+      "url": "URL",
+      "songs": "Canti",
+      "notes": "Note"
+    },
     "transfer": {
       "group": "Esporta e importa liturgia",
       "export": "Esporta liturgia",
@@ -16,6 +28,29 @@ export default {
       "append": "Aggiungi"
     },
     "appearance": {
+      "logoNone": "Nessun logo",
+      "logoUpload": "Carica il mio logo",
+      "logoUploadError": "Impossibile usare questo file. Usa PNG, JPG, WEBP o GIF.",
+      "logoMine": "I miei loghi",
+      "logoDepartments": "Dipartimenti",
+      "logoDelete": "Elimina",
+      "logoDeleteTitle": "Eliminare il logo \"{name}\"?",
+      "logoDeleteMessage": "Il file verrà eliminato da questo computer. Le categorie che lo usano tornano all'icona predefinita.",
+      "logoCancel": "Annulla",
+      "logo": "Logo",
+      "logoChoose": "Scegli logo",
+      "logoChange": "Cambia",
+      "logoRemove": "Rimuovi",
+      "logoSearch": "Cerca logo (es.: Scuola del Sabato)",
+      "logoEmpty": "Nessun logo trovato tra i {total}.",
+      "itemButton": "Personalizza elemento",
+      "itemTitle": "Personalizza elemento: {name}",
+      "itemSection": "Colori dell'elemento",
+      "custom": "Personalizzato",
+      "categoryButton": "Personalizza categoria",
+      "categoryTitle": "Personalizza categoria: {name}",
+      "inherit": "Gli elementi ereditano sfondo e colore del titolo",
+      "inheritHint": "Gli elementi di questa categoria prendono lo sfondo e il colore del titolo scelti sopra.",
       "button": "Personalizza liturgia",
       "title": "Personalizza liturgia",
       "categorySection": "Riga delle categorie",
@@ -186,6 +221,10 @@ export default {
       "momentNamePlaceholder": "Es: Benvenuto, Preghiera iniziale, Offertorio, Avvisi",
       "complementaryTitle": "Titolo descrittivo complementare",
       "complementaryTitlePlaceholder": "Es: Conduzione, Messaggio musicale",
+      "titleReviewPrompt": "Hai cambiato il contenuto. Aggiornare il titolo?",
+      "titleReviewYes": "Sì",
+      "titleReviewNo": "No",
+      "notesReviewPrompt": "Hai cambiato il contenuto. Aggiornare le note?",
       "categoryMomentName": "Nome del momento del programma",
       "categoryStartTime": "Ora di inizio",
       "categoryEndTime": "Ora di fine",
@@ -260,7 +299,7 @@ export default {
       "playerSelect": "Riproduci nel lettore",
       "playerDefault": "Predefinito delle Impostazioni",
       "playerDefaultNamed": "{name} (predefinito)",
-      "playerAssociated": "Lettore di sistema Piano",
+      "playerAssociated": "Piano",
       "playerSelectHint": "Il predefinito è il lettore scelto in Impostazioni → Media e Lettore. Solo questo elemento cambia se ne scegli un altro qui.",
       "engine": {
         "auto": "Automatico",
@@ -351,6 +390,9 @@ export default {
       "collapseCategory": "Comprimi categoria",
       "expandCategory": "Espandi categoria",
       "addSubItem": "Aggiungi sotto-elemento",
+      "itemSpacing": "Spacing between items",
+      "itemSpacingLess": "Less space between items",
+      "itemSpacingMore": "More space between items",
       "reorder": "Trascina per riordinare"
     },
     "messages": {
