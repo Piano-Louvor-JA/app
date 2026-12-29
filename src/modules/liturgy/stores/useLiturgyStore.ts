@@ -1531,6 +1531,11 @@ export const useLiturgyStore = defineStore('liturgy', () => {
     const changed = previous != null && previous !== musicId
     const preserveMeta = editingIndex.value != null && changed
     const fullName = music.displayLabel || music.name
+    // Ao editar, o campo de título vem com o nome da música antiga quando o
+    // item não tinha título próprio. Esse nome não é título do operador: manter
+    // ele fazia a linha da liturgia mostrar a música antiga (caso real de usuário).
+    const typedName = itemDraft.value.name.trim()
+    const keepTypedName = preserveMeta && typedName !== '' && !isPreviousMusicName(typedName, previous)
     itemDraft.value = {
       ...itemDraft.value,
       musicId,
@@ -1539,12 +1544,28 @@ export const useLiturgyStore = defineStore('liturgy', () => {
           ? clampMomentDurationMs(music.durationMs)
           : 0,
       name: preserveMeta
-        ? itemDraft.value.name.trim() || fullName
+        ? keepTypedName ? typedName : fullName
         : changed
           ? fullName
           : itemDraft.value.name.trim() || fullName,
       ...(changed && !preserveMeta ? { subtitle: '', notesHtml: '', notes: '' } : {}),
     }
+  }
+
+  /** O texto é só o nome da música anterior (catálogo ou nome gravado no item), não um título próprio. */
+  function isPreviousMusicName(name: string, previousMusicId: number | null): boolean {
+    const previousMusic =
+      previousMusicId != null ? musicList.value.find((entry) => entry.id === previousMusicId) : undefined
+    const names = new Set<string>()
+    if (previousMusic) {
+      if (previousMusic.displayLabel) names.add(previousMusic.displayLabel.trim())
+      if (previousMusic.name) names.add(previousMusic.name.trim())
+    }
+    const editing = editingIndex.value != null ? currentItems.value[editingIndex.value] : undefined
+    if (editing?.type === 'music' && !editing.complementaryTitle?.trim() && editing.name) {
+      names.add(editing.name.trim())
+    }
+    return names.has(name)
   }
 
   function clearMusicPick() {

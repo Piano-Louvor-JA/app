@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { listPlaylists } from '@modules/albums/services/playlist-storage'
@@ -417,6 +417,93 @@ function bumpDuration(deltaSteps: number) {
 
 function onNameInput(event: Event) {
   patch({ name: (event.target as HTMLInputElement).value })
+}
+
+/**
+ * Editar: trocou a música, o arquivo ou o link → lembra o operador de revisar
+ * o título descritivo (Sim foca o campo; Não só esconde o aviso).
+ */
+const nameInputEl = ref<HTMLInputElement | null>(null)
+const detailsInputEl = ref<HTMLTextAreaElement | null>(null)
+const titleReviewPrompt = ref(false)
+/** Mesmo aviso para "Anotações e Detalhes", só quando já há texto nelas. */
+const notesReviewPrompt = ref(false)
+const titleReviewEl = ref<HTMLElement | null>(null)
+const notesReviewEl = ref<HTMLElement | null>(null)
+
+/** O aviso nasce no fim da área com rolagem: rola até ele para não ficar cortado. */
+function revealReviewPrompts() {
+  void nextTick(() => {
+    for (const el of [titleReviewEl.value, notesReviewEl.value]) {
+      el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+    }
+  })
+}
+let sourceBaseline: string | null = null
+let lastPromptedSource: string | null = null
+
+function draftSourceKey(draft: LiturgyItemDraft): string {
+  return JSON.stringify([
+    draft.type,
+    draft.musicId ?? null,
+    (draft.filePath ?? '').trim(),
+    (draft.filePaths ?? []).join('|'),
+    (draft.url ?? '').trim(),
+    draft.playlistId ?? null,
+  ])
+}
+
+watch(
+  () => [props.open, props.isEditing] as const,
+  ([isOpen, editing]) => {
+    titleReviewPrompt.value = false
+    notesReviewPrompt.value = false
+    lastPromptedSource = null
+    sourceBaseline = isOpen && editing ? draftSourceKey(props.draft) : null
+  },
+  { immediate: true },
+)
+
+watch(
+  () => draftSourceKey(props.draft),
+  (key) => {
+    if (sourceBaseline == null || isCategory.value || isAnnotation.value) return
+    if (key === sourceBaseline) {
+      titleReviewPrompt.value = false
+      notesReviewPrompt.value = false
+      lastPromptedSource = null
+      return
+    }
+    if (key === lastPromptedSource) return
+    lastPromptedSource = key
+    titleReviewPrompt.value = true
+    notesReviewPrompt.value = (props.draft.subtitle ?? '').trim() !== ''
+    revealReviewPrompts()
+  },
+)
+
+function onTitleReviewYes() {
+  titleReviewPrompt.value = false
+  void nextTick(() => {
+    nameInputEl.value?.focus()
+    nameInputEl.value?.select()
+  })
+}
+
+function onTitleReviewNo() {
+  titleReviewPrompt.value = false
+}
+
+function onNotesReviewYes() {
+  notesReviewPrompt.value = false
+  void nextTick(() => {
+    detailsInputEl.value?.focus()
+    detailsInputEl.value?.select()
+  })
+}
+
+function onNotesReviewNo() {
+  notesReviewPrompt.value = false
 }
 
 function readTimeInput(id: string): string {
@@ -1151,6 +1238,7 @@ function isLightDot(hex: string): boolean {
                 />
                 <input
                   id="moment-name"
+                  ref="nameInputEl"
                   class="moment-dialog__input"
                   :class="{ 'moment-dialog__input--error': nameFieldError }"
                   :style="isAnnotation && draft.titleColor ? { color: draft.titleColor } : undefined"
@@ -1163,6 +1251,28 @@ function isLightDot(hex: string): boolean {
                   autocomplete="off"
                   @input="onNameInput"
                 >
+              </div>
+              <div
+                v-if="titleReviewPrompt"
+                ref="titleReviewEl"
+                class="moment-dialog__title-review"
+                role="status"
+              >
+                <span class="moment-dialog__title-review-text">{{ t('liturgy.dialog.titleReviewPrompt') }}</span>
+                <button
+                  type="button"
+                  class="moment-dialog__title-review-btn moment-dialog__title-review-btn--yes"
+                  @click="onTitleReviewYes"
+                >
+                  {{ t('liturgy.dialog.titleReviewYes') }}
+                </button>
+                <button
+                  type="button"
+                  class="moment-dialog__title-review-btn"
+                  @click="onTitleReviewNo"
+                >
+                  {{ t('liturgy.dialog.titleReviewNo') }}
+                </button>
               </div>
               <datalist
                 v-if="isMusic && complementaryTitleSuggestions.length > 0"
@@ -1485,12 +1595,35 @@ function isLightDot(hex: string): boolean {
             <textarea
               v-else
               id="moment-details"
+              ref="detailsInputEl"
               class="moment-dialog__textarea"
               rows="4"
               :value="draft.subtitle"
               :placeholder="t('liturgy.dialog.notesPlaceholder')"
               @input="onDetailsInput"
             />
+            <div
+              v-if="notesReviewPrompt && draft.type !== 'annotation'"
+              ref="notesReviewEl"
+              class="moment-dialog__title-review moment-dialog__title-review--notes"
+              role="status"
+            >
+              <span class="moment-dialog__title-review-text">{{ t('liturgy.dialog.notesReviewPrompt') }}</span>
+              <button
+                type="button"
+                class="moment-dialog__title-review-btn moment-dialog__title-review-btn--yes"
+                @click="onNotesReviewYes"
+              >
+                {{ t('liturgy.dialog.titleReviewYes') }}
+              </button>
+              <button
+                type="button"
+                class="moment-dialog__title-review-btn"
+                @click="onNotesReviewNo"
+              >
+                {{ t('liturgy.dialog.titleReviewNo') }}
+              </button>
+            </div>
           </div>
           </template>
           </div>
@@ -1687,6 +1820,44 @@ function isLightDot(hex: string): boolean {
   font-size: 0.72rem;
   line-height: 1.35;
   color: var(--ds-color-error, #ffb4ab);
+}
+
+.moment-dialog__title-review {
+  display: flex;
+  flex-shrink: 0;
+  scroll-margin-bottom: 0.85rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--ds-color-primary) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ds-color-primary) 28%, transparent);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.moment-dialog__title-review-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.moment-dialog__title-review-btn {
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #fff 18%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.moment-dialog__title-review-btn--yes {
+  border-color: transparent;
+  background: var(--ds-color-primary);
+  color: var(--ds-color-on-primary, #1b1b1b);
+  font-weight: 600;
 }
 
 .moment-dialog__hint {
