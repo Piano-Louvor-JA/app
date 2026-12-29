@@ -80,7 +80,7 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "fake-indexeddb": "^6.2.9",
-    "jsdom": "^31.3.0",
+    "jsdom": "31.2.0",
     "npm-run-all2": "^9.1.0",
     "orval": "^8.55.0",
     "sass": "^1.109.0",
