@@ -400,8 +400,8 @@ watch(
 }
 
 .music-track-actions__btn {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 1.7rem;
+  height: 1.7rem;
   border: none;
   border-radius: 999px;
   display: inline-flex;

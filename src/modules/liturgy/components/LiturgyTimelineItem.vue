@@ -1607,8 +1607,6 @@ const projectActionTitle = computed(() => {
 
   // Recolher/expandir: botão de destaque (cor de realce, borda e sombra).
   .liturgy-item__action--collapse {
-    width: 1.75rem;
-    height: 1.75rem;
     min-width: 0;
     padding: 0;
     flex-shrink: 0;
@@ -2682,8 +2680,6 @@ const projectActionTitle = computed(() => {
   }
 
   &--screens-highlight {
-    width: 2.15rem;
-    height: 2.15rem;
     color: var(--ds-color-on-primary, #003258);
     background: var(--ds-color-primary);
     box-shadow: 0 0 16px color-mix(in srgb, var(--ds-color-primary) 42%, transparent);
@@ -2699,8 +2695,6 @@ const projectActionTitle = computed(() => {
 
   &--site-control,
   &--site-project {
-    width: 2.05rem;
-    height: 2.05rem;
     color: var(--ds-color-on-primary, #003258);
     background: var(--ds-color-primary);
     box-shadow: 0 0 14px color-mix(in srgb, var(--ds-color-primary) 36%, transparent);
