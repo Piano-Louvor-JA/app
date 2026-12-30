@@ -149,6 +149,40 @@ export default {
       "existedNotice": "{n} już było w kolekcji — nie skopiowano ponownie.",
       "copyReuseTitle": "Kopiuj “{name}” (z tekstem i dźwiękiem) do tej kolekcji",
       "reuseIn": "w {name}",
+      "guide": {
+        "close": "Zamknij przewodnik",
+        "toc": "W tym przewodniku",
+        "error": "Przewodnik nie jest dostępny w tym języku."
+      },
+      "tour": {
+        "help": "Pomoc",
+        "helpTitle": "Pomoc edytora",
+        "menuTour": "Przewodnik po edytorze",
+        "menuGuide": "Pełny poradnik",
+        "menuShortcuts": "Skróty",
+        "counter": "{n} z {total}",
+        "next": "Dalej",
+        "back": "Wstecz",
+        "skip": "Pomiń",
+        "finish": "Zakończ",
+        "close": "Zamknij przewodnik",
+        "nothing": "Na razie nie ma nic do pokazania.",
+        "emptyDone": "Wróć tutaj, gdy będziesz mieć utwór do edycji.",
+        "demoTime": "Tutaj ustawisz czas zwrotki",
+        "demoBg": "Tutaj wybierzesz tło zwrotki",
+        "steps": {
+          "aside": { "title": "Twoje kolekcje i utwory", "text": "Tu są Twoje kolekcje (albumy) i pojedyncze utwory. Wybierz utwór do edycji." },
+          "onboarding": { "title": "Zacznij od utworzenia", "text": "Żaden utwór nie jest otwarty. Utwórz kolekcję lub pojedynczy utwór, aby zacząć." },
+          "paste": { "title": "Wklej lub edytuj cały tekst", "text": "Wklej lub edytuj cały tekst naraz. Oddziel zwrotki pustą linią i sprawdź podgląd przed zapisem. Czas i tło niezmienionych zwrotek zostają zachowane." },
+          "stanza": { "title": "Nowa zwrotka", "text": "Dodaje zwrotkę. Potem edytuj tekst i czas każdej z nich na liście." },
+          "time": { "title": "Czas zwrotki", "text": "Zaznacz, kiedy zaczyna się zwrotka. Przycisk Znacznik używa bieżącej pozycji audio: odtwórz utwór i zaznacz w odpowiednim momencie." },
+          "bg": { "title": "Tło zwrotki", "text": "Wybierz obraz tła dla każdej zwrotki." },
+          "preview": { "title": "Podgląd projekcji", "text": "Pokazuje na żywo, jak zwrotka wygląda w projekcji." },
+          "player": { "title": "Sterowanie odtwarzaczem", "text": "Odtwarzaj, pauzuj i przewijaj utwór. Podczas przewijania strony odtwarzacz staje się pływający; klawisz K minimalizuje go i przywraca." },
+          "layout": { "title": "Układ edytora", "text": "Przełączaj między trzema modelami. Piano: scena, wersy i tekst; tylko tutaj klawisz K minimalizuje pływający odtwarzacz. Klasyczny: numerowana lista slajdów po lewej, duża scena po prawej. Slajdy: siatka miniatur. Teraz nic się nie zmienia, to tylko prezentacja." },
+          "shortcuts": { "title": "Skróty klawiszowe", "text": "Podsumowanie skrótów edytora. Pełny poradnik jest w Pomoc → Pełny poradnik." }
+        }
+      },
       "editorTitle": "Edytor tekstu",
       "layout": {
         "switch": "Układ",
@@ -198,6 +232,7 @@ export default {
       "musicCoverTitle": "Okładka tej pieśni (widoczna w projekcji i na listach)",
       "emptyPreviewHint": "Dodaj 1. zwrotkę, aby zobaczyć slajd tutaj",
       "noAudioHint": "Ta pieśń nie ma podpiętego audio.",
+      "playerPendingHint": "Odtwarzacz pojawi się po 1. frazie.",
       "searchCollections": "Szukaj zbioru…",
       "searchMusics": "Szukaj pieśni…",
       "shortcutsHint": "Klawiatura: Spacja odtwarzanie · Enter początek · Shift+Enter koniec · ↓/↑ wers · ←/→ przewijanie (Shift = dokładnie) · +/− głośność · M wycisz · K odtwarzacz · J panele · Backspace wstecz",

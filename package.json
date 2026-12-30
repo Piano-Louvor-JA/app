@@ -17,6 +17,8 @@
     "preview": "vite preview",
     "host": "vite --host",
     "guard": "node electron/guard/cli.mjs",
+    "guide:sync": "node scripts/guide-sync.mjs",
+    "guide:check-upstream": "node scripts/guide-sync.mjs --check",
     "build": "run-p type-check \"build-only {@}\" --",
     "build-only": "npm run guard && vite build --base=./",
     "postbuild-only": "node electron/guard/verify-bundle.mjs",

@@ -154,6 +154,40 @@ export default {
       "existedNotice": "{n} zaten koleksiyonda vardı — tekrar kopyalanmadı.",
       "copyReuseTitle": "«{name}» (söz ve sesle) bu koleksiyona kopyala",
       "reuseIn": "{name} içinde",
+      "guide": {
+        "close": "Kılavuzu kapat",
+        "toc": "Bu kılavuzda",
+        "error": "Kılavuz bu dilde kullanılamıyor."
+      },
+      "tour": {
+        "help": "Yardım",
+        "helpTitle": "Düzenleyici yardımı",
+        "menuTour": "Düzenleyici turu",
+        "menuGuide": "Tam kılavuz",
+        "menuShortcuts": "Kısayollar",
+        "counter": "{n} / {total}",
+        "next": "İleri",
+        "back": "Geri",
+        "skip": "Atla",
+        "finish": "Bitir",
+        "close": "Turu kapat",
+        "nothing": "Şu an gösterilecek bir şey yok.",
+        "emptyDone": "Düzenleyecek bir şarkınız olunca buraya dönün.",
+        "demoTime": "Kıtanın zamanını buradan ayarlarsınız",
+        "demoBg": "Kıtanın arka planını buradan seçersiniz",
+        "steps": {
+          "aside": { "title": "Koleksiyonlarınız ve şarkılarınız", "text": "Koleksiyonlarınız (albümler) ve tekil şarkılarınız burada. Düzenlemek istediğiniz şarkıyı seçin." },
+          "onboarding": { "title": "Oluşturarak başlayın", "text": "Henüz açık bir şarkı yok. Başlamak için bir koleksiyon veya tekil şarkı oluşturun." },
+          "paste": { "title": "Tüm sözleri yapıştırın veya düzenleyin", "text": "Tüm sözleri tek seferde yapıştırın veya düzenleyin. Kıtaları boş satırla ayırın ve kaydetmeden önce önizlemeyi kontrol edin. Değişmeyen kıtaların zamanı ve arka planı korunur." },
+          "stanza": { "title": "Yeni kıta", "text": "Bir kıta ekler. Sonra listede her birinin metnini ve zamanını düzenleyin." },
+          "time": { "title": "Kıta zamanı", "text": "Kıtanın ne zaman başladığını işaretleyin. İşaretle düğmesi sesin geçerli konumunu kullanır: şarkıyı çalın ve doğru anda işaretleyin." },
+          "bg": { "title": "Kıta arka planı", "text": "Her kıta için bir arka plan görseli seçin." },
+          "preview": { "title": "Projeksiyon önizlemesi", "text": "Kıtanın projeksiyonda nasıl görüneceğini canlı gösterir." },
+          "player": { "title": "Oynatıcı denetimleri", "text": "Şarkıyı oynatın, duraklatın ve ilerletin. Kaydırınca oynatıcı yüzer; K tuşu onu küçültür ve geri getirir." },
+          "layout": { "title": "Düzenleyici yerleşimi", "text": "Üç model arasında geçiş yapın. Piano: sahne, dizeler ve söz; K tuşu yüzen oynatıcıyı yalnızca burada küçültür. Klasik: solda numaralı slayt listesi, sağda büyük sahne. Slaytlar: küçük resim ızgarası. Şimdi hiçbir şey değişmez, yalnızca bir tanıtımdır." },
+          "shortcuts": { "title": "Klavye kısayolları", "text": "Düzenleyici kısayollarının özeti. Tam kılavuz Yardım → Tam kılavuz içindedir." }
+        }
+      },
       "editorTitle": "Şarkı Sözü Düzenleyici",
       "layout": {
         "switch": "Düzen",
@@ -203,6 +237,7 @@ export default {
       "musicCoverTitle": "Bu şarkının kapağı (projeksiyonda ve listelerde görünür)",
       "emptyPreviewHint": "Slaydı burada görmek için 1. kıtayı ekleyin",
       "noAudioHint": "Bu şarkıya bağlı ses yok.",
+      "playerPendingHint": "Oynatıcı 1. cümleden sonra görünür.",
       "searchCollections": "Koleksiyon ara…",
       "searchMusics": "Şarkı ara…",
       "shortcutsHint": "Klavye: Boşluk oynat · Enter başlangıç · Shift+Enter bitiş · ↓/↑ satır · ←/→ sar (Shift = ince) · +/− ses · M sessize al · K oynatıcı · J paneller · Backspace geri",

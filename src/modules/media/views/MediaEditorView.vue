@@ -56,6 +56,10 @@ import ContentAside from '../components/ContentAside.vue'
 import CreateCollectionDialog from '../components/CreateCollectionDialog.vue'
 import EditorLayoutSwitch from '../components/EditorLayoutSwitch.vue'
 import EditorLayoutChooserDialog from '../components/EditorLayoutChooserDialog.vue'
+import EditorHelpMenu from '../tour/EditorHelpMenu.vue'
+import EditorTourPopover from '../tour/EditorTourPopover.vue'
+import EditorGuideDialog from '../guide/EditorGuideDialog.vue'
+import { useEditorTour } from '../tour/useEditorTour'
 import { useEditorLayoutStore, type EditorLayoutId } from '../stores/useEditorLayoutStore'
 import type { PickableSingle } from '../components/SinglesPicker.vue'
 import { customApiUrl } from '../services/custom-catalog'
@@ -285,8 +289,85 @@ const asideCollapsed = ref(false)
 // EDITOR-LAYOUTS F1: layout = atributo em .editor (um template, N layouts em CSS).
 const layoutStore = useEditorLayoutStore()
 layoutStore.hydrate()
+
+// EDITOR-TOUR: tour contextual (somente leitura). 1º acesso = abre sozinho (antes do modal de
+// layout); depois, só pelo botão Ajuda.
+const tour = useEditorTour()
+const helpMenuRef = ref<InstanceType<typeof EditorHelpMenu> | null>(null)
+function onStartTour(): void {
+  if (!tour.start()) notify(t('media.editor.tour.nothing'))
+}
+/** Ajuda → Guia completo: modal dentro do app (SPEC editor-tour-guia v1.1.0 RF-18b); somente leitura. */
+const showGuide = ref(false)
+/** Destaque temporário da legenda de atalhos (Ajuda → Atalhos). Sai por prazo, blur ou desmontagem. */
+const SHORTCUTS_HIGHLIGHT_MS = 6000
+const shortcutsHighlight = ref(false)
+let shortcutsHighlightTimer: ReturnType<typeof setTimeout> | null = null
+function clearShortcutsHighlight(): void {
+  if (shortcutsHighlightTimer != null) clearTimeout(shortcutsHighlightTimer)
+  shortcutsHighlightTimer = null
+  shortcutsHighlight.value = false
+}
+/** "Atalhos" do menu Ajuda: rola, foca e destaca a legenda já visível no rodapé (sem toast). */
+function onHelpShortcuts(): void {
+  const el = document.querySelector<HTMLElement>('[data-testid="editor-shortcuts-hint"]')
+  if (!el) {
+    notify(t('media.editor.tour.nothing'))
+    return
+  }
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  el.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+  shortcutsHighlight.value = true
+  if (shortcutsHighlightTimer != null) clearTimeout(shortcutsHighlightTimer)
+  shortcutsHighlightTimer = setTimeout(clearShortcutsHighlight, SHORTCUTS_HIGHLIGHT_MS)
+  el.focus({ preventScroll: true })
+}
+onUnmounted(clearShortcutsHighlight)
 /** Modal de escolha: só no 1º acesso (D8); pular/fechar = piano + visto. */
 const showLayoutChooser = ref(!layoutStore.chosen)
+/**
+ * Tour e modal nunca simultâneos: o modal só aparece com o tour fechado (concluir/pular/Esc) e
+ * sem tour automático pendente. Reabrir o tour por Ajuda nunca abre o modal por conta própria.
+ */
+const tourAutoPending = ref(false)
+const tourDue = computed(() => tour.state.value.seenAt == null && tour.state.value.skippedAt == null)
+const chooserVisible = computed(
+  () =>
+    hasSelection.value &&
+    showLayoutChooser.value &&
+    !tour.active.value &&
+    !tourAutoPending.value &&
+    // tour ainda devido (música carregando): o modal espera; nunca antes do tour
+    !(tourDue.value && loading.value),
+)
+/** 1ª edição (sem seenAt/skippedAt): abre o tour sozinho assim que a área de edição montou. */
+async function maybeAutoStartTour(): Promise<void> {
+  if (tour.state.value.seenAt != null || tour.state.value.skippedAt != null) return
+  if (tour.active.value || !hasSelection.value) return
+  tourAutoPending.value = true
+  // Música ainda carregando (letra/áudio assíncronos): espera, senão passos (ex.: player) somem.
+  try {
+    if (loading.value) return
+    await nextTick()
+    // Com áudio vinculado o player (Teleport) monta depois das estrofes: espera ele existir
+    // (limite curto) para o passo "player" não ser omitido por corrida. Sem áudio, não espera.
+    for (let i = 0; i < 20 && audioSrc.value && !document.querySelector('[data-tour="editor-player"]'); i++) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      await nextTick()
+    }
+    if (loading.value) return
+    // Sem alvos (ex.: edição oficial sem painel): não prende o usuário — segue para o modal.
+    tour.start()
+  } finally {
+    tourAutoPending.value = false
+  }
+}
+watch([hasSelection, loading], ([has, busy]) => {
+  if (has && !busy) void maybeAutoStartTour()
+})
+onMounted(() => {
+  if (hasSelection.value) void maybeAutoStartTour()
+})
 const chooserDraft = ref<EditorLayoutId>(layoutStore.layout)
 function onChooserContinue(): void {
   layoutStore.setLayout(chooserDraft.value)
@@ -1406,7 +1487,7 @@ async function onSelectMusic(id: number): Promise<void> {
           imageUrl,
         }
       }))
-      loadAudioForMusic(local.audioBase64 || local.audioMediaId ? `local:${local.id}` : null)
+      await loadAudioForMusic(local.audioBase64 || local.audioMediaId ? `local:${local.id}` : null)
       if (local.officialMusicId != null) {
         notify(t('media.editor.officialLinked'))
       }
@@ -1444,7 +1525,7 @@ async function onSelectMusic(id: number): Promise<void> {
         timeEnd: row.time_end ?? '',
         imageUrl: row.image_url ?? '',
       }))
-      loadAudioForMusic(data.audio_url ?? null)
+      await loadAudioForMusic(data.audio_url ?? null)
     } else if (response.status === 404) {
       // Música não existe mais (apagada em outra sessão/coletânea):
       // limpa a seleção em vez de deixar a tela em estado quebrado.
@@ -2149,9 +2230,17 @@ watch(
   { flush: 'post', immediate: true },
 )
 
+/** Botão/link/item de menu focado: Enter/Espaço pertencem ao controle (ativação nativa), não ao atalho. */
+function isActivatableTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el || typeof el.closest !== 'function') return false
+  return !!el.closest('button, a[href], [role="menuitem"], [role="menuitemradio"], summary')
+}
+
 function onEditorShortcutKeydown(event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey) return
   if (isTypingTarget(event.target)) return
+  if ((event.code === 'Enter' || event.code === 'Space') && isActivatableTarget(event.target)) return
   // O ref só é atualizado por syncStanzaHighlight (timeupdate/rAF); teclas
   // podem chegar antes de qualquer tick — resolve o índice na hora.
   syncStanzaHighlight()
@@ -2706,10 +2795,35 @@ onMounted(async () => {
         :model-value="layoutStore.layout"
         @update:model-value="layoutStore.setLayout"
       />
+      <EditorHelpMenu
+        ref="helpMenuRef"
+        @tour="onStartTour"
+        @shortcuts="onHelpShortcuts"
+        @guide="showGuide = true"
+      />
     </header>
 
+    <EditorTourPopover
+      v-if="tour.active.value && tour.current.value"
+      :step="tour.current.value"
+      :index="tour.index.value"
+      :total="tour.total.value"
+      :is-first="tour.isFirst.value"
+      :is-last="tour.isLast.value"
+      :empty="tour.empty.value"
+      :return-focus="helpMenuRef?.btnEl ?? null"
+      @next="tour.next"
+      @back="tour.back"
+      @skip="tour.skip"
+    />
+
+    <EditorGuideDialog
+      :open="showGuide"
+      @close="showGuide = false"
+    />
+
     <EditorLayoutChooserDialog
-      v-if="hasSelection && showLayoutChooser"
+      v-if="chooserVisible"
       v-model="chooserDraft"
       @continue="onChooserContinue"
       @skip="onChooserSkip"
@@ -2736,6 +2850,7 @@ onMounted(async () => {
     <div class="editor__body" :class="{ 'editor__body--aside-collapsed': asideCollapsed }">
 
       <ContentAside
+        data-tour="content-aside"
         v-show="!asideCollapsed"
         :collections="realCollections"
         :singles="singleMusics"
@@ -2785,6 +2900,7 @@ onMounted(async () => {
                 class="editor__btn editor__btn--add"
                 :disabled="saving"
                 data-testid="add-stanza-btn"
+                data-tour="add-stanza"
                 :title="`${t('media.editor.addStanza')} (${formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)})`"
                 :data-shortcut="formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)"
                 :aria-keyshortcuts="ariaShortcut(moduleShortcuts['community.newStanza'].key)"
@@ -2802,6 +2918,7 @@ onMounted(async () => {
                 class="editor__btn editor__btn--paste"
                 :disabled="saving"
                 data-testid="paste-lyric-btn"
+                data-tour="paste-lyric"
                 :title="t('media.editor.pasteLyricTitle')"
                 @click="onOpenPaste"
               >
@@ -2936,6 +3053,7 @@ onMounted(async () => {
                   'editor__preview--hidden': playerManualFloat,
                 }"
                 data-testid="editor-preview"
+                data-tour="editor-preview"
               >
                 <!-- Preview WYSIWYG: MediaStageRenderer (o MESMO da projeção,
                      RF-2.1 — mesma árvore/estilos, só a escala do container) -->
@@ -2981,6 +3099,7 @@ onMounted(async () => {
                     }"
                     :style="playerIsFloating ? playerDragStyle : undefined"
                     data-testid="editor-player"
+                    data-tour="editor-player"
                     @pointerdown="playerIsFloating ? onPlayerPointerDown($event) : undefined"
                   >
                     <!-- MINI-PALCO (só no flutuante): bg + letra atual minificados,
@@ -3170,6 +3289,7 @@ onMounted(async () => {
               <div
                 v-else
                 class="editor__preview editor__preview--empty"
+                data-tour="editor-preview"
               >
                 <i
                   class="ti ti-movie"
@@ -3178,11 +3298,13 @@ onMounted(async () => {
                 <span>{{ t('media.editor.emptyPreviewHint') }}</span>
               </div>
 
+              <!-- Sem áudio não há player: o aviso (texto puro, inerte) ancora o passo do tour. -->
               <p
-                v-if="!audioSrc && activeStanza"
+                v-if="selectedMusicId != null ? !audioSrc || !activeStanza : !audioSrc && activeStanza"
                 class="editor__hint editor__hint--compact"
+                data-tour="editor-player"
               >
-                {{ t('media.editor.noAudioHint') }}
+                {{ audioSrc ? t('media.editor.playerPendingHint') : t('media.editor.noAudioHint') }}
               </p>
 
               <!-- Descobribilidade dos atalhos (UX Rafael 13/12): o usuário
@@ -3190,7 +3312,11 @@ onMounted(async () => {
                    sempre visível no rodapé do editor, i18n 15 locales. -->
               <p
                 class="editor__shortcuts-hint"
+                :class="{ 'editor__shortcuts-hint--active': shortcutsHighlight }"
+                tabindex="-1"
                 data-testid="editor-shortcuts-hint"
+                data-tour="editor-shortcuts-hint"
+                @blur="clearShortcutsHighlight"
               >
                 <i
                   class="ti ti-keyboard"
@@ -3235,6 +3361,29 @@ onMounted(async () => {
             v-else
             class="editor__stanzas"
           >
+            <!-- Música vazia: exemplo estático (sem dados, inerte) que ancora os passos tempo/fundo do
+                 tour; some assim que existir a 1ª estrofe. Nunca grava nada. -->
+            <li
+              v-if="lyrics.length === 0 && selectedMusicId != null"
+              class="editor__stanza editor__stanza--demo"
+              data-testid="editor-stanza-demo"
+              aria-hidden="true"
+              inert
+            >
+              <div
+                class="editor__stanza-head"
+                data-tour="stanza-time"
+              >
+                <span class="editor__stanza-index">#1</span>
+                <span class="editor__time-label">{{ t('media.editor.tour.demoTime') }}</span>
+              </div>
+              <div
+                class="editor__stanza-media"
+                data-tour="stanza-bg"
+              >
+                <span class="editor__time-label">{{ t('media.editor.tour.demoBg') }}</span>
+              </div>
+            </li>
             <li
               v-for="(stanza, index) in lyrics"
               :key="stanza.id ?? index"
@@ -3275,7 +3424,10 @@ onMounted(async () => {
                    inteiro na coluna da direita (display:contents nos demais layouts => DOM
                    visual do Piano/Clássico idêntico ao anterior). -->
               <div class="editor__stanza-edit">
-                <div class="editor__stanza-head">
+                <div
+                  class="editor__stanza-head"
+                  data-tour="stanza-time"
+                >
                   <span class="editor__stanza-index">#{{ index + 1 }}</span>
                   <label class="editor__time-label">
                     Início
@@ -3382,7 +3534,10 @@ onMounted(async () => {
                   :aria-label="t('media.editor.voiceLabel')"
                   :title="t('media.editor.voiceHint')"
                 >
-                <div class="editor__stanza-media">
+                <div
+                  class="editor__stanza-media"
+                  data-tour="stanza-bg"
+                >
                   <div
                     class="editor__stanza-thumb"
                     :style="
@@ -3546,6 +3701,7 @@ onMounted(async () => {
         v-else
         class="editor__onboarding"
           data-testid="editor-onboarding"
+          data-tour="editor-onboarding"
         >
           <h2 class="editor__onboarding-title">{{ t('media.editor.onboardingTitle') }}</h2>
           <p class="editor__onboarding-sub">
@@ -5217,6 +5373,12 @@ onMounted(async () => {
   white-space: nowrap;
 }
 
+.editor__stanza--demo {
+  opacity: 0.85;
+  border-style: dashed;
+  pointer-events: none;
+}
+
 .editor__stanza-edit {
   display: contents;
 }
@@ -5618,6 +5780,23 @@ onMounted(async () => {
 .editor__shortcuts-hint i {
   font-size: 0.85rem;
   flex: none;
+}
+
+/* Ajuda → Atalhos: destaque temporário (opacidade total, contorno e fundo por tokens).
+   Sem animação: vale igual com prefers-reduced-motion. */
+.editor__shortcuts-hint:focus:not(.editor__shortcuts-hint--active) {
+  /* foco programático sem destaque (após o prazo): volta a ficar discreta, sem anel do navegador */
+  outline: none;
+}
+
+.editor__shortcuts-hint--active {
+  opacity: 1;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--ds-radius-md, 8px);
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 1px;
+  background: var(--ds-color-surface-elevated);
+  color: var(--ds-color-on-surface, inherit);
 }
 
 /* Faixa topo: slide + player embutido em coluna (como /media) */

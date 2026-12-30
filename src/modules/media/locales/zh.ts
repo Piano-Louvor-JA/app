@@ -154,6 +154,40 @@ export default {
       "existedNotice": "{n} 首已在合集中，未重复复制。",
       "copyReuseTitle": "复制「{name}」（含歌词和音频）到此合集",
       "reuseIn": "在 {name} 中",
+      "guide": {
+        "close": "关闭指南",
+        "toc": "本指南内容",
+        "error": "该语言暂无指南。"
+      },
+      "tour": {
+        "help": "帮助",
+        "helpTitle": "编辑器帮助",
+        "menuTour": "编辑器导览",
+        "menuGuide": "完整指南",
+        "menuShortcuts": "快捷键",
+        "counter": "第 {n} 步，共 {total} 步",
+        "next": "下一步",
+        "back": "上一步",
+        "skip": "跳过",
+        "finish": "完成",
+        "close": "关闭导览",
+        "nothing": "目前没有可显示的内容。",
+        "emptyDone": "有歌曲可编辑时再回到这里。",
+        "demoTime": "在这里设置段落时间",
+        "demoBg": "在这里选择段落背景",
+        "steps": {
+          "aside": { "title": "你的合集和歌曲", "text": "这里是你的合集（专辑）和单曲。选择要编辑的歌曲。" },
+          "onboarding": { "title": "从创建开始", "text": "还没有打开的歌曲。创建一个合集或单曲即可开始。" },
+          "paste": { "title": "粘贴或编辑整段歌词", "text": "一次粘贴或编辑全部歌词。用空行分隔段落，保存前先查看预览。未更改段落的时间和背景会保留。" },
+          "stanza": { "title": "新段落", "text": "添加一个段落。然后在列表中编辑每个段落的文字和时间。" },
+          "time": { "title": "段落时间", "text": "标记段落何时开始。“标记”按钮使用音频的当前位置，所以请播放歌曲并在合适的时刻标记。" },
+          "bg": { "title": "段落背景", "text": "为每个段落选择背景图片。" },
+          "preview": { "title": "投影预览", "text": "实时显示该段落在投影中的样子。" },
+          "player": { "title": "播放器控制", "text": "播放、暂停并在歌曲中跳转。滚动时播放器会悬浮；按 K 键可最小化和还原。" },
+          "layout": { "title": "编辑器布局", "text": "在三种模式之间切换。Piano：舞台、歌句和歌词；只有这里 K 键才能最小化悬浮播放器。经典：左侧编号幻灯片列表，右侧大舞台。幻灯片：幻灯片缩略图网格。现在不会有任何改变，只是介绍。" },
+          "shortcuts": { "title": "键盘快捷键", "text": "编辑器快捷键摘要。完整指南在 帮助 → 完整指南。" }
+        }
+      },
       "editorTitle": "歌词编辑器",
       "layout": {
         "switch": "布局",
@@ -203,6 +237,7 @@ export default {
       "musicCoverTitle": "这首歌曲的封面（显示在投影和列表中）",
       "emptyPreviewHint": "添加第 1 节以在此处查看幻灯片",
       "noAudioHint": "这首歌曲没有关联的音频。",
+      "playerPendingHint": "添加第一句后将显示播放器。",
       "searchCollections": "搜索歌集…",
       "searchMusics": "搜索歌曲…",
       "shortcutsHint": "键盘：空格 播放 · Enter 起点 · Shift+Enter 终点 · ↓/↑ 行 · ←/→ 定位（Shift=微调） · +/− 音量 · M 静音 · K 播放器 · J 面板 · Backspace 返回",

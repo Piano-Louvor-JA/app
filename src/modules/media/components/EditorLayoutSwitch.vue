@@ -65,7 +65,10 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutside, true)
 </script>
 
 <template>
-  <div class="layout-switch">
+  <div
+    class="layout-switch"
+    data-tour="editor-layout-switch"
+  >
     <button
       ref="btnEl"
       type="button"

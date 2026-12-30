@@ -154,6 +154,40 @@ export default {
       "existedNotice": "{n} already existed in the collection — not copied again.",
       "copyReuseTitle": "Copy “{name}” (with lyrics and audio) to this collection",
       "reuseIn": "in {name}",
+      "guide": {
+        "close": "Close guide",
+        "toc": "In this guide",
+        "error": "The guide is not available in this language."
+      },
+      "tour": {
+        "help": "Help",
+        "helpTitle": "Editor help",
+        "menuTour": "Editor tour",
+        "menuGuide": "Full guide",
+        "menuShortcuts": "Shortcuts",
+        "counter": "{n} of {total}",
+        "next": "Next",
+        "back": "Back",
+        "skip": "Skip",
+        "finish": "Finish",
+        "close": "Close tour",
+        "nothing": "Nothing to show right now.",
+        "emptyDone": "Come back here when you have a song to edit.",
+        "demoTime": "Set the stanza timing here",
+        "demoBg": "Pick the stanza background here",
+        "steps": {
+          "aside": { "title": "Your collections and songs", "text": "Your collections (albums) and single songs live here. Pick the song you want to edit." },
+          "onboarding": { "title": "Start by creating", "text": "No song is open yet. Create a collection or a single song to begin." },
+          "paste": { "title": "Paste or edit all the lyrics", "text": "Paste or edit the whole lyric at once. Separate stanzas with a blank line and check the preview before saving. Timing and background of stanzas you did not change are kept." },
+          "stanza": { "title": "New stanza", "text": "Adds a stanza. Then edit the text and timing of each one in the list." },
+          "time": { "title": "Stanza timing", "text": "Mark when the stanza starts. The Mark button uses the current audio position, so play the song and mark at the right moment." },
+          "bg": { "title": "Stanza background", "text": "Choose a background image for each stanza." },
+          "preview": { "title": "Projection preview", "text": "Shows live how the stanza will look on the projection." },
+          "player": { "title": "Player controls", "text": "Play, pause and move through the song. When you scroll, the player floats; the K key minimizes and restores it." },
+          "layout": { "title": "Editor layout", "text": "Switch between three models. Piano: stage, lines and lyrics; only here the K key minimizes the floating player. Classic: numbered slide list on the left, big stage on the right. Slides: grid of slide thumbnails. Nothing changes now, this is only an introduction." },
+          "shortcuts": { "title": "Keyboard shortcuts", "text": "Summary of the editor shortcuts. The full guide is in Help → Full guide." }
+        }
+      },
       "editorTitle": "Lyrics Editor",
       "layout": {
         "switch": "Layout",
@@ -203,6 +237,7 @@ export default {
       "musicCoverTitle": "Cover of this song (appears in projection and lists)",
       "emptyPreviewHint": "Add the 1st stanza to see the slide here",
       "noAudioHint": "This song has no linked audio.",
+      "playerPendingHint": "The player appears after the 1st stanza.",
       "searchCollections": "Search collection…",
       "searchMusics": "Search song…",
       "shortcutsHint": "Keyboard: Space play · Enter mark start · Shift+Enter end · ↓/↑ line · ←/→ seek (Shift = fine) · +/− volume · M mute · K player · J panels · Backspace back",

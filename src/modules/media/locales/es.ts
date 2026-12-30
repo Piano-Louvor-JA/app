@@ -154,6 +154,40 @@ export default {
       "existedNotice": "{n} ya existía(n) en la colección — no se copió de nuevo.",
       "copyReuseTitle": "Copiar “{name}” (con letra y audio) a esta colección",
       "reuseIn": "en {name}",
+      "guide": {
+        "close": "Cerrar guía",
+        "toc": "En esta guía",
+        "error": "La guía no está disponible en este idioma."
+      },
+      "tour": {
+        "help": "Ayuda",
+        "helpTitle": "Ayuda del editor",
+        "menuTour": "Tour del editor",
+        "menuGuide": "Guía completa",
+        "menuShortcuts": "Atajos",
+        "counter": "{n} de {total}",
+        "next": "Siguiente",
+        "back": "Atrás",
+        "skip": "Omitir",
+        "finish": "Terminar",
+        "close": "Cerrar tour",
+        "nothing": "Nada que mostrar ahora.",
+        "emptyDone": "Vuelve aquí cuando tengas una canción para editar.",
+        "demoTime": "Aquí marcas el tiempo de la estrofa",
+        "demoBg": "Aquí eliges el fondo de la estrofa",
+        "steps": {
+          "aside": { "title": "Tus colecciones y canciones", "text": "Aquí están tus colecciones (álbumes) y canciones sueltas. Elige la canción que quieres editar." },
+          "onboarding": { "title": "Empieza creando", "text": "Aún no hay ninguna canción abierta. Crea una colección o una canción suelta para empezar." },
+          "paste": { "title": "Pegar o editar toda la letra", "text": "Pega o edita toda la letra de una vez. Separa las estrofas con una línea en blanco y revisa la vista previa antes de guardar. El tiempo y el fondo de las estrofas sin cambios se conservan." },
+          "stanza": { "title": "Nueva estrofa", "text": "Añade una estrofa. Luego edita el texto y el tiempo de cada una en la lista." },
+          "time": { "title": "Tiempo de la estrofa", "text": "Marca cuándo entra la estrofa. El botón Marcar usa la posición actual del audio: reproduce la canción y marca en el momento justo." },
+          "bg": { "title": "Fondo de la estrofa", "text": "Elige una imagen de fondo para cada estrofa." },
+          "preview": { "title": "Vista previa de la proyección", "text": "Muestra en vivo cómo se verá la estrofa en la proyección." },
+          "player": { "title": "Controles del reproductor", "text": "Reproduce, pausa y avanza por la canción. Al desplazarte, el reproductor flota; la tecla K lo minimiza y lo restaura." },
+          "layout": { "title": "Diseño del editor", "text": "Cambia entre tres modelos. Piano: escenario, frases y letra; solo aquí la tecla K minimiza el reproductor flotante. Clásico: lista de diapositivas numeradas a la izquierda y escenario grande a la derecha. Diapositivas: cuadrícula de miniaturas. Ahora no cambia nada, es solo una presentación." },
+          "shortcuts": { "title": "Atajos de teclado", "text": "Resumen de los atajos del editor. La guía completa está en Ayuda → Guía completa." }
+        }
+      },
       "editorTitle": "Editor de letras",
       "layout": {
         "switch": "Diseño",
@@ -203,6 +237,7 @@ export default {
       "musicCoverTitle": "Portada de esta canción (aparece en la proyección y en las listas)",
       "emptyPreviewHint": "Añade la 1.ª estrofa para ver la diapositiva aquí",
       "noAudioHint": "Esta canción no tiene audio vinculado.",
+      "playerPendingHint": "El reproductor aparece después de la 1ª frase.",
       "searchCollections": "Buscar colección…",
       "searchMusics": "Buscar canción…",
       "shortcutsHint": "Teclado: Espacio reproducir · Enter marca inicio · Shift+Enter fin · ↓/↑ frase · ←/→ buscar (Shift = fino) · +/− volumen · M silencio · K reproductor · J paneles · Backspace volver",

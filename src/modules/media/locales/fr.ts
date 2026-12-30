@@ -219,6 +219,40 @@ export default {
       "existedNotice": "{n} existai(en)t déjà dans la collection — non recopié(s).",
       "copyReuseTitle": "Copier « {name} » (avec paroles et audio) vers cette collection",
       "reuseIn": "dans {name}",
+      "guide": {
+        "close": "Fermer le guide",
+        "toc": "Dans ce guide",
+        "error": "Le guide n'est pas disponible dans cette langue."
+      },
+      "tour": {
+        "help": "Aide",
+        "helpTitle": "Aide de l'éditeur",
+        "menuTour": "Visite de l'éditeur",
+        "menuGuide": "Guide complet",
+        "menuShortcuts": "Raccourcis",
+        "counter": "{n} sur {total}",
+        "next": "Suivant",
+        "back": "Retour",
+        "skip": "Passer",
+        "finish": "Terminer",
+        "close": "Fermer la visite",
+        "nothing": "Rien à montrer pour le moment.",
+        "emptyDone": "Revenez ici quand vous aurez un chant à modifier.",
+        "demoTime": "Réglez ici le temps de la strophe",
+        "demoBg": "Choisissez ici le fond de la strophe",
+        "steps": {
+          "aside": { "title": "Vos collections et chants", "text": "Vos collections (albums) et chants isolés sont ici. Choisissez le chant à modifier." },
+          "onboarding": { "title": "Commencez par créer", "text": "Aucun chant n'est ouvert. Créez une collection ou un chant isolé pour commencer." },
+          "paste": { "title": "Coller ou modifier toutes les paroles", "text": "Collez ou modifiez toutes les paroles d'un coup. Séparez les strophes par une ligne vide et vérifiez l'aperçu avant d'enregistrer. Le minutage et le fond des strophes inchangées sont conservés." },
+          "stanza": { "title": "Nouvelle strophe", "text": "Ajoute une strophe. Modifiez ensuite le texte et le minutage de chacune dans la liste." },
+          "time": { "title": "Minutage de la strophe", "text": "Marquez le moment où la strophe commence. Le bouton Marquer utilise la position actuelle de l'audio : lancez le chant et marquez au bon moment." },
+          "bg": { "title": "Fond de la strophe", "text": "Choisissez une image de fond pour chaque strophe." },
+          "preview": { "title": "Aperçu de la projection", "text": "Montre en direct le rendu de la strophe à la projection." },
+          "player": { "title": "Commandes du lecteur", "text": "Lancez, mettez en pause et parcourez le chant. En faisant défiler, le lecteur devient flottant ; la touche K le réduit et le restaure." },
+          "layout": { "title": "Disposition de l'éditeur", "text": "Basculez entre trois modèles. Piano : scène, phrases et paroles ; seule ici la touche K réduit le lecteur flottant. Classique : liste de diapositives numérotées à gauche, grande scène à droite. Diapositives : grille de miniatures. Rien ne change maintenant, c'est une simple présentation." },
+          "shortcuts": { "title": "Raccourcis clavier", "text": "Résumé des raccourcis de l'éditeur. Le guide complet est dans Aide → Guide complet." }
+        }
+      },
       "editorTitle": "Éditeur de paroles",
       "layout": {
         "switch": "Disposition",
@@ -268,6 +302,7 @@ export default {
       "musicCoverTitle": "Pochette de ce chant (affichée en projection et dans les listes)",
       "emptyPreviewHint": "Ajoutez la 1re strophe pour voir la diapositive ici",
       "noAudioHint": "Ce chant n'a pas d'audio associé.",
+      "playerPendingHint": "Le lecteur apparaît après la 1re phrase.",
       "searchCollections": "Rechercher un recueil…",
       "searchMusics": "Rechercher un chant…",
       "shortcutsHint": "Clavier : Espace lecture · Entrée début · Maj+Entrée fin · ↓/↑ phrase · ←/→ recherche (Maj = fin) · +/− volume · M muet · K lecteur · J panneaux · Backspace retour",
