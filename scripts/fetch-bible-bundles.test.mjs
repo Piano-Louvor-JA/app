@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   fetchBibleBundles,
+  isBibleBundleOffline,
   isBibleBundleRequired,
+  useProvisionedBibleBundles,
   resolveBibleBundleApi,
 } from './fetch-bible-bundles.mjs'
 
@@ -255,5 +257,46 @@ describe('resolveBibleBundleApi / isBibleBundleRequired', () => {
     expect(isBibleBundleRequired({ PIANO_BUILD_PROFILE: 'homologation' })).toBe(false)
     expect(isBibleBundleRequired({ PIANO_BUILD_PROFILE: 'homologation', BIBLE_BUNDLES_REQUIRED: '1' })).toBe(true)
     expect(isBibleBundleRequired({ PIANO_BUILD_PROFILE: 'release', BIBLE_BUNDLES_REQUIRED: '0' })).toBe(false)
+  })
+})
+
+describe('BIBLE_BUNDLES_OFFLINE', () => {
+  let dir
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'bible-offline-'))
+  })
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  function provision(versionId, { corrupt = false, omitFile = false } = {}) {
+    const bytes = bundleBytes(versionId)
+    if (!omitFile) writeFileSync(path.join(dir, `${versionId}.json.gz`), gzipSync(corrupt ? Buffer.from('x') : bytes))
+    writeFileSync(
+      path.join(dir, 'manifest.json'),
+      JSON.stringify({ schema: 1, versions: [{ versionId, sha256: sha(bytes), bytes: bytes.length }] }),
+    )
+  }
+  const logger = { log: vi.fn(), warn: vi.fn() }
+
+  it('flag só ativa com 1/true', () => {
+    expect(isBibleBundleOffline({ BIBLE_BUNDLES_OFFLINE: '1' })).toBe(true)
+    expect(isBibleBundleOffline({ BIBLE_BUNDLES_OFFLINE: 'true' })).toBe(true)
+    expect(isBibleBundleOffline({ BIBLE_BUNDLES_OFFLINE: '0' })).toBe(false)
+    expect(isBibleBundleOffline({})).toBe(false)
+  })
+
+  it('aceita bundles provisionados íntegros sem tocar a rede', () => {
+    provision('1')
+    expect(useProvisionedBibleBundles({ outDir: dir, logger })).toMatchObject({ versions: 1, downloaded: 0 })
+  })
+
+  it.each([
+    ['sem manifest', () => {}],
+    ['arquivo ausente', () => provision('1', { omitFile: true })],
+    ['sha256 divergente', () => provision('1', { corrupt: true })],
+  ])('falha fechada: %s', (_name, setup) => {
+    setup()
+    expect(() => useProvisionedBibleBundles({ outDir: dir, logger })).toThrow(/BIBLE_BUNDLES_OFFLINE=1/)
   })
 })
