@@ -2,11 +2,12 @@
 // Regras de publicação na Comunidade — exibidas quando o usuário escolhe
 // tornar uma coletânea pública (opt-in). Card reutilizável (web/apk no futuro).
 // Especificação: Ranking-Gamificacao-Coletaneas-Comunidade-SPEC.md (RF-1/RF-6).
-import { computed } from "vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { buildCocUrl } from "@shared/constants/site";
+import CodeOfConductDialog from "@modules/community/components/CodeOfConductDialog.vue";
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const showCoc = ref(false);
 
 const rules = [
 	{ key: "visibleToAll", icon: "ti-eye" },
@@ -16,11 +17,8 @@ const rules = [
 	{ key: "ranking", icon: "ti-trophy" },
 ] as const;
 
-// SPEC comunidade-coc: URL central do Código de Conduta publicado no site.
-// UX Rafael 13/12: NÃO é mais fixo — direciona conforme o idioma da interface
-// (pt-BR sem prefixo; en/es/ar/... → /{locale}/conduta), para o usuário ler
-// o código de conduta no idioma falado.
-const cocUrl = computed(() => buildCocUrl(locale.value));
+// UX Rafael 16/12: o código COMPLETO abre em modal dentro do app (texto
+// embutido nos locales, offline) — nunca mais link externo para o site.
 </script>
 
 <template>
@@ -51,16 +49,19 @@ const cocUrl = computed(() => buildCocUrl(locale.value));
 			>
 				{{ t("media.publishRules.conduct.summary") }}
 			</p>
-			<a
-				:href="cocUrl"
-				target="_blank"
-				rel="noopener noreferrer"
-				data-testid="coc-full-link"
+			<button
+				type="button"
+				data-testid="coc-open-modal"
 				class="pub-rules__coc-link"
+				@click="showCoc = true"
 			>
 				{{ t("media.publishRules.readFull") }}
-			</a>
+			</button>
 		</div>
+		<CodeOfConductDialog
+			:open="showCoc"
+			@close="showCoc = false"
+		/>
 	</div>
 </template>
 
@@ -123,7 +124,12 @@ const cocUrl = computed(() => buildCocUrl(locale.value));
 }
 
 .pub-rules__coc-link {
+	padding: 0;
+	border: 0;
+	background: none;
 	font-size: 0.76rem;
 	color: var(--accent, #d4a649);
+	text-decoration: underline;
+	cursor: pointer;
 }
 </style>

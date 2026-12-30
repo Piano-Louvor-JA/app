@@ -7,12 +7,12 @@ import ContentReportDialog from "../components/ContentReportDialog.vue";
 import BlockedAuthorsDialog from "../components/BlockedAuthorsDialog.vue";
 import CommunityRoleEntries from "../components/CommunityRoleEntries.vue";
 import StrikeBanner from "../components/StrikeBanner.vue";
+import CodeOfConductDialog from "../components/CodeOfConductDialog.vue";
 import { blockAuthor } from "../services/blocks";
 import { appConfirm } from "@shared/composables/useAppConfirm";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { buildCocUrl } from "@shared/constants/site";
 import { useRouter } from "vue-router";
 
 import {
@@ -43,10 +43,9 @@ import { useCommunityBrowseStore } from "../stores/useCommunityBrowseStore";
 import PageBackStack from "@shared/components/PageBackStack.vue";
 import { useMinimizablePage } from "@shared/composables/useMinimizablePage";
 
-const { t, locale } = useI18n();
-
-/** UX Rafael 13/12: CDC direcionado pelo idioma da interface (nunca fixo). */
-const cocLink = computed(() => buildCocUrl(locale.value));
+const { t } = useI18n();
+/** UX Rafael 16/12: CoC completo em modal in-app (sem link externo). */
+const showCoc = ref(false);
 const router = useRouter();
 
 const collections = ref<CommunityCollectionSummary[]>([]);
@@ -483,16 +482,16 @@ onMounted(() => {
         </button>
         <!-- F5 RF-0.5: Painel do GM / Governança só para quem tem o papel -->
         <CommunityRoleEntries />
-        <a
-          :href="cocLink"
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
           class="community-view__icon-btn"
+          data-test="community-coc"
           :aria-label="t('community.conductLink')"
           :title="t('community.conductLink')"
+          @click="showCoc = true"
         >
           <i class="ti ti-shield-check" aria-hidden="true" />
-        </a>
+        </button>
         <button
           type="button"
           class="community-view__create-btn"
@@ -849,6 +848,7 @@ onMounted(() => {
     />
 
     <BlockedAuthorsDialog :open="blockedDialogOpen" @close="closeBlockedDialog" />
+    <CodeOfConductDialog :open="showCoc" @close="showCoc = false" />
   </section>
 </template>
 
