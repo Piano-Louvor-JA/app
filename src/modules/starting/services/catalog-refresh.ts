@@ -24,7 +24,8 @@ import type { CatalogCategory } from '@modules/sync/types/library'
  *
  * Contrato #337: nunca roda no first boot; nunca toca bootstrapComplete,
  * Media/ ou downloaded_albums. Escopo do write: `${lang}_categories` +
- * marcador catalog_refresh_checked_at.
+ * `${lang}_musics` (SPEC piano-catalog-refresh-musics) + marcadores
+ * catalog_refresh_checked_at / catalog_musics_refresh_checked_at.
  */
 
 const TTL_MS = 24 * 3600_000
@@ -45,11 +46,27 @@ function totalAlbums(categories: unknown): number {
 }
 
 /**
- * Revalida o catálogo do idioma corrente. Sem UI, sem throw — erros são
- * logados e o marcador só avança após tentativa online com payload válido.
+ * Revalida o catálogo do idioma corrente: `${lang}_categories` E
+ * `${lang}_musics`, com ciclos independentes (marker próprio cada).
+ * Sem UI, sem throw — erros são logados e o marcador só avança após
+ * tentativa online com payload válido.
  */
 export async function refreshCatalogIfStale(): Promise<void> {
   const lang = getCurrentApiPrefix()
+
+  // Offline: nenhum dos ciclos tenta rede — caches intactos.
+  if (!navigator.onLine) return
+
+  await refreshCategoriesIfStale(lang)
+  await refreshMusicsIfStale(lang)
+}
+
+/**
+ * Ciclo de `${lang}_categories` (SPEC app#es-catalog-stale). Sem cache
+ * local, o bootstrap é dono do first write — este ciclo revalida quando
+ * o cache existe mas está vazio OU o TTL venceu.
+ */
+async function refreshCategoriesIfStale(lang: string): Promise<void> {
   const categoriesKey = `${lang}_categories`
 
   const cached = await readCatalogRecord<CatalogCategory[]>(categoriesKey)
@@ -65,10 +82,9 @@ export async function refreshCatalogIfStale(): Promise<void> {
     typeof marker.at === 'number' &&
     Date.now() - marker.at < TTL_MS
 
-  // Cache saudável + TTL fresco → nada a fazer.
+  // Cache saudável + TTL fresco → nada a fazer neste ciclo.
   if (cachedTotal > 0 && ttlFresh) return
   // ponytail: cache 0 ignora TTL — cura a cada boot até sarar.
-  if (!navigator.onLine) return
 
   try {
     const fetched = await fetchRemoteCatalogJson<CatalogCategory[]>(categoriesKey)
@@ -95,7 +111,60 @@ export async function refreshCatalogIfStale(): Promise<void> {
     }
   } catch (error) {
     // Rede fora/erro: sem marcador — retry no próximo boot.
-    console.warn('[starting] refresh de catálogo falhou', error)
+    console.warn('[starting] refresh de catálogo (categories) falhou', error)
+  }
+}
+
+/**
+ * Ciclo de `${lang}_musics` (SPEC piano-catalog-refresh-musics).
+ * Marker PRÓPRIO (catalog_musics_refresh_checked_at) — desacoplado do ciclo
+ * de categories. Write-guard por contagem de rows; offline-first: cache
+ * local preservado em qualquer falha. Sem cache local, o bootstrap é dono
+ * do first write — não busca. O marker avança SOMENTE após um write
+ * bem-sucedido (payload rejeitado ou write falho = retry no próximo boot).
+ */
+async function refreshMusicsIfStale(lang: string): Promise<void> {
+  const musicsKey = `${lang}_musics`
+
+  const cachedRows = await readCatalogRecord<unknown[]>(musicsKey)
+  // A5/contrato: sem cache local, nada a revalidar aqui.
+  if (cachedRows == null) return
+
+  const marker = await readCatalogRecord<RefreshMarker>(
+    WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt,
+  )
+  const ttlFresh =
+    marker != null &&
+    marker.lang === lang &&
+    typeof marker.at === 'number' &&
+    Date.now() - marker.at < TTL_MS
+
+  const cachedCount = Array.isArray(cachedRows) ? cachedRows.length : 0
+  if (cachedCount > 0 && ttlFresh) return
+
+  try {
+    const fetched = await fetchRemoteCatalogJson<unknown[]>(musicsKey)
+
+    // Write-guard: só grava payload válido que não encolhe o índice.
+    // A3 (rework QA t_81e6e080): o marker só avança após um write
+    // BEM-SUCEDIDO — payload vazio/menor ou write falho deixam o marker
+    // intacto para o próximo boot tentar de novo.
+    if (Array.isArray(fetched) && fetched.length > 0 && fetched.length >= cachedCount) {
+      const ok = await writeCatalogRecord(musicsKey, fetched)
+      if (ok) {
+        await writeCatalogRecord(WORKSPACE_RECORD_KEYS.catalogMusicsRefreshCheckedAt, {
+          at: Date.now(),
+          lang,
+        } satisfies RefreshMarker)
+        window.dispatchEvent(
+          new CustomEvent('louvorja:catalog-refreshed', {
+            detail: { lang, scope: 'musics', totalRows: fetched.length },
+          }),
+        )
+      }
+    }
+  } catch (error) {
+    console.warn('[starting] refresh de catálogo (musics) falhou', error)
   }
 }
 
