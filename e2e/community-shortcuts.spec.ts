@@ -8,6 +8,12 @@ const AUTH = `localStorage.setItem('eula_accepted_v1', 'true');
   localStorage.setItem('louvorja.custom.auth', JSON.stringify({
     token: 'e2e-token', user: { id_user: 1 },
   }));
+  // 1º acesso abre o tour (aria-modal) e, em seguida, o seletor de layout.
+  // Diálogo modal faz os atalhos globais recuarem; este smoke cobre o editor já visitado.
+  localStorage.setItem('user_data', JSON.stringify({
+    'editorTour.v1': { seenAt: 1 },
+    'media.editorLayoutChosen': true,
+  }));
   const rs = () => document.getElementById('boot-splash')?.remove();
   rs(); document.addEventListener('DOMContentLoaded', rs);`
 
@@ -66,6 +72,8 @@ test.describe('Comunidade — atalhos de teclado do editor de letras', () => {
     await page.getByTestId('aside-music-71').click()
     await expect(page.locator('.editor__lyric-pane')).toBeVisible()
     await expect(page.getByTestId('add-stanza-btn')).toBeVisible()
+    await expect(page.getByTestId('editor-tour-popover')).toHaveCount(0)
+    await expect(page.getByTestId('editor-layout-chooser')).toHaveCount(0)
 
     const count = () => page.locator('.editor__lyric-item').count()
     const before = await count()
