@@ -353,7 +353,9 @@ export function buildLiturgyItemFromDraft(
     const music = context.musicList.find((entry) => entry.id === draft.musicId)
     if (music) {
       item.name = music.displayLabel
-      item.complementaryTitle = complementary || undefined
+      // Título igual ao nome da música não é título próprio (evita repetir o nome).
+      item.complementaryTitle =
+        complementary && complementary !== music.displayLabel ? complementary : undefined
       item.subtitle = music.albumNames
       item.notes = details || undefined
     } else {

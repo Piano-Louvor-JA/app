@@ -41,7 +41,7 @@ import {
   type LiturgyItemLook,
   type LiturgyTitleSize,
 } from '../services/liturgy-appearance'
-import { INTERNAL_FILE_TYPES, type LiturgyItem } from '../types/liturgy'
+import { INTERNAL_FILE_TYPES, TYPES_WITHOUT_DURATION, type LiturgyItem } from '../types/liturgy'
 import type { OnlineVideoItemStatus } from '@/shared/types/desktop-bridge'
 import '../styles/rich-notes.css'
 
@@ -368,6 +368,33 @@ watch(
 const scheduledDurationLabel = computed(() =>
   formatDurationLabel(scheduledDurationMs.value),
 )
+
+/**
+ * Duração fica no fim do conteúdo (ao lado do texto). Tipos sem duração
+ * (PDF, apresentação, site, imagens, anotação, playlist) não mostram nada.
+ */
+const durationText = computed(() => {
+  if (isCategory.value) return null
+  if (isScheduledPlaceholder.value) {
+    return scheduledDurationLabel.value !== '—' ? scheduledDurationLabel.value : null
+  }
+  if (TYPES_WITHOUT_DURATION.includes(props.item.type)) return null
+  const label = props.durationLabel?.trim()
+  // Sem duração conhecida (0:00 / —): não mostra.
+  return label && label !== '—' && !/^0?0:00$/.test(label) ? label : null
+})
+
+/** Linha que leva a duração: a da mídia (música, arquivo ou link); sem ela, o fim do bloco. */
+const durationHost = computed<'music' | 'file' | 'url' | 'end' | null>(() => {
+  if (!durationText.value) return null
+  if (musicNameLine.value) return 'music'
+  if (fileOnDisk.value) return 'file'
+  if (onlineVideoUrl.value) return 'url'
+  return 'end'
+})
+
+/** Fora de música e anotação, o subtítulo é "Anotações": vai por último. */
+const subtitleIsNotes = computed(() => subtitleLabelKey.value === 'liturgy.itemLabels.notes')
 
 /** Ícone efetivo: agendado com conteúdo do dia mostra o ícone do TIPO resolvido. */
 const effectiveIcon = computed(() => {
@@ -932,7 +959,7 @@ const projectActionTitle = computed(() => {
             />
           </div>
           <p
-            v-else-if="displaySubtitle && showSubtitle"
+            v-else-if="displaySubtitle && showSubtitle && !subtitleIsNotes"
             class="liturgy-item__subtitle"
           >
             <span
@@ -946,8 +973,12 @@ const projectActionTitle = computed(() => {
             class="liturgy-item__file"
             data-testid="liturgy-item-music-name"
           >
-            <span class="liturgy-item__label">{{ t('liturgy.itemLabels.music') }}:</span>
-            {{ musicNameLine }}
+            <span class="liturgy-item__label">{{ t('liturgy.itemLabels.music') }}:</span> <span class="liturgy-item__line-text">{{ musicNameLine }}</span>
+            <span
+              v-if="durationHost === 'music'"
+              class="liturgy-item__duration liturgy-item__duration--inline"
+              data-testid="liturgy-item-duration"
+            >{{ t('liturgy.duration', { time: durationText }) }}</span>
           </p>
           <p
             v-if="fileOnDisk"
@@ -958,9 +989,12 @@ const projectActionTitle = computed(() => {
             <span
               v-if="showLabels"
               class="liturgy-item__label"
-            >{{ t(fileOnDisk.count > 1 ? 'liturgy.itemLabels.files' : 'liturgy.itemLabels.file') }}:</span>
-            <!-- Com etiqueta "Arquivos:", só o número (sem repetir "arquivos"). -->
-            {{ showLabels && fileOnDisk.count > 1 ? fileOnDisk.count : fileOnDisk.path }}
+            >{{ t(fileOnDisk.count > 1 ? 'liturgy.itemLabels.files' : 'liturgy.itemLabels.file') }}:</span> <span class="liturgy-item__line-text">{{ showLabels && fileOnDisk.count > 1 ? fileOnDisk.count : fileOnDisk.path }}</span>
+            <span
+              v-if="durationHost === 'file'"
+              class="liturgy-item__duration liturgy-item__duration--inline"
+              data-testid="liturgy-item-duration"
+            >{{ t('liturgy.duration', { time: durationText }) }}</span>
           </p>
           <p
             v-if="onlineVideoUrl"
@@ -968,8 +1002,12 @@ const projectActionTitle = computed(() => {
             data-testid="liturgy-item-url"
             :title="onlineVideoUrl"
           >
-            <span class="liturgy-item__label">{{ t('liturgy.itemLabels.url') }}:</span>
-            {{ onlineVideoUrl }}
+            <span class="liturgy-item__label">{{ t('liturgy.itemLabels.url') }}:</span> <span class="liturgy-item__line-text">{{ onlineVideoUrl }}</span>
+            <span
+              v-if="durationHost === 'url'"
+              class="liturgy-item__duration liturgy-item__duration--inline"
+              data-testid="liturgy-item-duration"
+            >{{ t('liturgy.duration', { time: durationText }) }}</span>
           </p>
           <p
             v-if="playlistSongs"
@@ -979,6 +1017,16 @@ const projectActionTitle = computed(() => {
           >
             <span class="liturgy-item__label">{{ t('liturgy.itemLabels.songs') }}:</span>
             {{ playlistSongs.count }}
+          </p>
+          <p
+            v-if="!richNotesHtml && displaySubtitle && showSubtitle && subtitleIsNotes"
+            class="liturgy-item__subtitle"
+          >
+            <span
+              v-if="showLabels"
+              class="liturgy-item__label"
+            >{{ t(subtitleLabelKey) }}:</span>
+            {{ displaySubtitle }}
           </p>
           <p
             v-if="item.notes"
@@ -991,6 +1039,13 @@ const projectActionTitle = computed(() => {
             {{ item.notes }}
           </p>
         </div>
+        <p
+          v-if="durationHost === 'end'"
+          class="liturgy-item__duration"
+          data-testid="liturgy-item-duration"
+        >
+          {{ t('liturgy.duration', { time: durationText }) }}
+        </p>
       </div>
 
       <div class="liturgy-item__meta">
@@ -1008,32 +1063,9 @@ const projectActionTitle = computed(() => {
           />
           {{ offlineBadge.label }}
         </span>
-        <div
-          v-if="!isCategory"
-          class="liturgy-item__time"
-        >
-          <p class="liturgy-item__clock">
-            {{ startLabel }}
-          </p>
-          <p
-            v-if="
-              !isScheduledPlaceholder ||
-              scheduledDurationLabel !== '—'
-            "
-            class="liturgy-item__duration"
-          >
-            {{
-              t('liturgy.duration', {
-                time: isScheduledPlaceholder
-                  ? scheduledDurationLabel
-                  : durationLabel,
-              })
-            }}
-          </p>
-        </div>
-
+        <!-- Horário de início por item removido (só mostrava "—"): o horário fica na categoria. -->
         <span
-          v-else-if="collapsible && collapsed"
+          v-if="isCategory && collapsible && collapsed"
           class="liturgy-item__child-count"
         >
           {{ childCount }}
@@ -2294,6 +2326,31 @@ const projectActionTitle = computed(() => {
   }
 }
 
+.liturgy-item__file:has(.liturgy-item__duration--inline) {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.liturgy-item__line-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.liturgy-item__label,
+.liturgy-item__duration--inline {
+  .liturgy-item__file:has(.liturgy-item__duration--inline) > & {
+    flex: none;
+  }
+}
+
+.liturgy-item__duration.liturgy-item__duration--inline {
+  align-self: baseline;
+  margin-left: 0.6rem;
+  font-size: 0.7rem;
+}
+
 .liturgy-item__notes {
   margin: 0.08rem 0 0;
   font-size: 0.72rem;
@@ -2454,8 +2511,11 @@ const projectActionTitle = computed(() => {
 }
 
 .liturgy-item__duration {
-  margin: 0.08rem 0 0;
-  font-size: 0.65rem;
+  flex: none;
+  align-self: flex-end;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 0.7rem;
   color: var(--ds-color-on-surface-variant, var(--ds-color-on-surface));
 
   .liturgy-item--done & {
