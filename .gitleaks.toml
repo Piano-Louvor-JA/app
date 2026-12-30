@@ -19,4 +19,7 @@ paths = [
   # F5: nome da chave de localStorage 'louvorja.publish-suspension.v1' (não é
   # credencial; gitleaks v8 generic-api-key bate pela entropia do sufixo).
   '''src/modules/media/services/publish-suspension\.ts''',
+  # Config pública de cliente Firebase (identificadores web, não segredo de
+  # servidor); o build Flathub não tem secrets e lê este arquivo.
+  '''packaging/flatpak/flatpak\.env''',
 ]
