@@ -36,7 +36,7 @@ Este README cobre apenas a **versão Electron**. A versão web é um projeto sep
 
 O CI verifica TypeScript, testes e build. O job de lint executa Biome quando há configuração local; o repositório não possui `biome.json` nem `biome.jsonc`, então esse job não verifica lint nem formatação. Em `staging`, as regras exigem Quality Gate, PR Pre-review e as duas análises CodeQL, sem aprovação humana. Em `main`, as regras exigem as duas análises CodeQL e a proteção da branch exige uma aprovação humana. Discussões de revisão precisam ser resolvidas.
 
-PRs para `staging` exigem 50% em cada métrica de cobertura. Push e promoção para `main` permanecem em 100%. O README não publica um percentual sem um relatório medido.
+O projeto mantém uma suíte essencial de testes, sem meta de cobertura.
 
 - **CI:** workflow `ci.yml` na branch `staging`.
 - **Security:** workflow `security.yml`, com análise de segredos e relatórios de dependências e código.

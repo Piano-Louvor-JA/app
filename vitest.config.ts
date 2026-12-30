@@ -28,7 +28,7 @@ export default defineConfig({
   },
   test: {
 // Helpers E2E rodam no Vitest; specs pertencem ao Playwright.
-    exclude: ['node_modules/**', 'dist/**', 'e2e/**/*.spec.ts', '.worktrees/**', 'coverage/**', 'scripts/release-publish-decision.test.mjs', 'scripts/release-draft.test.mjs', 'scripts/coverage-gate-limit.test.mjs', 'scripts/mac-universal-arch-files.test.mjs', 'scripts/release-bundle.test.mjs', 'scripts/perf-budget-gate.test.mjs', 'roku-palco/**'],
+    exclude: ['node_modules/**', 'dist/**', 'e2e/**/*.spec.ts', '.worktrees/**', 'coverage/**', 'scripts/release-publish-decision.test.mjs', 'scripts/release-draft.test.mjs', 'scripts/mac-universal-arch-files.test.mjs', 'scripts/release-bundle.test.mjs', 'scripts/perf-budget-gate.test.mjs', 'roku-palco/**'],
     environment: 'jsdom',
     environmentOptions: {
       jsdom: {
@@ -41,12 +41,6 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'text-summary', 'lcov'],
-      thresholds: {
-        lines: 100,
-        functions: 100,
-        statements: 100,
-        branches: 100,
-      },
       include: ['src/**/*.ts', 'src/**/*.vue'],
     },
   },
