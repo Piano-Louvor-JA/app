@@ -390,6 +390,20 @@ function emitAction(action: 'sung' | 'instrumental' | 'slides' | 'lyric') {
   opacity: 0.35;
 }
 
+.album-search-hit__playlist:not(.album-search-hit__playlist--prominent) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+}
+
+.album-search-hit__playlist:not(.album-search-hit__playlist--prominent) .ti {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
 .album-search-hit__actions {
   position: relative;
   z-index: 6;

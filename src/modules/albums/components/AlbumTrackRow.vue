@@ -422,6 +422,22 @@ function playSungFromRow() {
   opacity: 0.35;
 }
 
+.album-track-row__suggest-edit,
+.album-track-row__playlist {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+}
+
+.album-track-row__suggest-edit .ti,
+.album-track-row__playlist .ti {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
 .album-track-row__actions {
   position: relative;
   z-index: 6;

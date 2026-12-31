@@ -416,7 +416,7 @@ watch(
     opacity 140ms ease;
 
   .ti {
-    font-size: 1.35rem;
+    font-size: 1.2rem;
     line-height: 1;
   }
 
