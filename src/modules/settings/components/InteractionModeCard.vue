@@ -6,8 +6,14 @@ import type { InteractionKey } from '@design-system/themes'
 
 import { useAppearanceSettings } from '../composables/useAppearanceSettings'
 
+defineProps<{
+  /** Slider de velocidade (Aparência); o assistente inicial mostra só os modos. */
+  showSpeed?: boolean
+}>()
+
 const { t } = useI18n()
-const { interactionKey, setInteractionMode } = useAppearanceSettings()
+const { interactionKey, setInteractionMode, interactionSpeed, setInteractionSpeed } =
+  useAppearanceSettings()
 
 const modes: Array<{ id: InteractionKey; labelKey: string }> = [
   { id: 'dynamic', labelKey: 'settings.appearance.interactionDynamic' },
@@ -51,6 +57,31 @@ function selectMode(mode: InteractionKey) {
         {{ t(mode.labelKey) }}
       </button>
     </div>
+
+    <div
+      v-if="showSpeed"
+      class="interaction-card__speed"
+      :class="{ 'interaction-card__speed--disabled': interactionKey === 'none' }"
+    >
+      <label class="interaction-card__speed-label" for="interaction-speed">
+        {{ t('settings.appearance.interactionSpeed') }}
+      </label>
+      <input
+        id="interaction-speed"
+        class="interaction-card__speed-range"
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        :value="interactionSpeed"
+        :disabled="interactionKey === 'none'"
+        @input="setInteractionSpeed(Number(($event.target as HTMLInputElement).value))"
+      >
+      <div class="interaction-card__speed-ends" aria-hidden="true">
+        <span>{{ t('settings.appearance.interactionSlower') }}</span>
+        <span>{{ t('settings.appearance.interactionFaster') }}</span>
+      </div>
+    </div>
   </GlassCard>
 </template>
 
@@ -63,6 +94,52 @@ function selectMode(mode: InteractionKey) {
       @media (max-width: 1280px) {
           padding: 1rem;
         }
+
+  /* Parado enquanto a pessoa arrasta o slider. */
+  &:hover,
+  &:focus-within {
+    animation-play-state: paused;
+  }
+}
+
+.interaction-card__speed {
+  margin-top: 1rem;
+
+  &--disabled {
+    opacity: 0.45;
+  }
+}
+
+.interaction-card__speed-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--ds-color-on-surface);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.interaction-card__speed-range {
+  display: block;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--ds-color-primary);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.interaction-card__speed-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  color: var(--ds-color-on-surface-variant);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
 }
 
 .interaction-card__header {

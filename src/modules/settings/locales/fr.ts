@@ -42,6 +42,9 @@ export default {
       interactionSoft: "Douce",
       interactionMist: "Brume",
       interactionNone: "Sans transition",
+      interactionSpeed: "Vitesse des interactions",
+      interactionSlower: "Plus lent",
+      interactionFaster: "Plus rapide",
       preview: "Aperçu",
       previewHint:
         "Voici un exemple de l'apparence de votre interface pendant les présentations.",

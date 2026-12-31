@@ -32,6 +32,8 @@ export const USER_PREFERENCE_KEYS = {
   /** Cor de realce livre (#RRGGBB); ausente/null = usa o acento pronto de `accent`. */
   accentCustom: 'accentCustom',
   interaction: 'interaction',
+  /** Velocidade das interações (0 = mais lento, 50 = padrão, 100 = mais rápido). */
+  interactionSpeed: 'interactionSpeed',
   autoBrightness: 'autoBrightness',
   bibleSelectedVersion: 'bible.selectedVersionId',
   projectionSettings: 'projection.settings',

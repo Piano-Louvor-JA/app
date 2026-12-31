@@ -185,6 +185,9 @@ export default {
       interactionSoft: "Suave",
       interactionMist: "Neblina",
       interactionNone: "Sin transición",
+      interactionSpeed: "Velocidad de las interacciones",
+      interactionSlower: "Más lento",
+      interactionFaster: "Más rápido",
       preview: "Vista previa",
       previewHint:
         "Este es un ejemplo de cómo se verá tu interfaz durante las presentaciones.",

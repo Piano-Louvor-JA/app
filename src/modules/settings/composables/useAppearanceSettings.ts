@@ -33,6 +33,8 @@ export function useAppearanceSettings() {
     currentInteraction,
     interactions,
     setInteraction,
+    interactionSpeed,
+    setInteractionSpeed,
     autoBrightness,
     setAutoBrightness,
   } = useThemeManager()
@@ -102,6 +104,8 @@ export function useAppearanceSettings() {
     currentInteraction,
     interactions,
     setInteractionMode,
+    interactionSpeed,
+    setInteractionSpeed,
     autoBrightness,
     setAutoBrightness,
   }
