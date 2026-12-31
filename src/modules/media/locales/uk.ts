@@ -52,6 +52,14 @@ export default {
     "closeConfirmTitle": "Бажаєте закрити цю пісню?",
     "closeConfirmYes": "Так",
     "closeConfirmNo": "Ні",
+    "lyricsDialog": {
+      "view": "Переглянути текст",
+      "copy": "Копіювати текст",
+      "copyFailed": "Не вдалося скопіювати",
+      "loading": "Завантаження тексту…",
+      "empty": "Ця пісня не має тексту.",
+      "error": "Не вдалося завантажити текст цієї пісні."
+    },
     "actions": {
       "sung": "Спів",
       "instrumental": "Фонограма",

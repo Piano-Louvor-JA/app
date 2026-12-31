@@ -333,6 +333,14 @@ export default {
     "closeConfirmTitle": "Do you want to close this song?",
     "closeConfirmYes": "Yes",
     "closeConfirmNo": "No",
+    "lyricsDialog": {
+      "view": "View lyrics",
+      "copy": "Copy lyrics",
+      "copyFailed": "Could not copy",
+      "loading": "Loading lyrics…",
+      "empty": "This song has no lyrics.",
+      "error": "Could not load the lyrics of this song."
+    },
     "actions": {
       "sung": "Sung",
       "instrumental": "Playback",

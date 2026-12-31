@@ -52,6 +52,14 @@ export default {
     "closeConfirmTitle": "Voulez-vous fermer cette musique ?",
     "closeConfirmYes": "Oui",
     "closeConfirmNo": "Non",
+    "lyricsDialog": {
+      "view": "Voir les paroles",
+      "copy": "Copier les paroles",
+      "copyFailed": "Copie impossible",
+      "loading": "Chargement des paroles…",
+      "empty": "Cette chanson n’a pas de paroles.",
+      "error": "Impossible de charger les paroles de cette chanson."
+    },
     "actions": {
       "sung": "Chanté",
       "instrumental": "Playback",

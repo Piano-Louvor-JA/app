@@ -343,6 +343,14 @@ export default {
     "closeConfirmTitle": "이 곡을 닫을까요?",
     "closeConfirmYes": "예",
     "closeConfirmNo": "아니요",
+    "lyricsDialog": {
+      "view": "가사 보기",
+      "copy": "가사 복사",
+      "copyFailed": "복사할 수 없습니다",
+      "loading": "가사를 불러오는 중…",
+      "empty": "이 곡에는 가사가 없습니다.",
+      "error": "이 곡의 가사를 불러올 수 없습니다."
+    },
     "actions": {
       "sung": "찬양 포함",
       "instrumental": "반주",

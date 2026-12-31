@@ -11,6 +11,7 @@ import {
 } from '../services/liturgy-local-video'
 
 import IndependentProjectionButton from '@shared/components/IndependentProjectionButton.vue'
+import MusicLyricsButton from '@shared/components/MusicLyricsButton.vue'
 import MusicTrackActions from '@shared/components/MusicTrackActions.vue'
 
 import {
@@ -1198,6 +1199,12 @@ const projectActionTitle = computed(() => {
               </div>
             </Teleport>
           </div>
+          <MusicLyricsButton
+            v-if="isMusicItem && item.musicId != null"
+            :music-id="item.musicId"
+            :track-name="item.name"
+            variant="contained"
+          />
           <MusicTrackActions
             v-if="isMusicItem && item.musicId != null"
             :music-id="item.musicId"

@@ -343,6 +343,14 @@ export default {
     "closeConfirmTitle": "Bu şarkı kapatılsın mı?",
     "closeConfirmYes": "Evet",
     "closeConfirmNo": "Hayır",
+    "lyricsDialog": {
+      "view": "Sözleri gör",
+      "copy": "Sözleri kopyala",
+      "copyFailed": "Kopyalanamadı",
+      "loading": "Sözler yükleniyor…",
+      "empty": "Bu şarkının sözleri yok.",
+      "error": "Bu şarkının sözleri yüklenemedi."
+    },
     "actions": {
       "sung": "Sözlü",
       "instrumental": "Playback",

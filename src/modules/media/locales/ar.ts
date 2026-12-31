@@ -343,6 +343,14 @@ export default {
     "closeConfirmTitle": "إغلاق هذه الأغنية؟",
     "closeConfirmYes": "نعم",
     "closeConfirmNo": "لا",
+    "lyricsDialog": {
+      "view": "عرض الكلمات",
+      "copy": "نسخ الكلمات",
+      "copyFailed": "تعذّر النسخ",
+      "loading": "جارٍ تحميل الكلمات…",
+      "empty": "لا توجد كلمات لهذه الترنيمة.",
+      "error": "تعذّر تحميل كلمات هذه الترنيمة."
+    },
     "actions": {
       "sung": "مُنشد",
       "instrumental": "بلاي باك",
