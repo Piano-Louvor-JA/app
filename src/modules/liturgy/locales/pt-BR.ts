@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "Tipo",
       "title": "Título",
       "album": "Álbum",
       "music": "Música",
@@ -172,6 +173,9 @@ export default {
       "custom": "Avulsa"
     },
     "types": {
+      "background_music": "Fundo Musical",
+      "timers": "Temporizadores",
+      "sabbath_school": "Escola Sabatina",
       "category": "Categoria/Separador",
       "music": "Música",
       "playlist": "Playlist",
@@ -190,6 +194,9 @@ export default {
       "verse": "Versículo"
     },
     "typeDescriptions": {
+      "background_music": "Fundo musical da tela Fundos Musicais",
+      "timers": "Relógio, cronômetro ou timer do Piano",
+      "sabbath_school": "Contagem da Escola Sabatina, como está configurada em Utilitários",
       "category": "Categorias servem como separadores visuais entre seções da liturgia.",
       "music": "Momento musical do culto",
       "playlist": "Fila de músicas da Central de Mídia",
@@ -245,6 +252,7 @@ export default {
       "titleColor": "Cor do título",
       "titleColorDefault": "Cor padrão",
       "groups": {
+        "resources": "Recursos internos",
         "default": "Default",
         "internal": "Mídias Internas",
         "external": "Mídias Externas/Link",
@@ -277,6 +285,17 @@ export default {
       "clear": "Limpar formatação"
     },
     "fields": {
+      "selectFundo": "Fundo musical",
+      "fundoPlaceholder": "Escolha um fundo musical",
+      "fundoRequired": "Escolha um fundo musical.",
+      "fundosSystem": "Fundos do sistema",
+      "fundosUser": "Meus fundos",
+      "fundoNotDownloaded": "{name} (não baixado)",
+      "fundosEmpty": "Nenhum fundo baixado. Baixe ou adicione em Fundos Musicais.",
+      "selectTimer": "Tipo de temporizador",
+      "timerPlaceholder": "Escolha o tipo",
+      "timerRequired": "Escolha o tipo de temporizador.",
+      "countdownRequired": "Defina o tempo da contagem.",
       "provaiSourceEdition": "Edição do Provai e Vede",
       "name": "Nome",
       "description": "Descrição",
@@ -343,6 +362,7 @@ export default {
       "verse": "Referência ou título"
     },
     "actions": {
+      "startResource": "Iniciar",
       "save": "Salvar",
       "cancel": "Cancelar",
       "discard": "Descartar",
@@ -396,6 +416,9 @@ export default {
       "reorder": "Arrastar para reordenar"
     },
     "messages": {
+      "fundoMissing": "Este fundo musical não está disponível. Baixe-o em Fundos Musicais ou escolha outro.",
+      "timerMissing": "Escolha o tipo de temporizador neste item.",
+      "sabbathSchoolNotReady": "A contagem da Escola Sabatina não pode iniciar. Confira o horário ou a duração.",
       "removeItemTitle": "Remover item da liturgia",
       "removeLiturgyTitle": "Remover liturgia avulsa",
       "clearTitle": "Apagar liturgia do dia",

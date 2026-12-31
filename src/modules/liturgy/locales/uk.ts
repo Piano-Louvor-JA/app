@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "Тип",
       "title": "Назва",
       "album": "Альбом",
       "music": "Пісня",
@@ -100,6 +101,9 @@ export default {
       "custom": "Окрема"
     },
     "types": {
+      "background_music": "Фонова музика",
+      "timers": "Таймери",
+      "sabbath_school": "Суботня школа",
       "category": "Категорія/Роздільник",
       "music": "Музика",
       "playlist": "Плейлист",
@@ -118,6 +122,9 @@ export default {
       "verse": "Вірш"
     },
     "typeDescriptions": {
+      "background_music": "Мелодія з екрана «Фонова музика»",
+      "timers": "Годинник, секундомір або зворотний відлік Piano",
+      "sabbath_school": "Відлік Суботньої школи за налаштуваннями в утилітах",
       "category": "Категорії слугують візуальними роздільниками між розділами літургії.",
       "music": "Музичний момент богослужіння",
       "playlist": "Черга пісень з Медіацентру",
@@ -165,6 +172,7 @@ export default {
       "notesPlaceholder": "Додаткова інформація, важлива для програми",
       "urlInvalid": "Вкажіть дійсне посилання (напр.: https://youtube.com/...)",
       "groups": {
+        "resources": "Внутрішні ресурси",
         "default": "За замовчуванням",
         "internal": "Внутрішні медіа",
         "external": "Зовнішні медіа/Посилання",
@@ -180,6 +188,17 @@ export default {
       "titleColorDefault": "Стандартний колір"
     },
     "fields": {
+      "selectFundo": "Фонова музика",
+      "fundoPlaceholder": "Оберіть мелодію",
+      "fundoRequired": "Оберіть фонову мелодію.",
+      "fundosSystem": "Системні мелодії",
+      "fundosUser": "Мої мелодії",
+      "fundoNotDownloaded": "{name} (не завантажено)",
+      "fundosEmpty": "Немає завантажених мелодій. Завантажте або додайте їх у «Фоновій музиці».",
+      "selectTimer": "Тип таймера",
+      "timerPlaceholder": "Оберіть тип",
+      "timerRequired": "Оберіть тип таймера.",
+      "countdownRequired": "Вкажіть час відліку.",
       "name": "Назва",
       "description": "Опис",
       "url": "URL",
@@ -246,6 +265,7 @@ export default {
       "verse": "Посилання або назва"
     },
     "actions": {
+      "startResource": "Запустити",
       "save": "Зберегти",
       "cancel": "Скасувати",
       "discard": "Відкинути",
@@ -299,6 +319,9 @@ export default {
       "stopAnnotationProjection": "Зупинити проєкцію анотації"
     },
     "messages": {
+      "fundoMissing": "Ця мелодія недоступна. Завантажте її у «Фоновій музиці» або оберіть іншу.",
+      "timerMissing": "Оберіть тип таймера для цього пункту.",
+      "sabbathSchoolNotReady": "Не вдається запустити відлік Суботньої школи. Перевірте час або тривалість.",
       "confirmDelete": "Видалити цей елемент з літургії?",
       "confirmDeleteCategory": "Видалити цю категорію/роздільник і всі пов'язані елементи?",
       "confirmClear": "Видалити всю літургію цього дня?",

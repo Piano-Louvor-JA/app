@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "النوع",
       "title": "العنوان",
       "album": "الألبوم",
       "music": "الترنيمة",
@@ -120,6 +121,9 @@ export default {
       "custom": "مخصص"
     },
     "types": {
+      "background_music": "موسيقى خلفية",
+      "timers": "المؤقتات",
+      "sabbath_school": "مدرسة السبت",
       "category": "فئة/فاصل",
       "music": "ترنيمة",
       "annotation": "ملاحظات",
@@ -138,6 +142,9 @@ export default {
       "playlist": "قائمة تشغيل"
     },
     "typeDescriptions": {
+      "background_music": "مقطع من شاشة الموسيقى الخلفية",
+      "timers": "ساعة أو ساعة إيقاف أو مؤقت Piano",
+      "sabbath_school": "العد التنازلي لمدرسة السبت كما هو مضبوط في الأدوات",
       "category": "تُستخدم الفئات كفواصل مرئية بين أقسام الليتورجيا.",
       "music": "الفقرة الموسيقية للعبادة",
       "annotation": "نص حر للفريق",
@@ -193,6 +200,7 @@ export default {
       "titleColor": "لون العنوان",
       "titleColorDefault": "اللون الافتراضي",
       "groups": {
+        "resources": "موارد داخلية",
         "default": "الافتراضي",
         "internal": "وسائط داخلية",
         "external": "وسائط خارجية/روابط",
@@ -225,6 +233,17 @@ export default {
       "clear": "مسح التنسيق"
     },
     "fields": {
+      "selectFundo": "موسيقى خلفية",
+      "fundoPlaceholder": "اختر موسيقى خلفية",
+      "fundoRequired": "اختر موسيقى خلفية.",
+      "fundosSystem": "موسيقى النظام",
+      "fundosUser": "موسيقاي",
+      "fundoNotDownloaded": "{name} (غير منزّل)",
+      "fundosEmpty": "لا توجد موسيقى خلفية منزّلة. نزّلها أو أضفها من الموسيقى الخلفية.",
+      "selectTimer": "نوع المؤقت",
+      "timerPlaceholder": "اختر النوع",
+      "timerRequired": "اختر نوع المؤقت.",
+      "countdownRequired": "حدد مدة العد التنازلي.",
       "provaiSourceEdition": "إصدار Provai e Vede",
       "name": "الاسم",
       "description": "الوصف",
@@ -291,6 +310,7 @@ export default {
       "playlist": "مثال: تسبيح الافتتاح"
     },
     "actions": {
+      "startResource": "بدء",
       "save": "حفظ",
       "cancel": "إلغاء",
       "discard": "تجاهل",
@@ -344,6 +364,9 @@ export default {
       "playlistShuffle": "تشغيل عشوائي"
     },
     "messages": {
+      "fundoMissing": "هذه الموسيقى غير متاحة. نزّلها من الموسيقى الخلفية أو اختر غيرها.",
+      "timerMissing": "اختر نوع المؤقت لهذا العنصر.",
+      "sabbathSchoolNotReady": "تعذر بدء العد التنازلي لمدرسة السبت. تحقق من الوقت أو المدة.",
       "removeItemTitle": "إزالة العنصر من الليتورجيا",
       "removeLiturgyTitle": "إزالة الليتورجيا المخصصة",
       "clearTitle": "مسح ليتورجيا اليوم",

@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "Type",
       "title": "Titre",
       "album": "Album",
       "music": "Chant",
@@ -100,6 +101,9 @@ export default {
       "custom": "Ponctuelle"
     },
     "types": {
+      "background_music": "Fond musical",
+      "timers": "Minuteries",
+      "sabbath_school": "École du sabbat",
       "category": "Catégorie/Séparateur",
       "music": "Musique",
       "playlist": "Playlist",
@@ -118,6 +122,9 @@ export default {
       "verse": "Verset"
     },
     "typeDescriptions": {
+      "background_music": "Fond de l'écran Fonds musicaux",
+      "timers": "Horloge, chronomètre ou compte à rebours de Piano",
+      "sabbath_school": "Compte à rebours de l'École du sabbat, selon les Utilitaires",
       "category": "Les catégories servent de séparateurs visuels entre les sections de la liturgie.",
       "music": "Moment musical du culte",
       "playlist": "File de chants du Centre multimédia",
@@ -165,6 +172,7 @@ export default {
       "notesPlaceholder": "Informations complémentaires utiles pour le programme",
       "urlInvalid": "Saisissez un lien valide (ex. : https://youtube.com/...)",
       "groups": {
+        "resources": "Ressources internes",
         "default": "Par défaut",
         "internal": "Médias internes",
         "external": "Médias externes/Lien",
@@ -180,6 +188,17 @@ export default {
       "titleColorDefault": "Couleur par défaut"
     },
     "fields": {
+      "selectFundo": "Fond musical",
+      "fundoPlaceholder": "Choisissez un fond musical",
+      "fundoRequired": "Choisissez un fond musical.",
+      "fundosSystem": "Fonds du système",
+      "fundosUser": "Mes fonds",
+      "fundoNotDownloaded": "{name} (non téléchargé)",
+      "fundosEmpty": "Aucun fond téléchargé. Téléchargez-en ou ajoutez-en un dans Fonds musicaux.",
+      "selectTimer": "Type de minuterie",
+      "timerPlaceholder": "Choisissez le type",
+      "timerRequired": "Choisissez le type de minuterie.",
+      "countdownRequired": "Définissez la durée du compte à rebours.",
       "name": "Nom",
       "description": "Description",
       "url": "URL",
@@ -246,6 +265,7 @@ export default {
       "verse": "Référence ou titre"
     },
     "actions": {
+      "startResource": "Démarrer",
       "save": "Enregistrer",
       "cancel": "Annuler",
       "discard": "Abandonner",
@@ -299,6 +319,9 @@ export default {
       "stopAnnotationProjection": "Arrêter la projection de l'annotation"
     },
     "messages": {
+      "fundoMissing": "Ce fond musical n'est pas disponible. Téléchargez-le dans Fonds musicaux ou choisissez-en un autre.",
+      "timerMissing": "Choisissez le type de minuterie de cet élément.",
+      "sabbathSchoolNotReady": "Le compte à rebours de l'École du sabbat ne peut pas démarrer. Vérifiez l'heure ou la durée.",
       "confirmDelete": "Voulez-vous supprimer cet élément de la liturgie ?",
       "confirmDeleteCategory": "Voulez-vous supprimer cette catégorie/séparateur et tous les éléments associés ?",
       "confirmClear": "Voulez-vous effacer toute la liturgie de ce jour ?",

@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "Type",
       "title": "Title",
       "album": "Album",
       "music": "Song",
@@ -172,6 +173,9 @@ export default {
       "custom": "Custom"
     },
     "types": {
+      "background_music": "Background Music",
+      "timers": "Timers",
+      "sabbath_school": "Sabbath School",
       "category": "Category/Divider",
       "music": "Music",
       "playlist": "Playlist",
@@ -190,6 +194,9 @@ export default {
       "verse": "Verse"
     },
     "typeDescriptions": {
+      "background_music": "Track from the Background Music screen",
+      "timers": "Piano clock, stopwatch or timer",
+      "sabbath_school": "Sabbath School countdown, as set up in Utilities",
       "category": "Categories serve as visual dividers between liturgy sections.",
       "music": "Musical moment of the service",
       "playlist": "Song queue from the Media Center",
@@ -245,6 +252,7 @@ export default {
       "titleColor": "Title color",
       "titleColorDefault": "Default color",
       "groups": {
+        "resources": "Internal resources",
         "default": "Default",
         "internal": "Internal Media",
         "external": "External/Link Media",
@@ -277,6 +285,17 @@ export default {
       "clear": "Clear formatting"
     },
     "fields": {
+      "selectFundo": "Background music",
+      "fundoPlaceholder": "Choose a background track",
+      "fundoRequired": "Choose a background track.",
+      "fundosSystem": "System tracks",
+      "fundosUser": "My tracks",
+      "fundoNotDownloaded": "{name} (not downloaded)",
+      "fundosEmpty": "No background track downloaded. Download or add one in Background Music.",
+      "selectTimer": "Timer type",
+      "timerPlaceholder": "Choose the type",
+      "timerRequired": "Choose the timer type.",
+      "countdownRequired": "Set the countdown time.",
       "provaiSourceEdition": "Taste and See edition (official sources: PT/ES — falls back to PT)",
       "name": "Name",
       "description": "Description",
@@ -343,6 +362,7 @@ export default {
       "verse": "Reference or title"
     },
     "actions": {
+      "startResource": "Start",
       "save": "Save",
       "cancel": "Cancel",
       "discard": "Discard",
@@ -396,6 +416,9 @@ export default {
       "reorder": "Drag to reorder"
     },
     "messages": {
+      "fundoMissing": "This background track is not available. Download it in Background Music or choose another.",
+      "timerMissing": "Choose the timer type for this item.",
+      "sabbathSchoolNotReady": "The Sabbath School countdown cannot start. Check the time or duration.",
       "removeItemTitle": "Remove item from liturgy",
       "removeLiturgyTitle": "Remove custom liturgy",
       "clearTitle": "Clear liturgy for this day",

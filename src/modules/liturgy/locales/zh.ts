@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "类型",
       "title": "标题",
       "album": "专辑",
       "music": "歌曲",
@@ -112,6 +113,9 @@ export default {
       "custom": "自"
     },
     "types": {
+      "background_music": "背景音乐",
+      "timers": "计时工具",
+      "sabbath_school": "安息日学",
       "category": "分类/分隔",
       "music": "音乐",
       "annotation": "备注",
@@ -130,6 +134,9 @@ export default {
       "playlist": "播放列表"
     },
     "typeDescriptions": {
+      "background_music": "背景音乐页面中的曲目",
+      "timers": "Piano 时钟、秒表或计时器",
+      "sabbath_school": "按实用工具中的设置进行安息日学倒计时",
       "category": "分类用作礼仪各部分之间的视觉分隔。",
       "music": "崇拜中的音乐环节",
       "annotation": "给团队的自由文本",
@@ -185,6 +192,7 @@ export default {
       "titleColor": "标题颜色",
       "titleColorDefault": "默认颜色",
       "groups": {
+        "resources": "内部资源",
         "default": "默认",
         "internal": "内部媒体",
         "external": "外部媒体/链接",
@@ -217,6 +225,17 @@ export default {
       "clear": "清除格式"
     },
     "fields": {
+      "selectFundo": "背景音乐",
+      "fundoPlaceholder": "选择背景音乐",
+      "fundoRequired": "请选择背景音乐。",
+      "fundosSystem": "系统音乐",
+      "fundosUser": "我的音乐",
+      "fundoNotDownloaded": "{name}（未下载）",
+      "fundosEmpty": "没有已下载的背景音乐。请在背景音乐中下载或添加。",
+      "selectTimer": "计时工具类型",
+      "timerPlaceholder": "选择类型",
+      "timerRequired": "请选择计时工具类型。",
+      "countdownRequired": "请设置倒计时时间。",
       "provaiSourceEdition": "《你们要尝尝》版（官方来源：PT/ES——回退到 PT）",
       "name": "名称",
       "description": "描述",
@@ -283,6 +302,7 @@ export default {
       "playlist": "例如：开场赞美"
     },
     "actions": {
+      "startResource": "开始",
       "save": "保存",
       "cancel": "取消",
       "discard": "放弃",
@@ -336,6 +356,9 @@ export default {
       "playlistShuffle": "随机播放"
     },
     "messages": {
+      "fundoMissing": "此背景音乐不可用。请在背景音乐中下载或选择其他曲目。",
+      "timerMissing": "请为此项目选择计时工具类型。",
+      "sabbathSchoolNotReady": "无法开始安息日学倒计时。请检查时间或时长。",
       "removeItemTitle": "从礼仪删除项目",
       "removeLiturgyTitle": "删除自定义礼仪",
       "clearTitle": "清空当日礼仪",

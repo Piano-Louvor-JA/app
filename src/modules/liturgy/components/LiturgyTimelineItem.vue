@@ -293,6 +293,9 @@ const LABELED_TYPES = new Set([
   'annotation',
   'online_video',
   'site',
+  'background_music',
+  'timers',
+  'sabbath_school',
 ])
 /** YouTube e site: o link fica numa linha própria, com etiqueta. */
 const onlineVideoUrl = computed(() =>
@@ -306,6 +309,25 @@ const playlistSongs = computed(() => {
   const playlist = listPlaylists().find((entry) => entry.id === id)
   if (!playlist) return null
   return { count: playlist.items.length, titles: playlist.items.map((entry) => entry.title).join('\n') }
+})
+/** Recurso interno: qual fundo ou qual temporizador o item abre. */
+const resourceLine = computed(() => {
+  if (props.item.type === 'background_music' && props.item.fundoTitle) {
+    return { label: t('liturgy.types.background_music'), text: props.item.fundoTitle }
+  }
+  if (props.item.type === 'timers' && props.item.timerTool) {
+    return { label: t('liturgy.itemLabels.timerTool'), text: t(`utilities.${props.item.timerTool}`) }
+  }
+  return null
+})
+const isInternalResource = computed(() =>
+  ['background_music', 'timers', 'sabbath_school'].includes(props.item.type),
+)
+const playButtonLabel = computed(() => {
+  if (isInternalResource.value) return t('liturgy.actions.startResource')
+  return isAudioItem.value
+    ? t('liturgy.actions.playLocalInExternal', { player: rowPlayerLabel.value })
+    : t('liturgy.actions.openControl')
 })
 const showLabels = computed(() => LABELED_TYPES.has(props.item.type))
 /** Linha de subtítulo: álbum na música, texto na anotação, anotações nos arquivos. */
@@ -1011,6 +1033,14 @@ const projectActionTitle = computed(() => {
             >{{ t('liturgy.duration', { time: durationText }) }}</span>
           </p>
           <p
+            v-if="resourceLine"
+            class="liturgy-item__file"
+            data-testid="liturgy-item-resource"
+          >
+            <span class="liturgy-item__label">{{ resourceLine.label }}:</span>
+            {{ resourceLine.text }}
+          </p>
+          <p
             v-if="playlistSongs"
             class="liturgy-item__file"
             data-testid="liturgy-item-playlist-songs"
@@ -1295,16 +1325,8 @@ const projectActionTitle = computed(() => {
             type="button"
             class="liturgy-item__action"
             :class="{ 'liturgy-item__action--primary': selected }"
-            :title="
-              isAudioItem
-                ? t('liturgy.actions.playLocalInExternal', { player: rowPlayerLabel })
-                : t('liturgy.actions.openControl')
-            "
-            :aria-label="
-              isAudioItem
-                ? t('liturgy.actions.playLocalInExternal', { player: rowPlayerLabel })
-                : t('liturgy.actions.openControl')
-            "
+            :title="playButtonLabel"
+            :aria-label="playButtonLabel"
             :disabled="item.done"
             @click.stop="emit('select')"
           >

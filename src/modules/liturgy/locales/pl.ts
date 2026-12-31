@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "Rodzaj",
       "title": "Tytuł",
       "album": "Album",
       "music": "Pieśń",
@@ -172,6 +173,9 @@ export default {
       "custom": "Własna"
     },
     "types": {
+      "background_music": "Podkład muzyczny",
+      "timers": "Zegary i minutniki",
+      "sabbath_school": "Szkoła Sobotnia",
       "category": "Kategoria/Separator",
       "music": "Muzyka",
       "playlist": "Lista odtwarzania",
@@ -190,6 +194,9 @@ export default {
       "verse": "Werset"
     },
     "typeDescriptions": {
+      "background_music": "Podkład z ekranu Podkłady muzyczne",
+      "timers": "Zegar, stoper lub minutnik Piano",
+      "sabbath_school": "Odliczanie Szkoły Sobotniej według ustawień w Narzędziach",
       "category": "Kategorie służą jako wizualne separatory między sekcjami liturgii.",
       "music": "Muzyczny moment nabożeństwa",
       "playlist": "Kolejka utworów z Centrum Mediów",
@@ -245,6 +252,7 @@ export default {
       "titleColor": "Kolor tytułu",
       "titleColorDefault": "Domyślny kolor",
       "groups": {
+        "resources": "Zasoby wewnętrzne",
         "default": "Domyślne",
         "internal": "Multimedia wewnętrzne",
         "external": "Multimedia zewnętrzne/Link",
@@ -277,6 +285,17 @@ export default {
       "clear": "Wyczyść formatowanie"
     },
     "fields": {
+      "selectFundo": "Podkład muzyczny",
+      "fundoPlaceholder": "Wybierz podkład",
+      "fundoRequired": "Wybierz podkład muzyczny.",
+      "fundosSystem": "Podkłady systemowe",
+      "fundosUser": "Moje podkłady",
+      "fundoNotDownloaded": "{name} (niepobrany)",
+      "fundosEmpty": "Brak pobranych podkładów. Pobierz lub dodaj je w Podkładach muzycznych.",
+      "selectTimer": "Rodzaj zegara",
+      "timerPlaceholder": "Wybierz rodzaj",
+      "timerRequired": "Wybierz rodzaj zegara.",
+      "countdownRequired": "Ustaw czas odliczania.",
       "provaiSourceEdition": "Edycja Provai e Vede",
       "name": "Nazwa",
       "description": "Opis",
@@ -343,6 +362,7 @@ export default {
       "verse": "Odniesienie lub tytuł"
     },
     "actions": {
+      "startResource": "Rozpocznij",
       "save": "Zapisz",
       "cancel": "Anuluj",
       "discard": "Odrzuć",
@@ -396,6 +416,9 @@ export default {
       "reorder": "Przeciągnij, aby zmienić kolejność"
     },
     "messages": {
+      "fundoMissing": "Ten podkład nie jest dostępny. Pobierz go w Podkładach muzycznych lub wybierz inny.",
+      "timerMissing": "Wybierz rodzaj zegara dla tego elementu.",
+      "sabbathSchoolNotReady": "Nie można rozpocząć odliczania Szkoły Sobotniej. Sprawdź godzinę lub czas trwania.",
       "removeItemTitle": "Usuń element z liturgii",
       "removeLiturgyTitle": "Usuń własną liturgię",
       "clearTitle": "Wyczyść liturgię dnia",

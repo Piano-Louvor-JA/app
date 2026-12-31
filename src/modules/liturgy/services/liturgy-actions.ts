@@ -331,6 +331,22 @@ export async function executeLiturgyItem(
       return { ok: true }
     }
 
+    // Sob demanda: só quem usa estes itens carrega os módulos deles.
+    case 'background_music': {
+      const { playLiturgyBackgroundMusic } = await import('./liturgy-internal-resources')
+      return playLiturgyBackgroundMusic(item)
+    }
+
+    case 'timers': {
+      const { startLiturgyTimer } = await import('./liturgy-internal-resources')
+      return startLiturgyTimer(item, router)
+    }
+
+    case 'sabbath_school': {
+      const { startLiturgySabbathSchool } = await import('./liturgy-internal-resources')
+      return startLiturgySabbathSchool(router)
+    }
+
     case 'online_video': {
       const rawUrl = item.url?.trim()
       if (!rawUrl) {

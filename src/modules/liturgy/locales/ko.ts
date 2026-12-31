@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "종류",
       "title": "제목",
       "album": "앨범",
       "music": "곡",
@@ -112,6 +113,9 @@ export default {
       "custom": "직접"
     },
     "types": {
+      "background_music": "배경 음악",
+      "timers": "타이머",
+      "sabbath_school": "안식일학교",
       "category": "항목/구분",
       "music": "음악",
       "annotation": "메모",
@@ -130,6 +134,9 @@ export default {
       "playlist": "재생목록"
     },
     "typeDescriptions": {
+      "background_music": "배경 음악 화면의 곡",
+      "timers": "Piano 시계, 스톱워치 또는 타이머",
+      "sabbath_school": "유틸리티에 설정된 안식일학교 카운트다운",
       "category": "항목은 예배 순서의 각 부분을 시각적으로 나누는 구분입니다.",
       "music": "예배의 음악 순서",
       "annotation": "팀을 위한 자유 텍스트",
@@ -185,6 +192,7 @@ export default {
       "titleColor": "제목 색",
       "titleColorDefault": "기본 색",
       "groups": {
+        "resources": "내부 리소스",
         "default": "기본",
         "internal": "내부 미디어",
         "external": "외부 미디어/링크",
@@ -217,6 +225,17 @@ export default {
       "clear": "서식 지우기"
     },
     "fields": {
+      "selectFundo": "배경 음악",
+      "fundoPlaceholder": "배경 음악 선택",
+      "fundoRequired": "배경 음악을 선택하세요.",
+      "fundosSystem": "시스템 음악",
+      "fundosUser": "내 음악",
+      "fundoNotDownloaded": "{name} (다운로드 안 됨)",
+      "fundosEmpty": "다운로드한 배경 음악이 없습니다. 배경 음악에서 다운로드하거나 추가하세요.",
+      "selectTimer": "타이머 종류",
+      "timerPlaceholder": "종류 선택",
+      "timerRequired": "타이머 종류를 선택하세요.",
+      "countdownRequired": "카운트다운 시간을 설정하세요.",
       "provaiSourceEdition": "『맛보라, 보라』 판(공식 소스: PT/ES — PT로 대체)",
       "name": "이름",
       "description": "설명",
@@ -283,6 +302,7 @@ export default {
       "playlist": "예: 여는 찬양"
     },
     "actions": {
+      "startResource": "시작",
       "save": "저장",
       "cancel": "취소",
       "discard": "버리기",
@@ -336,6 +356,9 @@ export default {
       "playlistShuffle": "무작위 재생"
     },
     "messages": {
+      "fundoMissing": "이 배경 음악을 사용할 수 없습니다. 배경 음악에서 다운로드하거나 다른 곡을 선택하세요.",
+      "timerMissing": "이 항목의 타이머 종류를 선택하세요.",
+      "sabbathSchoolNotReady": "안식일학교 카운트다운을 시작할 수 없습니다. 시간이나 길이를 확인하세요.",
       "removeItemTitle": "순서에서 항목 삭제",
       "removeLiturgyTitle": "사용자 지정 순서 삭제",
       "clearTitle": "오늘의 예배 순서 비우기",

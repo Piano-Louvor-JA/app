@@ -129,8 +129,8 @@ const LITURGY_ACTIONS = new Set([
 // Abrem só o controle; quem projeta é a seta da barra do APK.
 // Site também abre sem projetar: o celular navega e projeta pela seta.
 const VIDEO_BAR_ITEM_TYPES = new Set(['video', 'online_video', 'images', 'pdf', 'presentation', 'site'])
-/** Áudio toca pelo play da linha (player configurado); a projeção não toca áudio. */
-const PLAY_ROW_ITEM_TYPES = new Set(['audio'])
+/** Tocam pelo play da linha: áudio (player configurado) e recursos internos do Piano. */
+const PLAY_ROW_ITEM_TYPES = new Set(['audio', 'background_music', 'timers', 'sabbath_school'])
 
 const DEFAULT_INDEPENDENT_MODE: string = 'overlay'
 

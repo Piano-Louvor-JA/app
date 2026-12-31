@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "Тип",
       "title": "Название",
       "album": "Альбом",
       "music": "Песня",
@@ -100,6 +101,9 @@ export default {
       "custom": "Отд."
     },
     "types": {
+      "background_music": "Фоновая музыка",
+      "timers": "Таймеры",
+      "sabbath_school": "Субботняя школа",
       "category": "Категория/Разделитель",
       "music": "Музыка",
       "playlist": "Плейлист",
@@ -118,6 +122,9 @@ export default {
       "verse": "Стих"
     },
     "typeDescriptions": {
+      "background_music": "Мелодия с экрана «Фоновая музыка»",
+      "timers": "Часы, секундомер или обратный отсчёт Piano",
+      "sabbath_school": "Отсчёт Субботней школы по настройкам в утилитах",
       "category": "Категории служат визуальными разделителями между разделами порядка богослужения.",
       "music": "Музыкальная часть богослужения",
       "playlist": "Очередь песен из медиацентра",
@@ -165,6 +172,7 @@ export default {
       "notesPlaceholder": "Дополнительная информация, относящаяся к программе",
       "urlInvalid": "Укажите действительную ссылку (напр.: https://youtube.com/...)",
       "groups": {
+        "resources": "Внутренние ресурсы",
         "default": "По умолчанию",
         "internal": "Внутренние медиа",
         "external": "Внешние медиа/Ссылка",
@@ -180,6 +188,17 @@ export default {
       "titleColorDefault": "Цвет по умолчанию"
     },
     "fields": {
+      "selectFundo": "Фоновая музыка",
+      "fundoPlaceholder": "Выберите мелодию",
+      "fundoRequired": "Выберите фоновую мелодию.",
+      "fundosSystem": "Системные мелодии",
+      "fundosUser": "Мои мелодии",
+      "fundoNotDownloaded": "{name} (не загружено)",
+      "fundosEmpty": "Нет загруженных мелодий. Загрузите или добавьте их в «Фоновой музыке».",
+      "selectTimer": "Тип таймера",
+      "timerPlaceholder": "Выберите тип",
+      "timerRequired": "Выберите тип таймера.",
+      "countdownRequired": "Укажите время отсчёта.",
       "name": "Название",
       "description": "Описание",
       "url": "URL",
@@ -246,6 +265,7 @@ export default {
       "verse": "Адрес или название"
     },
     "actions": {
+      "startResource": "Запустить",
       "save": "Сохранить",
       "cancel": "Отмена",
       "discard": "Сбросить",
@@ -299,6 +319,9 @@ export default {
       "stopAnnotationProjection": "Остановить проекцию заметки"
     },
     "messages": {
+      "fundoMissing": "Эта мелодия недоступна. Загрузите её в «Фоновой музыке» или выберите другую.",
+      "timerMissing": "Выберите тип таймера для этого пункта.",
+      "sabbathSchoolNotReady": "Не удаётся запустить отсчёт Субботней школы. Проверьте время или длительность.",
       "confirmDelete": "Удалить этот элемент из порядка богослужения?",
       "confirmDeleteCategory": "Удалить эту категорию/разделитель и все связанные элементы?",
       "confirmClear": "Удалить весь порядок богослужения этого дня?",

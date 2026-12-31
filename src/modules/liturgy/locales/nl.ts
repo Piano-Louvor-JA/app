@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "Type",
       "title": "Titel",
       "album": "Album",
       "music": "Lied",
@@ -172,6 +173,9 @@ export default {
       "custom": "Aangep."
     },
     "types": {
+      "background_music": "Achtergrondmuziek",
+      "timers": "Timers",
+      "sabbath_school": "Sabbatschool",
       "category": "Categorie/Scheidingsteken",
       "music": "Muziek",
       "playlist": "Afspeellijst",
@@ -190,6 +194,9 @@ export default {
       "verse": "Bijbelvers"
     },
     "typeDescriptions": {
+      "background_music": "Muziek uit het scherm Achtergrondmuziek",
+      "timers": "Klok, stopwatch of timer van Piano",
+      "sabbath_school": "Aftelling van de Sabbatschool, zoals ingesteld in Hulpmiddelen",
       "category": "Categorieën dienen als visuele scheidingstekens tussen secties van de liturgie.",
       "music": "Muzikaal moment van de dienst",
       "playlist": "Muziekwachtrij uit het Mediacentrum",
@@ -245,6 +252,7 @@ export default {
       "titleColor": "Titelkleur",
       "titleColorDefault": "Standaardkleur",
       "groups": {
+        "resources": "Interne bronnen",
         "default": "Standaard",
         "internal": "Interne media",
         "external": "Externe media/Link",
@@ -277,6 +285,17 @@ export default {
       "clear": "Opmaak wissen"
     },
     "fields": {
+      "selectFundo": "Achtergrondmuziek",
+      "fundoPlaceholder": "Kies achtergrondmuziek",
+      "fundoRequired": "Kies achtergrondmuziek.",
+      "fundosSystem": "Systeemmuziek",
+      "fundosUser": "Mijn muziek",
+      "fundoNotDownloaded": "{name} (niet gedownload)",
+      "fundosEmpty": "Geen achtergrondmuziek gedownload. Download of voeg toe in Achtergrondmuziek.",
+      "selectTimer": "Type timer",
+      "timerPlaceholder": "Kies het type",
+      "timerRequired": "Kies het type timer.",
+      "countdownRequired": "Stel de afteltijd in.",
       "provaiSourceEdition": "Editie van Provai e Vede",
       "name": "Naam",
       "description": "Beschrijving",
@@ -343,6 +362,7 @@ export default {
       "verse": "Referentie of titel"
     },
     "actions": {
+      "startResource": "Starten",
       "save": "Opslaan",
       "cancel": "Annuleren",
       "discard": "Verwerpen",
@@ -396,6 +416,9 @@ export default {
       "reorder": "Sleep om te herschikken"
     },
     "messages": {
+      "fundoMissing": "Deze achtergrondmuziek is niet beschikbaar. Download die in Achtergrondmuziek of kies andere.",
+      "timerMissing": "Kies het type timer voor dit item.",
+      "sabbathSchoolNotReady": "De aftelling van de Sabbatschool kan niet starten. Controleer de tijd of de duur.",
       "removeItemTitle": "Item uit liturgie verwijderen",
       "removeLiturgyTitle": "Aangepaste liturgie verwijderen",
       "clearTitle": "Liturgie van de dag wissen",

@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "種類",
       "title": "タイトル",
       "album": "アルバム",
       "music": "曲",
@@ -112,6 +113,9 @@ export default {
       "custom": "自"
     },
     "types": {
+      "background_music": "BGM",
+      "timers": "タイマー類",
+      "sabbath_school": "安息日学校",
       "category": "区分／区切り",
       "music": "音楽",
       "annotation": "メモ",
@@ -130,6 +134,9 @@ export default {
       "playlist": "プレイリスト"
     },
     "typeDescriptions": {
+      "background_music": "BGM画面の曲",
+      "timers": "Pianoの時計・ストップウォッチ・タイマー",
+      "sabbath_school": "ユーティリティで設定した安息日学校のカウントダウン",
       "category": "区分は礼拝順序の各部分を視覚的に分ける区切りです。",
       "music": "礼拝の中の音楽の時間",
       "annotation": "チーム向けの自由テキスト",
@@ -185,6 +192,7 @@ export default {
       "titleColor": "タイトルの色",
       "titleColorDefault": "既定の色",
       "groups": {
+        "resources": "内部リソース",
         "default": "既定",
         "internal": "内部メディア",
         "external": "外部メディア／リンク",
@@ -217,6 +225,17 @@ export default {
       "clear": "書式をクリア"
     },
     "fields": {
+      "selectFundo": "BGM",
+      "fundoPlaceholder": "BGMを選択",
+      "fundoRequired": "BGMを選んでください。",
+      "fundosSystem": "システムのBGM",
+      "fundosUser": "マイBGM",
+      "fundoNotDownloaded": "{name}（未ダウンロード）",
+      "fundosEmpty": "ダウンロード済みのBGMがありません。BGM画面でダウンロードまたは追加してください。",
+      "selectTimer": "タイマーの種類",
+      "timerPlaceholder": "種類を選択",
+      "timerRequired": "タイマーの種類を選んでください。",
+      "countdownRequired": "カウントダウンの時間を設定してください。",
       "provaiSourceEdition": "『味わい、見よ』版（公式ソース：PT/ES — PT へフォールバック）",
       "name": "名前",
       "description": "説明",
@@ -283,6 +302,7 @@ export default {
       "playlist": "例：開会の賛美"
     },
     "actions": {
+      "startResource": "開始",
       "save": "保存",
       "cancel": "キャンセル",
       "discard": "破棄",
@@ -336,6 +356,9 @@ export default {
       "playlistShuffle": "シャッフル再生"
     },
     "messages": {
+      "fundoMissing": "このBGMは利用できません。BGM画面でダウンロードするか、別の曲を選んでください。",
+      "timerMissing": "この項目のタイマーの種類を選んでください。",
+      "sabbathSchoolNotReady": "安息日学校のカウントダウンを開始できません。時刻または長さを確認してください。",
       "removeItemTitle": "礼拝順序から項目を削除",
       "removeLiturgyTitle": "カスタム礼拝順序を削除",
       "clearTitle": "この日の礼拝順序を空にする",

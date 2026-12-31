@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "timerTool": "प्रकार",
       "title": "शीर्षक",
       "album": "एल्बम",
       "music": "गीत",
@@ -112,6 +113,9 @@ export default {
       "custom": "कस्टम"
     },
     "types": {
+      "background_music": "पृष्ठभूमि संगीत",
+      "timers": "टाइमर",
+      "sabbath_school": "विश्राम विद्यालय",
       "category": "श्रेणी/विभाजक",
       "music": "संगीत",
       "annotation": "टिप्पणी",
@@ -130,6 +134,9 @@ export default {
       "playlist": "प्लेलिस्ट"
     },
     "typeDescriptions": {
+      "background_music": "पृष्ठभूमि संगीत स्क्रीन का संगीत",
+      "timers": "Piano की घड़ी, स्टॉपवॉच या टाइमर",
+      "sabbath_school": "विश्राम विद्यालय की उलटी गिनती, जैसी उपयोगिताओं में सेट है",
       "category": "क्रम के भागों के बीच दृश्य विभाजक।",
       "music": "उपासना में संगीत भाग",
       "annotation": "टीम हेतु मुक्त पाठ",
@@ -185,6 +192,7 @@ export default {
       "titleColor": "शीर्षक रंग",
       "titleColorDefault": "मूल रंग",
       "groups": {
+        "resources": "आंतरिक संसाधन",
         "default": "डिफ़ॉल्ट",
         "internal": "आंतरिक मीडिया",
         "external": "बाहरी मीडिया/लिंक",
@@ -217,6 +225,17 @@ export default {
       "clear": "स्वरूप हटाएँ"
     },
     "fields": {
+      "selectFundo": "पृष्ठभूमि संगीत",
+      "fundoPlaceholder": "पृष्ठभूमि संगीत चुनें",
+      "fundoRequired": "एक पृष्ठभूमि संगीत चुनें।",
+      "fundosSystem": "सिस्टम संगीत",
+      "fundosUser": "मेरा संगीत",
+      "fundoNotDownloaded": "{name} (डाउनलोड नहीं हुआ)",
+      "fundosEmpty": "कोई पृष्ठभूमि संगीत डाउनलोड नहीं है। पृष्ठभूमि संगीत में डाउनलोड करें या जोड़ें।",
+      "selectTimer": "टाइमर का प्रकार",
+      "timerPlaceholder": "प्रकार चुनें",
+      "timerRequired": "टाइमर का प्रकार चुनें।",
+      "countdownRequired": "उलटी गिनती का समय तय करें।",
       "provaiSourceEdition": "Provai संस्करण (आधिकारिक स्रोत: PT/ES — PT पर वापस)",
       "name": "नाम",
       "description": "विवरण",
@@ -283,6 +302,7 @@ export default {
       "playlist": "उदा.: आरंभिक स्तुति"
     },
     "actions": {
+      "startResource": "शुरू करें",
       "save": "सहेजें",
       "cancel": "रद्द करें",
       "discard": "छोड़ें",
@@ -336,6 +356,9 @@ export default {
       "playlistShuffle": "शफ़ल करके चलाएँ"
     },
     "messages": {
+      "fundoMissing": "यह पृष्ठभूमि संगीत उपलब्ध नहीं है। इसे पृष्ठभूमि संगीत में डाउनलोड करें या दूसरा चुनें।",
+      "timerMissing": "इस आइटम के लिए टाइमर का प्रकार चुनें।",
+      "sabbathSchoolNotReady": "विश्राम विद्यालय की उलटी गिनती शुरू नहीं हो सकती। समय या अवधि जाँचें।",
       "removeItemTitle": "क्रम से आइटम हटाएँ",
       "removeLiturgyTitle": "कस्टम क्रम हटाएँ",
       "clearTitle": "आज का क्रम साफ़ करें",
