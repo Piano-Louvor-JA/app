@@ -1,6 +1,8 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Оголошення",
+      "timerTool": "Тип",
       "title": "Назва",
       "album": "Альбом",
       "music": "Пісня",
@@ -66,6 +68,8 @@ export default {
       "clearTime": "Очистити",
       "pickStart": "Встановити початок",
       "pickEnd": "Встановити завершення",
+      "showPanel": "Показати підсумок і нотатки",
+      "hidePanel": "Сховати підсумок і нотатки",
       "startCountdown": "Запустити зворотний відлік",
       "stopCountdown": "Зупинити відлік"
     },
@@ -100,6 +104,10 @@ export default {
       "custom": "Окрема"
     },
     "types": {
+      "announcement": "Оголошення та презентації",
+      "background_music": "Фонова музика",
+      "timers": "Таймери",
+      "sabbath_school": "Суботня школа",
       "category": "Категорія/Роздільник",
       "music": "Музика",
       "playlist": "Плейлист",
@@ -118,6 +126,10 @@ export default {
       "verse": "Вірш"
     },
     "typeDescriptions": {
+      "announcement": "Елемент із розділу «Оголошення, сповіщення та презентації»",
+      "background_music": "Мелодія з екрана «Фонова музика»",
+      "timers": "Годинник, секундомір або зворотний відлік Piano",
+      "sabbath_school": "Відлік Суботньої школи за налаштуваннями в утилітах",
       "category": "Категорії слугують візуальними роздільниками між розділами літургії.",
       "music": "Музичний момент богослужіння",
       "playlist": "Черга пісень з Медіацентру",
@@ -165,6 +177,7 @@ export default {
       "notesPlaceholder": "Додаткова інформація, важлива для програми",
       "urlInvalid": "Вкажіть дійсне посилання (напр.: https://youtube.com/...)",
       "groups": {
+        "resources": "Внутрішні ресурси",
         "default": "За замовчуванням",
         "internal": "Внутрішні медіа",
         "external": "Зовнішні медіа/Посилання",
@@ -180,6 +193,22 @@ export default {
       "titleColorDefault": "Стандартний колір"
     },
     "fields": {
+      "selectAnnouncement": "Оголошення або презентація",
+      "announcementPlaceholder": "Оберіть елемент",
+      "announcementRequired": "Оберіть оголошення або презентацію.",
+      "announcementsHint": "Елементи потрібно заздалегідь створити в утилітах: «Оголошення, сповіщення та презентації».",
+      "announcementGone": "Не знайдено",
+      "selectFundo": "Фонова музика",
+      "fundoPlaceholder": "Оберіть мелодію",
+      "fundoRequired": "Оберіть фонову мелодію.",
+      "fundosSystem": "Системні мелодії",
+      "fundosUser": "Мої мелодії",
+      "fundoNotDownloaded": "{name} (не завантажено)",
+      "fundosEmpty": "Немає завантажених мелодій. Завантажте або додайте їх у «Фоновій музиці».",
+      "selectTimer": "Тип таймера",
+      "timerPlaceholder": "Оберіть тип",
+      "timerRequired": "Оберіть тип таймера.",
+      "countdownRequired": "Вкажіть час відліку.",
       "name": "Назва",
       "description": "Опис",
       "url": "URL",
@@ -246,6 +275,7 @@ export default {
       "verse": "Посилання або назва"
     },
     "actions": {
+      "startResource": "Запустити",
       "save": "Зберегти",
       "cancel": "Скасувати",
       "discard": "Відкинути",
@@ -299,6 +329,11 @@ export default {
       "stopAnnotationProjection": "Зупинити проєкцію анотації"
     },
     "messages": {
+      "announcementMissing": "Оголошення не знайдено. Можливо, його видалено; оберіть інше.",
+      "announcementFilesMissing": "Деякі файли цього оголошення не знайдено. Перевірте екран оголошень.",
+      "fundoMissing": "Ця мелодія недоступна. Завантажте її у «Фоновій музиці» або оберіть іншу.",
+      "timerMissing": "Оберіть тип таймера для цього пункту.",
+      "sabbathSchoolNotReady": "Не вдається запустити відлік Суботньої школи. Перевірте час або тривалість.",
       "confirmDelete": "Видалити цей елемент з літургії?",
       "confirmDeleteCategory": "Видалити цю категорію/роздільник і всі пов'язані елементи?",
       "confirmClear": "Видалити всю літургію цього дня?",

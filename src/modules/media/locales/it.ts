@@ -328,6 +328,14 @@ export default {
     "closeConfirmTitle": "Vuoi chiudere questo brano?",
     "closeConfirmYes": "Sì",
     "closeConfirmNo": "No",
+    "lyricsDialog": {
+      "view": "Vedi testo",
+      "copy": "Copia testo",
+      "copyFailed": "Impossibile copiare",
+      "loading": "Caricamento del testo…",
+      "empty": "Questo brano non ha un testo.",
+      "error": "Impossibile caricare il testo di questo brano."
+    },
     "actions": {
       "sung": "Cantato",
       "instrumental": "Base",

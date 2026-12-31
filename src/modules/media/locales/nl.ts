@@ -328,6 +328,14 @@ export default {
     "closeConfirmTitle": "Wilt u dit nummer sluiten?",
     "closeConfirmYes": "Ja",
     "closeConfirmNo": "Nee",
+    "lyricsDialog": {
+      "view": "Songtekst bekijken",
+      "copy": "Songtekst kopiëren",
+      "copyFailed": "Kopiëren mislukt",
+      "loading": "Songtekst laden…",
+      "empty": "Dit lied heeft geen songtekst.",
+      "error": "De songtekst van dit lied kon niet worden geladen."
+    },
     "actions": {
       "sung": "Gezongen",
       "instrumental": "Begeleiding",

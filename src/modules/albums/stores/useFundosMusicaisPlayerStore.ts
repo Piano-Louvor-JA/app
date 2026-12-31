@@ -74,6 +74,8 @@ export const useFundosMusicaisPlayerStore = defineStore('fundos-musicais-player'
   const playing = ref(false)
   const playlistScope = ref<FundoScope | null>(null)
   const playlistShuffled = ref(false)
+  /** Tocando pela liturgia: o "Vídeo automático" não entra, só a setinha do player projeta. */
+  const manualVideo = ref(false)
   const loopKey = ref<string | null>(null)
   const currentTime = ref(0)
   const duration = ref(0)
@@ -178,6 +180,7 @@ export const useFundosMusicaisPlayerStore = defineStore('fundos-musicais-player'
     playlistIndex = -1
     playlistScope.value = null
     playlistShuffled.value = false
+    manualVideo.value = false
     clearAudioElement()
     currentRelativePath = null
     playingKey.value = null
@@ -389,12 +392,14 @@ export const useFundosMusicaisPlayerStore = defineStore('fundos-musicais-player'
   async function toggleTrack(
     entry: FundoEntry,
     continuous?: { entries: FundoEntry[]; shuffled: boolean },
+    options?: { manualVideo?: boolean },
   ) {
     const key = previewKey(entry.scope, entry.fileName)
     if (playingKey.value === key && previewAudio) {
       await togglePause()
       return
     }
+    manualVideo.value = options?.manualVideo === true
     if (continuous) {
       setPlaylist(orderFrom(entry, continuous.entries, continuous.shuffled), entry.scope, continuous.shuffled)
     } else {
@@ -444,6 +449,7 @@ export const useFundosMusicaisPlayerStore = defineStore('fundos-musicais-player'
 
   async function playAll(entries: FundoEntry[], scope: FundoScope, shuffled = false) {
     if (entries.length === 0) return false
+    manualVideo.value = false
     const list = shuffled ? shuffleEntries(entries) : [...entries]
     setPlaylist(list, scope, shuffled)
     await playEntry(list[0]!)
@@ -515,6 +521,7 @@ export const useFundosMusicaisPlayerStore = defineStore('fundos-musicais-player'
     playing,
     playlistScope,
     playlistShuffled,
+    manualVideo,
     loopKey,
     currentTime,
     duration,

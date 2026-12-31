@@ -42,6 +42,9 @@ export default {
       interactionSoft: "М'які",
       interactionMist: "Імла",
       interactionNone: "Без переходу",
+      interactionSpeed: "Швидкість взаємодій",
+      interactionSlower: "Повільніше",
+      interactionFaster: "Швидше",
       preview: "Перегляд",
       previewHint:
         "Приклад того, як виглядатиме інтерфейс під час богослужінь.",

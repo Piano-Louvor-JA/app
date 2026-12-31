@@ -1409,7 +1409,7 @@ function createSourceWindow(loadUrl, title) {
     win.webContents.setAudioMuted(false)
     reserveControlBarSpace(win)
     hideYoutubeSidebar(win)
-    if (currentSourceCaptionsHidden) void remoteSetCaptionsHiddenSource(true)
+    if (currentSourceCaptionsHidden) void applyCaptionsHidden(true)
     // YouTube é SPA: reaplica após hidratação
     setTimeout(() => hideYoutubeSidebar(win), 800)
     setTimeout(() => hideYoutubeSidebar(win), 2000)
@@ -1417,7 +1417,11 @@ function createSourceWindow(loadUrl, title) {
 
   win.webContents.on('did-finish-load', onPageReady)
   win.webContents.on('did-navigate-in-page', onPageReady)
-  win.webContents.on('dom-ready', () => hideYoutubeSidebar(win))
+  win.webContents.on('dom-ready', () => {
+    hideYoutubeSidebar(win)
+    // Antes do load completo: a legenda desligada não pode piscar na abertura.
+    if (currentSourceCaptionsHidden) void applyCaptionsHidden(true)
+  })
 
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return
@@ -2429,7 +2433,7 @@ async function playableVideoInput(input) {
 }
 let currentSourceTitle = ''
 let currentSourceYoutubeId = null
-let currentSourceCaptionsHidden = false
+let currentSourceCaptionsHidden = true
 /** A página do YouTube pode ter legenda; a cópia baixada só quando veio com o `.vtt`. */
 let currentSourceHasCaptions = false
 
@@ -2440,7 +2444,7 @@ export async function openWebProjectionWindows(payload) {
   // Se ainda houver Bíblia/módulo no ar, o raise do overlay oculta de novo.
   audienceLayersSuppressed = false
   currentSourceYoutubeId = youtubeSourceId(input)
-  currentSourceCaptionsHidden = false
+  currentSourceCaptionsHidden = readCaptionsHidden()
   currentSourceHasCaptions = Boolean(currentSourceYoutubeId)
 
   effective = await playableVideoInput(effective)
@@ -2993,8 +2997,27 @@ export async function runVideoControlCommand(command) {
   return result === true
 }
 
-/** Caption visibility follows this player session and its captured mirrors. */
+/** Legenda do player: desligada por padrão; só volta ligada se a pessoa ligou no CC. */
+function readCaptionsHidden() {
+  try {
+    return readWorkspaceRecord('player-captions')?.enabled !== true
+  } catch { return true }
+}
+
+/** Escolha no CC (barra ou controle remoto): aplica e guarda para as próximas aberturas. */
 export async function remoteSetCaptionsHiddenSource(hidden) {
+  const state = await applyCaptionsHidden(hidden)
+  if (!state) return null
+  try {
+    writeWorkspaceRecord('player-captions', { enabled: !state.captionsHidden })
+  } catch (error) {
+    console.warn('[projection] não foi possível salvar a escolha da legenda:', error?.message || error)
+  }
+  return state
+}
+
+/** Caption visibility follows this player session and its captured mirrors. */
+async function applyCaptionsHidden(hidden) {
   if (!sourceWindow || sourceWindow.isDestroyed() || !currentSourceYoutubeId) return null
   try {
     const state = await sourceWindow.webContents.executeJavaScript(youtubeCaptionsScript(hidden === true), true)

@@ -335,6 +335,14 @@ export default {
     closeConfirmTitle: 'Deseja fechar essa música?',
     closeConfirmYes: 'Sim',
     closeConfirmNo: 'Não',
+    lyricsDialog: {
+      view: 'Ver letra',
+      copy: 'Copiar letra',
+      copyFailed: 'Não foi possível copiar',
+      loading: 'Carregando a letra…',
+      empty: 'Esta música não tem letra cadastrada.',
+      error: 'Não foi possível carregar a letra desta música.',
+    },
     actions: {
       sung: 'Cantado',
       instrumental: 'Playback',

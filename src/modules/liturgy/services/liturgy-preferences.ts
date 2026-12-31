@@ -31,6 +31,7 @@ import {
   clampMomentDurationMs,
   createLiturgyItemId,
   normalizeItemType,
+  normalizeTimerTool,
 } from './liturgy-item-helpers'
 import { normalizeTitleColor, sanitizeNotesHtml } from './rich-notes'
 import { normalizeCategoryAppearance, normalizeItemLook } from './liturgy-appearance'
@@ -99,6 +100,11 @@ function normalizeItem(raw: unknown): LiturgyItem | null {
       type === 'playlist'
         ? asString(source.playlistId).trim() || null
         : null,
+    ...(type === 'background_music'
+      ? { fundoKey: asString(source.fundoKey) || null, fundoTitle: asString(source.fundoTitle) }
+      : {}),
+    ...(type === 'announcement' ? { announcementId: asString(source.announcementId) || null } : {}),
+    ...(type === 'timers' ? { timerTool: normalizeTimerTool(source.timerTool) } : {}),
     startTime:
       type === 'category'
         ? normalizeLiturgyTimeHHmm(source.startTime)

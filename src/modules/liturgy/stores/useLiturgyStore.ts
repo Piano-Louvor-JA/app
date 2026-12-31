@@ -1120,7 +1120,7 @@ export const useLiturgyStore = defineStore('liturgy', () => {
       videoProjectionItemId.value = null
     }
     lastActionMessageKey.value = result.messageKey ?? null
-    if (result.ok) markItemDone(index)
+    if (result.ok && !result.stillOn) markItemDone(index)
   }
 
   /** Atualiza a duração de um item (ex.: vídeo local lido do arquivo no web). */
@@ -1271,7 +1271,7 @@ export const useLiturgyStore = defineStore('liturgy', () => {
       videoProjectionItemId.value = null
     }
     lastActionMessageKey.value = result.messageKey ?? null
-    if (result.ok) markItemDone(index)
+    if (result.ok && !result.stillOn) markItemDone(index)
   }
 
   /** Encerra projeção web da liturgia (header global / sync). */

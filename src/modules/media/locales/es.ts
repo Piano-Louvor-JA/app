@@ -333,6 +333,14 @@ export default {
     "closeConfirmTitle": "¿Desea cerrar esta canción?",
     "closeConfirmYes": "Sí",
     "closeConfirmNo": "No",
+    "lyricsDialog": {
+      "view": "Ver letra",
+      "copy": "Copiar letra",
+      "copyFailed": "No se pudo copiar",
+      "loading": "Cargando la letra…",
+      "empty": "Esta canción no tiene letra registrada.",
+      "error": "No se pudo cargar la letra de esta canción."
+    },
     "actions": {
       "sung": "Cantado",
       "instrumental": "Pista",

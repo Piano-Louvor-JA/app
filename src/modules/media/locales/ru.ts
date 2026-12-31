@@ -52,6 +52,14 @@ export default {
     "closeConfirmTitle": "Закрыть эту песню?",
     "closeConfirmYes": "Да",
     "closeConfirmNo": "Нет",
+    "lyricsDialog": {
+      "view": "Показать текст",
+      "copy": "Копировать текст",
+      "copyFailed": "Не удалось скопировать",
+      "loading": "Загрузка текста…",
+      "empty": "У этой песни нет текста.",
+      "error": "Не удалось загрузить текст этой песни."
+    },
     "actions": {
       "sung": "Вокал",
       "instrumental": "Фонограмма",

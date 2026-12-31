@@ -4,12 +4,14 @@ import {
   INTERNAL_FILE_TYPES,
   LITURGY_ITEM_TYPE_META,
   LITURGY_ITEM_TYPES,
+  LITURGY_TIMER_TOOLS,
   MOMENT_DURATION_MAX_MS,
   MOMENT_DURATION_MIN_MS,
   TYPES_WITHOUT_DURATION,
   type LiturgyItem,
   type LiturgyItemDraft,
   type LiturgyItemType,
+  type LiturgyTimerTool,
   type LiturgyMusicOption,
   type LiturgyBibleBookOption,
 } from '../types/liturgy'
@@ -186,6 +188,10 @@ const MEDIA_PLAY_DONE_TYPES: readonly LiturgyItemType[] = [
   'images',
   'pdf',
   'presentation',
+  'background_music',
+  'timers',
+  'sabbath_school',
+  'announcement',
 ]
 
 export function isLiturgyMediaPlayType(type: LiturgyItemType): boolean {
@@ -208,6 +214,10 @@ export function normalizeItemType(raw: unknown): LiturgyItemType | null {
     return raw as LiturgyItemType
   }
   return null
+}
+
+export function normalizeTimerTool(raw: unknown): LiturgyTimerTool | null {
+  return LITURGY_TIMER_TOOLS.find((tool) => tool === raw) ?? null
 }
 
 export function getSectionItemNumber(
@@ -273,6 +283,12 @@ export function isLiturgyItemDraftValid(draft: LiturgyItemDraft): boolean {
   }
   if (draft.type === 'music' && draft.musicId == null) return false
   if (draft.type === 'playlist' && !draft.playlistId?.trim()) return false
+  if (draft.type === 'background_music' && !draft.fundoKey) return false
+  if (draft.type === 'announcement' && !draft.announcementId) return false
+  if (draft.type === 'timers') {
+    if (!draft.timerTool) return false
+    if (draft.timerTool === 'countdown' && draft.durationMs <= 0) return false
+  }
   // Categoria é OPCIONAL (paridade web ff8b481): item pode viver na raiz da
   // timeline sem pai — quem porta a liturgia do classic não tem categoria
   // obrigatória e sem isso não conseguia editar/salvar.
@@ -364,6 +380,19 @@ export function buildLiturgyItemFromDraft(
       item.subtitle = ''
       item.notes = details || undefined
     }
+  }
+
+  if (type === 'background_music') {
+    item.fundoKey = draft.fundoKey ?? null
+    item.fundoTitle = draft.fundoTitle ?? ''
+  }
+
+  if (type === 'announcement') item.announcementId = draft.announcementId ?? null
+
+  if (type === 'timers') {
+    item.timerTool = draft.timerTool ?? null
+    // Só a contagem regressiva tem tempo definido.
+    if (item.timerTool !== 'countdown') item.durationMs = 0
   }
 
   if (type === 'verse') {
@@ -485,6 +514,10 @@ export function draftFromLiturgyItem(item: LiturgyItem): LiturgyItemDraft {
     scheduledRotationId:
       item.type === 'scheduled' ? (item.scheduledRotationId ?? null) : null,
     playlistId: item.type === 'playlist' ? (item.playlistId ?? null) : null,
+    fundoKey: item.type === 'background_music' ? (item.fundoKey ?? null) : null,
+    fundoTitle: item.type === 'background_music' ? (item.fundoTitle ?? '') : '',
+    timerTool: item.type === 'timers' ? (item.timerTool ?? null) : null,
+    announcementId: item.type === 'announcement' ? (item.announcementId ?? null) : null,
     startTime:
       item.type === 'category'
         ? (normalizeLiturgyTimeHHmm(item.startTime) ?? '')

@@ -343,6 +343,14 @@ export default {
     "closeConfirmTitle": "この曲を閉じますか？",
     "closeConfirmYes": "はい",
     "closeConfirmNo": "いいえ",
+    "lyricsDialog": {
+      "view": "歌詞を見る",
+      "copy": "歌詞をコピー",
+      "copyFailed": "コピーできませんでした",
+      "loading": "歌詞を読み込み中…",
+      "empty": "この曲には歌詞がありません。",
+      "error": "この曲の歌詞を読み込めませんでした。"
+    },
     "actions": {
       "sung": "歌声あり",
       "instrumental": "プレイバック",

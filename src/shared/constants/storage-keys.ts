@@ -32,6 +32,8 @@ export const USER_PREFERENCE_KEYS = {
   /** Cor de realce livre (#RRGGBB); ausente/null = usa o acento pronto de `accent`. */
   accentCustom: 'accentCustom',
   interaction: 'interaction',
+  /** Velocidade das interações (0 = mais lento, 50 = padrão, 100 = mais rápido). */
+  interactionSpeed: 'interactionSpeed',
   autoBrightness: 'autoBrightness',
   bibleSelectedVersion: 'bible.selectedVersionId',
   projectionSettings: 'projection.settings',
@@ -60,6 +62,8 @@ export const USER_PREFERENCE_KEYS = {
   liturgyState: 'liturgy.state',
   /** Aparência da lista da liturgia (linha da categoria e cor de cada tipo). */
   liturgyAppearance: 'liturgy.appearance',
+  /** Barra lateral da liturgia (resumo e notas) aberta; padrão: oculta. */
+  liturgySidebarOpen: 'liturgy.sidebarOpen',
   /** Logo da Casa Publicadora Brasileira (foto do canal no YouTube). */
   youtubeCpbLogo: 'youtube.cpbLogo',
   scheduledState: 'scheduled.state',

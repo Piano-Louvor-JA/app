@@ -182,6 +182,9 @@ export default {
       interactionSoft: "Miękkie",
       interactionMist: "Mgła",
       interactionNone: "Bez przejść",
+      interactionSpeed: "Szybkość interakcji",
+      interactionSlower: "Wolniej",
+      interactionFaster: "Szybciej",
       preview: "Podgląd",
       previewHint:
         "To przykład tego, jak będzie wyglądał Twój interfejs podczas prezentacji.",
