@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { GlassCard } from '@design-system/index'
@@ -10,6 +10,8 @@ const props = defineProps<{
   chapterTitle: string
   verses: Array<{ number: number; text: string }>
   selectedVerses: number[]
+  /** Resultado da busca por referência: destacado; o primeiro já vem selecionado. */
+  locatedVerses: number[]
   verseSearchQuery: string
   isLoading: boolean
   projection: BibleSelection
@@ -48,6 +50,38 @@ async function handleCopy() {
 
   emit('copy')
 }
+
+const scrollEl = ref<HTMLElement | null>(null)
+
+/** Traz o versículo para a área visível; só move a lista, nunca a página. */
+async function revealVerse(verseNumber: number | undefined, position: 'top' | 'nearest', focus = false) {
+  if (verseNumber == null) return
+  await nextTick()
+  const container = scrollEl.value
+  const verse = container?.querySelector<HTMLElement>(`#bible-verse-${verseNumber}`)
+  if (!container || !verse) return
+  // O foco acompanha o versículo: Enter confirma e as setas seguem dali.
+  if (focus || container.contains(document.activeElement)) verse.focus({ preventScroll: true })
+  const box = container.getBoundingClientRect()
+  const rect = verse.getBoundingClientRect()
+  const margin = 16
+  if (position === 'top' || rect.top < box.top) container.scrollTop += rect.top - box.top - margin
+  else if (rect.bottom > box.bottom) container.scrollTop += rect.bottom - box.bottom + margin
+}
+
+watch(
+  () => props.locatedVerses,
+  // Ao só voltar para a tela não toma o foco; depois de uma busca, sim.
+  (verses, previous) => void revealVerse(verses[0], 'top', previous !== undefined),
+  { immediate: true },
+)
+// Setas, teclado e passador: o versículo escolhido não some da lista.
+watch(
+  () => props.selectedVerses,
+  (verses) => {
+    if (verses.length === 1) void revealVerse(verses[0], 'nearest')
+  },
+)
 
 function isSelected(verseNumber: number): boolean {
   return props.selectedVerses.includes(verseNumber)
@@ -146,7 +180,10 @@ function isSelected(verseNumber: number): boolean {
       {{ t(copyFeedbackKey) }}
     </p>
 
-    <div class="bible-reader__scroll">
+    <div
+      ref="scrollEl"
+      class="bible-reader__scroll"
+    >
       <div
         v-if="isLoading"
         class="bible-reader__state"
@@ -164,6 +201,8 @@ function isSelected(verseNumber: number): boolean {
       <div
         v-else
         class="bible-reader__verses"
+        @keydown.up.exact.prevent="emit('previousVerse')"
+        @keydown.down.exact.prevent="emit('nextVerse')"
       >
         <button
           v-for="verse in verses"
@@ -171,7 +210,10 @@ function isSelected(verseNumber: number): boolean {
           :key="verse.number"
           type="button"
           class="bible-reader__verse"
-          :class="{ 'bible-reader__verse--active': isSelected(verse.number) }"
+          :class="{
+            'bible-reader__verse--active': isSelected(verse.number),
+            'bible-reader__verse--located': locatedVerses.includes(verse.number),
+          }"
           @click="emit('selectVerse', verse.number, $event)"
         >
           <span class="bible-reader__verse-num">{{ verse.number }}</span>
@@ -399,6 +441,12 @@ function isSelected(verseNumber: number): boolean {
   &:hover {
     opacity: 0.9;
     background: color-mix(in srgb, var(--ds-color-primary) 6%, transparent);
+  }
+
+  &--located {
+    opacity: 1;
+    background: color-mix(in srgb, var(--ds-color-primary) 8%, transparent);
+    border-left-color: color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
   }
 
   &--active {

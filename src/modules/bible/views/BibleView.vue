@@ -31,7 +31,7 @@ const {
   locationLabel,
   chapterTitle,
   verseEntries,
-  visibleVerseEntries,
+  locatedVerses,
   hasProjection,
   clearError,
   selectVersion,
@@ -141,7 +141,8 @@ function onSearchText(query: string) {
       <BibleVerseList
         class="bible-view__reader"
         :chapter-title="chapterTitle"
-        :verses="visibleVerseEntries"
+        :verses="verseEntries"
+        :located-verses="locatedVerses"
         :selected-verses="selectedVerses"
         :verse-search-query="verseSearchQuery"
         :is-loading="isLoadingVerses"

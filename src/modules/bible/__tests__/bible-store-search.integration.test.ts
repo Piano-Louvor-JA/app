@@ -74,7 +74,7 @@ describe('useBibleStore — busca de livros (SPEC R1/R2/R4)', () => {
     expect(applied).toBe(true)
     expect(store.selectedBookId).toBe(1)
     expect(store.selectedChapter).toBe(1)
-    expect(store.selectedVerses).toEqual([]) // nada pré-selecionado (ajuste PO)
+    expect(store.selectedVerses).toEqual([1]) // já vem no primeiro versículo da busca
     expect(store.bookSearchQuery).toBe('')
   })
 
@@ -87,7 +87,7 @@ describe('useBibleStore — busca de livros (SPEC R1/R2/R4)', () => {
     expect(await store.applyBookSearchReference()).toBe(true)
     expect(store.selectedBookId).toBe(66)
     expect(store.selectedChapter).toBe(1)
-    expect(store.selectedVerses).toEqual([]) // nada pré-selecionado (ajuste PO)
+    expect(store.selectedVerses).toEqual([1]) // já vem no primeiro versículo da busca
     // selectBook troca o filtro p/ o testamento do livro escolhido
     expect(store.testamentFilter).toBe('nt')
   })
@@ -110,7 +110,7 @@ describe('useBibleStore — busca de livros (SPEC R1/R2/R4)', () => {
     expect(applied).toBe(true)
     expect(store.selectedBookId).toBe(1)
     expect(store.selectedChapter).toBe(1)
-    expect(store.selectedVerses).toEqual([]) // nada pré-selecionado (ajuste PO)
+    expect(store.selectedVerses).toEqual([1]) // já vem no primeiro versículo da busca
     // query explícita não limpa bookSearchQuery do nav panel
     expect(store.bookSearchQuery).toBe('ap')
   })
@@ -130,56 +130,34 @@ describe('useBibleStore — busca de livros (SPEC R1/R2/R4)', () => {
     expect(await store.applyBookSearchReference('genesis 1:1\u20134, 6')).toBe(true)
     expect(store.selectedBookId).toBe(1)
     expect(store.selectedChapter).toBe(1)
-    expect(store.selectedVerses).toEqual([]) // nada pré-selecionado (ajuste PO)
+    expect(store.selectedVerses).toEqual([1]) // já vem no primeiro versículo da busca
   })
 
-  it('R4+: após 1-shot, visibleVerseEntries mostra SÓ os versículos da referência', async () => {
+  it('após a busca, o capítulo inteiro fica à mão e o versículo achado é destacado', async () => {
     const store = useBibleStore()
     await store.bootstrap()
+    store.verseSearchQuery = 'texto antigo'
     await store.applyBookSearchReference('genesis 1:1-4, 6')
 
-    expect(store.visibleVerseEntries.map((e) => e.number)).toEqual([1, 2, 3, 4, 6])
-    // ajuste PO: nada pré-selecionado — operador escolhe e navega no filtro
-    expect(store.selectedVerses).toEqual([])
+    expect(store.verseEntries.length).toBe(31)
+    expect(store.locatedVerses).toEqual([1, 2, 3, 4, 6])
+    expect(store.selectedVerses).toEqual([1]) // já vem no primeiro versículo da busca
 
-    // troca de capítulo limpa o filtro → lista completa volta
     await store.selectChapter(2)
-    expect(store.visibleVerseEntries.length).toBe(31)
-    expect(store.visibleVerseEntries.map((e) => e.number)).toEqual(
-      Array.from({ length: 31 }, (_, i) => i + 1),
-    )
+    expect(store.locatedVerses).toEqual([])
   })
 
-  it('R4+: sem versículos na referência, lista não é filtrada', async () => {
+  it('caso real: busca um versículo e segue para o próximo sem refazer a busca', async () => {
     const store = useBibleStore()
     await store.bootstrap()
-    await store.applyBookSearchReference('genesis 2')
-    expect(store.visibleVerseEntries.length).toBe(31)
-  })
-
-  it('R4+: navegação com filtro ativo fica restrita aos versículos renderizados', async () => {
-    const store = useBibleStore()
-    await store.bootstrap()
-    await store.applyBookSearchReference('genesis 1:1-4, 6')
-    expect(store.selectedVerses).toEqual([])
-
-    // operador seleciona o primeiro → setas percorrem SÓ o filtro (1→2→3→4→6)
-    store.selectVerse(1)
+    await store.applyPassage(1, 20, [8, 9, 12])
+    // Já vem no primeiro, pronto para projetar.
+    expect(store.selectedVerses).toEqual([8])
+    expect(store.projection.verses).toEqual([8])
     await store.goToAdjacentVerse(1)
-    expect(store.selectedVerses).toEqual([2])
-    await store.goToAdjacentVerse(1)
-    await store.goToAdjacentVerse(1)
-    expect(store.selectedVerses).toEqual([4])
-    await store.goToAdjacentVerse(1)
-    expect(store.selectedVerses).toEqual([6]) // pulou o 5 (não renderizado)
-
-    // volta: 6→4, e no limite 1 não sai do filtro
+    expect(store.selectedVerses).toEqual([9])
     await store.goToAdjacentVerse(-1)
-    expect(store.selectedVerses).toEqual([4])
-    await store.clearSelection()
-    store.selectVerse(1)
     await store.goToAdjacentVerse(-1)
-    expect(store.selectedVerses).toEqual([1])
-    expect(store.visibleVerseEntries.map((e) => e.number)).toEqual([1, 2, 3, 4, 6])
+    expect(store.selectedVerses).toEqual([7])
   })
 })
