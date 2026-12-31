@@ -140,6 +140,8 @@ export default {
       "clearTime": "Clear",
       "pickStart": "Set start",
       "pickEnd": "Set end",
+      "showPanel": "Show summary and notes",
+      "hidePanel": "Hide summary and notes",
       "startCountdown": "Start countdown",
       "stopCountdown": "Stop countdown"
     },

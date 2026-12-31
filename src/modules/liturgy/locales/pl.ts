@@ -140,6 +140,8 @@ export default {
       "clearTime": "Wyczyść",
       "pickStart": "Ustaw początek",
       "pickEnd": "Ustaw koniec",
+      "showPanel": "Pokaż podsumowanie i notatki",
+      "hidePanel": "Ukryj podsumowanie i notatki",
       "startCountdown": "Rozpocznij odliczanie",
       "stopCountdown": "Zatrzymaj odliczanie"
     },

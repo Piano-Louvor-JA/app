@@ -80,6 +80,8 @@ export default {
       "clearTime": "Temizle",
       "pickStart": "Başlangıcı ayarla",
       "pickEnd": "Bitişi ayarla",
+      "showPanel": "Özeti ve notları göster",
+      "hidePanel": "Özeti ve notları gizle",
       "startCountdown": "Geri sayımı başlat",
       "stopCountdown": "Geri sayımı durdur"
     },

@@ -60,6 +60,8 @@ export const USER_PREFERENCE_KEYS = {
   liturgyState: 'liturgy.state',
   /** Aparência da lista da liturgia (linha da categoria e cor de cada tipo). */
   liturgyAppearance: 'liturgy.appearance',
+  /** Barra lateral da liturgia (resumo e notas) aberta; padrão: oculta. */
+  liturgySidebarOpen: 'liturgy.sidebarOpen',
   /** Logo da Casa Publicadora Brasileira (foto do canal no YouTube). */
   youtubeCpbLogo: 'youtube.cpbLogo',
   scheduledState: 'scheduled.state',

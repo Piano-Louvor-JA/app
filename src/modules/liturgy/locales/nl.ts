@@ -140,6 +140,8 @@ export default {
       "clearTime": "Wissen",
       "pickStart": "Start instellen",
       "pickEnd": "Einde instellen",
+      "showPanel": "Overzicht en notities tonen",
+      "hidePanel": "Overzicht en notities verbergen",
       "startCountdown": "Aftellen starten",
       "stopCountdown": "Aftellen stoppen"
     },

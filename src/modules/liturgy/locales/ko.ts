@@ -80,6 +80,8 @@ export default {
       "clearTime": "지우기",
       "pickStart": "시작 설정",
       "pickEnd": "종료 설정",
+      "showPanel": "요약과 메모 표시",
+      "hidePanel": "요약과 메모 숨기기",
       "startCountdown": "카운트다운 시작",
       "stopCountdown": "카운트다운 정지"
     },

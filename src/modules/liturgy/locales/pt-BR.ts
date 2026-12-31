@@ -140,6 +140,8 @@ export default {
       "clearTime": "Limpar",
       "pickStart": "Definir início",
       "pickEnd": "Definir fim",
+      "showPanel": "Mostrar resumo e notas",
+      "hidePanel": "Ocultar resumo e notas",
       "startCountdown": "Iniciar contagem regressiva",
       "stopCountdown": "Parar contagem"
     },

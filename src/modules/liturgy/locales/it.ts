@@ -140,6 +140,8 @@ export default {
       "clearTime": "Cancella",
       "pickStart": "Imposta inizio",
       "pickEnd": "Imposta fine",
+      "showPanel": "Mostra riepilogo e note",
+      "hidePanel": "Nascondi riepilogo e note",
       "startCountdown": "Avvia conto alla rovescia",
       "stopCountdown": "Ferma conto"
     },

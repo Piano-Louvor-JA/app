@@ -68,6 +68,8 @@ export default {
       "clearTime": "Очистить",
       "pickStart": "Установить начало",
       "pickEnd": "Установить окончание",
+      "showPanel": "Показать сводку и заметки",
+      "hidePanel": "Скрыть сводку и заметки",
       "startCountdown": "Запустить обратный отсчёт",
       "stopCountdown": "Остановить отсчёт"
     },

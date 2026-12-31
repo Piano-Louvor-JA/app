@@ -80,6 +80,8 @@ export default {
       "clearTime": "清除",
       "pickStart": "设定开始",
       "pickEnd": "设定结束",
+      "showPanel": "显示摘要和备注",
+      "hidePanel": "隐藏摘要和备注",
       "startCountdown": "开始倒计时",
       "stopCountdown": "停止倒计时"
     },

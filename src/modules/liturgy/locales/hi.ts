@@ -80,6 +80,8 @@ export default {
       "clearTime": "मिटाएँ",
       "pickStart": "प्रारंभ सेट करें",
       "pickEnd": "समाप्ति सेट करें",
+      "showPanel": "सारांश और नोट्स दिखाएँ",
+      "hidePanel": "सारांश और नोट्स छिपाएँ",
       "startCountdown": "काउंटडाउन प्रारंभ",
       "stopCountdown": "काउंटडाउन रोकें"
     },

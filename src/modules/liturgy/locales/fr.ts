@@ -68,6 +68,8 @@ export default {
       "clearTime": "Effacer",
       "pickStart": "Définir le début",
       "pickEnd": "Définir la fin",
+      "showPanel": "Afficher le résumé et les notes",
+      "hidePanel": "Masquer le résumé et les notes",
       "startCountdown": "Démarrer le compte à rebours",
       "stopCountdown": "Arrêter le compte à rebours"
     },

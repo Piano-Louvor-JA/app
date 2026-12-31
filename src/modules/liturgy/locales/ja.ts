@@ -80,6 +80,8 @@ export default {
       "clearTime": "クリア",
       "pickStart": "開始を設定",
       "pickEnd": "終了を設定",
+      "showPanel": "概要とメモを表示",
+      "hidePanel": "概要とメモを隠す",
       "startCountdown": "カウントダウン開始",
       "stopCountdown": "カウントダウン停止"
     },

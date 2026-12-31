@@ -88,6 +88,8 @@ export default {
       "clearTime": "مسح",
       "pickStart": "تحديد البداية",
       "pickEnd": "تحديد النهاية",
+      "showPanel": "إظهار الملخص والملاحظات",
+      "hidePanel": "إخفاء الملخص والملاحظات",
       "startCountdown": "بدء العد التنازلي",
       "stopCountdown": "إيقاف العد"
     },
