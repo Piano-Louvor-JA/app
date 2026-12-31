@@ -51,6 +51,7 @@ import {
   type RandomAudioSource,
   type RandomDisplayConfig,
   type RandomDrawMode,
+  type RandomJoinInfo,
   type RandomModePool,
   type RandomRuntimeState,
   type RandomSessionState,
@@ -107,6 +108,8 @@ export const useRandomStore = defineStore('random', () => {
   const activePool = computed(() => activeModePool(session.value))
 
   const available = computed(() => activePool.value.available)
+  /** Lista de nomes, mesmo com o modo Números ativo (cadastro online). */
+  const namesPool = computed(() => session.value.names)
   const drawn = computed(() => activePool.value.drawn)
 
   const undrawn = computed(() =>
@@ -254,6 +257,27 @@ export const useRandomStore = defineStore('random', () => {
     return true
   }
 
+  /** Cadastro online: entra e sai da lista de nomes em qualquer modo. */
+  function applyOnlineNames(add: readonly string[], remove: readonly string[]) {
+    if (add.length === 0 && remove.length === 0) return
+    const gone = new Set(remove)
+    const kept = session.value.names.available.filter((name) => !gone.has(name))
+    session.value = {
+      ...session.value,
+      names: {
+        ...session.value.names,
+        available: mergeUniqueNames(kept, add).next,
+      },
+    }
+    persistSession()
+  }
+
+  /** Mostra (ou tira) o QR Code do cadastro online na projeção. */
+  function setJoin(join: RandomJoinInfo | null) {
+    runtime.value = { ...runtime.value, join }
+    syncRuntime()
+  }
+
   function removeAvailable(index: number) {
     if (index < 0 || index >= available.value.length) return
     const next = [...available.value]
@@ -357,6 +381,7 @@ export const useRandomStore = defineStore('random', () => {
     runtime.value = {
       ...runtime.value,
       isDrawing: true,
+      join: null,
     }
     syncRuntime()
 
@@ -573,7 +598,7 @@ export const useRandomStore = defineStore('random', () => {
     isProjecting.value = false
     projectingTvsOnly.value = false
     inAppPreview.value = false
-    runtime.value = { ...runtime.value, projecting: false }
+    runtime.value = { ...runtime.value, projecting: false, join: null }
     stopProjectionWatch()
     closeProjectionModule()
     syncRuntime()
@@ -598,6 +623,7 @@ export const useRandomStore = defineStore('random', () => {
     hydrated,
     rangeError,
     available,
+    namesPool,
     drawn,
     undrawn,
     canDraw,
@@ -609,6 +635,8 @@ export const useRandomStore = defineStore('random', () => {
     setNumberMax,
     setDraftName,
     addName,
+    applyOnlineNames,
+    setJoin,
     removeAvailable,
     clearAvailable,
     removeDrawn,

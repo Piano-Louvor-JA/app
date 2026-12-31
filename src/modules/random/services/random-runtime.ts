@@ -1,6 +1,7 @@
 import {
   DEFAULT_RANDOM_RUNTIME,
   type RandomDrawMode,
+  type RandomJoinInfo,
   type RandomRuntimeState,
 } from '../types/random'
 
@@ -22,6 +23,18 @@ function asMode(value: unknown): RandomDrawMode {
   return value === 'numbers' ? 'numbers' : 'names'
 }
 
+function asJoin(value: unknown): RandomJoinInfo | null {
+  if (!value || typeof value !== 'object') return null
+  const source = value as Record<string, unknown>
+  const url = asString(source.url, '')
+  if (!/^https?:\/\//i.test(url)) return null
+  return {
+    url,
+    title: asString(source.title, ''),
+    count: typeof source.count === 'number' ? source.count : 0,
+  }
+}
+
 export function normalizeRandomRuntime(raw: unknown): RandomRuntimeState {
   if (!raw || typeof raw !== 'object') {
     return { ...DEFAULT_RANDOM_RUNTIME, drawn: [] }
@@ -35,6 +48,7 @@ export function normalizeRandomRuntime(raw: unknown): RandomRuntimeState {
     projecting: source.projecting === true,
     drawn: asStringArray(source.drawn),
     mode: asMode(source.mode),
+    join: asJoin(source.join),
   }
 }
 

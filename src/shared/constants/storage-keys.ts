@@ -55,6 +55,8 @@ export const USER_PREFERENCE_KEYS = {
   announcementsState: 'announcements.state',
   randomConfig: 'random.config',
   randomSession: 'random.session',
+  /** Cadastro online do Sorteio (código, chave do organizador e inscritos). Local: não sincroniza. */
+  randomOnline: 'random.online',
   liturgyState: 'liturgy.state',
   /** Aparência da lista da liturgia (linha da categoria e cor de cada tipo). */
   liturgyAppearance: 'liturgy.appearance',
