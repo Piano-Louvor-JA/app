@@ -94,6 +94,11 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="2.2.0" date="2026-12-31">
+      <description>
+        <p>Online raffle registration by QR code, liturgy items for background music, timers, Sabbath School and announcements, Bible search that keeps the whole chapter, view and copy lyrics, community moderation, lyrics editor tour, and Windows startup and catalog refresh fixes.</p>
+      </description>
+    </release>
     <release version="2.1.0" date="2026-12-17">
       <description>
         <p>Background videos for background music, category and item appearance with logos in the liturgy, reminder to review title and notes when changing an item's content, cleaner liturgy rows, floating player in the editor and community, terms of use in Settings, and packaging fixes.</p>
