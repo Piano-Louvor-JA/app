@@ -11,13 +11,14 @@
  * 3. O popup do Google abre e é imediatamente encerrado com
  *    `auth/unauthorized-domain` → o modal de login "fecha rapidinho" e não
  *    autentica. Em dev (`http://127.0.0.1:5173`) o mesmo problema existe:
- *    `authorizedDomains` tem `localhost`, mas NÃO `127.0.0.1`.
+ *    `authorizedDomains` tem `localhost` (host canônico do loopback).
  *
  * Solução (mesma família do web): servir o `dist/` por loopback
- * `http://127.0.0.1:<porta>` no processo main e carregar a janela por lá —
- * origem http válida e autorizável no console do Firebase (127.0.0.1).
+ * `http://localhost:<porta>` no processo main e carregar a janela por lá —
+ * origem http válida e autorizável no console do Firebase (localhost).
  */
 import http from "node:http";
+import { EventEmitter } from "node:events";
 import { promises as fsPromises } from "node:fs";
 import path from "node:path";
 
@@ -54,13 +55,55 @@ function resolveDistFile(distDir, urlPath) {
   return filePath;
 }
 
+/** Resolve o arquivo do dist (ou SPA fallback). Retorna { filePath } ou null (sem index). */
+async function locateDistFile(distDir, rawUrl) {
+  const urlPath = (rawUrl || "/").split("?")[0];
+  let filePath = resolveDistFile(distDir, urlPath === "/" ? "/index.html" : urlPath);
+  let stat = filePath ? await fsPromises.stat(filePath).catch(() => null) : null;
+  if (!stat || stat.isDirectory()) {
+    filePath = path.join(distDir, "index.html");
+    stat = await fsPromises.stat(filePath).catch(() => null);
+    if (!stat) return null;
+  }
+  return filePath;
+}
+
+const RESPONSE_HEADERS = { "cache-control": "no-cache", "x-content-type-options": "nosniff" };
+
 /**
- * Sobe o server loopback. Resolve com { url, server } ou rejeita.
- * A porta é efêmera (0) — o SO escolhe uma livre; 127.0.0.1 nunca expõe rede.
+ * Handler Fetch (Request → Response) p/ `session.protocol.handle('http', …)`.
+ * Usado quando a porta preferida está ocupada: a origem http://localhost:<preferida>
+ * é preservada SEM bind TCP — IndexedDB/localStorage seguem na mesma origem.
+ */
+export function createRendererHandler(distDir, logger = console) {
+  return async function handle(request) {
+    try {
+      const filePath = await locateDistFile(distDir, new URL(request.url).pathname);
+      if (!filePath) return new Response("dist/index.html não encontrado", { status: 404 });
+      const data = await fsPromises.readFile(filePath);
+      return new Response(data, {
+        status: 200,
+        headers: {
+          ...RESPONSE_HEADERS,
+          "content-type": MIME[path.extname(filePath).toLowerCase()] ?? "application/octet-stream",
+        },
+      });
+    } catch {
+      logger.error?.("[renderer-server] erro ao servir arquivo");
+      return new Response("erro interno", { status: 500 });
+    }
+  };
+}
+
+/**
+ * Sobe o server loopback. Resolve com { url, server, inProcess?, handle? } ou rejeita.
+ * Porta preferida 43000; se ocupada, mantém a MESMA origem servida in-process
+ * (`inProcess: true` + `handle`; o main registra via session.protocol.handle).
+ * Host localhost = loopback, nunca expõe rede.
  */
 export function startRendererServer(distDir, logger = console) {
   return new Promise((resolve, reject) => {
-    const server = http.createServer(async (req, res) => {
+    const requestListener = async (req, res) => {
       try {
         const urlPath = (req.url || "/").split("?")[0];
         let filePath = resolveDistFile(distDir, urlPath === "/" ? "/index.html" : urlPath);
@@ -91,28 +134,109 @@ export function startRendererServer(distDir, logger = console) {
         res.writeHead(500, { "content-type": "text/plain" });
         res.end("erro interno");
       }
-    });
+    };
 
     // Porta FIXA (43000): IndexedDB/localStorage são particionados por origem
     // (host:porta) — porta efêmera trocaria a origem a cada boot e a sessão
-    // do Firebase se perderia. Se ocupada, cai pra efêmera (auth ainda funciona;
-    // só a sessão persistida da porta anterior é que não restaura).
+    // do Firebase se perderia.
+    //
+    // G16 — determinismo de família do loopback: NUNCA resolver hostname para
+    // bind (a ordem de `localhost` varia por SO/glibc/hosts). Bind explícito
+    // 127.0.0.1 (primário) + ::1 (secundário) na porta preferida; a URL segue
+    // http://localhost:<porta> (hostname é o que o Firebase valida — G15).
+    // EADDRINUSE em QUALQUER família → fecha o bind parcial (aguardando o close
+    // efetivo) e serve in-process na MESMA origem. ::1 ausente → só IPv4.
+    // Porta 0 (somente teste) → só IPv4, porta vinda de address().
     const PREFERRED_PORT = Number(process.env.LOUVORJA_RENDERER_PORT ?? 43000);
-    server.once("error", function onEaddr(err) {
-      if (err.code === "EADDRINUSE") {
-        server.listen(0, LOOPBACK_HOST, onListening);
-      } else {
+
+    const listenOn = (srv, port, host) =>
+      new Promise((ok, fail) => {
+        const onErr = (err) => fail(err);
+        srv.once("error", onErr);
+        srv.listen(port, host, () => {
+          srv.removeListener("error", onErr);
+          ok();
+        });
+      });
+
+    // Fecha de forma efetiva (resolve só após o fim do bind). Sem bind ativo → imediato.
+    const closeServer = (srv) =>
+      new Promise((ok) => {
+        if (!srv.listening) return ok();
+        srv.close(() => ok());
+      });
+
+    const inProcess = (reason) => {
+      // Origem = esquema+host+porta. Outra porta = IndexedDB/localStorage novos
+      // (catálogo/prefs invisíveis). Mantém http://localhost:<preferida> servido
+      // in-process pelo main (session.protocol.handle) — sem bind TCP.
+      const origin = `http://${LOOPBACK_HOST}:${PREFERRED_PORT}`;
+      const stub = Object.assign(new EventEmitter(), {
+        close(cb) {
+          stub.emit("close");
+          cb?.();
+        },
+      });
+      logger.log?.(`[renderer-server] porta ${PREFERRED_PORT} ocupada (${reason}) — origem preservada in-process em ${origin}`);
+      resolve({
+        url: origin,
+        server: stub,
+        inProcess: true,
+        handle: createRendererHandler(distDir, logger),
+      });
+    };
+
+    (async () => {
+      const primary = http.createServer(requestListener);
+      try {
+        await listenOn(primary, PREFERRED_PORT, "127.0.0.1");
+      } catch (err) {
+        await closeServer(primary);
+        if (err.code === "EADDRINUSE") return inProcess("127.0.0.1");
         logger.error?.("[renderer-server] falhou:", err.message);
-        reject(err);
+        return reject(err);
       }
-    });
-    function onListening() {
-      const { port } = server.address();
+      const port = primary.address().port;
+      const servers = [primary];
+
+      if (PREFERRED_PORT !== 0) {
+        const secondary = http.createServer(requestListener);
+        try {
+          await listenOn(secondary, port, "::1");
+          servers.push(secondary);
+        } catch (err) {
+          await closeServer(secondary);
+          if (err.code === "EADDRINUSE") {
+            // Bind parcial IPv4 fechado ANTES de resolver (invariante G15: sem bind TCP).
+            await closeServer(primary);
+            return inProcess("::1");
+          }
+          if (err.code !== "EAFNOSUPPORT" && err.code !== "EADDRNOTAVAIL") {
+            await closeServer(primary);
+            logger.error?.("[renderer-server] falhou:", err.message);
+            return reject(err);
+          }
+          // ::1 inexistente neste ambiente — segue só IPv4.
+        }
+      }
+
+      // Objeto `server` composto: close(cb) fecha todos os binds; address() = primário.
+      const composite = Object.assign(new EventEmitter(), {
+        address: () => primary.address(),
+        close(cb) {
+          Promise.all(servers.map(closeServer)).then(() => {
+            composite.emit("close");
+            cb?.();
+          });
+        },
+        get listening() {
+          return primary.listening;
+        },
+      });
       const url = `http://${LOOPBACK_HOST}:${port}`;
       logger.log?.(`[renderer-server] dist/ servido em ${url}`);
-      resolve({ url, server });
-    }
-    server.listen(PREFERRED_PORT, LOOPBACK_HOST, onListening);
+      resolve({ url, server: composite });
+    })();
   });
 }
 

@@ -8,6 +8,12 @@ const AUTH = `localStorage.setItem('eula_accepted_v1', 'true');
   localStorage.setItem('louvorja.custom.auth', JSON.stringify({
     token: 'e2e-token', user: { id_user: 1 },
   }));
+  // 1º acesso abre o tour (aria-modal) e, em seguida, o seletor de layout.
+  // Diálogo modal faz os atalhos globais recuarem; este smoke cobre o editor já visitado.
+  localStorage.setItem('user_data', JSON.stringify({
+    'editorTour.v1': { seenAt: 1 },
+    'media.editorLayoutChosen': true,
+  }));
   const rs = () => document.getElementById('boot-splash')?.remove();
   rs(); document.addEventListener('DOMContentLoaded', rs);`
 
@@ -61,16 +67,13 @@ test.describe('Comunidade — atalhos de teclado do editor de letras', () => {
   test('Ctrl+N cria nova estrofe e Ctrl+L alterna o painel de letra', async ({ page }) => {
     await page.goto('/media/editor', { waitUntil: 'domcontentloaded' })
 
-    // O editor passou a listar coletâneas e músicas em comboboxes fechados.
-    // Os itens só entram no DOM depois de abrir cada popover.
-    await page.getByTestId('collection-select').click()
-    await expect(page.getByTestId('collection-popover')).toBeVisible()
-    await page.locator('.editor__list-item').first().click()
-    await page.getByTestId('music-select').click()
-    await expect(page.getByTestId('music-popover')).toBeVisible()
-    await page.locator('.editor__list-item').first().click()
+    // F2 v1.2.0: a lateral lista coleção → músicas; clicar na coleção expande, clicar na música abre.
+    await page.getByTestId('aside-collection-9').click()
+    await page.getByTestId('aside-music-71').click()
     await expect(page.locator('.editor__lyric-pane')).toBeVisible()
     await expect(page.getByTestId('add-stanza-btn')).toBeVisible()
+    await expect(page.getByTestId('editor-tour-popover')).toHaveCount(0)
+    await expect(page.getByTestId('editor-layout-chooser')).toHaveCount(0)
 
     const count = () => page.locator('.editor__lyric-item').count()
     const before = await count()

@@ -148,6 +148,30 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/check-paridade.mjs
 
+  # SPEC editor-tour-guia v1.1.0 D11/RF-30: o guia embutido é snapshot do site fixado por lock.
+  # PR -> main: BLOQUEIA se o lock divergir do site (staging). PR -> staging: só avisa (rede instável).
+  guide-upstream:
+    name: Guia do editor ↔ site (guide:check-upstream)
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck]
+    continue-on-error: ${{ github.base_ref != 'main' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Comparar lock do guia com o site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # PR -> main compara com o staging do site; PR -> staging compara com o SHA do próprio lock.
+          if [[ "$BASE_REF" == "main" ]]; then
+            node scripts/guide-sync.mjs --check --ref staging
+          else
+            node scripts/guide-sync.mjs --check
+          fi
+
   regression-gate:
     name: Regression Gate (suite completa + type-check + build)
     runs-on: ubuntu-latest

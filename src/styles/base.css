@@ -36,6 +36,7 @@
   --ds-history-nav-height: 36px;
   --ds-minimized-bar-height: 40px;
   --ds-header-height: 5rem;
+  --ds-editor-head-btn-height: 2.25rem;
   --app-titlebar-height: 0px;
   /* Zoom da UI (useUiZoom). Compensa 100vh quando CSS zoom ≠ 1. */
   --ui-zoom: 1;

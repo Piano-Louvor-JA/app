@@ -75,9 +75,14 @@ async function downloadDiagnosticsJson() {
 
 contextBridge.exposeInMainWorld('__louvorjaDiag', downloadDiagnosticsJson)
 
+// Fase preload: marcada ao executar o preload (antes de qualquer renderer).
+ipcRenderer.send('log:phase', 'preload', { t: Math.round(performance.now()) })
+
 contextBridge.exposeInMainWorld('louvorja', {
   platform: process.platform,
   isElectron: true,
+  // Fases renderer/first-paint/vue-mount → main.log (sem payload livre).
+  reportBootPhase: (phase, detail) => ipcRenderer.send('log:phase', phase, detail),
   // Consulta pós-aceite do EULA (dialog read-only versionado no main).
   eula: {
     open: (locale) => ipcRenderer.invoke('eula:open', typeof locale === 'string' && locale ? locale : null),
