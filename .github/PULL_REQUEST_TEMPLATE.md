@@ -22,7 +22,7 @@
 
 ### Pós-mudança (após implementação)
 - `npm run test:regression -- --compare` rodado: **SIM / NÃO**
-- Testes passing: **X / Y** (deve ser ≥ baseline)
+- Testes passing: **X / Y** (nenhum falhando; queda no total só com remoção justificada)
 - Type-check: **OK / FALHOU**
 - Build: **OK / FALHOU**
 

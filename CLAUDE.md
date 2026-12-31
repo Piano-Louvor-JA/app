@@ -91,12 +91,11 @@ Nunca commitar `.env`/`.env.prod` nem copiar seus valores.
 ## Testes e CI
 
 - Testes Vitest em `__tests__/` ao lado do código, com ambiente jsdom, setup em `vitest.setup.ts` e timeout de 30 s. E2E em `e2e/`.
-- Cobertura: o `vitest.config.ts` exige 100%. No CI, o caminho da `staging` (PR com base `staging` e push/dispatch em `refs/heads/staging`) usa limite de 50%; `main`, tags e o resto usam 100%.
+- **Suíte essencial:** não há meta de cobertura. Teste novo só para o que protege o usuário (dados, Bíblia por idioma, projeção/palco, player, downloads, atualização, login) ou reproduz um bug real. Não crie teste para subir percentual, repetir outro ou fixar detalhe visual.
 - **Jobs do CI (`ci.yml`):**
-  - `validate-source`, `lint`, `typecheck`, `coverage`, `build`, `unit-tests`, `paridade`;
-  - `regression-gate`, que falha se diminuir o número de testes passando;
+  - `validate-source`, `lint`, `typecheck`, `build`, `unit-tests`, `paridade`;
   - `e2e-tests`, que não roda em PR para `staging`;
-  - `release-validation`, que empacota com as três últimas versões major do Electron;
+  - `release-validation`, que empacota com as três últimas versões major do Electron, só na promoção para `main`, na `main` e em execução manual;
   - `pr-pre-review` e `quality-gate`, que agregam os demais. O `Quality Gate` é o check obrigatório.
 - Há ainda os workflows `codeql.yml`, `security.yml` (gitleaks) e `codex-review-gate.yml`.
 - Para provar que um fix chegou ao artefato, faça grep da string (mensagem/i18n) dentro do `app.asar` gerado, não no fonte.

@@ -9,7 +9,7 @@
  *
  * Guarda baseline em .regression-baseline.json na raiz do repo.
  * O gate CI falha se:
- *   - total de testes passing diminuiu
+ *   - algum teste falhou (queda no total é só aviso)
  *   - type-check falhou
  *   - build falhou
  */
@@ -134,8 +134,8 @@ function cmdCompare() {
 
   if (baseline.tests.passed != null && current.tests.passed != null) {
     if (current.tests.passed < baseline.tests.passed) {
-      regressao = true
-      msgs.push(`REGRESSÃO: testes passing caíram de ${baseline.tests.passed} → ${current.tests.passed}`)
+      // Só aviso: remover teste redundante é permitido (suíte essencial).
+      msgs.push(`AVISO: testes passing caíram de ${baseline.tests.passed} → ${current.tests.passed}`)
     } else {
       msgs.push(`OK: testes passing ${baseline.tests.passed} → ${current.tests.passed}`)
     }
