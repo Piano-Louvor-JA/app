@@ -343,6 +343,14 @@ export default {
     "closeConfirmTitle": "关闭这首歌曲？",
     "closeConfirmYes": "是",
     "closeConfirmNo": "否",
+    "lyricsDialog": {
+      "view": "查看歌词",
+      "copy": "复制歌词",
+      "copyFailed": "无法复制",
+      "loading": "正在加载歌词…",
+      "empty": "这首歌没有歌词。",
+      "error": "无法加载这首歌的歌词。"
+    },
     "actions": {
       "sung": "含人声",
       "instrumental": "伴奏",

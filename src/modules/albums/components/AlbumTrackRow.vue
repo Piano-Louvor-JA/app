@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import MusicLyricsButton from '@shared/components/MusicLyricsButton.vue'
 import MusicTrackActions from '@shared/components/MusicTrackActions.vue'
 import type { AlbumTrack } from '../types/albums'
 
@@ -125,6 +126,7 @@ function playSungFromRow() {
     </span>
 
     <div class="album-track-row__actions">
+      <MusicLyricsButton :music-id="track.musicId" :track-name="track.name" />
       <button
         type="button"
         class="album-track-row__suggest-edit"

@@ -182,6 +182,9 @@ export default {
       interactionSoft: "ناعم",
       interactionMist: "ضبابي",
       interactionNone: "بدون انتقال",
+      interactionSpeed: "سرعة التفاعلات",
+      interactionSlower: "أبطأ",
+      interactionFaster: "أسرع",
       preview: "معاينة",
       previewHint:
         "هذا مثال لكيفية ظهور واجهتك أثناء العروض.",

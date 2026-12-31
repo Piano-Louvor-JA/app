@@ -61,6 +61,7 @@ import {
   raiseAudienceAboveBase,
   raiseContentAboveBase,
 } from "./projection-base.mjs";
+import { pickWarmWindows } from "./projection-warm-pool.mjs";
 import {
   createSharedProjectionLayout,
   isSharedProjectionUrl,
@@ -764,21 +765,9 @@ function attachProjectionWindowHandlers(parentWindow) {
         : []
     if (shows.length === 0) return false
 
-    const available = warmPool.filter(
-      (item) => !item.win.isDestroyed() && standbyReady.has(item.win),
-    )
-    /** @type {{ item: (typeof available)[number], show: { monitorId?: unknown, fullscreen?: unknown, layout?: unknown } }[]} */
-    const assigned = []
-    const taken = new Set()
-    for (const show of shows) {
-      const layout = show?.layout === "return" ? "return" : "audience"
-      const index = available.findIndex(
-        (item, itemIndex) => !taken.has(itemIndex) && item.layout === layout,
-      )
-      if (index < 0) return false
-      taken.add(index)
-      assigned.push({ item: available[index], show })
-    }
+    const picked = pickWarmWindows(warmPool, shows, (win) => standbyReady.has(win))
+    if (!picked) return false
+    const assigned = picked.map((item, index) => ({ item, show: shows[index] }))
 
     try {
       for (const { item, show } of assigned) {
@@ -821,10 +810,7 @@ function attachProjectionWindowHandlers(parentWindow) {
   }
   addProjectionWindowProvider(popupProvider)
 
-  // Confirm do operador fecha popups TAMBÉM (senão bíblia/hinos continuavam
-  // projetando com o botão da UI ativo). Inversão de dependência: main.mjs
-  // registra o "como fechar popups"; ipc/register.mjs chama closeAll.
-  registerCloseProjectionPopups(() => {
+  const closeContentPopups = () => {
     for (const win of popupProvider()) {
       // Trocar/fechar a projeção principal não derruba a independente
       // (player Sobrepor/Compartilhar nem overlay transparente de avisos).
@@ -837,6 +823,29 @@ function attachProjectionWindowHandlers(parentWindow) {
         /* ignore */
       }
     }
+  }
+
+  // As popups sobrevivem quando a página principal recarrega, mas o renderer
+  // novo não as conhece: ninguém mais as fechava e o fundo da música ficava
+  // projetado. `did-navigate` não dispara na troca de tela dentro do app.
+  parentWindow.webContents.on('did-navigate', () => {
+    const orphans = warmPool
+    warmPool = []
+    for (const { win } of orphans) {
+      try {
+        if (!win.isDestroyed()) win.close()
+      } catch {
+        /* ignore */
+      }
+    }
+    closeContentPopups()
+  })
+
+  // Confirm do operador fecha popups TAMBÉM (senão bíblia/hinos continuavam
+  // projetando com o botão da UI ativo). Inversão de dependência: main.mjs
+  // registra o "como fechar popups"; ipc/register.mjs chama closeAll.
+  registerCloseProjectionPopups(() => {
+    closeContentPopups()
     // Estado do renderer (isProjecting etc.) precisa saber que acabou
     try {
       if (parentWindow && !parentWindow.isDestroyed()) {

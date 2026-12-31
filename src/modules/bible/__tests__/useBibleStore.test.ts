@@ -757,7 +757,7 @@ describe('projeção', () => {
     await store.applyPassage(1, 1, [2, 3])
     store.bookSearchQuery = 'gênesis 1:2'
     await store.applyBookSearchReference()
-    expect(store.selectedVerses).toEqual([])
+    expect(store.selectedVerses).toEqual([2])
     expect(store.projection).toEqual(projected)
     expect(mockPublish).not.toHaveBeenCalled()
 

@@ -83,7 +83,6 @@ export const useMediaStore = defineStore('media', () => {
   const queueIndex = ref(-1)
   /** Nome da fila (playlist) para o título do player; null = coletânea do hino. */
   const queueLabel = ref<string | null>(null)
-  let preserveQueuePlayerMode = false
   let queueManualProjection = false
   const isProjecting = computed({
     get: () => isProjectingRaw.value,
@@ -633,8 +632,13 @@ export const useMediaStore = defineStore('media', () => {
     currentTimeSec.value = 0
     durationSec.value = 0
     resolvedSlideImageUrl.value = null
+    // Troca de música na fila: o player fica como a pessoa deixou. Voltar a
+    // "maximizado" fora da tela do player escondia o flutuante com a música tocando.
     minimized.value =
-      params.minimized ?? loadProjectionSettings().autoMinimizePlayer === true
+      params.minimized ??
+      (params.keepQueue
+        ? minimized.value
+        : loadProjectionSettings().autoMinimizePlayer === true)
 
     // Resolve slide LOCAL antes de qualquer publish/projeção — evita race que
     // mandava HTTPS/CDN pro Palco/popup com a mídia já no disco.
@@ -872,7 +876,12 @@ export const useMediaStore = defineStore('media', () => {
   // ===== Fila (spec playlist RF-03) =====
 
   /** Toca um item da fila pelo fluxo completo (open → auto-projeção). */
-  async function playQueueItem(item: QueueItem, mode?: MediaPlaybackMode, project?: boolean): Promise<void> {
+  async function playQueueItem(
+    item: QueueItem,
+    mode?: MediaPlaybackMode,
+    project?: boolean,
+    startMinimized?: boolean,
+  ): Promise<void> {
     const target = mode ?? session.value?.mode ?? 'audio'
     if (project === false && isProjecting.value) stopProjection()
     const shouldProject = project ?? (queueManualProjection ? isProjecting.value : undefined)
@@ -888,7 +897,7 @@ export const useMediaStore = defineStore('media', () => {
         // undefined = contrato 27/08; keepQueue + isProjecting evita reabrir janela
         project: shouldProject,
         keepQueue: true,
-        minimized: preserveQueuePlayerMode ? minimized.value : undefined,
+        minimized: startMinimized,
       })
       queueIndex.value = queue.value.findIndex((q) => q.musicId === item.musicId)
       if (keepProjecting) {
@@ -914,12 +923,15 @@ export const useMediaStore = defineStore('media', () => {
     originalQueue = [...(options?.originalOrder ?? items)]
     queueShuffled.value = options?.shuffled ?? false
     queueLabel.value = label
-    preserveQueuePlayerMode = options?.minimized !== undefined
     queueManualProjection = options?.project !== undefined
-    if (options?.minimized !== undefined) minimized.value = options.minimized
     const first = items[startIndex]
     if (!first) return
-    await playQueueItem(first, mode, options?.project)
+    await playQueueItem(
+      first,
+      mode,
+      options?.project,
+      options?.minimized ?? loadProjectionSettings().autoMinimizePlayer === true,
+    )
   }
 
   /** Reordena somente as próximas faixas, preservando a reprodução e o histórico. */

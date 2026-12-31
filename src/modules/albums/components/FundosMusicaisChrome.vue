@@ -18,7 +18,8 @@ const route = useRoute()
 const router = useRouter()
 const store = useFundosMusicaisPlayerStore()
 // Sempre montado: o "Vídeo automático" acompanha o fundo musical em qualquer tela.
-if (isDesktopApp()) void useFundosVideoStore().reload()
+const video = isDesktopApp() ? useFundosVideoStore() : null
+void video?.reload()
 const { hasSession, playing, playingTitle, currentTime, duration } = storeToRefs(store)
 
 const onFundosRoute = computed(() => route.name === FUNDOS_ROUTE)
@@ -64,6 +65,25 @@ async function onExpand() {
   await router.push({ name: FUNDOS_ROUTE })
 }
 
+const videoBusy = ref(false)
+const videoError = ref('')
+watch(playingTitle, () => {
+  videoError.value = ''
+})
+
+/** Setinha: projeta o vídeo de fundo; com ele no ar, tira da projeção. */
+async function onToggleVideo() {
+  if (!video || videoBusy.value) return
+  videoBusy.value = true
+  videoError.value = ''
+  try {
+    if (video.isProjecting) await video.stop()
+    else if (!(await video.projectForMusic())) videoError.value = video.message
+  } finally {
+    videoBusy.value = false
+  }
+}
+
 async function onToggleAudio() {
   await store.togglePause()
 }
@@ -88,6 +108,7 @@ async function onToggleAudio() {
       <MiniPlayerCloseButton label="Fundos Musicais" @close="onCloseChrome" />
       <p class="fundos-chrome__title">{{ playingTitle || 'Fundo musical' }}</p>
       <p class="fundos-chrome__time">{{ progressLabel }}</p>
+      <p v-if="videoError" class="fundos-chrome__error" role="alert">{{ videoError }}</p>
     </aside>
 
     <div class="fundos-chrome__actions">
@@ -109,6 +130,20 @@ async function onToggleAudio() {
         @click="onExpand"
       >
         <i class="ti ti-arrows-maximize" aria-hidden="true" />
+      </button>
+
+      <button
+        v-if="video"
+        type="button"
+        class="fundos-chrome__icon-btn"
+        :class="{ 'fundos-chrome__icon-btn--active': video.isProjecting }"
+        :aria-label="video.isProjecting ? 'Parar vídeo de fundo' : 'Projetar vídeo de fundo'"
+        :title="video.isProjecting ? 'Parar vídeo de fundo' : 'Projetar vídeo de fundo'"
+        :disabled="videoBusy"
+        data-testid="fundos-chrome-video"
+        @click="onToggleVideo"
+      >
+        <i class="ti" :class="video.isProjecting ? 'ti-player-stop' : 'ti-arrow-up-right'" aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -165,6 +200,13 @@ async function onToggleAudio() {
   letter-spacing: 0.04em;
 }
 
+.fundos-chrome__error {
+  margin: 0;
+  color: #ffb4ab;
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
 .fundos-chrome__actions {
   display: flex;
   align-items: center;
@@ -199,5 +241,15 @@ async function onToggleAudio() {
     transform: scale(1.06);
     background: color-mix(in srgb, var(--ds-color-primary) 28%, transparent);
   }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: progress;
+  }
+}
+
+.fundos-chrome__icon-btn--active {
+  background: var(--ds-color-primary);
+  color: var(--ds-color-on-primary);
 }
 </style>

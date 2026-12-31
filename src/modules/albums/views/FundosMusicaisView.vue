@@ -356,10 +356,13 @@ function entriesFor(scope: FundoScope): FundoEntry[] {
 const playModes = ref<FundoPlayModes>(loadFundoPlayModes())
 
 function updatePlayMode(scope: FundoScope, next: FundoPlayMode) {
+  const autoVideoTurnedOn = next.autoVideo && !playModes.value[scope].autoVideo
   playModes.value = { ...playModes.value, [scope]: next }
   saveFundoPlayModes(playModes.value)
   // O vídeo de fundo segue o mesmo modo (contínuo/ordem/automático).
-  void fundosVideo.applyModes()
+  // Fundo iniciado pela liturgia: ligar o automático aqui libera o vídeo (o store reage à troca).
+  if (autoVideoTurnedOn && player.manualVideo) player.manualVideo = false
+  else void fundosVideo.applyModes()
   if (next.continuous) {
     // Se uma faixa deste painel já está tocando, as próximas seguem o modo.
     player.continueFrom(entriesFor(scope), scope, next.order === 'shuffle')

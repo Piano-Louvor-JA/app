@@ -129,8 +129,8 @@ const LITURGY_ACTIONS = new Set([
 // Abrem só o controle; quem projeta é a seta da barra do APK.
 // Site também abre sem projetar: o celular navega e projeta pela seta.
 const VIDEO_BAR_ITEM_TYPES = new Set(['video', 'online_video', 'images', 'pdf', 'presentation', 'site'])
-/** Áudio toca pelo play da linha (player configurado); a projeção não toca áudio. */
-const PLAY_ROW_ITEM_TYPES = new Set(['audio'])
+/** Tocam pelo play da linha: áudio (player configurado) e recursos internos do Piano. */
+const PLAY_ROW_ITEM_TYPES = new Set(['audio', 'background_music', 'timers', 'sabbath_school', 'announcement'])
 
 const DEFAULT_INDEPENDENT_MODE: string = 'overlay'
 
@@ -746,13 +746,15 @@ export function installRemoteLiturgyBridge({ router }: { router: Router }) {
     if (bibleSupportActive()) {
       const selected = bibleStore.selectedVerses ?? []
       const entries = bibleStore.verses ?? {}
+      // Do capítulo aberto: após uma busca no ar, a projeção ainda é a anterior.
+      const passage = `${bibleStore.selectedBook?.name ?? bibleStore.projection.bookName ?? ''} ${bibleStore.selectedChapter ?? bibleStore.projection.chapter ?? ''}`
       slide = {
         kind: 'bible', index: Math.max(0, Math.min(...selected) - 1), total: Object.keys(entries).length,
         text: bibleStore.projection.text, reference: bibleStore.projection.scripturalReference,
         previousText: entries[String(Math.min(...selected) - 1)] ?? '',
         nextText: entries[String(Math.max(...selected) + 1)] ?? '',
-        previousReference: entries[String(Math.min(...selected) - 1)] ? `${bibleStore.projection.bookName ?? ''} ${bibleStore.projection.chapter ?? ''}:${Math.min(...selected) - 1}`.trim() : '',
-        nextReference: entries[String(Math.max(...selected) + 1)] ? `${bibleStore.projection.bookName ?? ''} ${bibleStore.projection.chapter ?? ''}:${Math.max(...selected) + 1}`.trim() : '',
+        previousReference: entries[String(Math.min(...selected) - 1)] ? `${passage}:${Math.min(...selected) - 1}`.trim() : '',
+        nextReference: entries[String(Math.max(...selected) + 1)] ? `${passage}:${Math.max(...selected) + 1}`.trim() : '',
       }
     } else if (textOpen) {
       // Texto recebe quadros atuais pelo canal frame; uma foto de abertura

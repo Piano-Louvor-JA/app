@@ -1,6 +1,8 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Anúncio",
+      "timerTool": "Tipo",
       "title": "Título",
       "album": "Álbum",
       "music": "Música",
@@ -138,6 +140,8 @@ export default {
       "clearTime": "Limpar",
       "pickStart": "Definir início",
       "pickEnd": "Definir fim",
+      "showPanel": "Mostrar resumo e notas",
+      "hidePanel": "Ocultar resumo e notas",
       "startCountdown": "Iniciar contagem regressiva",
       "stopCountdown": "Parar contagem"
     },
@@ -172,6 +176,10 @@ export default {
       "custom": "Avulsa"
     },
     "types": {
+      "announcement": "Anúncios e Apresentações",
+      "background_music": "Fundo Musical",
+      "timers": "Temporizadores",
+      "sabbath_school": "Escola Sabatina",
       "category": "Categoria/Separador",
       "music": "Música",
       "playlist": "Playlist",
@@ -190,6 +198,10 @@ export default {
       "verse": "Versículo"
     },
     "typeDescriptions": {
+      "announcement": "Aviso criado em Anúncios, alertas e apresentações",
+      "background_music": "Fundo musical da tela Fundos Musicais",
+      "timers": "Relógio, cronômetro ou timer do Piano",
+      "sabbath_school": "Contagem da Escola Sabatina, como está configurada em Utilitários",
       "category": "Categorias servem como separadores visuais entre seções da liturgia.",
       "music": "Momento musical do culto",
       "playlist": "Fila de músicas da Central de Mídia",
@@ -245,6 +257,7 @@ export default {
       "titleColor": "Cor do título",
       "titleColorDefault": "Cor padrão",
       "groups": {
+        "resources": "Recursos internos",
         "default": "Default",
         "internal": "Mídias Internas",
         "external": "Mídias Externas/Link",
@@ -277,6 +290,22 @@ export default {
       "clear": "Limpar formatação"
     },
     "fields": {
+      "selectAnnouncement": "Anúncio ou apresentação",
+      "announcementPlaceholder": "Escolha um item",
+      "announcementRequired": "Escolha um anúncio ou apresentação.",
+      "announcementsHint": "Os itens precisam ser criados antes em Utilitários > Anúncios, alertas e apresentações.",
+      "announcementGone": "Não encontrado",
+      "selectFundo": "Fundo musical",
+      "fundoPlaceholder": "Escolha um fundo musical",
+      "fundoRequired": "Escolha um fundo musical.",
+      "fundosSystem": "Fundos do sistema",
+      "fundosUser": "Meus fundos",
+      "fundoNotDownloaded": "{name} (não baixado)",
+      "fundosEmpty": "Nenhum fundo baixado. Baixe ou adicione em Fundos Musicais.",
+      "selectTimer": "Tipo de temporizador",
+      "timerPlaceholder": "Escolha o tipo",
+      "timerRequired": "Escolha o tipo de temporizador.",
+      "countdownRequired": "Defina o tempo da contagem.",
       "provaiSourceEdition": "Edição do Provai e Vede",
       "name": "Nome",
       "description": "Descrição",
@@ -343,6 +372,7 @@ export default {
       "verse": "Referência ou título"
     },
     "actions": {
+      "startResource": "Iniciar",
       "save": "Salvar",
       "cancel": "Cancelar",
       "discard": "Descartar",
@@ -396,6 +426,11 @@ export default {
       "reorder": "Arrastar para reordenar"
     },
     "messages": {
+      "announcementMissing": "Este anúncio não foi encontrado. Ele pode ter sido excluído; escolha outro.",
+      "announcementFilesMissing": "Há arquivos deste anúncio que não foram encontrados. Confira na tela de Anúncios.",
+      "fundoMissing": "Este fundo musical não está disponível. Baixe-o em Fundos Musicais ou escolha outro.",
+      "timerMissing": "Escolha o tipo de temporizador neste item.",
+      "sabbathSchoolNotReady": "A contagem da Escola Sabatina não pode iniciar. Confira o horário ou a duração.",
       "removeItemTitle": "Remover item da liturgia",
       "removeLiturgyTitle": "Remover liturgia avulsa",
       "clearTitle": "Apagar liturgia do dia",

@@ -343,6 +343,14 @@ export default {
     "closeConfirmTitle": "यह गीत बंद करें?",
     "closeConfirmYes": "हाँ",
     "closeConfirmNo": "नहीं",
+    "lyricsDialog": {
+      "view": "बोल देखें",
+      "copy": "बोल कॉपी करें",
+      "copyFailed": "कॉपी नहीं हो सका",
+      "loading": "बोल लोड हो रहे हैं…",
+      "empty": "इस गीत के बोल उपलब्ध नहीं हैं।",
+      "error": "इस गीत के बोल लोड नहीं हो सके।"
+    },
     "actions": {
       "sung": "स्वर सहित",
       "instrumental": "प्लेबैक",

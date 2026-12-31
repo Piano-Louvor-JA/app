@@ -19,6 +19,8 @@ const EMBED_PARAMS = {
   rel: '0',
   fs: '0',
   iv_load_policy: '3',
+  // Legenda sempre carregada: quem mostra ou esconde é o CC do player.
+  cc_load_policy: '1',
   disablekb: '1',
   modestbranding: '1',
   playsinline: '1',

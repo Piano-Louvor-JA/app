@@ -182,6 +182,9 @@ export default {
       interactionSoft: "हल्का",
       interactionMist: "धुंध",
       interactionNone: "बिना ट्रांज़िशन",
+      interactionSpeed: "इंटरैक्शन की गति",
+      interactionSlower: "धीमा",
+      interactionFaster: "तेज़",
       preview: "पूर्वावलोकन",
       previewHint:
         "यह एक उदाहरण है कि प्रस्तुति में आपका इंटरफ़ेस कैसे दिखेगा।",

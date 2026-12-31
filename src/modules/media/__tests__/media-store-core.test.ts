@@ -836,6 +836,43 @@ describe("bindAudio handlers — capturados do attach", () => {
 		expect(store.queueIndex).toBe(1);
 	});
 
+	// Caso real de usuário: o player flutuante sumia ao trocar de música.
+	it.each([
+		["sequencial", {}],
+		["aleatória", { shuffled: true }],
+	])("fila %s: a troca de música mantém o player como o usuário deixou", async (_nome, options) => {
+		const { store } = await openTrack({});
+		const items = [2, 3, 4].map((musicId) => ({ musicId, albumId: null, title: `${musicId}` }));
+		loadMediaTrack.mockImplementation((async (id: number) => trackStub({ id, name: `Faixa ${id}` })) as never);
+		await store.playQueue(items, 0, undefined, "Culto", options);
+
+		store.minimize();
+		capturedHandlers()!.onEnded();
+		await vi.waitFor(() => expect(store.queueIndex).toBe(1));
+		expect(store.minimized).toBe(true);
+
+		store.maximize();
+		store.nextTrack();
+		await vi.waitFor(() => expect(store.queueIndex).toBe(2));
+		expect(store.minimized).toBe(false);
+	});
+
+	it("minimizar enquanto a próxima música carrega: o player flutuante continua", async () => {
+		const { store } = await openTrack({});
+		const items = [2, 3].map((musicId) => ({ musicId, albumId: null, title: `${musicId}` }));
+		loadMediaTrack.mockResolvedValue(trackStub({ id: 2, name: "Faixa 2" }));
+		await store.playQueue(items, 0);
+		store.maximize();
+
+		let finishLoading!: (track: unknown) => void;
+		loadMediaTrack.mockImplementationOnce((() => new Promise((resolve) => { finishLoading = resolve; })) as never);
+		store.nextTrack();
+		store.minimize();
+		finishLoading(trackStub({ id: 3, name: "Faixa 3" }));
+		await vi.waitFor(() => expect(store.queueIndex).toBe(1));
+		expect(store.minimized).toBe(true);
+	});
+
 	it("previewSnippet sem letra usa título; previewReference vazio sem sessão", async () => {
 		const store = useMediaStore();
 		expect(store.previewReference).toBe("");

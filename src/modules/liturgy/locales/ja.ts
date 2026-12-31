@@ -1,6 +1,8 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "お知らせ",
+      "timerTool": "種類",
       "title": "タイトル",
       "album": "アルバム",
       "music": "曲",
@@ -78,6 +80,8 @@ export default {
       "clearTime": "クリア",
       "pickStart": "開始を設定",
       "pickEnd": "終了を設定",
+      "showPanel": "概要とメモを表示",
+      "hidePanel": "概要とメモを隠す",
       "startCountdown": "カウントダウン開始",
       "stopCountdown": "カウントダウン停止"
     },
@@ -112,6 +116,10 @@ export default {
       "custom": "自"
     },
     "types": {
+      "announcement": "お知らせ・プレゼン",
+      "background_music": "BGM",
+      "timers": "タイマー類",
+      "sabbath_school": "安息日学校",
       "category": "区分／区切り",
       "music": "音楽",
       "annotation": "メモ",
@@ -130,6 +138,10 @@ export default {
       "playlist": "プレイリスト"
     },
     "typeDescriptions": {
+      "announcement": "「お知らせとプレゼン」で作成した項目",
+      "background_music": "BGM画面の曲",
+      "timers": "Pianoの時計・ストップウォッチ・タイマー",
+      "sabbath_school": "ユーティリティで設定した安息日学校のカウントダウン",
       "category": "区分は礼拝順序の各部分を視覚的に分ける区切りです。",
       "music": "礼拝の中の音楽の時間",
       "annotation": "チーム向けの自由テキスト",
@@ -185,6 +197,7 @@ export default {
       "titleColor": "タイトルの色",
       "titleColorDefault": "既定の色",
       "groups": {
+        "resources": "内部リソース",
         "default": "既定",
         "internal": "内部メディア",
         "external": "外部メディア／リンク",
@@ -217,6 +230,22 @@ export default {
       "clear": "書式をクリア"
     },
     "fields": {
+      "selectAnnouncement": "お知らせまたはプレゼン",
+      "announcementPlaceholder": "項目を選択",
+      "announcementRequired": "お知らせまたはプレゼンを選んでください。",
+      "announcementsHint": "項目は先にユーティリティの「お知らせとプレゼン」で作成しておく必要があります。",
+      "announcementGone": "見つかりません",
+      "selectFundo": "BGM",
+      "fundoPlaceholder": "BGMを選択",
+      "fundoRequired": "BGMを選んでください。",
+      "fundosSystem": "システムのBGM",
+      "fundosUser": "マイBGM",
+      "fundoNotDownloaded": "{name}（未ダウンロード）",
+      "fundosEmpty": "ダウンロード済みのBGMがありません。BGM画面でダウンロードまたは追加してください。",
+      "selectTimer": "タイマーの種類",
+      "timerPlaceholder": "種類を選択",
+      "timerRequired": "タイマーの種類を選んでください。",
+      "countdownRequired": "カウントダウンの時間を設定してください。",
       "provaiSourceEdition": "『味わい、見よ』版（公式ソース：PT/ES — PT へフォールバック）",
       "name": "名前",
       "description": "説明",
@@ -283,6 +312,7 @@ export default {
       "playlist": "例：開会の賛美"
     },
     "actions": {
+      "startResource": "開始",
       "save": "保存",
       "cancel": "キャンセル",
       "discard": "破棄",
@@ -336,6 +366,11 @@ export default {
       "playlistShuffle": "シャッフル再生"
     },
     "messages": {
+      "announcementMissing": "このお知らせが見つかりません。削除された可能性があります。別のものを選んでください。",
+      "announcementFilesMissing": "このお知らせの一部のファイルが見つかりません。お知らせ画面を確認してください。",
+      "fundoMissing": "このBGMは利用できません。BGM画面でダウンロードするか、別の曲を選んでください。",
+      "timerMissing": "この項目のタイマーの種類を選んでください。",
+      "sabbathSchoolNotReady": "安息日学校のカウントダウンを開始できません。時刻または長さを確認してください。",
       "removeItemTitle": "礼拝順序から項目を削除",
       "removeLiturgyTitle": "カスタム礼拝順序を削除",
       "clearTitle": "この日の礼拝順序を空にする",

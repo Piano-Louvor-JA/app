@@ -1,6 +1,8 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Mededeling",
+      "timerTool": "Type",
       "title": "Titel",
       "album": "Album",
       "music": "Lied",
@@ -138,6 +140,8 @@ export default {
       "clearTime": "Wissen",
       "pickStart": "Start instellen",
       "pickEnd": "Einde instellen",
+      "showPanel": "Overzicht en notities tonen",
+      "hidePanel": "Overzicht en notities verbergen",
       "startCountdown": "Aftellen starten",
       "stopCountdown": "Aftellen stoppen"
     },
@@ -172,6 +176,10 @@ export default {
       "custom": "Aangep."
     },
     "types": {
+      "announcement": "Mededelingen en presentaties",
+      "background_music": "Achtergrondmuziek",
+      "timers": "Timers",
+      "sabbath_school": "Sabbatschool",
       "category": "Categorie/Scheidingsteken",
       "music": "Muziek",
       "playlist": "Afspeellijst",
@@ -190,6 +198,10 @@ export default {
       "verse": "Bijbelvers"
     },
     "typeDescriptions": {
+      "announcement": "Item uit Mededelingen, meldingen en presentaties",
+      "background_music": "Muziek uit het scherm Achtergrondmuziek",
+      "timers": "Klok, stopwatch of timer van Piano",
+      "sabbath_school": "Aftelling van de Sabbatschool, zoals ingesteld in Hulpmiddelen",
       "category": "Categorieën dienen als visuele scheidingstekens tussen secties van de liturgie.",
       "music": "Muzikaal moment van de dienst",
       "playlist": "Muziekwachtrij uit het Mediacentrum",
@@ -245,6 +257,7 @@ export default {
       "titleColor": "Titelkleur",
       "titleColorDefault": "Standaardkleur",
       "groups": {
+        "resources": "Interne bronnen",
         "default": "Standaard",
         "internal": "Interne media",
         "external": "Externe media/Link",
@@ -277,6 +290,22 @@ export default {
       "clear": "Opmaak wissen"
     },
     "fields": {
+      "selectAnnouncement": "Mededeling of presentatie",
+      "announcementPlaceholder": "Kies een item",
+      "announcementRequired": "Kies een mededeling of presentatie.",
+      "announcementsHint": "Items moeten eerst worden gemaakt in Hulpmiddelen > Mededelingen, meldingen en presentaties.",
+      "announcementGone": "Niet gevonden",
+      "selectFundo": "Achtergrondmuziek",
+      "fundoPlaceholder": "Kies achtergrondmuziek",
+      "fundoRequired": "Kies achtergrondmuziek.",
+      "fundosSystem": "Systeemmuziek",
+      "fundosUser": "Mijn muziek",
+      "fundoNotDownloaded": "{name} (niet gedownload)",
+      "fundosEmpty": "Geen achtergrondmuziek gedownload. Download of voeg toe in Achtergrondmuziek.",
+      "selectTimer": "Type timer",
+      "timerPlaceholder": "Kies het type",
+      "timerRequired": "Kies het type timer.",
+      "countdownRequired": "Stel de afteltijd in.",
       "provaiSourceEdition": "Editie van Provai e Vede",
       "name": "Naam",
       "description": "Beschrijving",
@@ -343,6 +372,7 @@ export default {
       "verse": "Referentie of titel"
     },
     "actions": {
+      "startResource": "Starten",
       "save": "Opslaan",
       "cancel": "Annuleren",
       "discard": "Verwerpen",
@@ -396,6 +426,11 @@ export default {
       "reorder": "Sleep om te herschikken"
     },
     "messages": {
+      "announcementMissing": "Deze mededeling is niet gevonden. Mogelijk is die verwijderd; kies een andere.",
+      "announcementFilesMissing": "Sommige bestanden van deze mededeling zijn niet gevonden. Controleer het scherm Mededelingen.",
+      "fundoMissing": "Deze achtergrondmuziek is niet beschikbaar. Download die in Achtergrondmuziek of kies andere.",
+      "timerMissing": "Kies het type timer voor dit item.",
+      "sabbathSchoolNotReady": "De aftelling van de Sabbatschool kan niet starten. Controleer de tijd of de duur.",
       "removeItemTitle": "Item uit liturgie verwijderen",
       "removeLiturgyTitle": "Aangepaste liturgie verwijderen",
       "clearTitle": "Liturgie van de dag wissen",

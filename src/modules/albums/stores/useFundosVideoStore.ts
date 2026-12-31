@@ -325,24 +325,30 @@ export const useFundosVideoStore = defineStore('fundos-video', () => {
   }
 
   /** Escolhe o primeiro vídeo do automático: o primeiro da lista ou um sorteado. */
-  async function autoStart(mode: FundoPlayMode) {
+  async function autoStart(mode: Pick<FundoPlayMode, 'order'>): Promise<boolean> {
     await reload()
-    if (runtime.value.active) return
+    if (runtime.value.active) return true
     const items = [...systemItems.value, ...userItems.value].filter((item) => item.downloaded)
     if (items.length === 0) {
       message.value = 'Vídeo automático: baixe ou adicione um vídeo de fundo primeiro.'
-      return
+      return false
     }
     // Aleatório: começa por um sorteado. Sequencial: pelo primeiro da lista.
     const pick = mode.order === 'shuffle' ? items[Math.floor(Math.random() * items.length)] : items[0]
-    await project(pick, true)
+    return project(pick, true)
+  }
+
+  /** Setinha do player flutuante: projeta um vídeo para o fundo que toca (para junto com ele). */
+  async function projectForMusic(): Promise<boolean> {
+    message.value = ''
+    return autoStart(currentMode() ?? { order: 'sequential' })
   }
 
   /** Modos dos painéis mudaram (ou mudou o painel que toca): o vídeo acompanha. */
   async function applyModes() {
     const mode = currentMode()
     if (!runtime.value.active) {
-      if (mode?.autoVideo && player.playingKey) await autoStart(mode)
+      if (mode?.autoVideo && player.playingKey && !player.manualVideo) await autoStart(mode)
       return
     }
     const next = buildRuntime(runtime.value.relativePath as string, runtime.value.ownsLayer, mode)
@@ -355,14 +361,14 @@ export const useFundosVideoStore = defineStore('fundos-video', () => {
 
   // Fundo musical começou/trocou de painel/parou: aplica o "Vídeo automático".
   watch(
-    () => [player.playingKey == null, playingScope()] as const,
-    ([stopped, scope], previous) => {
+    () => [player.playingKey == null, playingScope(), player.manualVideo] as const,
+    ([stopped, scope, manual], previous) => {
       void (async () => {
         if (stopped) {
           if (autoStarted.value && runtime.value.active) await stop()
           return
         }
-        if (previous && !previous[0] && previous[1] === scope) return
+        if (previous && !previous[0] && previous[1] === scope && previous[2] === manual) return
         await applyModes()
       })()
     },
@@ -399,6 +405,7 @@ export const useFundosVideoStore = defineStore('fundos-video', () => {
     importYoutube,
     remove,
     project,
+    projectForMusic,
     stop,
     toggle,
     applyModes,

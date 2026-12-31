@@ -328,6 +328,14 @@ export default {
     "closeConfirmTitle": "Czy chcesz zamknąć ten utwór?",
     "closeConfirmYes": "Tak",
     "closeConfirmNo": "Nie",
+    "lyricsDialog": {
+      "view": "Zobacz tekst",
+      "copy": "Kopiuj tekst",
+      "copyFailed": "Nie udało się skopiować",
+      "loading": "Ładowanie tekstu…",
+      "empty": "Ta pieśń nie ma tekstu.",
+      "error": "Nie udało się wczytać tekstu tej pieśni."
+    },
     "actions": {
       "sung": "Śpiewane",
       "instrumental": "Podkład",

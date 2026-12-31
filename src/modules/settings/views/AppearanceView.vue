@@ -36,7 +36,7 @@ onMounted(() => {
 
     <div class="appearance-experience__layout">
       <aside class="appearance-experience__col appearance-experience__col--left">
-        <InteractionModeCard />
+        <InteractionModeCard show-speed />
       </aside>
 
       <div class="appearance-experience__center">
