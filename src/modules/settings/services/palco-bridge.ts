@@ -209,6 +209,11 @@ function bgOrResolved(imageUrl: string | null | undefined): string | undefined {
   return resolveRemoteFileUrl(imageUrl)
 }
 
+/** Texto livre do operador vai para a TV como HTML (`<br>`). */
+function escapeTvText(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
 /** Input de projeção do owner (ou null → idle). */
 function ownerInput(): ProjectionInput | { timer: TimerOpts } | null {
   switch (owner) {
@@ -237,6 +242,10 @@ function ownerInput(): ProjectionInput | { timer: TimerOpts } | null {
     }
     case 'random': {
       const r = runtimes.random
+      // Cadastro online: a TV mostra o endereço (o QR Code sai na projeção).
+      if (r.join && r.projecting && !r.isDrawing) {
+        return { text: `${escapeTvText(r.join.title)}<br>${escapeTvText(r.join.url.replace(/^https?:\/\//, ''))}` }
+      }
       // Projeção ativa sem sorteio ainda: assume o palco com o bg do
       // escopo random (tela de espera — decisão Rafael 27/08).
       if (!r.currentDisplay && r.projecting) return { text: '' }

@@ -19,6 +19,7 @@ import {
 } from '../../settings/services/stage-settings-runtime'
 import { resolveBackgroundImage, type StageSettings } from '../../settings/types/stage-settings'
 import { useRandomStore } from '../stores/useRandomStore'
+import RandomJoinCard from './RandomJoinCard.vue'
 import RandomProjectFab from './RandomProjectFab.vue'
 
 const RANDOM_ROUTE = 'utilities-random'
@@ -125,7 +126,15 @@ async function onOpenRandom() {
       @dblclick="resetPosition"
     >
       <MiniPlayerCloseButton v-if="!onRandomRoute" :label="t('random.title')" @close="onCloseChrome" />
+      <RandomJoinCard
+        v-if="store.runtime.join && !store.runtime.isDrawing"
+        class="random-chrome__join"
+        :join="store.runtime.join"
+        :config="effectiveConfig"
+        :has-image="Boolean(stage.backgroundImage)"
+      />
       <span
+        v-else
         class="random-chrome__display"
         :class="{
           'random-chrome__display--names': store.runtime.mode !== 'numbers',
@@ -213,6 +222,12 @@ async function onOpenRandom() {
   container-type: size;
   pointer-events: auto;
   cursor: grab;
+}
+
+.random-chrome__join {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 
 .random-chrome__display {
