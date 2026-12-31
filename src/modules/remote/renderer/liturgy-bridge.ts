@@ -130,7 +130,7 @@ const LITURGY_ACTIONS = new Set([
 // Site também abre sem projetar: o celular navega e projeta pela seta.
 const VIDEO_BAR_ITEM_TYPES = new Set(['video', 'online_video', 'images', 'pdf', 'presentation', 'site'])
 /** Tocam pelo play da linha: áudio (player configurado) e recursos internos do Piano. */
-const PLAY_ROW_ITEM_TYPES = new Set(['audio', 'background_music', 'timers', 'sabbath_school'])
+const PLAY_ROW_ITEM_TYPES = new Set(['audio', 'background_music', 'timers', 'sabbath_school', 'announcement'])
 
 const DEFAULT_INDEPENDENT_MODE: string = 'overlay'
 

@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "公告",
       "timerTool": "类型",
       "title": "标题",
       "album": "专辑",
@@ -113,6 +114,7 @@ export default {
       "custom": "自"
     },
     "types": {
+      "announcement": "公告与演示",
       "background_music": "背景音乐",
       "timers": "计时工具",
       "sabbath_school": "安息日学",
@@ -134,6 +136,7 @@ export default {
       "playlist": "播放列表"
     },
     "typeDescriptions": {
+      "announcement": "在“公告、提醒与演示”中创建的项目",
       "background_music": "背景音乐页面中的曲目",
       "timers": "Piano 时钟、秒表或计时器",
       "sabbath_school": "按实用工具中的设置进行安息日学倒计时",
@@ -225,6 +228,11 @@ export default {
       "clear": "清除格式"
     },
     "fields": {
+      "selectAnnouncement": "公告或演示",
+      "announcementPlaceholder": "选择项目",
+      "announcementRequired": "请选择公告或演示。",
+      "announcementsHint": "项目需要先在实用工具 > 公告、提醒与演示中创建。",
+      "announcementGone": "未找到",
       "selectFundo": "背景音乐",
       "fundoPlaceholder": "选择背景音乐",
       "fundoRequired": "请选择背景音乐。",
@@ -356,6 +364,8 @@ export default {
       "playlistShuffle": "随机播放"
     },
     "messages": {
+      "announcementMissing": "未找到此公告，可能已被删除，请选择其他公告。",
+      "announcementFilesMissing": "找不到此公告的部分文件。请检查公告页面。",
       "fundoMissing": "此背景音乐不可用。请在背景音乐中下载或选择其他曲目。",
       "timerMissing": "请为此项目选择计时工具类型。",
       "sabbathSchoolNotReady": "无法开始安息日学倒计时。请检查时间或时长。",

@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "お知らせ",
       "timerTool": "種類",
       "title": "タイトル",
       "album": "アルバム",
@@ -113,6 +114,7 @@ export default {
       "custom": "自"
     },
     "types": {
+      "announcement": "お知らせ・プレゼン",
       "background_music": "BGM",
       "timers": "タイマー類",
       "sabbath_school": "安息日学校",
@@ -134,6 +136,7 @@ export default {
       "playlist": "プレイリスト"
     },
     "typeDescriptions": {
+      "announcement": "「お知らせとプレゼン」で作成した項目",
       "background_music": "BGM画面の曲",
       "timers": "Pianoの時計・ストップウォッチ・タイマー",
       "sabbath_school": "ユーティリティで設定した安息日学校のカウントダウン",
@@ -225,6 +228,11 @@ export default {
       "clear": "書式をクリア"
     },
     "fields": {
+      "selectAnnouncement": "お知らせまたはプレゼン",
+      "announcementPlaceholder": "項目を選択",
+      "announcementRequired": "お知らせまたはプレゼンを選んでください。",
+      "announcementsHint": "項目は先にユーティリティの「お知らせとプレゼン」で作成しておく必要があります。",
+      "announcementGone": "見つかりません",
       "selectFundo": "BGM",
       "fundoPlaceholder": "BGMを選択",
       "fundoRequired": "BGMを選んでください。",
@@ -356,6 +364,8 @@ export default {
       "playlistShuffle": "シャッフル再生"
     },
     "messages": {
+      "announcementMissing": "このお知らせが見つかりません。削除された可能性があります。別のものを選んでください。",
+      "announcementFilesMissing": "このお知らせの一部のファイルが見つかりません。お知らせ画面を確認してください。",
       "fundoMissing": "このBGMは利用できません。BGM画面でダウンロードするか、別の曲を選んでください。",
       "timerMissing": "この項目のタイマーの種類を選んでください。",
       "sabbathSchoolNotReady": "安息日学校のカウントダウンを開始できません。時刻または長さを確認してください。",

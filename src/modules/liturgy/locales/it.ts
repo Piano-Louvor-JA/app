@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Annuncio",
       "timerTool": "Tipo",
       "title": "Titolo",
       "album": "Album",
@@ -173,6 +174,7 @@ export default {
       "custom": "Pers."
     },
     "types": {
+      "announcement": "Annunci e presentazioni",
       "background_music": "Sottofondo musicale",
       "timers": "Timer e orologio",
       "sabbath_school": "Scuola Sabatica",
@@ -194,6 +196,7 @@ export default {
       "verse": "Versetto"
     },
     "typeDescriptions": {
+      "announcement": "Elemento creato in Annunci, avvisi e presentazioni",
       "background_music": "Sottofondo dalla schermata Sottofondi musicali",
       "timers": "Orologio, cronometro o timer di Piano",
       "sabbath_school": "Conto alla rovescia della Scuola Sabatica, come impostato in Utilità",
@@ -285,6 +288,11 @@ export default {
       "clear": "Cancella formattazione"
     },
     "fields": {
+      "selectAnnouncement": "Annuncio o presentazione",
+      "announcementPlaceholder": "Scegli un elemento",
+      "announcementRequired": "Scegli un annuncio o una presentazione.",
+      "announcementsHint": "Gli elementi vanno creati prima in Utilità > Annunci, avvisi e presentazioni.",
+      "announcementGone": "Non trovato",
       "selectFundo": "Sottofondo musicale",
       "fundoPlaceholder": "Scegli un sottofondo",
       "fundoRequired": "Scegli un sottofondo.",
@@ -416,6 +424,8 @@ export default {
       "reorder": "Trascina per riordinare"
     },
     "messages": {
+      "announcementMissing": "Annuncio non trovato. Potrebbe essere stato eliminato; scegline un altro.",
+      "announcementFilesMissing": "Alcuni file di questo annuncio non sono stati trovati. Controlla la schermata Annunci.",
       "fundoMissing": "Questo sottofondo non è disponibile. Scaricalo in Sottofondi musicali o scegline un altro.",
       "timerMissing": "Scegli il tipo di timer per questo elemento.",
       "sabbathSchoolNotReady": "Il conto alla rovescia della Scuola Sabatica non può partire. Controlla l'orario o la durata.",

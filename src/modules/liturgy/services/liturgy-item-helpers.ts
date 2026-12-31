@@ -191,6 +191,7 @@ const MEDIA_PLAY_DONE_TYPES: readonly LiturgyItemType[] = [
   'background_music',
   'timers',
   'sabbath_school',
+  'announcement',
 ]
 
 export function isLiturgyMediaPlayType(type: LiturgyItemType): boolean {
@@ -283,6 +284,7 @@ export function isLiturgyItemDraftValid(draft: LiturgyItemDraft): boolean {
   if (draft.type === 'music' && draft.musicId == null) return false
   if (draft.type === 'playlist' && !draft.playlistId?.trim()) return false
   if (draft.type === 'background_music' && !draft.fundoKey) return false
+  if (draft.type === 'announcement' && !draft.announcementId) return false
   if (draft.type === 'timers') {
     if (!draft.timerTool) return false
     if (draft.timerTool === 'countdown' && draft.durationMs <= 0) return false
@@ -384,6 +386,8 @@ export function buildLiturgyItemFromDraft(
     item.fundoKey = draft.fundoKey ?? null
     item.fundoTitle = draft.fundoTitle ?? ''
   }
+
+  if (type === 'announcement') item.announcementId = draft.announcementId ?? null
 
   if (type === 'timers') {
     item.timerTool = draft.timerTool ?? null
@@ -513,6 +517,7 @@ export function draftFromLiturgyItem(item: LiturgyItem): LiturgyItemDraft {
     fundoKey: item.type === 'background_music' ? (item.fundoKey ?? null) : null,
     fundoTitle: item.type === 'background_music' ? (item.fundoTitle ?? '') : '',
     timerTool: item.type === 'timers' ? (item.timerTool ?? null) : null,
+    announcementId: item.type === 'announcement' ? (item.announcementId ?? null) : null,
     startTime:
       item.type === 'category'
         ? (normalizeLiturgyTimeHHmm(item.startTime) ?? '')

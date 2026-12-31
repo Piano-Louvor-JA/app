@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Annonce",
       "timerTool": "Type",
       "title": "Titre",
       "album": "Album",
@@ -101,6 +102,7 @@ export default {
       "custom": "Ponctuelle"
     },
     "types": {
+      "announcement": "Annonces et présentations",
       "background_music": "Fond musical",
       "timers": "Minuteries",
       "sabbath_school": "École du sabbat",
@@ -122,6 +124,7 @@ export default {
       "verse": "Verset"
     },
     "typeDescriptions": {
+      "announcement": "Élément créé dans Annonces, alertes et présentations",
       "background_music": "Fond de l'écran Fonds musicaux",
       "timers": "Horloge, chronomètre ou compte à rebours de Piano",
       "sabbath_school": "Compte à rebours de l'École du sabbat, selon les Utilitaires",
@@ -188,6 +191,11 @@ export default {
       "titleColorDefault": "Couleur par défaut"
     },
     "fields": {
+      "selectAnnouncement": "Annonce ou présentation",
+      "announcementPlaceholder": "Choisissez un élément",
+      "announcementRequired": "Choisissez une annonce ou une présentation.",
+      "announcementsHint": "Les éléments doivent d'abord être créés dans Utilitaires > Annonces, alertes et présentations.",
+      "announcementGone": "Introuvable",
       "selectFundo": "Fond musical",
       "fundoPlaceholder": "Choisissez un fond musical",
       "fundoRequired": "Choisissez un fond musical.",
@@ -319,6 +327,8 @@ export default {
       "stopAnnotationProjection": "Arrêter la projection de l'annotation"
     },
     "messages": {
+      "announcementMissing": "Cette annonce est introuvable. Elle a peut-être été supprimée ; choisissez-en une autre.",
+      "announcementFilesMissing": "Des fichiers de cette annonce sont introuvables. Vérifiez l'écran Annonces.",
       "fundoMissing": "Ce fond musical n'est pas disponible. Téléchargez-le dans Fonds musicaux ou choisissez-en un autre.",
       "timerMissing": "Choisissez le type de minuterie de cet élément.",
       "sabbathSchoolNotReady": "Le compte à rebours de l'École du sabbat ne peut pas démarrer. Vérifiez l'heure ou la durée.",

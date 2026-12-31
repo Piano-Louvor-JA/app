@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Duyuru",
       "timerTool": "Tür",
       "title": "Başlık",
       "album": "Albüm",
@@ -113,6 +114,7 @@ export default {
       "custom": "Özel"
     },
     "types": {
+      "announcement": "Duyurular ve Sunumlar",
       "background_music": "Fon Müziği",
       "timers": "Zamanlayıcılar",
       "sabbath_school": "Sebt Günü Okulu",
@@ -134,6 +136,7 @@ export default {
       "playlist": "Çalma listesi"
     },
     "typeDescriptions": {
+      "announcement": "Duyurular, uyarılar ve sunumlar bölümünde oluşturulan öğe",
       "background_music": "Fon Müzikleri ekranındaki müzik",
       "timers": "Piano saati, kronometresi veya zamanlayıcısı",
       "sabbath_school": "Araçlar bölümünde ayarlandığı gibi Sebt Günü Okulu geri sayımı",
@@ -225,6 +228,11 @@ export default {
       "clear": "Biçimlendirmeyi temizle"
     },
     "fields": {
+      "selectAnnouncement": "Duyuru veya sunum",
+      "announcementPlaceholder": "Bir öğe seçin",
+      "announcementRequired": "Bir duyuru veya sunum seçin.",
+      "announcementsHint": "Öğeler önce Araçlar > Duyurular, uyarılar ve sunumlar bölümünde oluşturulmalıdır.",
+      "announcementGone": "Bulunamadı",
       "selectFundo": "Fon müziği",
       "fundoPlaceholder": "Bir fon müziği seçin",
       "fundoRequired": "Bir fon müziği seçin.",
@@ -356,6 +364,8 @@ export default {
       "playlistShuffle": "Karışık çal"
     },
     "messages": {
+      "announcementMissing": "Bu duyuru bulunamadı. Silinmiş olabilir; başka birini seçin.",
+      "announcementFilesMissing": "Bu duyurunun bazı dosyaları bulunamadı. Duyurular ekranını kontrol edin.",
       "fundoMissing": "Bu fon müziği kullanılamıyor. Fon Müzikleri ekranından indirin veya başka birini seçin.",
       "timerMissing": "Bu öğe için zamanlayıcı türünü seçin.",
       "sabbathSchoolNotReady": "Sebt Günü Okulu geri sayımı başlatılamıyor. Saati veya süreyi kontrol edin.",

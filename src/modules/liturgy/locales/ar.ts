@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "إعلان",
       "timerTool": "النوع",
       "title": "العنوان",
       "album": "الألبوم",
@@ -121,6 +122,7 @@ export default {
       "custom": "مخصص"
     },
     "types": {
+      "announcement": "الإعلانات والعروض",
       "background_music": "موسيقى خلفية",
       "timers": "المؤقتات",
       "sabbath_school": "مدرسة السبت",
@@ -142,6 +144,7 @@ export default {
       "playlist": "قائمة تشغيل"
     },
     "typeDescriptions": {
+      "announcement": "عنصر أُنشئ في الإعلانات والتنبيهات والعروض",
       "background_music": "مقطع من شاشة الموسيقى الخلفية",
       "timers": "ساعة أو ساعة إيقاف أو مؤقت Piano",
       "sabbath_school": "العد التنازلي لمدرسة السبت كما هو مضبوط في الأدوات",
@@ -233,6 +236,11 @@ export default {
       "clear": "مسح التنسيق"
     },
     "fields": {
+      "selectAnnouncement": "إعلان أو عرض",
+      "announcementPlaceholder": "اختر عنصرًا",
+      "announcementRequired": "اختر إعلانًا أو عرضًا.",
+      "announcementsHint": "يجب إنشاء العناصر مسبقًا في الأدوات > الإعلانات والتنبيهات والعروض.",
+      "announcementGone": "غير موجود",
       "selectFundo": "موسيقى خلفية",
       "fundoPlaceholder": "اختر موسيقى خلفية",
       "fundoRequired": "اختر موسيقى خلفية.",
@@ -364,6 +372,8 @@ export default {
       "playlistShuffle": "تشغيل عشوائي"
     },
     "messages": {
+      "announcementMissing": "لم يتم العثور على هذا الإعلان. ربما حُذف؛ اختر غيره.",
+      "announcementFilesMissing": "تعذر العثور على بعض ملفات هذا الإعلان. تحقق من شاشة الإعلانات.",
       "fundoMissing": "هذه الموسيقى غير متاحة. نزّلها من الموسيقى الخلفية أو اختر غيرها.",
       "timerMissing": "اختر نوع المؤقت لهذا العنصر.",
       "sabbathSchoolNotReady": "تعذر بدء العد التنازلي لمدرسة السبت. تحقق من الوقت أو المدة.",

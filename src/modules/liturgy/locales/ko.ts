@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "공지",
       "timerTool": "종류",
       "title": "제목",
       "album": "앨범",
@@ -113,6 +114,7 @@ export default {
       "custom": "직접"
     },
     "types": {
+      "announcement": "공지 및 발표",
       "background_music": "배경 음악",
       "timers": "타이머",
       "sabbath_school": "안식일학교",
@@ -134,6 +136,7 @@ export default {
       "playlist": "재생목록"
     },
     "typeDescriptions": {
+      "announcement": "공지·알림·발표에서 만든 항목",
       "background_music": "배경 음악 화면의 곡",
       "timers": "Piano 시계, 스톱워치 또는 타이머",
       "sabbath_school": "유틸리티에 설정된 안식일학교 카운트다운",
@@ -225,6 +228,11 @@ export default {
       "clear": "서식 지우기"
     },
     "fields": {
+      "selectAnnouncement": "공지 또는 발표",
+      "announcementPlaceholder": "항목 선택",
+      "announcementRequired": "공지 또는 발표를 선택하세요.",
+      "announcementsHint": "항목은 먼저 유틸리티 > 공지·알림·발표에서 만들어야 합니다.",
+      "announcementGone": "찾을 수 없음",
       "selectFundo": "배경 음악",
       "fundoPlaceholder": "배경 음악 선택",
       "fundoRequired": "배경 음악을 선택하세요.",
@@ -356,6 +364,8 @@ export default {
       "playlistShuffle": "무작위 재생"
     },
     "messages": {
+      "announcementMissing": "이 공지를 찾을 수 없습니다. 삭제되었을 수 있으니 다른 것을 선택하세요.",
+      "announcementFilesMissing": "이 공지의 일부 파일을 찾을 수 없습니다. 공지 화면을 확인하세요.",
       "fundoMissing": "이 배경 음악을 사용할 수 없습니다. 배경 음악에서 다운로드하거나 다른 곡을 선택하세요.",
       "timerMissing": "이 항목의 타이머 종류를 선택하세요.",
       "sabbathSchoolNotReady": "안식일학교 카운트다운을 시작할 수 없습니다. 시간이나 길이를 확인하세요.",

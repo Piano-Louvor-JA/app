@@ -41,7 +41,13 @@ export type LiturgyScheduledContent =
   | { kind: 'online_video'; url: string; name?: string }
 
 export type LiturgyActionResult =
-  | { ok: true; messageKey?: string; resolved?: LiturgyScheduledContent }
+  | {
+      ok: true
+      messageKey?: string
+      resolved?: LiturgyScheduledContent
+      /** Continua no ar e o próprio play desliga: ainda não conta como concluído. */
+      stillOn?: boolean
+    }
   | { ok: false; messageKey: string; resolved?: LiturgyScheduledContent }
 
 /**
@@ -345,6 +351,11 @@ export async function executeLiturgyItem(
     case 'sabbath_school': {
       const { startLiturgySabbathSchool } = await import('./liturgy-internal-resources')
       return startLiturgySabbathSchool(router)
+    }
+
+    case 'announcement': {
+      const { projectLiturgyAnnouncement } = await import('./liturgy-internal-resources')
+      return projectLiturgyAnnouncement(item, router)
     }
 
     case 'online_video': {

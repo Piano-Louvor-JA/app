@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Ogłoszenie",
       "timerTool": "Rodzaj",
       "title": "Tytuł",
       "album": "Album",
@@ -173,6 +174,7 @@ export default {
       "custom": "Własna"
     },
     "types": {
+      "announcement": "Ogłoszenia i prezentacje",
       "background_music": "Podkład muzyczny",
       "timers": "Zegary i minutniki",
       "sabbath_school": "Szkoła Sobotnia",
@@ -194,6 +196,7 @@ export default {
       "verse": "Werset"
     },
     "typeDescriptions": {
+      "announcement": "Element utworzony w Ogłoszeniach, komunikatach i prezentacjach",
       "background_music": "Podkład z ekranu Podkłady muzyczne",
       "timers": "Zegar, stoper lub minutnik Piano",
       "sabbath_school": "Odliczanie Szkoły Sobotniej według ustawień w Narzędziach",
@@ -285,6 +288,11 @@ export default {
       "clear": "Wyczyść formatowanie"
     },
     "fields": {
+      "selectAnnouncement": "Ogłoszenie lub prezentacja",
+      "announcementPlaceholder": "Wybierz element",
+      "announcementRequired": "Wybierz ogłoszenie lub prezentację.",
+      "announcementsHint": "Elementy trzeba najpierw utworzyć w Narzędzia > Ogłoszenia, komunikaty i prezentacje.",
+      "announcementGone": "Nie znaleziono",
       "selectFundo": "Podkład muzyczny",
       "fundoPlaceholder": "Wybierz podkład",
       "fundoRequired": "Wybierz podkład muzyczny.",
@@ -416,6 +424,8 @@ export default {
       "reorder": "Przeciągnij, aby zmienić kolejność"
     },
     "messages": {
+      "announcementMissing": "Nie znaleziono tego ogłoszenia. Mogło zostać usunięte; wybierz inne.",
+      "announcementFilesMissing": "Nie znaleziono niektórych plików tego ogłoszenia. Sprawdź ekran Ogłoszenia.",
       "fundoMissing": "Ten podkład nie jest dostępny. Pobierz go w Podkładach muzycznych lub wybierz inny.",
       "timerMissing": "Wybierz rodzaj zegara dla tego elementu.",
       "sabbathSchoolNotReady": "Nie można rozpocząć odliczania Szkoły Sobotniej. Sprawdź godzinę lub czas trwania.",

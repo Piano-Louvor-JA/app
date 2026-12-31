@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Anúncio",
       "timerTool": "Tipo",
       "title": "Título",
       "album": "Álbum",
@@ -173,6 +174,7 @@ export default {
       "custom": "Avulsa"
     },
     "types": {
+      "announcement": "Anúncios e Apresentações",
       "background_music": "Fundo Musical",
       "timers": "Temporizadores",
       "sabbath_school": "Escola Sabatina",
@@ -194,6 +196,7 @@ export default {
       "verse": "Versículo"
     },
     "typeDescriptions": {
+      "announcement": "Aviso criado em Anúncios, alertas e apresentações",
       "background_music": "Fundo musical da tela Fundos Musicais",
       "timers": "Relógio, cronômetro ou timer do Piano",
       "sabbath_school": "Contagem da Escola Sabatina, como está configurada em Utilitários",
@@ -285,6 +288,11 @@ export default {
       "clear": "Limpar formatação"
     },
     "fields": {
+      "selectAnnouncement": "Anúncio ou apresentação",
+      "announcementPlaceholder": "Escolha um item",
+      "announcementRequired": "Escolha um anúncio ou apresentação.",
+      "announcementsHint": "Os itens precisam ser criados antes em Utilitários > Anúncios, alertas e apresentações.",
+      "announcementGone": "Não encontrado",
       "selectFundo": "Fundo musical",
       "fundoPlaceholder": "Escolha um fundo musical",
       "fundoRequired": "Escolha um fundo musical.",
@@ -416,6 +424,8 @@ export default {
       "reorder": "Arrastar para reordenar"
     },
     "messages": {
+      "announcementMissing": "Este anúncio não foi encontrado. Ele pode ter sido excluído; escolha outro.",
+      "announcementFilesMissing": "Há arquivos deste anúncio que não foram encontrados. Confira na tela de Anúncios.",
       "fundoMissing": "Este fundo musical não está disponível. Baixe-o em Fundos Musicais ou escolha outro.",
       "timerMissing": "Escolha o tipo de temporizador neste item.",
       "sabbathSchoolNotReady": "A contagem da Escola Sabatina não pode iniciar. Confira o horário ou a duração.",

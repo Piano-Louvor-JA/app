@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Anuncio",
       "timerTool": "Tipo",
       "title": "Título",
       "album": "Álbum",
@@ -173,6 +174,7 @@ export default {
       "custom": "Personalizada"
     },
     "types": {
+      "announcement": "Anuncios y Presentaciones",
       "background_music": "Fondo Musical",
       "timers": "Temporizadores",
       "sabbath_school": "Escuela Sabática",
@@ -194,6 +196,7 @@ export default {
       "verse": "Versículo"
     },
     "typeDescriptions": {
+      "announcement": "Aviso creado en Anuncios, alertas y presentaciones",
       "background_music": "Fondo de la pantalla Fondos Musicales",
       "timers": "Reloj, cronómetro o temporizador de Piano",
       "sabbath_school": "Cuenta de la Escuela Sabática, según Utilidades",
@@ -285,6 +288,11 @@ export default {
       "clear": "Borrar formato"
     },
     "fields": {
+      "selectAnnouncement": "Anuncio o presentación",
+      "announcementPlaceholder": "Elige un elemento",
+      "announcementRequired": "Elige un anuncio o presentación.",
+      "announcementsHint": "Los elementos deben crearse antes en Utilidades > Anuncios, alertas y presentaciones.",
+      "announcementGone": "No encontrado",
       "selectFundo": "Fondo musical",
       "fundoPlaceholder": "Elige un fondo musical",
       "fundoRequired": "Elige un fondo musical.",
@@ -416,6 +424,8 @@ export default {
       "reorder": "Arrastrar para reordenar"
     },
     "messages": {
+      "announcementMissing": "No se encontró este anuncio. Puede haber sido eliminado; elige otro.",
+      "announcementFilesMissing": "No se encontraron algunos archivos de este anuncio. Revisa la pantalla de Anuncios.",
       "fundoMissing": "Este fondo musical no está disponible. Descárgalo en Fondos Musicales o elige otro.",
       "timerMissing": "Elige el tipo de temporizador de este elemento.",
       "sabbathSchoolNotReady": "La cuenta de la Escuela Sabática no puede iniciar. Revisa la hora o la duración.",

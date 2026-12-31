@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "घोषणा",
       "timerTool": "प्रकार",
       "title": "शीर्षक",
       "album": "एल्बम",
@@ -113,6 +114,7 @@ export default {
       "custom": "कस्टम"
     },
     "types": {
+      "announcement": "घोषणाएँ और प्रस्तुतियाँ",
       "background_music": "पृष्ठभूमि संगीत",
       "timers": "टाइमर",
       "sabbath_school": "विश्राम विद्यालय",
@@ -134,6 +136,7 @@ export default {
       "playlist": "प्लेलिस्ट"
     },
     "typeDescriptions": {
+      "announcement": "घोषणाएँ, चेतावनियाँ और प्रस्तुतियाँ में बनाया गया आइटम",
       "background_music": "पृष्ठभूमि संगीत स्क्रीन का संगीत",
       "timers": "Piano की घड़ी, स्टॉपवॉच या टाइमर",
       "sabbath_school": "विश्राम विद्यालय की उलटी गिनती, जैसी उपयोगिताओं में सेट है",
@@ -225,6 +228,11 @@ export default {
       "clear": "स्वरूप हटाएँ"
     },
     "fields": {
+      "selectAnnouncement": "घोषणा या प्रस्तुति",
+      "announcementPlaceholder": "एक आइटम चुनें",
+      "announcementRequired": "एक घोषणा या प्रस्तुति चुनें।",
+      "announcementsHint": "आइटम पहले उपयोगिताएँ > घोषणाएँ, चेतावनियाँ और प्रस्तुतियाँ में बनाने होंगे।",
+      "announcementGone": "नहीं मिला",
       "selectFundo": "पृष्ठभूमि संगीत",
       "fundoPlaceholder": "पृष्ठभूमि संगीत चुनें",
       "fundoRequired": "एक पृष्ठभूमि संगीत चुनें।",
@@ -356,6 +364,8 @@ export default {
       "playlistShuffle": "शफ़ल करके चलाएँ"
     },
     "messages": {
+      "announcementMissing": "यह घोषणा नहीं मिली। शायद हटा दी गई है; दूसरी चुनें।",
+      "announcementFilesMissing": "इस घोषणा की कुछ फ़ाइलें नहीं मिलीं। घोषणाएँ स्क्रीन जाँचें।",
       "fundoMissing": "यह पृष्ठभूमि संगीत उपलब्ध नहीं है। इसे पृष्ठभूमि संगीत में डाउनलोड करें या दूसरा चुनें।",
       "timerMissing": "इस आइटम के लिए टाइमर का प्रकार चुनें।",
       "sabbathSchoolNotReady": "विश्राम विद्यालय की उलटी गिनती शुरू नहीं हो सकती। समय या अवधि जाँचें।",

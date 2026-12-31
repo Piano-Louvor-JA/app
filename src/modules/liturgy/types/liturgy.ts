@@ -57,6 +57,7 @@ export const LITURGY_ITEM_TYPES = [
   'background_music',
   'timers',
   'sabbath_school',
+  'announcement',
   'verse',
 ] as const
 
@@ -128,6 +129,7 @@ export const LITURGY_TYPE_GROUPS: LiturgyTypeGroup[] = [
       { value: 'background_music', dot: '#FF4081' }, // rosa
       { value: 'timers', dot: '#FF1744' }, // vermelho
       { value: 'sabbath_school', dot: '#A1887F' }, // areia
+      { value: 'announcement', dot: '#FFEB3B' }, // amarelo
     ],
   },
 ]
@@ -194,6 +196,8 @@ export interface LiturgyItem {
   fundoTitle?: string
   /** Temporizadores (timers): qual ferramenta abrir. */
   timerTool?: LiturgyTimerTool | null
+  /** Anúncios e apresentações (announcement): id do aviso criado no módulo de Anúncios. */
+  announcementId?: string | null
   url?: string
   /**
    * Só categoria: aparência da própria linha. Ausente = categoria antiga,
@@ -272,6 +276,7 @@ export interface LiturgyItemDraft {
   fundoKey?: string | null
   fundoTitle?: string
   timerTool?: LiturgyTimerTool | null
+  announcementId?: string | null
 }
 
 export interface LiturgyMusicOption {
@@ -386,6 +391,7 @@ export const LITURGY_ITEM_TYPE_META: LiturgyItemTypeMeta[] = [
   { value: 'background_music', icon: 'ti-wave-sine', tone: 'purple' },
   { value: 'timers', icon: 'ti-clock', tone: 'orange' },
   { value: 'sabbath_school', icon: 'ti-book-2', tone: 'info' },
+  { value: 'announcement', icon: 'ti-speakerphone', tone: 'orange' },
   { value: 'verse', icon: 'ti-book', tone: 'purple' },
 ]
 
@@ -404,6 +410,7 @@ export const EXECUTABLE_ITEM_TYPES: LiturgyItemType[] = [
   'background_music',
   'timers',
   'sabbath_school',
+  'announcement',
 ]
 
 /** Tipos sem duração: não entram na soma de tempo do culto e o diálogo não mostra o campo. */
@@ -417,6 +424,7 @@ export const TYPES_WITHOUT_DURATION: LiturgyItemType[] = [
   'site',
   'background_music',
   'sabbath_school',
+  'announcement',
 ]
 
 export const INTERNAL_FILE_TYPES: LiturgyItemType[] = [

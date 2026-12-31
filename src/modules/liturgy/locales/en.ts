@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Announcement",
       "timerTool": "Type",
       "title": "Title",
       "album": "Album",
@@ -173,6 +174,7 @@ export default {
       "custom": "Custom"
     },
     "types": {
+      "announcement": "Announcements & Presentations",
       "background_music": "Background Music",
       "timers": "Timers",
       "sabbath_school": "Sabbath School",
@@ -194,6 +196,7 @@ export default {
       "verse": "Verse"
     },
     "typeDescriptions": {
+      "announcement": "Item created in Announcements, alerts & presentations",
       "background_music": "Track from the Background Music screen",
       "timers": "Piano clock, stopwatch or timer",
       "sabbath_school": "Sabbath School countdown, as set up in Utilities",
@@ -285,6 +288,11 @@ export default {
       "clear": "Clear formatting"
     },
     "fields": {
+      "selectAnnouncement": "Announcement or presentation",
+      "announcementPlaceholder": "Choose an item",
+      "announcementRequired": "Choose an announcement or presentation.",
+      "announcementsHint": "Items must be created first in Utilities > Announcements, alerts & presentations.",
+      "announcementGone": "Not found",
       "selectFundo": "Background music",
       "fundoPlaceholder": "Choose a background track",
       "fundoRequired": "Choose a background track.",
@@ -416,6 +424,8 @@ export default {
       "reorder": "Drag to reorder"
     },
     "messages": {
+      "announcementMissing": "This announcement was not found. It may have been deleted; choose another.",
+      "announcementFilesMissing": "Some files of this announcement were not found. Check the Announcements screen.",
       "fundoMissing": "This background track is not available. Download it in Background Music or choose another.",
       "timerMissing": "Choose the timer type for this item.",
       "sabbathSchoolNotReady": "The Sabbath School countdown cannot start. Check the time or duration.",

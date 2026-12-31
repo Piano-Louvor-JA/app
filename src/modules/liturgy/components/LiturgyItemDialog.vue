@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import { listFundoOptions, type FundoOption } from '@modules/albums/services/fundos-catalog'
 import { listPlaylists } from '@modules/albums/services/playlist-storage'
+import { useAnnouncementsStore } from '@modules/announcements/stores/useAnnouncementsStore'
 import { getDesktopBridge, isDesktopApp } from '@shared/services/desktop-bridge'
 import { appConfirm } from '@shared/composables/useAppConfirm'
 import type {
@@ -92,6 +93,7 @@ const isPlaylist = computed(() => props.draft.type === 'playlist')
 const isAnnotation = computed(() => props.draft.type === 'annotation')
 const isBackgroundMusic = computed(() => props.draft.type === 'background_music')
 const isTimers = computed(() => props.draft.type === 'timers')
+const isAnnouncement = computed(() => props.draft.type === 'announcement')
 
 // app#331 RF-1: importar .slja direto no item de música
 const sljaInputEl = ref<HTMLInputElement | null>(null)
@@ -277,6 +279,7 @@ const playlistFieldError = computed(
 )
 const fundoFieldError = computed(() => showValidation.value && !props.draft.fundoKey)
 const timerFieldError = computed(() => showValidation.value && !props.draft.timerTool)
+const announcementFieldError = computed(() => showValidation.value && !props.draft.announcementId)
 const countdownFieldError = computed(
   () => showValidation.value && props.draft.timerTool === 'countdown' && props.draft.durationMs <= 0,
 )
@@ -337,6 +340,10 @@ watch(
   },
   { immediate: true },
 )
+/** Avisos criados no módulo de Anúncios, separados pelas listas de lá. */
+const announcementsStore = useAnnouncementsStore()
+const announcementLists = computed(() => announcementsStore.lists.filter((list) => list.items.length > 0))
+
 const fundoGroups = computed(() =>
   [
     { scope: 'system', labelKey: 'liturgy.fields.fundosSystem' },
@@ -440,13 +447,19 @@ function selectType(type: LiturgyItemType) {
     next.subtitle = ''
   }
   // Recurso interno: o nome vem da escolha; ao sair dele, não sobra no outro tipo.
-  const resources: Array<LiturgyItemType | null> = ['background_music', 'timers', 'sabbath_school']
+  const resources: Array<LiturgyItemType | null> = [
+    'background_music',
+    'timers',
+    'sabbath_school',
+    'announcement',
+  ]
   if (type !== previousType && (resources.includes(type) || resources.includes(previousType))) {
     next.name = type === 'sabbath_school' ? t('liturgy.types.sabbath_school') : ''
     next.durationMs = 0
     next.fundoKey = null
     next.fundoTitle = ''
     next.timerTool = null
+    next.announcementId = null
   }
   patch(next)
   if (type !== 'music') {
@@ -500,6 +513,7 @@ function draftSourceKey(draft: LiturgyItemDraft): string {
     draft.playlistId ?? null,
     draft.fundoKey ?? null,
     draft.timerTool ?? null,
+    draft.announcementId ?? null,
   ])
 }
 
@@ -820,6 +834,15 @@ function onFundoChange(event: Event) {
     fundoKey: fundo?.key ?? null,
     fundoTitle: title,
     name: nameForChoice(props.draft.fundoTitle ?? '', title),
+  })
+}
+
+function onAnnouncementChange(event: Event) {
+  const next = announcementsStore.findAnnouncement((event.target as HTMLSelectElement).value)
+  const previous = announcementsStore.findAnnouncement(props.draft.announcementId ?? '')
+  patch({
+    announcementId: next?.id ?? null,
+    name: nameForChoice(previous?.title.trim() ?? '', next?.title.trim() ?? ''),
   })
 }
 
@@ -1625,6 +1648,67 @@ function isLightDot(hex: string): boolean {
               </p>
             </div>
             <div
+              v-if="isAnnouncement"
+              class="moment-dialog__section moment-dialog__section--resource"
+            >
+              <div class="moment-dialog__label-row">
+                <label
+                  class="moment-dialog__label"
+                  :class="{ 'moment-dialog__label--error': announcementFieldError }"
+                  for="moment-announcement"
+                >
+                  {{ t('liturgy.fields.selectAnnouncement') }}
+                  <span
+                    class="moment-dialog__required"
+                    aria-hidden="true"
+                  >*</span>
+                </label>
+                <p
+                  id="moment-announcement-hint"
+                  class="moment-dialog__notice"
+                >
+                  <i
+                    class="ti ti-info-circle"
+                    aria-hidden="true"
+                  />
+                  {{ t('liturgy.fields.announcementsHint') }}
+                </p>
+              </div>
+              <select
+                id="moment-announcement"
+                class="moment-dialog__input moment-dialog__select"
+                :class="{ 'moment-dialog__input--error': announcementFieldError }"
+                data-testid="moment-announcement"
+                aria-describedby="moment-announcement-hint"
+                :value="draft.announcementId ?? ''"
+                :aria-invalid="announcementFieldError"
+                @change="onAnnouncementChange"
+              >
+                <option value="">
+                  {{ t('liturgy.fields.announcementPlaceholder') }}
+                </option>
+                <optgroup
+                  v-for="list in announcementLists"
+                  :key="list.id"
+                  :label="list.name"
+                >
+                  <option
+                    v-for="entry in list.items"
+                    :key="entry.id"
+                    :value="entry.id"
+                  >
+                    {{ entry.title || t('announcements.untitled') }} ({{ t(`announcements.kinds.${entry.kind}`) }})
+                  </option>
+                </optgroup>
+              </select>
+              <p
+                v-if="announcementFieldError"
+                class="moment-dialog__error"
+              >
+                {{ t('liturgy.fields.announcementRequired') }}
+              </p>
+            </div>
+            <div
               v-if="showCategoryField && draft.type !== 'scheduled'"
               class="moment-dialog__section"
             >
@@ -2044,6 +2128,21 @@ function isLightDot(hex: string): boolean {
 .moment-dialog__section--resource {
   grid-column: 1 / -1;
   order: -1;
+}
+
+.moment-dialog__label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.moment-dialog__notice {
+  margin: 0;
+  color: var(--ds-color-primary);
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 .moment-dialog__hint {

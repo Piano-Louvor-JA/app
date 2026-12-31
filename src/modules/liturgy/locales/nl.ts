@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Mededeling",
       "timerTool": "Type",
       "title": "Titel",
       "album": "Album",
@@ -173,6 +174,7 @@ export default {
       "custom": "Aangep."
     },
     "types": {
+      "announcement": "Mededelingen en presentaties",
       "background_music": "Achtergrondmuziek",
       "timers": "Timers",
       "sabbath_school": "Sabbatschool",
@@ -194,6 +196,7 @@ export default {
       "verse": "Bijbelvers"
     },
     "typeDescriptions": {
+      "announcement": "Item uit Mededelingen, meldingen en presentaties",
       "background_music": "Muziek uit het scherm Achtergrondmuziek",
       "timers": "Klok, stopwatch of timer van Piano",
       "sabbath_school": "Aftelling van de Sabbatschool, zoals ingesteld in Hulpmiddelen",
@@ -285,6 +288,11 @@ export default {
       "clear": "Opmaak wissen"
     },
     "fields": {
+      "selectAnnouncement": "Mededeling of presentatie",
+      "announcementPlaceholder": "Kies een item",
+      "announcementRequired": "Kies een mededeling of presentatie.",
+      "announcementsHint": "Items moeten eerst worden gemaakt in Hulpmiddelen > Mededelingen, meldingen en presentaties.",
+      "announcementGone": "Niet gevonden",
       "selectFundo": "Achtergrondmuziek",
       "fundoPlaceholder": "Kies achtergrondmuziek",
       "fundoRequired": "Kies achtergrondmuziek.",
@@ -416,6 +424,8 @@ export default {
       "reorder": "Sleep om te herschikken"
     },
     "messages": {
+      "announcementMissing": "Deze mededeling is niet gevonden. Mogelijk is die verwijderd; kies een andere.",
+      "announcementFilesMissing": "Sommige bestanden van deze mededeling zijn niet gevonden. Controleer het scherm Mededelingen.",
       "fundoMissing": "Deze achtergrondmuziek is niet beschikbaar. Download die in Achtergrondmuziek of kies andere.",
       "timerMissing": "Kies het type timer voor dit item.",
       "sabbathSchoolNotReady": "De aftelling van de Sabbatschool kan niet starten. Controleer de tijd of de duur.",

@@ -3,6 +3,10 @@ import type { Router } from 'vue-router'
 import { listFundoOptions } from '@modules/albums/services/fundos-catalog'
 import { loadFundoPlayModes } from '@modules/albums/services/fundos-play-mode'
 import { useFundosMusicaisPlayerStore } from '@modules/albums/stores/useFundosMusicaisPlayerStore'
+import { useAnnouncementsCarousel } from '@modules/announcements/composables/useAnnouncementsCarousel'
+import { isOverlayProjecting } from '@modules/announcements/composables/useAnnouncementsOverlay'
+import { projectAnnouncement } from '@modules/announcements/services/announcements-projection'
+import { useAnnouncementsStore } from '@modules/announcements/stores/useAnnouncementsStore'
 import { useClockStore } from '@modules/clock/stores/useClockStore'
 import { useCountdownStore } from '@modules/countdown/stores/useCountdownStore'
 import { SABBATH_SCHOOL_ROUTE, useSabbathSchoolStore } from '@modules/sabbath-school/stores/useSabbathSchoolStore'
@@ -87,4 +91,19 @@ export async function startLiturgySabbathSchool(router: Router): Promise<Liturgy
   }
   await router.push({ name: SABBATH_SCHOOL_ROUTE })
   return ready ? { ok: true } : { ok: false, messageKey: 'liturgy.messages.sabbathSchoolNotReady' }
+}
+
+/** Projeta o aviso como no play da tela de Anúncios (o fundo transparente liga e desliga). */
+export async function projectLiturgyAnnouncement(item: LiturgyItem, router: Router): Promise<LiturgyActionResult> {
+  const announcement = useAnnouncementsStore().findAnnouncement(item.announcementId ?? '')
+  if (!announcement) return { ok: false, messageKey: 'liturgy.messages.announcementMissing' }
+
+  const carousel = useAnnouncementsCarousel()
+  if (carousel.isActive.value) carousel.stop()
+  const result = await projectAnnouncement(announcement, router)
+  if (!result.ok) {
+    // O alerta da liturgia não recebe parâmetros (a lista de arquivos ausentes).
+    return { ok: false, messageKey: result.params ? 'liturgy.messages.announcementFilesMissing' : result.key }
+  }
+  return { ok: true, stillOn: announcement.kind === 'overlay' && isOverlayProjecting(announcement.id) }
 }

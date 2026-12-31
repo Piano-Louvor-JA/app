@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { isElectronShell } from '@shared/services/desktop-bridge'
@@ -29,6 +29,8 @@ import { normalizeTitleColor, sanitizeNotesHtml } from '../services/rich-notes'
 import LiturgyCategoryLookEditor from './LiturgyCategoryLookEditor.vue'
 import { findLiturgyLogo, liturgyLogoUrl } from '../services/liturgy-logos'
 import StageCustomizationDialog from '../../settings/components/StageCustomizationDialog.vue'
+import { useAnnouncementsOverlay } from '@modules/announcements/composables/useAnnouncementsOverlay'
+import { useAnnouncementsStore } from '@modules/announcements/stores/useAnnouncementsStore'
 import { listPlaylists } from '@modules/albums/services/playlist-storage'
 import {
   DEFAULT_LITURGY_APPEARANCE,
@@ -296,6 +298,7 @@ const LABELED_TYPES = new Set([
   'background_music',
   'timers',
   'sabbath_school',
+  'announcement',
 ])
 /** YouTube e site: o link fica numa linha própria, com etiqueta. */
 const onlineVideoUrl = computed(() =>
@@ -310,6 +313,25 @@ const playlistSongs = computed(() => {
   if (!playlist) return null
   return { count: playlist.items.length, titles: playlist.items.map((entry) => entry.title).join('\n') }
 })
+/** Aviso do módulo de Anúncios: lido na hora, acompanha título e tipo editados lá. */
+const announcement = computed(() =>
+  props.item.type === 'announcement'
+    ? useAnnouncementsStore().findAnnouncement(props.item.announcementId ?? '')
+    : null,
+)
+/** Só itens de anúncio acompanham o fundo transparente (o tipo pode mudar ao editar). */
+const overlayState = shallowRef<ReturnType<typeof useAnnouncementsOverlay> | null>(null)
+watch(
+  () => props.item.type === 'announcement',
+  (needed) => {
+    overlayState.value = needed ? useAnnouncementsOverlay() : null
+  },
+  { immediate: true },
+)
+/** Fundo transparente no ar: o play da linha vira parar (como na tela de Anúncios). */
+const overlayOn = computed(
+  () => announcement.value?.kind === 'overlay' && overlayState.value?.projectingItemId.value === announcement.value.id,
+)
 /** Recurso interno: qual fundo ou qual temporizador o item abre. */
 const resourceLine = computed(() => {
   if (props.item.type === 'background_music' && props.item.fundoTitle) {
@@ -318,12 +340,22 @@ const resourceLine = computed(() => {
   if (props.item.type === 'timers' && props.item.timerTool) {
     return { label: t('liturgy.itemLabels.timerTool'), text: t(`utilities.${props.item.timerTool}`) }
   }
+  if (props.item.type === 'announcement') {
+    if (!announcement.value) {
+      return { label: t('liturgy.itemLabels.announcement'), text: t('liturgy.fields.announcementGone') }
+    }
+    return {
+      label: t(`announcements.kinds.${announcement.value.kind}`),
+      text: announcement.value.title || t('announcements.untitled'),
+    }
+  }
   return null
 })
 const isInternalResource = computed(() =>
-  ['background_music', 'timers', 'sabbath_school'].includes(props.item.type),
+  ['background_music', 'timers', 'sabbath_school', 'announcement'].includes(props.item.type),
 )
 const playButtonLabel = computed(() => {
+  if (overlayOn.value) return t('announcements.actions.stop')
   if (isInternalResource.value) return t('liturgy.actions.startResource')
   return isAudioItem.value
     ? t('liturgy.actions.playLocalInExternal', { player: rowPlayerLabel.value })
@@ -1327,11 +1359,12 @@ const projectActionTitle = computed(() => {
             :class="{ 'liturgy-item__action--primary': selected }"
             :title="playButtonLabel"
             :aria-label="playButtonLabel"
-            :disabled="item.done"
+            :disabled="item.done && !overlayOn"
             @click.stop="emit('select')"
           >
             <i
-              class="ti ti-player-play"
+              class="ti"
+              :class="overlayOn ? 'ti-player-stop' : 'ti-player-play'"
               aria-hidden="true"
             />
           </button>

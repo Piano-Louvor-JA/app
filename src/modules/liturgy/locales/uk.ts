@@ -1,6 +1,7 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Оголошення",
       "timerTool": "Тип",
       "title": "Назва",
       "album": "Альбом",
@@ -101,6 +102,7 @@ export default {
       "custom": "Окрема"
     },
     "types": {
+      "announcement": "Оголошення та презентації",
       "background_music": "Фонова музика",
       "timers": "Таймери",
       "sabbath_school": "Суботня школа",
@@ -122,6 +124,7 @@ export default {
       "verse": "Вірш"
     },
     "typeDescriptions": {
+      "announcement": "Елемент із розділу «Оголошення, сповіщення та презентації»",
       "background_music": "Мелодія з екрана «Фонова музика»",
       "timers": "Годинник, секундомір або зворотний відлік Piano",
       "sabbath_school": "Відлік Суботньої школи за налаштуваннями в утилітах",
@@ -188,6 +191,11 @@ export default {
       "titleColorDefault": "Стандартний колір"
     },
     "fields": {
+      "selectAnnouncement": "Оголошення або презентація",
+      "announcementPlaceholder": "Оберіть елемент",
+      "announcementRequired": "Оберіть оголошення або презентацію.",
+      "announcementsHint": "Елементи потрібно заздалегідь створити в утилітах: «Оголошення, сповіщення та презентації».",
+      "announcementGone": "Не знайдено",
       "selectFundo": "Фонова музика",
       "fundoPlaceholder": "Оберіть мелодію",
       "fundoRequired": "Оберіть фонову мелодію.",
@@ -319,6 +327,8 @@ export default {
       "stopAnnotationProjection": "Зупинити проєкцію анотації"
     },
     "messages": {
+      "announcementMissing": "Оголошення не знайдено. Можливо, його видалено; оберіть інше.",
+      "announcementFilesMissing": "Деякі файли цього оголошення не знайдено. Перевірте екран оголошень.",
       "fundoMissing": "Ця мелодія недоступна. Завантажте її у «Фоновій музиці» або оберіть іншу.",
       "timerMissing": "Оберіть тип таймера для цього пункту.",
       "sabbathSchoolNotReady": "Не вдається запустити відлік Суботньої школи. Перевірте час або тривалість.",
