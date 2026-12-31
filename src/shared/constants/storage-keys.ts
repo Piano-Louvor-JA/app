@@ -32,6 +32,8 @@ export const USER_PREFERENCE_KEYS = {
   /** Cor de realce livre (#RRGGBB); ausente/null = usa o acento pronto de `accent`. */
   accentCustom: 'accentCustom',
   interaction: 'interaction',
+  /** Velocidade das interações (0 = mais lento, 50 = padrão, 100 = mais rápido). */
+  interactionSpeed: 'interactionSpeed',
   autoBrightness: 'autoBrightness',
   bibleSelectedVersion: 'bible.selectedVersionId',
   projectionSettings: 'projection.settings',
@@ -55,9 +57,13 @@ export const USER_PREFERENCE_KEYS = {
   announcementsState: 'announcements.state',
   randomConfig: 'random.config',
   randomSession: 'random.session',
+  /** Cadastro online do Sorteio (código, chave do organizador e inscritos). Local: não sincroniza. */
+  randomOnline: 'random.online',
   liturgyState: 'liturgy.state',
   /** Aparência da lista da liturgia (linha da categoria e cor de cada tipo). */
   liturgyAppearance: 'liturgy.appearance',
+  /** Barra lateral da liturgia (resumo e notas) aberta; padrão: oculta. */
+  liturgySidebarOpen: 'liturgy.sidebarOpen',
   /** Logo da Casa Publicadora Brasileira (foto do canal no YouTube). */
   youtubeCpbLogo: 'youtube.cpbLogo',
   scheduledState: 'scheduled.state',
@@ -68,6 +74,10 @@ export const USER_PREFERENCE_KEYS = {
   editorPlayerPosition: 'media.editorPlayerPosition',
   /** Volume (0–1) do player do EDITOR (UX Rafael 13/12). */
   editorPlayerVolume: 'media.editorPlayerVolume',
+  /** Layout do Editor de Letras (piano|slides|classic); ausente/inválido = piano. Local, não sincroniza. */
+  editorLayout: 'media.editorLayout',
+  /** Já viu/escolheu o layout (modal do 1º acesso ao Editor não reaparece). */
+  editorLayoutChosen: 'media.editorLayoutChosen',
   /** Posição (left/top em px) da prévia flutuante da Bíblia; ausente = canto padrão. */
   bibleChromePosition: 'bible.chromePosition',
   /** Posição (left/top em px) da prévia flutuante do Timer; ausente = canto padrão. */
@@ -106,4 +116,5 @@ export const WORKSPACE_RECORD_KEYS = {
   downloadedAlbums: 'downloaded_albums',
   config: 'config',
   catalogRefreshCheckedAt: 'catalog_refresh_checked_at',
+  catalogMusicsRefreshCheckedAt: 'catalog_musics_refresh_checked_at',
 } as const

@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import { ProjectionBackground } from '@design-system/index'
 import { BROWSER_STORAGE_KEYS } from '@shared/constants/storage-keys'
 
+import RandomJoinCard from '../components/RandomJoinCard.vue'
 import RandomStage from '../components/RandomStage.vue'
 import { readEffectiveStageSettings, subscribeStageSettings } from '../../settings/services/stage-settings-runtime'
 import type { StageSettings } from '../../settings/types/stage-settings'
@@ -169,7 +170,14 @@ const projectionFontStyle = useProjectionFont('random')
       class="random-projection__stage"
       :style="stageAlign"
     >
+      <RandomJoinCard
+        v-if="liveRuntime.join && !liveRuntime.isDrawing"
+        :join="liveRuntime.join"
+        :config="effectiveConfig"
+        :has-image="Boolean(stage.backgroundImage)"
+      />
       <RandomStage
+        v-else
         projection
         :show-draw="embedded"
         :can-draw="canDrawEmbedded"

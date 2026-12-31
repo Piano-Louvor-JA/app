@@ -26,6 +26,13 @@ export interface RandomDisplayConfig {
   audioMuted: boolean
 }
 
+/** QR Code do cadastro online exibido no lugar do sorteio. */
+export interface RandomJoinInfo {
+  url: string
+  title: string
+  count: number
+}
+
 export interface RandomRuntimeState {
   currentDisplay: string
   isDrawing: boolean
@@ -35,6 +42,8 @@ export interface RandomRuntimeState {
   drawn: string[]
   /** Modo ativo (nomes → enquadramento retangular). */
   mode: RandomDrawMode
+  /** Cadastro online na tela; sai sozinho ao sortear. */
+  join?: RandomJoinInfo | null
 }
 
 /** Lista e histórico de um modo (nomes ou números). */

@@ -33,7 +33,7 @@ export function useBibleReader() {
     locationLabel,
     chapterTitle,
     verseEntries,
-    visibleVerseEntries,
+    locatedVerses,
   } = storeToRefs(store)
 
   const hasProjection = computed(() => hasBibleProjection(projection.value))
@@ -105,7 +105,7 @@ export function useBibleReader() {
     locationLabel,
     chapterTitle,
     verseEntries,
-    visibleVerseEntries,
+    locatedVerses,
     hasProjection,
     previewSnippet,
     clearError: store.clearError,

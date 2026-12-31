@@ -3,14 +3,16 @@ import { GlassCard } from "@design-system/index";
 import { authTokenAsync, getAuthSession } from "@modules/media/services/auth-client";
 import { getAuthReadiness } from "@modules/auth/services/firebase-client";
 
-import ReportDialog from "../components/ReportDialog.vue";
+import ContentReportDialog from "../components/ContentReportDialog.vue";
 import BlockedAuthorsDialog from "../components/BlockedAuthorsDialog.vue";
+import CommunityRoleEntries from "../components/CommunityRoleEntries.vue";
+import StrikeBanner from "../components/StrikeBanner.vue";
+import CodeOfConductDialog from "../components/CodeOfConductDialog.vue";
 import { blockAuthor } from "../services/blocks";
 import { appConfirm } from "@shared/composables/useAppConfirm";
 import { storeToRefs } from "pinia";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { buildCocUrl } from "@shared/constants/site";
 import { useRouter } from "vue-router";
 
 import {
@@ -41,10 +43,9 @@ import { useCommunityBrowseStore } from "../stores/useCommunityBrowseStore";
 import PageBackStack from "@shared/components/PageBackStack.vue";
 import { useMinimizablePage } from "@shared/composables/useMinimizablePage";
 
-const { t, locale } = useI18n();
-
-/** UX Rafael 13/12: CDC direcionado pelo idioma da interface (nunca fixo). */
-const cocLink = computed(() => buildCocUrl(locale.value));
+const { t } = useI18n();
+/** UX Rafael 16/12: CoC completo em modal in-app (sem link externo). */
+const showCoc = ref(false);
 const router = useRouter();
 
 const collections = ref<CommunityCollectionSummary[]>([]);
@@ -223,6 +224,14 @@ async function closeBlockedDialog(changed: boolean): Promise<void> {
 	if (changed) await load();
 }
 
+/** F5: relato aceito pela API nova — avisa e recarrega (servidor decide se oculta). */
+async function onReportDone(res?: { duplicate: boolean }): Promise<void> {
+	reportTarget.value = null;
+	notifyOwner(t(res?.duplicate ? "moderation.report.duplicate" : "moderation.report.sent"));
+	await load();
+}
+
+/** @deprecated legado (rota antiga /collections/:id/report) — mantido p/ compat/testes. */
 async function submitReport(reason: string) {
 	const target = reportTarget.value;
 	if (!target) return;
@@ -471,16 +480,18 @@ onMounted(() => {
         >
           <i class="ti ti-trophy" aria-hidden="true" />
         </button>
-        <a
-          :href="cocLink"
-          target="_blank"
-          rel="noopener noreferrer"
+        <!-- F5 RF-0.5: Painel do GM / Governança só para quem tem o papel -->
+        <CommunityRoleEntries />
+        <button
+          type="button"
           class="community-view__icon-btn"
+          data-test="community-coc"
           :aria-label="t('community.conductLink')"
           :title="t('community.conductLink')"
+          @click="showCoc = true"
         >
           <i class="ti ti-shield-check" aria-hidden="true" />
-        </a>
+        </button>
         <button
           type="button"
           class="community-view__create-btn"
@@ -500,6 +511,9 @@ onMounted(() => {
         class="community-view__my-edits"
       />
     </header>
+
+    <!-- F5 RF-4.5: transparência do autor (strikes + suspensão de publicar) -->
+    <StrikeBanner v-if="isLogged" />
 
     <!-- (tarefas semanais foram para view própria /community/tasks) -->
 
@@ -823,14 +837,18 @@ onMounted(() => {
       @mark-read="notifications = []"
     />
 
-    <ReportDialog
+    <!-- F5 RF-1.5: categoria leve/grave + resumo do CoC; servidor decide a ocultação -->
+    <ContentReportDialog
       :open="reportTarget !== null"
-      :collection-name="reportTarget?.name"
+      target-type="collection"
+      :target-id="reportTarget?.id ?? 0"
+      :target-name="reportTarget?.name"
       @close="reportTarget = null"
-      @submit="submitReport"
+      @done="onReportDone"
     />
 
     <BlockedAuthorsDialog :open="blockedDialogOpen" @close="closeBlockedDialog" />
+    <CodeOfConductDialog :open="showCoc" @close="showCoc = false" />
   </section>
 </template>
 

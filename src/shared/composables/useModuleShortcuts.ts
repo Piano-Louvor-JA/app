@@ -115,6 +115,11 @@ function isCaptureLegendOpen(): boolean {
   return document.querySelector('[data-testid="shortcut-badge-legend"]') !== null
 }
 
+/** Diálogo modal aberto (aria-modal): o teclado é dele — Ctrl+1…7 não navega por trás (guia do editor). */
+function isModalDialogOpen(): boolean {
+  return document.querySelector('[role="dialog"][aria-modal="true"]') !== null
+}
+
 /**
  * Listener único na janela do operador. Chamar em App.vue
  * (junto com useMediaPlayerHotkeys).
@@ -130,6 +135,7 @@ export function useGlobalModuleShortcuts(isProjectionWindow: () => boolean): voi
     if (isProjectionWindow()) return
     if (isTypingTarget(event.target)) return
     if (isCaptureLegendOpen()) return
+    if (isModalDialogOpen()) return
 
     const id = matchCtrlShortcut(event, map.value)
     if (!id) return

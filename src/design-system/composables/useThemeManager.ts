@@ -15,8 +15,10 @@ import {
   defaultAccent,
   defaultInteraction,
   defaultTheme,
+  interactionDuration,
   interactions,
   isHexColor,
+  resolveInteractionSpeed,
   themes,
   type AccentKey,
   type InteractionKey,
@@ -66,6 +68,12 @@ function readStoredInteraction(): InteractionKey {
   return isInteractionKey(stored) ? stored : defaultInteraction
 }
 
+function readStoredInteractionSpeed(): number {
+  return resolveInteractionSpeed(
+    getUserPreference<unknown>(USER_PREFERENCE_KEYS.interactionSpeed),
+  )
+}
+
 function readStoredAutoBrightness(): boolean {
   const stored = getUserPreference<unknown>(USER_PREFERENCE_KEYS.autoBrightness)
   return typeof stored === 'boolean' ? stored : false
@@ -77,6 +85,7 @@ const accentKey = ref<AccentKey>(readStoredAccent())
 /** Cor livre do usuário; quando definida, tem prioridade sobre `accentKey`. */
 const customAccent = ref<string | null>(readStoredCustomAccent())
 const interactionKey = ref<InteractionKey>(readStoredInteraction())
+const interactionSpeed = ref(readStoredInteractionSpeed())
 const autoBrightness = ref(readStoredAutoBrightness())
 
 let isWatching = false
@@ -90,6 +99,7 @@ function persistAppearance() {
   setUserPreference(USER_PREFERENCE_KEYS.accent, accentKey.value)
   setUserPreference(USER_PREFERENCE_KEYS.accentCustom, customAccent.value)
   setUserPreference(USER_PREFERENCE_KEYS.interaction, interactionKey.value)
+  setUserPreference(USER_PREFERENCE_KEYS.interactionSpeed, interactionSpeed.value)
   setUserPreference(USER_PREFERENCE_KEYS.autoBrightness, autoBrightness.value)
 }
 
@@ -117,7 +127,10 @@ function applyCssVars(target: HTMLElement = document.documentElement) {
   )
   target.style.setProperty('--ds-blur-active', blurPxFromIntensity(intensity))
   target.style.setProperty('--ds-glass-fill', glassFillFromIntensity(intensity))
-  target.style.setProperty('--ds-motion-duration', interaction.duration)
+  target.style.setProperty(
+    '--ds-motion-duration',
+    interactionDuration(interactionKey.value, interactionSpeed.value),
+  )
   target.style.setProperty('--ds-motion-easing', interaction.easing)
 
   target.dataset.theme = theme.id
@@ -236,6 +249,12 @@ export function useThemeManager() {
     persistAppearance()
   }
 
+  /** 0 (mais lento) a 100 (mais rápido); vale para todos os modos com transição. */
+  function setInteractionSpeed(value: number) {
+    interactionSpeed.value = resolveInteractionSpeed(value)
+    persistAppearance()
+  }
+
   function setAutoBrightness(enabled: boolean) {
     autoBrightness.value = enabled
     if (enabled) {
@@ -254,6 +273,7 @@ export function useThemeManager() {
     accentKey,
     customAccent,
     interactionKey,
+    interactionSpeed,
     autoBrightness,
     currentTheme,
     currentBlur,
@@ -271,6 +291,7 @@ export function useThemeManager() {
     setCustomAccent,
     resetAccent,
     setInteraction,
+    setInteractionSpeed,
     setAutoBrightness,
     applyCssVars,
   }

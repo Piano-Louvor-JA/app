@@ -13,6 +13,12 @@
  * assíncrono e aguenta payloads grandes (letras completas).
  */
 
+import {
+  clearPublishSuspension,
+  setPublishSuspension,
+  type PublishSuspension,
+} from "./publish-suspension";
+
 const DB_NAME = "louvorja-outbox";
 const DB_VERSION = 1;
 const STORE = "operations";
@@ -119,7 +125,7 @@ async function removeOp(id: number): Promise<void> {
 export async function flushOutbox(
   apiBase: string,
   authHeaders: Record<string, string>,
-): Promise<{ ok: boolean; applied?: number; conflicts?: number }> {
+): Promise<{ ok: boolean; applied?: number; conflicts?: number; reason?: "suspended" }> {
   const ops = await listPending();
   if (ops.length === 0) return { ok: true, applied: 0, conflicts: 0 };
 
@@ -189,6 +195,16 @@ export async function flushOutbox(
       // sessão expirou — fila preservada pro re-login
       return { ok: false };
     }
+    if (res.status === 403) {
+      // F5 AC-9: strike nível 2/3 → 403 publish-suspended. Fila INTACTA; só
+      // registra o prazo para o aviso. Outro 403 segue como falha comum.
+      const suspended = await readPublishSuspended(res);
+      if (suspended) {
+        setPublishSuspension(suspended);
+        return { ok: false, reason: "suspended" };
+      }
+      return { ok: false };
+    }
     if (!res.ok) return { ok: false };
     const body = (await res.json()) as {
       applied: { created: number; updated: number };
@@ -196,6 +212,7 @@ export async function flushOutbox(
     };
     // sucesso: limpa a fila inteira (o servidor é a fonte da verdade agora;
     // próximos syncs pull o estado canônico)
+    clearPublishSuspension();
     for (const op of ops) {
       if (op.id !== undefined) await removeOp(op.id);
     }
@@ -215,5 +232,25 @@ export async function clearOutbox(): Promise<void> {
     await tx("readwrite", (s) => s.clear() as unknown as IDBRequest<undefined>);
   } catch {
     /* silencioso */
+  }
+}
+
+/** 403 do /sync é "suspensão de publicação"? Corpo não-JSON ⇒ não é. */
+async function readPublishSuspended(
+  res: Response,
+): Promise<PublishSuspension | null> {
+  try {
+    const j = (await res.json()) as {
+      error?: unknown;
+      until?: unknown;
+      level?: unknown;
+    };
+    if (j.error !== "publish-suspended") return null;
+    return {
+      until: typeof j.until === "string" ? j.until : null,
+      level: j.level === 3 ? 3 : 2,
+    };
+  } catch {
+    return null;
   }
 }

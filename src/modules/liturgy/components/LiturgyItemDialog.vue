@@ -2,7 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { listFundoOptions, type FundoOption } from '@modules/albums/services/fundos-catalog'
 import { listPlaylists } from '@modules/albums/services/playlist-storage'
+import { useAnnouncementsStore } from '@modules/announcements/stores/useAnnouncementsStore'
 import { getDesktopBridge, isDesktopApp } from '@shared/services/desktop-bridge'
 import { appConfirm } from '@shared/composables/useAppConfirm'
 import type {
@@ -11,9 +13,11 @@ import type {
 } from '@shared/types/desktop-bridge'
 
 import {
+  DEFAULT_LITURGY_COUNTDOWN_MS,
   DEFAULT_MOMENT_DURATION_MS,
   getTypeDotColor,
   INTERNAL_FILE_TYPES,
+  LITURGY_TIMER_TOOLS,
   LITURGY_TYPE_GROUPS,
   MOMENT_DURATION_MAX_MS,
   MOMENT_DURATION_MIN_MS,
@@ -34,6 +38,7 @@ import {
   formatMomentDuration,
   isLiturgyItemDraftValid,
   isValidLiturgyUrl,
+  normalizeTimerTool,
 } from '../services/liturgy-item-helpers'
 import { PRESENTATION_EXTENSIONS, titleFromFilePath } from '../services/liturgy-file-detect'
 import { normalizeLiturgyTimeHHmm } from '../services/liturgy-format'
@@ -86,6 +91,9 @@ const isCategory = computed(() => props.draft.type === 'category')
 const isMusic = computed(() => props.draft.type === 'music')
 const isPlaylist = computed(() => props.draft.type === 'playlist')
 const isAnnotation = computed(() => props.draft.type === 'annotation')
+const isBackgroundMusic = computed(() => props.draft.type === 'background_music')
+const isTimers = computed(() => props.draft.type === 'timers')
+const isAnnouncement = computed(() => props.draft.type === 'announcement')
 
 // app#331 RF-1: importar .slja direto no item de música
 const sljaInputEl = ref<HTMLInputElement | null>(null)
@@ -269,6 +277,12 @@ const musicFieldError = computed(
 const playlistFieldError = computed(
   () => showValidation.value && playlistRequiredMissing.value,
 )
+const fundoFieldError = computed(() => showValidation.value && !props.draft.fundoKey)
+const timerFieldError = computed(() => showValidation.value && !props.draft.timerTool)
+const announcementFieldError = computed(() => showValidation.value && !props.draft.announcementId)
+const countdownFieldError = computed(
+  () => showValidation.value && props.draft.timerTool === 'countdown' && props.draft.durationMs <= 0,
+)
 const categoryFieldError = computed(
   () => showValidation.value && categoryRequiredMissing.value,
 )
@@ -313,6 +327,35 @@ watch(
   },
 )
 
+/** Fundos Musicais — relidos ao abrir o diálogo (nomes, ordem e downloads mudam lá). */
+const fundoOptions = ref<FundoOption[]>([])
+const fundosLoaded = ref(false)
+watch(
+  () => props.open && isBackgroundMusic.value,
+  async (needed) => {
+    if (!needed) return
+    fundosLoaded.value = false
+    fundoOptions.value = await listFundoOptions().catch(() => [])
+    fundosLoaded.value = true
+  },
+  { immediate: true },
+)
+/** Avisos criados no módulo de Anúncios, separados pelas listas de lá. */
+const announcementsStore = useAnnouncementsStore()
+const announcementLists = computed(() => announcementsStore.lists.filter((list) => list.items.length > 0))
+
+const fundoGroups = computed(() =>
+  [
+    { scope: 'system', labelKey: 'liturgy.fields.fundosSystem' },
+    { scope: 'user', labelKey: 'liturgy.fields.fundosUser' },
+  ]
+    .map((group) => ({
+      ...group,
+      options: fundoOptions.value.filter((option) => option.scope === group.scope),
+    }))
+    .filter((group) => group.options.length > 0),
+)
+
 const typeGroups = computed(() => {
   const groups = LITURGY_TYPE_GROUPS.map((group) => ({
     ...group,
@@ -340,7 +383,10 @@ const showCategoryField = computed(
 )
 
 const showDurationTitleRow = computed(
-  () => props.draft.type != null && !TYPES_WITHOUT_DURATION.includes(props.draft.type),
+  () =>
+    isTimers.value
+      ? props.draft.timerTool === 'countdown'
+      : props.draft.type != null && !TYPES_WITHOUT_DURATION.includes(props.draft.type),
 )
 
 watch(
@@ -400,6 +446,21 @@ function selectType(type: LiturgyItemType) {
     next.name = ''
     next.subtitle = ''
   }
+  // Recurso interno: o nome vem da escolha; ao sair dele, não sobra no outro tipo.
+  const resources: Array<LiturgyItemType | null> = [
+    'background_music',
+    'timers',
+    'sabbath_school',
+    'announcement',
+  ]
+  if (type !== previousType && (resources.includes(type) || resources.includes(previousType))) {
+    next.name = type === 'sabbath_school' ? t('liturgy.types.sabbath_school') : ''
+    next.durationMs = 0
+    next.fundoKey = null
+    next.fundoTitle = ''
+    next.timerTool = null
+    next.announcementId = null
+  }
   patch(next)
   if (type !== 'music') {
     emit('update:musicQuery', '')
@@ -450,6 +511,9 @@ function draftSourceKey(draft: LiturgyItemDraft): string {
     (draft.filePaths ?? []).join('|'),
     (draft.url ?? '').trim(),
     draft.playlistId ?? null,
+    draft.fundoKey ?? null,
+    draft.timerTool ?? null,
+    draft.announcementId ?? null,
   ])
 }
 
@@ -753,6 +817,42 @@ function onPlaylistChange(event: Event) {
       count === 1
         ? t('liturgy.messages.playlistTrackCountOne')
         : t('liturgy.messages.playlistTrackCount', { count }),
+  })
+}
+
+/** Título ainda vazio ou igual ao da escolha anterior: acompanha a nova. */
+function nameForChoice(previous: string, next: string): string {
+  const current = props.draft.name.trim()
+  return !current || current === previous ? next : props.draft.name
+}
+
+function onFundoChange(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  const fundo = fundoOptions.value.find((option) => option.key === value)
+  const title = fundo?.title ?? ''
+  patch({
+    fundoKey: fundo?.key ?? null,
+    fundoTitle: title,
+    name: nameForChoice(props.draft.fundoTitle ?? '', title),
+  })
+}
+
+function onAnnouncementChange(event: Event) {
+  const next = announcementsStore.findAnnouncement((event.target as HTMLSelectElement).value)
+  const previous = announcementsStore.findAnnouncement(props.draft.announcementId ?? '')
+  patch({
+    announcementId: next?.id ?? null,
+    name: nameForChoice(previous?.title.trim() ?? '', next?.title.trim() ?? ''),
+  })
+}
+
+function onTimerToolChange(event: Event) {
+  const tool = normalizeTimerTool((event.target as HTMLSelectElement).value)
+  const previous = props.draft.timerTool ? t(`utilities.${props.draft.timerTool}`) : ''
+  patch({
+    timerTool: tool,
+    name: nameForChoice(previous, tool ? t(`utilities.${tool}`) : ''),
+    durationMs: tool === 'countdown' ? props.draft.durationMs || DEFAULT_LITURGY_COUNTDOWN_MS : 0,
   })
 }
 
@@ -1207,6 +1307,12 @@ function isLightDot(hex: string): boolean {
                   />
                 </button>
               </div>
+              <p
+                v-if="countdownFieldError"
+                class="moment-dialog__error"
+              >
+                {{ t('liturgy.fields.countdownRequired') }}
+              </p>
             </div>
 
             <div class="moment-dialog__section">
@@ -1442,6 +1548,164 @@ function isLightDot(hex: string): boolean {
                 class="moment-dialog__error"
               >
                 {{ t('liturgy.fields.playlistRequired') }}
+              </p>
+            </div>
+            <div
+              v-if="isBackgroundMusic"
+              class="moment-dialog__section moment-dialog__section--resource"
+            >
+              <label
+                class="moment-dialog__label"
+                :class="{ 'moment-dialog__label--error': fundoFieldError }"
+                for="moment-fundo"
+              >
+                {{ t('liturgy.fields.selectFundo') }}
+                <span
+                  class="moment-dialog__required"
+                  aria-hidden="true"
+                >*</span>
+              </label>
+              <select
+                id="moment-fundo"
+                class="moment-dialog__input moment-dialog__select"
+                :class="{ 'moment-dialog__input--error': fundoFieldError }"
+                data-testid="moment-fundo"
+                :value="draft.fundoKey ?? ''"
+                :aria-invalid="fundoFieldError"
+                @change="onFundoChange"
+              >
+                <option value="">
+                  {{ t('liturgy.fields.fundoPlaceholder') }}
+                </option>
+                <optgroup
+                  v-for="group in fundoGroups"
+                  :key="group.scope"
+                  :label="t(group.labelKey)"
+                >
+                  <option
+                    v-for="option in group.options"
+                    :key="option.key"
+                    :value="option.key"
+                    :disabled="!option.downloaded"
+                  >
+                    {{ option.downloaded ? option.title : t('liturgy.fields.fundoNotDownloaded', { name: option.title }) }}
+                  </option>
+                </optgroup>
+              </select>
+              <p
+                v-if="fundosLoaded && !fundoOptions.some((option) => option.downloaded)"
+                class="moment-dialog__hint"
+              >
+                {{ t('liturgy.fields.fundosEmpty') }}
+              </p>
+              <p
+                v-if="fundoFieldError"
+                class="moment-dialog__error"
+              >
+                {{ t('liturgy.fields.fundoRequired') }}
+              </p>
+            </div>
+            <div
+              v-if="isTimers"
+              class="moment-dialog__section moment-dialog__section--resource"
+            >
+              <label
+                class="moment-dialog__label"
+                :class="{ 'moment-dialog__label--error': timerFieldError }"
+                for="moment-timer-tool"
+              >
+                {{ t('liturgy.fields.selectTimer') }}
+                <span
+                  class="moment-dialog__required"
+                  aria-hidden="true"
+                >*</span>
+              </label>
+              <select
+                id="moment-timer-tool"
+                class="moment-dialog__input moment-dialog__select"
+                :class="{ 'moment-dialog__input--error': timerFieldError }"
+                data-testid="moment-timer-tool"
+                :value="draft.timerTool ?? ''"
+                :aria-invalid="timerFieldError"
+                @change="onTimerToolChange"
+              >
+                <option value="">
+                  {{ t('liturgy.fields.timerPlaceholder') }}
+                </option>
+                <option
+                  v-for="tool in LITURGY_TIMER_TOOLS"
+                  :key="tool"
+                  :value="tool"
+                >
+                  {{ t(`utilities.${tool}`) }}
+                </option>
+              </select>
+              <p
+                v-if="timerFieldError"
+                class="moment-dialog__error"
+              >
+                {{ t('liturgy.fields.timerRequired') }}
+              </p>
+            </div>
+            <div
+              v-if="isAnnouncement"
+              class="moment-dialog__section moment-dialog__section--resource"
+            >
+              <div class="moment-dialog__label-row">
+                <label
+                  class="moment-dialog__label"
+                  :class="{ 'moment-dialog__label--error': announcementFieldError }"
+                  for="moment-announcement"
+                >
+                  {{ t('liturgy.fields.selectAnnouncement') }}
+                  <span
+                    class="moment-dialog__required"
+                    aria-hidden="true"
+                  >*</span>
+                </label>
+                <p
+                  id="moment-announcement-hint"
+                  class="moment-dialog__notice"
+                >
+                  <i
+                    class="ti ti-info-circle"
+                    aria-hidden="true"
+                  />
+                  {{ t('liturgy.fields.announcementsHint') }}
+                </p>
+              </div>
+              <select
+                id="moment-announcement"
+                class="moment-dialog__input moment-dialog__select"
+                :class="{ 'moment-dialog__input--error': announcementFieldError }"
+                data-testid="moment-announcement"
+                aria-describedby="moment-announcement-hint"
+                :value="draft.announcementId ?? ''"
+                :aria-invalid="announcementFieldError"
+                @change="onAnnouncementChange"
+              >
+                <option value="">
+                  {{ t('liturgy.fields.announcementPlaceholder') }}
+                </option>
+                <optgroup
+                  v-for="list in announcementLists"
+                  :key="list.id"
+                  :label="list.name"
+                >
+                  <option
+                    v-for="entry in list.items"
+                    :key="entry.id"
+                    :value="entry.id"
+                  >
+                    {{ entry.title || t('announcements.untitled') }} ({{ t(`announcements.kinds.${entry.kind}`) }})
+                  </option>
+                </optgroup>
+              </select>
+              <p
+                v-if="announcementFieldError"
+                class="moment-dialog__error"
+              >
+                {{ t('liturgy.fields.announcementRequired') }}
               </p>
             </div>
             <div
@@ -1858,6 +2122,27 @@ function isLightDot(hex: string): boolean {
   background: var(--ds-color-primary);
   color: var(--ds-color-on-primary, #1b1b1b);
   font-weight: 600;
+}
+
+/* A escolha do recurso preenche o título: vem antes dele, na largura toda. */
+.moment-dialog__section--resource {
+  grid-column: 1 / -1;
+  order: -1;
+}
+
+.moment-dialog__label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.moment-dialog__notice {
+  margin: 0;
+  color: var(--ds-color-primary);
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 .moment-dialog__hint {

@@ -1,6 +1,8 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Annuncio",
+      "timerTool": "Tipo",
       "title": "Titolo",
       "album": "Album",
       "music": "Canto",
@@ -138,6 +140,8 @@ export default {
       "clearTime": "Cancella",
       "pickStart": "Imposta inizio",
       "pickEnd": "Imposta fine",
+      "showPanel": "Mostra riepilogo e note",
+      "hidePanel": "Nascondi riepilogo e note",
       "startCountdown": "Avvia conto alla rovescia",
       "stopCountdown": "Ferma conto"
     },
@@ -172,6 +176,10 @@ export default {
       "custom": "Pers."
     },
     "types": {
+      "announcement": "Annunci e presentazioni",
+      "background_music": "Sottofondo musicale",
+      "timers": "Timer e orologio",
+      "sabbath_school": "Scuola Sabatica",
       "category": "Categoria/Separatore",
       "music": "Musica",
       "playlist": "Playlist",
@@ -190,6 +198,10 @@ export default {
       "verse": "Versetto"
     },
     "typeDescriptions": {
+      "announcement": "Elemento creato in Annunci, avvisi e presentazioni",
+      "background_music": "Sottofondo dalla schermata Sottofondi musicali",
+      "timers": "Orologio, cronometro o timer di Piano",
+      "sabbath_school": "Conto alla rovescia della Scuola Sabatica, come impostato in Utilità",
       "category": "Le categorie servono come separatori visivi tra le sezioni della liturgia.",
       "music": "Momento musicale del culto",
       "playlist": "Coda di brani dal Centro Media",
@@ -245,6 +257,7 @@ export default {
       "titleColor": "Colore del titolo",
       "titleColorDefault": "Colore predefinito",
       "groups": {
+        "resources": "Risorse interne",
         "default": "Predefinito",
         "internal": "Media interni",
         "external": "Media esterni/Link",
@@ -277,6 +290,22 @@ export default {
       "clear": "Cancella formattazione"
     },
     "fields": {
+      "selectAnnouncement": "Annuncio o presentazione",
+      "announcementPlaceholder": "Scegli un elemento",
+      "announcementRequired": "Scegli un annuncio o una presentazione.",
+      "announcementsHint": "Gli elementi vanno creati prima in Utilità > Annunci, avvisi e presentazioni.",
+      "announcementGone": "Non trovato",
+      "selectFundo": "Sottofondo musicale",
+      "fundoPlaceholder": "Scegli un sottofondo",
+      "fundoRequired": "Scegli un sottofondo.",
+      "fundosSystem": "Sottofondi di sistema",
+      "fundosUser": "I miei sottofondi",
+      "fundoNotDownloaded": "{name} (non scaricato)",
+      "fundosEmpty": "Nessun sottofondo scaricato. Scaricane o aggiungine uno in Sottofondi musicali.",
+      "selectTimer": "Tipo di timer",
+      "timerPlaceholder": "Scegli il tipo",
+      "timerRequired": "Scegli il tipo di timer.",
+      "countdownRequired": "Imposta il tempo del conto alla rovescia.",
       "provaiSourceEdition": "Edizione di Provai e Vede",
       "name": "Nome",
       "description": "Descrizione",
@@ -343,6 +372,7 @@ export default {
       "verse": "Riferimento o titolo"
     },
     "actions": {
+      "startResource": "Avvia",
       "save": "Salva",
       "cancel": "Annulla",
       "discard": "Scarta",
@@ -396,6 +426,11 @@ export default {
       "reorder": "Trascina per riordinare"
     },
     "messages": {
+      "announcementMissing": "Annuncio non trovato. Potrebbe essere stato eliminato; scegline un altro.",
+      "announcementFilesMissing": "Alcuni file di questo annuncio non sono stati trovati. Controlla la schermata Annunci.",
+      "fundoMissing": "Questo sottofondo non è disponibile. Scaricalo in Sottofondi musicali o scegline un altro.",
+      "timerMissing": "Scegli il tipo di timer per questo elemento.",
+      "sabbathSchoolNotReady": "Il conto alla rovescia della Scuola Sabatica non può partire. Controlla l'orario o la durata.",
       "removeItemTitle": "Rimuovi elemento dalla liturgia",
       "removeLiturgyTitle": "Rimuovi liturgia personalizzata",
       "clearTitle": "Cancella liturgia del giorno",

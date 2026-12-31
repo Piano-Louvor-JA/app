@@ -19,6 +19,7 @@ import { useMinimizablePage } from '@shared/composables/useMinimizablePage'
 import type { LibraryAlbum } from '@modules/sync/types/library'
 import AlbumCollectionCard from '../components/AlbumCollectionCard.vue'
 import AppConfirm from '@shared/components/AppConfirm.vue'
+import MusicLyricsButton from '@shared/components/MusicLyricsButton.vue'
 import AlbumHymnalCard from '../components/AlbumHymnalCard.vue'
 import { isYoutubeSearchAvailable } from '@modules/youtube/services/youtube-player'
 import { cachedCpbLogo, refreshCpbLogo } from '@modules/youtube/services/youtube-cpb-logo'
@@ -1001,6 +1002,7 @@ async function runAction(
                     <span class="albums-view__playlist-track-index">{{ index + 1 }}</span>
                     <span class="albums-view__playlist-track-title">{{ item.title }}</span>
                     <div class="albums-view__playlist-actions albums-view__playlist-track-actions">
+                      <MusicLyricsButton :music-id="item.musicId" :track-name="item.title" />
                       <button type="button" class="albums-view__playlist-play"
                         data-test="playlist-track-play"
                         :aria-label="t('albums.playlists.playTrack', { title: item.title })"

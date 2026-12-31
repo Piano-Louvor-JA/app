@@ -52,22 +52,31 @@ import type {
   CustomMusicSummary,
 } from '../services/custom-catalog'
 import PublicationRulesCard from '../components/PublicationRulesCard.vue'
+import ContentAside from '../components/ContentAside.vue'
+import CreateCollectionDialog from '../components/CreateCollectionDialog.vue'
+import EditorLayoutSwitch from '../components/EditorLayoutSwitch.vue'
+import EditorLayoutChooserDialog from '../components/EditorLayoutChooserDialog.vue'
+import EditorHelpMenu from '../tour/EditorHelpMenu.vue'
+import EditorTourPopover from '../tour/EditorTourPopover.vue'
+import EditorGuideDialog from '../guide/EditorGuideDialog.vue'
+import { useEditorTour } from '../tour/useEditorTour'
+import { useEditorLayoutStore, type EditorLayoutId } from '../stores/useEditorLayoutStore'
+import type { PickableSingle } from '../components/SinglesPicker.vue'
 import { customApiUrl } from '../services/custom-catalog'
 import { flattenLyricStanzas, splitLyricText, splitVoicePrefix } from '../services/lyric-split'
+import { diffLyricBlock, lyricsToBlockText } from '../services/lyric-block-diff'
 import type { LyricPhrase } from '../services/lyric-split'
 import { buildSlja, parseSljaFile } from '../../../shared/services/slja'
 import type { SljaArchive, SljaSlide } from '../../../shared/services/slja'
 import { getDesktopBridge } from '../../../shared/services/desktop-bridge'
 import { collectionNameForImport } from '../services/import-collection-name'
-import ShortcutBadge from '@shared/components/ShortcutBadge.vue'
-import { appConfirm } from '@shared/composables/useAppConfirm'
+import { useNavigationHistory } from '@shared/composables/useNavigationHistory'
 import {
   registerModuleShortcutAction,
   useModuleShortcutsState,
 } from '@shared/composables/useModuleShortcuts'
 import {
   formatCtrlShortcut,
-  type ModuleShortcutId,
 } from '@shared/services/module-shortcuts'
 
 /**
@@ -277,6 +286,98 @@ const hasSelection = computed(() => selectedMusicId.value != null || editOfficia
 /* ---------- Aside de coletâneas colapsável ---------- */
 const asideCollapsed = ref(false)
 
+// EDITOR-LAYOUTS F1: layout = atributo em .editor (um template, N layouts em CSS).
+const layoutStore = useEditorLayoutStore()
+layoutStore.hydrate()
+
+// EDITOR-TOUR: tour contextual (somente leitura). 1º acesso = abre sozinho (antes do modal de
+// layout); depois, só pelo botão Ajuda.
+const tour = useEditorTour()
+const helpMenuRef = ref<InstanceType<typeof EditorHelpMenu> | null>(null)
+function onStartTour(): void {
+  if (!tour.start()) notify(t('media.editor.tour.nothing'))
+}
+/** Ajuda → Guia completo: modal dentro do app (SPEC editor-tour-guia v1.1.0 RF-18b); somente leitura. */
+const showGuide = ref(false)
+/** Destaque temporário da legenda de atalhos (Ajuda → Atalhos). Sai por prazo, blur ou desmontagem. */
+const SHORTCUTS_HIGHLIGHT_MS = 6000
+const shortcutsHighlight = ref(false)
+let shortcutsHighlightTimer: ReturnType<typeof setTimeout> | null = null
+function clearShortcutsHighlight(): void {
+  if (shortcutsHighlightTimer != null) clearTimeout(shortcutsHighlightTimer)
+  shortcutsHighlightTimer = null
+  shortcutsHighlight.value = false
+}
+/** "Atalhos" do menu Ajuda: rola, foca e destaca a legenda já visível no rodapé (sem toast). */
+function onHelpShortcuts(): void {
+  const el = document.querySelector<HTMLElement>('[data-testid="editor-shortcuts-hint"]')
+  if (!el) {
+    notify(t('media.editor.tour.nothing'))
+    return
+  }
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  el.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+  shortcutsHighlight.value = true
+  if (shortcutsHighlightTimer != null) clearTimeout(shortcutsHighlightTimer)
+  shortcutsHighlightTimer = setTimeout(clearShortcutsHighlight, SHORTCUTS_HIGHLIGHT_MS)
+  el.focus({ preventScroll: true })
+}
+onUnmounted(clearShortcutsHighlight)
+/** Modal de escolha: só no 1º acesso (D8); pular/fechar = piano + visto. */
+const showLayoutChooser = ref(!layoutStore.chosen)
+/**
+ * Tour e modal nunca simultâneos: o modal só aparece com o tour fechado (concluir/pular/Esc) e
+ * sem tour automático pendente. Reabrir o tour por Ajuda nunca abre o modal por conta própria.
+ */
+const tourAutoPending = ref(false)
+const tourDue = computed(() => tour.state.value.seenAt == null && tour.state.value.skippedAt == null)
+const chooserVisible = computed(
+  () =>
+    hasSelection.value &&
+    showLayoutChooser.value &&
+    !tour.active.value &&
+    !tourAutoPending.value &&
+    // tour ainda devido (música carregando): o modal espera; nunca antes do tour
+    !(tourDue.value && loading.value),
+)
+/** 1ª edição (sem seenAt/skippedAt): abre o tour sozinho assim que a área de edição montou. */
+async function maybeAutoStartTour(): Promise<void> {
+  if (tour.state.value.seenAt != null || tour.state.value.skippedAt != null) return
+  if (tour.active.value || !hasSelection.value) return
+  tourAutoPending.value = true
+  // Música ainda carregando (letra/áudio assíncronos): espera, senão passos (ex.: player) somem.
+  try {
+    if (loading.value) return
+    await nextTick()
+    // Com áudio vinculado o player (Teleport) monta depois das estrofes: espera ele existir
+    // (limite curto) para o passo "player" não ser omitido por corrida. Sem áudio, não espera.
+    for (let i = 0; i < 20 && audioSrc.value && !document.querySelector('[data-tour="editor-player"]'); i++) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      await nextTick()
+    }
+    if (loading.value) return
+    // Sem alvos (ex.: edição oficial sem painel): não prende o usuário — segue para o modal.
+    tour.start()
+  } finally {
+    tourAutoPending.value = false
+  }
+}
+watch([hasSelection, loading], ([has, busy]) => {
+  if (has && !busy) void maybeAutoStartTour()
+})
+onMounted(() => {
+  if (hasSelection.value) void maybeAutoStartTour()
+})
+const chooserDraft = ref<EditorLayoutId>(layoutStore.layout)
+function onChooserContinue(): void {
+  layoutStore.setLayout(chooserDraft.value)
+  showLayoutChooser.value = false
+}
+function onChooserSkip(): void {
+  layoutStore.markChosen()
+  showLayoutChooser.value = false
+}
+
 /* ── Barra de seleção v3.2 (UX Rafael 13/12) ────────────────────────────────
  * Coletâneas e músicas viram comboboxes pesquisáveis no topo: painéis
  * laterais saem, área de trabalho máxima. Filtro live por nome (case
@@ -326,33 +427,11 @@ const lyricPaneOpen = ref(true)
  * Mesma registry global de module-shortcuts: o listener vive no App.vue
  * (useGlobalModuleShortcuts) e a view registra as ações enquanto montada.
  * Ctrl+N = Nova estrofe, Ctrl+L = mostrar/ocultar painel de letra. */
-const { shortcuts: moduleShortcuts, assignShortcut } = useModuleShortcutsState()
+const { shortcuts: moduleShortcuts } = useModuleShortcutsState()
 
-function shortcutLabel(id: ModuleShortcutId): string {
-  return t(`shortcuts.labels.${id}`)
-}
-
-async function onShortcutChange(id: ModuleShortcutId, key: string) {
-  const result = assignShortcut(id, key)
-  if (result.ok) return
-  if (result.reason === 'conflict' && result.conflictId) {
-    await appConfirm({
-      title: t('shortcuts.conflictTitle'),
-      message: t('shortcuts.conflictMessage', {
-        combo: formatCtrlShortcut(key),
-        owner: shortcutLabel(result.conflictId),
-      }),
-      confirmLabel: t('common.ok'),
-      cancelLabel: t('common.close'),
-    })
-    return
-  }
-  await appConfirm({
-    title: t('shortcuts.invalidTitle'),
-    message: t('shortcuts.invalidMessage'),
-    confirmLabel: t('common.ok'),
-    cancelLabel: t('common.close'),
-  })
+/** Valor de `aria-keyshortcuts` (Ctrl+N -> Control+N). Atalho remapeável no mapa de atalhos. */
+function ariaShortcut(key: string): string {
+  return `Control+${key}`
 }
 
 function toggleLyricPane() {
@@ -376,18 +455,105 @@ const kebabOpenId = ref<number | null>(null)
 const renamingId = ref<number | null>(null)
 const renameCollectionDraft = ref('')
 
+/* ---------- F1 (SPEC-editor-colecoes-ux v1.1.0): modais de criação ---------- */
+const showCreateCollection = ref(false)
+const createCollectionBusy = ref(false)
+const pickableSingles = ref<PickableSingle[]>([])
+const showNewSingleModal = ref(false)
+const newSingleInputEl = ref<HTMLInputElement | null>(null)
+
+/** Teto p/ listar singles no dialog: API pendurada não trava a criação (cai p/ locais). */
+const PICKER_LIST_TIMEOUT_MS = 4000
+
+/** Abre o dialog já com os singles que existem (local + remoto) p/ reaproveitar. */
+async function openCreateCollection(): Promise<void> {
+  pendingCreatedCollection = null
+  showCreateCollection.value = true
+  try {
+    const all = await listAllCustomMusics({ timeoutMs: PICKER_LIST_TIMEOUT_MS })
+    pickableSingles.value = all.map((m) => ({
+      id: m.id,
+      name: m.name,
+      collectionName: m.collectionName,
+      status: m.status,
+    }))
+  } catch {
+    pickableSingles.value = []
+  }
+}
+
+/**
+ * Cria a coleção e COPIA cada single escolhido (reuso = cópia, rotulado na UI).
+ * Falha ao criar → nada é copiado e o dialog fica aberto. Falha parcial → o que
+ * já foi copiado é MANTIDO e avisa quantos falharam. Falha TOTAL → o dialog
+ * fica aberto e a coleção já criada é REUSADA no reenvio (nunca cria duplicata).
+ */
+let pendingCreatedCollection: { id: number; name: string } | null = null
+const isReservedCollectionName = (name: string): boolean =>
+  name.trim().toLowerCase() === SINGLES_COLLECTION_NAME.toLowerCase()
+
+async function onSubmitCreateCollection(payload: { name: string; singleIds: number[] }): Promise<void> {
+  if (createCollectionBusy.value) return
+  // "Singles" é o backing oculto: criar outra com esse nome duplicaria a view.
+  if (isReservedCollectionName(payload.name)) {
+    notify(t('media.editor.reservedCollectionName'), true)
+    return
+  }
+  createCollectionBusy.value = true
+  try {
+    const localOnly = !getAuthSession()
+    let created: { id: number } | null =
+      pendingCreatedCollection?.name === payload.name ? pendingCreatedCollection : null
+    if (!created) {
+      created = await createCustomCollection(payload.name, undefined, undefined, 'private')
+      if (!created) {
+        notify(t('media.editor.createCollectionFailed'), true)
+        return
+      }
+      pendingCreatedCollection = { id: created.id, name: payload.name }
+    }
+    let failed = 0
+    let existed = 0
+    for (const sourceId of payload.singleIds) {
+      const copied = await copyCustomMusic(created.id, sourceId)
+      if (!copied) failed++
+      else if (copied.existed) existed++
+    }
+    allCustomMusicsCache = null
+    await refreshCollections()
+    selectedCollectionId.value = created.id
+    await onCollectionChange()
+    if (failed > 0) {
+      notify(t('media.editor.createdWithFailures', { failed, total: payload.singleIds.length }), true)
+      if (failed === payload.singleIds.length) return
+    } else if (existed > 0) {
+      // AC3: dedupe é por NOME (custom-catalog): homônimos colapsam. Avisar, não calar.
+      notify(t('media.editor.existedNotice', { n: existed }))
+    } else {
+      notify(localOnly ? t('media.editor.createdLocally') : t('media.editor.createdVisibility', { visibility: t('media.visibility.private') }))
+    }
+    pendingCreatedCollection = null
+    showCreateCollection.value = false
+  } finally {
+    createCollectionBusy.value = false
+  }
+}
+
+/** Single via modal: reaproveita onCreateSingle e fecha só se deu certo. */
+async function onSubmitNewSingle(): Promise<void> {
+  await onCreateSingle()
+  if (!newSingleName.value) showNewSingleModal.value = false
+}
+
 function onAddMenuAction(kind: 'collection' | 'single' | 'official'): void {
   addMenuOpen.value = false
   if (kind === 'collection') {
     newCollectionName.value = ''
-    void nextTick(() =>
-      document.querySelector<HTMLInputElement>('[data-testid="new-collection-input"]')?.focus(),
-    )
+    void openCreateCollection()
   } else if (kind === 'single') {
     newSingleName.value = ''
-    void nextTick(() =>
-      document.querySelector<HTMLInputElement>('[data-testid="new-single-input"]')?.focus(),
-    )
+    showNewSingleModal.value = true
+    void nextTick(() => newSingleInputEl.value?.focus())
   } else {
     officialSearch.value = ''
     void nextTick(() =>
@@ -446,6 +612,7 @@ async function refreshCollections(): Promise<void> {
   } finally {
     loading.value = false
   }
+  await loadAsideLists()
 }
 
 async function onCollectionChange(): Promise<void> {
@@ -472,9 +639,97 @@ async function onCollectionChange(): Promise<void> {
   loading.value = true
   try {
     musics.value = await listCustomMusics(selectedCollectionId.value)
+    collectionMusics.value = { ...collectionMusics.value, [selectedCollectionId.value]: musics.value }
   } finally {
     loading.value = false
   }
+}
+
+/* ---------- F2 (SPEC v1.2.0): lateral = lista unificada + modal de gestão ---------- */
+/** Músicas reais por coleção, p/ a lateral listá-las expandidas (cache por sessão da view). */
+const collectionMusics = ref<Record<number, CustomMusicSummary[]>>({})
+/** Singles soltos = músicas do backing "Singles" (coleção fixa oculta). */
+const singleMusics = ref<CustomMusicSummary[]>([])
+const manageOpen = ref(false)
+
+async function loadAsideLists(): Promise<void> {
+  const next: Record<number, CustomMusicSummary[]> = {}
+  await Promise.all(
+    realCollections.value.map(async (c) => {
+      try {
+        next[c.id] = await listCustomMusics(c.id)
+      } catch {
+        next[c.id] = collectionMusics.value[c.id] ?? []
+      }
+    }),
+  )
+  collectionMusics.value = next
+  const singlesCol = collections.value.find((c) => c.name === SINGLES_COLLECTION_NAME)
+  try {
+    singleMusics.value = singlesCol ? await listCustomMusics(singlesCol.id) : []
+  } catch {
+    /* mantém a lista anterior: falha de rede não esvazia a lateral */
+  }
+}
+
+async function onAsideSelectCollection(id: number | null): Promise<void> {
+  selectedCollectionId.value = id
+  await onCollectionChange()
+}
+
+async function onAsideSelectMusic(id: number): Promise<void> {
+  // A música pode viver numa coleção diferente da selecionada (single ou resultado de busca).
+  const owner = Object.entries(collectionMusics.value).find(([, list]) => list.some((m) => m.id === id))
+  const singlesCol = collections.value.find((c) => c.name === SINGLES_COLLECTION_NAME)
+  const ownerId = owner ? Number(owner[0]) : singlesCol?.id ?? null
+  if (ownerId != null && ownerId !== selectedCollectionId.value) {
+    selectedCollectionId.value = ownerId
+    const keep = id
+    await onCollectionChange()
+    selectedMusicId.value = keep
+  }
+  await onSelectMusic(id)
+}
+
+function openManage(): void {
+  manageOpen.value = true
+}
+
+/** Gestão (modal): reaproveita os fluxos existentes e fecha o modal ao delegar. */
+function onManageAction(kind: 'collection' | 'single' | 'cover' | 'rename' | 'delete'): void {
+  manageOpen.value = false
+  if (kind === 'collection' || kind === 'single') {
+    onAddMenuAction(kind)
+    return
+  }
+  const id = selectedCollectionId.value
+  if (id == null || isSinglesView.value) return
+  onKebabAction(kind, id)
+}
+
+/** Rename/hino oficial/música nova ficam NO modal (ele não fecha até concluir). */
+async function onManageRename(): Promise<void> {
+  await onRenameCollection()
+  if (renamingId.value == null) manageOpen.value = false
+}
+function startManageRename(): void {
+  const c = selectedCollection.value
+  if (!c) return
+  renamingId.value = c.id
+  renameCollectionDraft.value = c.name
+}
+async function onManageAddOfficial(officialMusicId: number, name: string): Promise<void> {
+  await onAddOfficial(officialMusicId, name)
+  await loadAsideLists()
+}
+async function onManageReuse(music: ReusableMusic): Promise<void> {
+  await onReuseMusic(music)
+  await loadAsideLists()
+}
+async function onManageCreateMusic(): Promise<void> {
+  await onCreateMusic()
+  await loadAsideLists()
+  if (!newMusicName.value) manageOpen.value = false
 }
 
 async function onCreateCollection(): Promise<void> {
@@ -1006,26 +1261,79 @@ const pasteText = ref('')
 const newMusicLyrics = ref('')
 const pastePreview = computed<LyricPhrase[]>(() => flattenLyricStanzas(splitLyricText(pasteText.value)))
 
+/** EDITOR-LETRA-BLOCO: abre PRÉ-PREENCHIDO com a letra toda (editar em bloco). */
 function onOpenPaste(): void {
-  pasteText.value = ''
+  pasteText.value = lyricsToBlockText(lyrics.value)
   pasteOpen.value = true
 }
 
-/** Confirma o paste: cria 1 registro por frase. */
+/** Confirma o bloco: DIFF contra `lyrics` — só grava o que mudou (preserva
+ * time/timeEnd/fundo das frases intocadas). Falha parcial mantém o modal e o
+ * que já foi gravado; reconfirmar reenvia só o que ainda difere. */
 async function onConfirmPaste(): Promise<void> {
-  if (selectedMusicId.value == null) return
-  const entries = flattenLyricStanzas(splitLyricText(pasteText.value)).map((p) => p.text)
-  if (entries.length === 0) return
-  saving.value = true
-  try {
-    const created = await createLyricEntries(selectedMusicId.value, entries)
+  const musicId = selectedMusicId.value
+  if (musicId == null) return
+  const ops = diffLyricBlock(lyrics.value, pasteText.value)
+  if (ops.length === 0) {
     pasteOpen.value = false
-    notify(`${created} frase(s) adicionada(s)`)
+    return
+  }
+  saving.value = true
+  let ok = 0
+  let failed = 0
+  try {
+    for (const op of ops) {
+      if (op.kind === 'update') {
+        const row = lyrics.value.find((l) => l.id === op.id)
+        const voiceChanged = row != null && row.auxLyric !== op.voice
+        const done = await updateCustomLyric(op.id, {
+          lyric: op.text,
+          ...(voiceChanged ? { aux_lyric: op.voice } : {}),
+        })
+        if (done && row) {
+          row.lyric = op.text
+          row.auxLyric = op.voice
+          ok += 1
+        } else {
+          failed += 1
+        }
+      } else if (op.kind === 'create') {
+        const result = await createCustomLyric(musicId, {
+          lyric: op.text,
+          time: '00:00',
+          ...(op.voice ? { aux_lyric: op.voice } : {}),
+        })
+        if (result) {
+          lyrics.value.push({
+            id: result.id,
+            lyric: op.text,
+            auxLyric: op.voice,
+            time: '00:00',
+            timeEnd: '',
+            imageUrl: '',
+          })
+          ok += 1
+        } else {
+          failed += 1
+        }
+      } else if (await deleteCustomLyric(op.id)) {
+        lyrics.value = lyrics.value.filter((l) => l.id !== op.id)
+        ok += 1
+      } else {
+        failed += 1
+      }
+    }
   } catch {
-    notify('Falha ao adicionar frases')
+    failed += 1
   } finally {
     saving.value = false
   }
+  if (failed > 0) {
+    notify(t('media.editor.pasteLyricPartial', { ok, failed }), true)
+    return
+  }
+  pasteOpen.value = false
+  notify(t('media.editor.pasteLyricApplied', { n: ok }))
 }
 
 async function onAddStanza(): Promise<void> {
@@ -1052,8 +1360,6 @@ async function onAddStanza(): Promise<void> {
  * pipeline /custom/... (uploadCustomFile 'imagens'); campo URL permanece.
  * Local (id negativo): blob no IndexedDB (imageMediaId), nunca sobe. */
 const stanzaBgInput = ref<HTMLInputElement | null>(null)
-const stanzaBgAllInput = ref<HTMLInputElement | null>(null)
-const stanzaBgMultiInput = ref<HTMLInputElement | null>(null)
 let stanzaBgTargetIndex = 0
 
 /** BG interno (blob:/data:) — não é link útil pro usuário; o campo URL fica escondido. */
@@ -1124,44 +1430,6 @@ async function onStanzaBgFile(event: Event): Promise<void> {
   }
 }
 
-/** RF-2 "usar em todas": 1 imagem sobrescreve todas as estrofes. */
-async function onStanzaBgAllFile(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file || lyrics.value.length === 0) return
-  saving.value = true
-  try {
-    const ok = await applyStanzaBackground(lyrics.value, file)
-    notify(ok > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), ok === 0)
-  } finally {
-    saving.value = false
-  }
-}
-
-/** RF-2 múltiplos: N imagens → atribuição sequencial; excedentes ignorados. */
-async function onStanzaBgMultiFile(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement
-  const files = Array.from(input.files ?? [])
-  input.value = ''
-  if (files.length === 0 || lyrics.value.length === 0) return
-  saving.value = true
-  try {
-    const excess = Math.max(0, files.length - lyrics.value.length)
-    let okCount = 0
-    for (let i = 0; i < Math.min(files.length, lyrics.value.length); i++) {
-      okCount += await applyStanzaBackground([lyrics.value[i]], files[i])
-    }
-    notify(okCount > 0 ? t('media.editor.bgSaved') : t('media.editor.bgUploadFailed'), okCount === 0)
-    if (excess > 0) {
-      // Aviso separado: imagens além do nº de estrofes são descartadas.
-      notify(t('media.editor.bgMultiExcess', { n: excess }), true)
-    }
-  } finally {
-    saving.value = false
-  }
-}
-
 async function onSaveStanza(index: number): Promise<void> {
   const stanza = lyrics.value[index]
   if (stanza?.id == null) return
@@ -1219,7 +1487,7 @@ async function onSelectMusic(id: number): Promise<void> {
           imageUrl,
         }
       }))
-      loadAudioForMusic(local.audioBase64 || local.audioMediaId ? `local:${local.id}` : null)
+      await loadAudioForMusic(local.audioBase64 || local.audioMediaId ? `local:${local.id}` : null)
       if (local.officialMusicId != null) {
         notify(t('media.editor.officialLinked'))
       }
@@ -1257,7 +1525,7 @@ async function onSelectMusic(id: number): Promise<void> {
         timeEnd: row.time_end ?? '',
         imageUrl: row.image_url ?? '',
       }))
-      loadAudioForMusic(data.audio_url ?? null)
+      await loadAudioForMusic(data.audio_url ?? null)
     } else if (response.status === 404) {
       // Música não existe mais (apagada em outra sessão/coletânea):
       // limpa a seleção em vez de deixar a tela em estado quebrado.
@@ -1278,7 +1546,20 @@ async function onSelectMusic(id: number): Promise<void> {
 }
 
 function onBack(): void {
-  void router.push({ name: 'community' })
+  // Dentro da EDIÇÃO de uma música, o 1º Voltar sai só da edição (de volta ao
+  // "Comece por aqui") — sem trocar de rota; o 2º já usa o histórico (Rafael 17/12).
+  if (hasSelection.value) {
+    editOfficialId.value = null
+    selectedMusicId.value = null
+    lyrics.value = []
+    musicName.value = ''
+    loadAudioForMusic(null)
+    return
+  }
+  // um passo atrás (de onde o usuário veio); sem histórico (entrada direta) cai na comunidade
+  const history = useNavigationHistory()
+  if (history.canGoBack.value) history.back()
+  else void router.push({ name: 'community' })
 }
 
 /* ---------- Import / Export .slja ---------- */
@@ -1791,6 +2072,22 @@ const previewExpanded = ref(true)
  * que devolve o player ao painel. Nunca fullscreen. */
 const playerFloating = ref(false)
 const previewEl = ref<HTMLElement | null>(null)
+/** Slides: topo (px, relativo ao .editor__main) onde o formulário da estrofe começa =
+ *  logo abaixo do palco inteiro (preview + player + legenda). Medido, não estimado. */
+const editorMainEl = ref<HTMLElement | null>(null)
+const slidesEditTop = ref<number | null>(null)
+let stageResizeObserver: ResizeObserver | null = null
+function measureSlidesEditTop(): void {
+  const main = editorMainEl.value
+  const row = main?.querySelector<HTMLElement>('.editor__stage-row')
+  if (!main || !row) {
+    slidesEditTop.value = null
+    return
+  }
+  slidesEditTop.value = Math.round(
+    row.getBoundingClientRect().bottom - main.getBoundingClientRect().top + main.scrollTop + 8,
+  )
+}
 const playerRoot = ref<HTMLElement | null>(null)
 /** Minimização MANUAL (UX Rafael 13/12): usuário ocultou o player do painel
  * para trabalhar só com o flutuante. Soma à flutuação automática (scroll). */
@@ -1860,7 +2157,8 @@ function observePreviewVisibility() {
       for (const entry of entries) {
         // Fora da vista = player flutua (só faz sentido com áudio carregado;
         // sem áudio o player nem renderiza — v-if do template).
-        playerFloating.value = !entry.isIntersecting
+        // Clássico/Slides: palco+player são FIXOS (só a lista rola) — nunca flutua por scroll.
+        playerFloating.value = !entry.isIntersecting && layoutStore.layout === 'piano'
       }
     },
     { root: scrollRoot, threshold: 0.35 },
@@ -1883,6 +2181,8 @@ function restorePlayer() {
 onUnmounted(() => {
   previewVisibilityObserver?.disconnect()
   previewVisibilityObserver = null
+  stageResizeObserver?.disconnect()
+  stageResizeObserver = null
   window.removeEventListener('keydown', onEditorShortcutKeydown)
 })
 
@@ -1913,9 +2213,34 @@ function seekByMs(deltaMs: number): void {
   syncStanzaHighlight()
 }
 
+watch(
+  () => [layoutStore.layout, hasSelection.value, lyrics.value.length, previewEl.value] as const,
+  async () => {
+    stageResizeObserver?.disconnect()
+    if (layoutStore.layout !== 'slides' || !hasSelection.value) {
+      slidesEditTop.value = null
+      return
+    }
+    await nextTick()
+    measureSlidesEditTop()
+    const row = editorMainEl.value?.querySelector<HTMLElement>('.editor__stage-row')
+    if (row) stageResizeObserver?.observe(row)
+    if (editorMainEl.value) stageResizeObserver?.observe(editorMainEl.value)
+  },
+  { flush: 'post', immediate: true },
+)
+
+/** Botão/link/item de menu focado: Enter/Espaço pertencem ao controle (ativação nativa), não ao atalho. */
+function isActivatableTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el || typeof el.closest !== 'function') return false
+  return !!el.closest('button, a[href], [role="menuitem"], [role="menuitemradio"], summary')
+}
+
 function onEditorShortcutKeydown(event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey) return
   if (isTypingTarget(event.target)) return
+  if ((event.code === 'Enter' || event.code === 'Space') && isActivatableTarget(event.target)) return
   // O ref só é atualizado por syncStanzaHighlight (timeupdate/rAF); teclas
   // podem chegar antes de qualquer tick — resolve o índice na hora.
   syncStanzaHighlight()
@@ -1965,7 +2290,8 @@ function onEditorShortcutKeydown(event: KeyboardEvent): void {
       break
     }
     case 'KeyK': {
-      if (!audioSrc.value) return
+      // Player flutuante só existe no Piano (Clássico/Slides: palco+player fixos).
+      if (!audioSrc.value || layoutStore.layout !== 'piano') return
       event.preventDefault()
       if (playerIsFloating.value) restorePlayer()
       else playerManualFloat.value = true
@@ -2218,6 +2544,37 @@ const activeStanza = computed(() => {
   return lyrics.value[idx] ?? null
 })
 
+/** EDITOR-LAYOUTS: índice da estrofe selecionada (mesma regra do activeStanza). */
+const selectedStanzaIndex = computed(() => {
+  const idx =
+    activeStanzaIndexOverride.value ??
+    (activeStanzaIndex.value >= 0 ? activeStanzaIndex.value : lyrics.value.length > 0 ? 0 : -1)
+  return idx
+})
+/** Layouts com lista de miniaturas clicáveis (classic); piano = baseline. */
+const isListLayout = computed(() => hasSelection.value && layoutStore.layout !== 'piano')
+/** Clássico: só a estrofe selecionada mostra o formulário completo de edição. */
+function stanzaCollapsed(index: number): boolean {
+  return isListLayout.value && index !== selectedStanzaIndex.value
+}
+function onSelectStanza(index: number): void {
+  if (!isListLayout.value) return
+  if (audioEl.value) onSeekToStanza(index)
+  else activeStanzaIndexOverride.value = index
+}
+function onStanzaListKeydown(event: KeyboardEvent): void {
+  if (!isListLayout.value) return
+  const n = lyrics.value.length
+  if (n === 0) return
+  const cur = Math.max(0, selectedStanzaIndex.value)
+  let next = cur
+  if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = Math.min(n - 1, cur + 1)
+  else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = Math.max(0, cur - 1)
+  else return
+  event.preventDefault()
+  onSelectStanza(next)
+}
+
 /** Carrega o áudio vinculado à música (audio_url da API ou local:<id>) */
 async function loadAudioForMusic(audioPath: string | null): Promise<void> {
   if (audioPath?.startsWith('local:')) {
@@ -2325,6 +2682,9 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 onMounted(async () => {
+  if (typeof ResizeObserver !== 'undefined') {
+    stageResizeObserver = new ResizeObserver(() => measureSlidesEditTop())
+  }
   // Atalhos de produtividade (Espaço/Enter/setas/K/J/Backspace) — mapa no
   // bloco de onEditorShortcutKeydown; removidos no onUnmounted.
   window.addEventListener('keydown', onEditorShortcutKeydown)
@@ -2363,7 +2723,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="editor">
+  <section
+    class="editor"
+    :data-editor-layout="hasSelection ? layoutStore.layout : 'piano'"
+  >
     <header class="editor__toolbar">
       <button
         type="button"
@@ -2380,6 +2743,20 @@ onMounted(async () => {
       <h1 class="editor__title">
         {{ t('media.editor.editorTitle') }}
       </h1>
+      <button
+        v-if="selectedCollection && !isSinglesView"
+        type="button"
+        class="editor__btn"
+        data-testid="editor-manage"
+        :title="t('media.editor.manageTitle')"
+        @click="openManage"
+      >
+        <i
+          class="ti ti-settings"
+          aria-hidden="true"
+        />
+        {{ t('media.editor.manageTitle') }}
+      </button>
       <input
         ref="fileInputEl"
         type="file"
@@ -2413,7 +2790,44 @@ onMounted(async () => {
         />
         {{ t('media.editor.exportSljaBtn') }}
       </button>
+      <EditorLayoutSwitch
+        v-if="hasSelection"
+        :model-value="layoutStore.layout"
+        @update:model-value="layoutStore.setLayout"
+      />
+      <EditorHelpMenu
+        ref="helpMenuRef"
+        @tour="onStartTour"
+        @shortcuts="onHelpShortcuts"
+        @guide="showGuide = true"
+      />
     </header>
+
+    <EditorTourPopover
+      v-if="tour.active.value && tour.current.value"
+      :step="tour.current.value"
+      :index="tour.index.value"
+      :total="tour.total.value"
+      :is-first="tour.isFirst.value"
+      :is-last="tour.isLast.value"
+      :empty="tour.empty.value"
+      :return-focus="helpMenuRef?.btnEl ?? null"
+      @next="tour.next"
+      @back="tour.back"
+      @skip="tour.skip"
+    />
+
+    <EditorGuideDialog
+      :open="showGuide"
+      @close="showGuide = false"
+    />
+
+    <EditorLayoutChooserDialog
+      v-if="chooserVisible"
+      v-model="chooserDraft"
+      @continue="onChooserContinue"
+      @skip="onChooserSkip"
+    />
 
     <v-snackbar
       v-model="snackbarOpen"
@@ -2435,537 +2849,33 @@ onMounted(async () => {
 
     <div class="editor__body" :class="{ 'editor__body--aside-collapsed': asideCollapsed }">
 
-      <!-- Barra de seleção v3.2 (UX Rafael 13/12): coletâneas e músicas
-           viram comboboxes pesquisáveis no topo — os painéis laterais saem
-           e a área de trabalho fica máxima. J oculta/mostra a barra. -->
-      <div
+      <ContentAside
+        data-tour="content-aside"
         v-show="!asideCollapsed"
-        class="editor__selectbar"
+        :collections="realCollections"
+        :singles="singleMusics"
+        :collection-musics="collectionMusics"
+        :selected-collection-id="selectedCollectionId"
+        :selected-music-id="selectedMusicId"
+        :loading="loading"
+        @select-collection="onAsideSelectCollection"
+        @select-music="onAsideSelectMusic"
+      />
+      <!-- Input de capa (hidden) acionado pela gestão no modal -->
+      <input
+        ref="coverInput"
+        type="file"
+        accept="image/*"
+        class="editor__file-input"
+        :aria-label="t('media.editor.changeCover')"
+        @change="onCoverFile"
       >
-        <!-- Sem coletâneas reais o dropdown de Coletâneas é espaço morto
-             (Rafael 13/12): só o de Singles fica, largura total. A criação
-             da 1ª coletânea mora no rodapé do popover de singles. -->
-        <div
-          v-if="realCollections.length > 0 || (selectedCollectionId != null && !isSinglesView)"
-          class="editor__combobox"
-        >
-          <button
-            type="button"
-            class="editor__combobox__btn"
-            data-testid="collection-select"
-            :title="t('media.editor.collectionsTitle')"
-            @click="collectionMenuOpen = !collectionMenuOpen; musicMenuOpen = false"
-          >
-            <i
-              class="ti ti-disc"
-              aria-hidden="true"
-            />
-            <!-- Backing "Singles" não é agrupamento: NÃO vira seleção do
-                 dropdown de coletâneas (UX: clicar em singles não muda o
-                 rótulo da coletânea — fica "Coletâneas"). -->
-            <span
-              class="editor__combobox__label"
-            >{{ selectedCollection && !isSinglesView ? selectedCollection.name : t('media.editor.collectionsTitle') }}</span>
-            <i
-              :class="collectionMenuOpen ? 'ti ti-chevron-down' : 'ti ti-chevron-right'"
-              aria-hidden="true"
-            />
-          </button>
-          <div
-            v-if="collectionMenuOpen"
-            class="editor__menu editor__combobox__popover"
-            data-testid="collection-popover"
-          >
-            <input
-              v-model="collectionFilter"
-              type="text"
-              class="editor__input"
-              data-testid="collection-filter"
-              :placeholder="t('media.editor.searchCollections')"
-              @input="kebabOpenId = null"
-            >
-        <ul class="editor__list">
-          <li
-            v-for="collection in filteredCollections"
-            :key="collection.id"
-          >
-            <button
-              type="button"
-              class="editor__list-item"
-              :class="{ 'editor__list-item--active': collection.id === selectedCollectionId }"
-              @click="selectedCollectionId = collection.id; collectionMenuOpen = false; onCollectionChange()"
-            >
-              {{ collection.name }}
-              <span class="editor__count">{{ collection.musicsCount }}</span>
-            </button>
-            <button
-              v-if="collection.name !== SINGLES_COLLECTION_NAME"
-              type="button"
-              class="editor__btn editor__btn--icon editor__kebab"
-              data-testid="collection-kebab"
-              :title="t('media.editor.kebabActions', { name: collection.name })"
-              @click.stop="kebabOpenId = kebabOpenId === collection.id ? null : collection.id"
-            >
-              <i
-                class="ti ti-dots-vertical"
-                aria-hidden="true"
-              />
-            </button>
-            <div
-              v-if="kebabOpenId === collection.id"
-              class="editor__menu"
-              data-testid="collection-kebab-menu"
-            >
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="kebab-cover"
-                @click="onKebabAction('cover', collection.id)"
-              >
-                <i
-                  class="ti ti-photo"
-                  aria-hidden="true"
-                />{{ t('media.editor.editCover') }}
-              </button>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="kebab-rename"
-                @click="onKebabAction('rename', collection.id)"
-              >
-                <i
-                  class="ti ti-pencil"
-                  aria-hidden="true"
-                />{{ t('media.editor.renameMenu') }}
-              </button>
-              <!-- Visibilidade: só logado (SPEC AC1: deslogado zero UI de rede)
-                   e só na coletânea selecionada -->
-              <div
-                v-if="isSignedIn && collection.id === selectedCollectionId"
-                class="editor__visibility editor__visibility--menu"
-                role="radiogroup"
-                :aria-label="t('media.visibility.label')"
-              >
-                <button
-                  type="button"
-                  class="editor__visibility-btn"
-                  :class="{ 'editor__visibility-btn--active': (selectedCollection?.visibility ?? 'public') === 'private' }"
-                  :aria-pressed="(selectedCollection?.visibility ?? 'public') === 'private'"
-                  :disabled="saving || visibilityBusy"
-                  @click="onChangeVisibilityWithRules('private')"
-                >
-                  <i
-                    class="ti ti-lock"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.visibility.private') }}
-                </button>
-                <button
-                  type="button"
-                  class="editor__visibility-btn"
-                  :class="{ 'editor__visibility-btn--active': (selectedCollection?.visibility ?? 'public') === 'public' }"
-                  :aria-pressed="(selectedCollection?.visibility ?? 'public') === 'public'"
-                  :disabled="saving || visibilityBusy"
-                  @click="onChangeVisibilityWithRules('public')"
-                >
-                  <i
-                    class="ti ti-broadcast"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.visibility.public') }}
-                </button>
-              </div>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="kebab-delete"
-                @click="onKebabAction('delete', collection.id)"
-              >
-                <i
-                  class="ti ti-trash"
-                  aria-hidden="true"
-                />{{ t('media.editor.delete') }}
-              </button>
-            </div>
-            <!-- Inline rename (aberto pelo menu ⋮ → Renomear) -->
-            <div
-              v-if="renamingId === collection.id"
-              class="editor__row"
-            >
-              <input
-                v-model="renameCollectionDraft"
-                type="text"
-                class="editor__input"
-                data-testid="collection-rename-input"
-                :placeholder="t('media.editor.renamePlaceholderNew')"
-                @keyup.enter="onRenameCollection"
-              >
-              <button
-                type="button"
-                class="editor__btn"
-                :disabled="saving || !renameCollectionDraft.trim()"
-                :title="t('media.editor.saveName')"
-                @click="onRenameCollection"
-              >
-                <i
-                  class="ti ti-device-floppy"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-          </li>
-        </ul>
-                      <!-- SPEC AC3: ÚNICO "+" do editor — menu com 3 ações nomeadas -->
-          <div class="editor__add-wrap">
-            <button
-              type="button"
-              class="editor__btn editor__btn--icon"
-              data-testid="add-menu-btn"
-              :title="t('media.editor.addMenu')"
-              @click="addMenuOpen = !addMenuOpen"
-            >
-              <i
-                class="ti ti-plus"
-                aria-hidden="true"
-              />
-            </button>
-            <div
-              v-if="addMenuOpen"
-              class="editor__menu"
-              data-testid="add-menu"
-            >
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-collection"
-                @click="onAddMenuAction('collection')"
-              >
-                <i
-                  class="ti ti-disc"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuCollection') }}
-              </button>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-single"
-                @click="onAddMenuAction('single')"
-              >
-                <i
-                  class="ti ti-music"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuSingle') }}
-              </button>
-              <button
-                type="button"
-                class="editor__menu-item"
-                data-testid="add-menu-official"
-                @click="onAddMenuAction('official')"
-              >
-                <i
-                  class="ti ti-book"
-                  aria-hidden="true"
-                />{{ t('media.editor.addMenuOfficial') }}
-              </button>
-            </div>
-          </div>
-                    <!-- Form de nova coletânea (aberto pelo menu "+") -->
-        <div class="editor__row">
-          <input
-            v-model="newCollectionName"
-            type="text"
-            class="editor__input"
-            data-testid="new-collection-input"
-            :placeholder="t('media.editor.newCollection')"
-            @keyup.enter="onCreateCollection"
-          >
-          <button
-            type="button"
-            class="editor__btn"
-            data-testid="new-collection-btn"
-            :disabled="saving || !newCollectionName.trim()"
-            @click="onCreateCollection"
-          >
-            <i
-              class="ti ti-plus"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-        <!-- Input de capa do kebab "Editar capa" (hidden, acionado via coverInput) -->
-        <input
-          ref="coverInput"
-          type="file"
-          accept="image/*"
-          class="editor__file-input"
-          :aria-label="t('media.editor.changeCover')"
-          @change="onCoverFile"
-        >
-          </div>
-        </div>
-        <div
-          class="editor__combobox"
-        >
-          <button
-            type="button"
-            class="editor__combobox__btn"
-            data-testid="music-select"
-            :title="t('media.editor.musicsTitle')"
-            @click="onMusicMenuToggle"
-          >
-            <i
-              class="ti ti-music"
-              aria-hidden="true"
-            />
-            <span class="editor__combobox__label">{{ musics.find((m) => m.id === selectedMusicId)?.name ?? (selectedCollectionId == null ? t('media.editor.singlesTitle') : (isSinglesView ? t('media.editor.singlesTitle') : t('media.editor.musicsTitle'))) }}</span>
-            <i
-              :class="musicMenuOpen ? 'ti ti-chevron-down' : 'ti ti-chevron-right'"
-              aria-hidden="true"
-            />
-          </button>
-          <div
-            v-if="musicMenuOpen"
-            class="editor__menu editor__combobox__popover"
-            data-testid="music-popover"
-          >
-            <input
-              v-if="musics.length > 0"
-              v-model="musicFilter"
-              type="text"
-              class="editor__input"
-              data-testid="music-filter"
-              :placeholder="t('media.editor.searchMusics')"
-            >
 
-            <!-- SPEC v3.1: view de singles (backing "Singles" oculto) = sem
-             ferramentas de COMPOSIÇÃO (novo/reutilizar/hino oficial) —
-             single já É a música completa. Lista permanece (seleção p/ edição). -->
-        <template v-if="selectedCollectionId != null">
-                      <ul class="editor__list editor__list--musics">
-            <li
-              v-for="music in filteredMusics"
-              :key="music.id"
-            >
-              <button
-                type="button"
-                class="editor__list-item"
-                :class="{ 'editor__list-item--active': music.id === selectedMusicId }"
-                @click="onSelectMusic(music.id)"
-              >
-                <i
-                  v-if="music.officialMusicId"
-                  class="ti ti-book editor__official-badge"
-                  :title="t('media.editor.officialHymn')"
-                  aria-hidden="true"
-                />
-                {{ music.name }}
-                <span
-                  v-if="music.status === 'draft'"
-                  class="editor__draft-badge"
-                  :title="t('media.editor.draftMusicBadge')"
-                >{{ t('media.editor.draft') }}</span>
-              </button>
-            </li>
-          </ul>
-          <p
-            v-if="!loading && musics.length === 0"
-            class="editor__hint"
-          >
-            {{ t('media.editor.noMusicHint') }}
-          </p>
-              <div
-          v-if="isSinglesView || selectedCollectionId == null"
-            >
-          <!-- Form de novo single (SPEC: single sempre disponível) -->
-          <div class="editor__row">
-            <input
-          v-model="newSingleName"
-          type="text"
-          class="editor__input"
-          data-testid="new-single-input"
-          :placeholder="t('media.editor.singleNamePlaceholder')"
-          @keyup.enter="onCreateSingle"
-            >
-            <button
-          type="button"
-          class="editor__btn"
-          data-testid="new-single-btn"
-          :disabled="saving || !newSingleName.trim()"
-          :title="t('media.editor.createSingleTitle')"
-          @click="onCreateSingle"
-            >
-          <i
-            class="ti ti-music-plus"
-            aria-hidden="true"
-          />
-            </button>
-          </div>
-          </div>
-          <!-- 1ª coletânea quando não existe nenhuma (dropdown de coletâneas
-               escondido): criação mora aqui até existir agrupamento real. -->
-          <div
-            v-if="realCollections.length === 0"
-            class="editor__row"
-          >
-            <input
-              v-model="newCollectionName"
-              type="text"
-              class="editor__input"
-              data-testid="popover-new-collection-input"
-              :placeholder="t('media.editor.newCollection')"
-              @keyup.enter="onCreateCollection"
-            >
-            <button
-              type="button"
-              class="editor__btn"
-              data-testid="popover-new-collection-btn"
-              :disabled="saving || !newCollectionName.trim()"
-              :title="t('media.editor.createCollectionTitle')"
-              @click="onCreateCollection"
-            >
-              <i
-                class="ti ti-disc"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-          <div
-            v-if="!isSinglesView"
-            class="editor__row"
-          >
-            <input
-              v-model="newMusicName"
-              type="text"
-              class="editor__input"
-              :placeholder="t('media.editor.newMusic')"
-              @keyup.enter="onCreateMusic"
-            >
-            <textarea
-              v-model="newMusicLyrics"
-              class="editor__input editor__input--newlyric"
-              rows="4"
-              data-testid="new-music-lyrics"
-              placeholder="Letra (opcional) — — cada linha vira um slide"
-            />
-            <button
-              type="button"
-              class="editor__btn"
-              :disabled="saving || !newMusicName.trim()"
-              @click="onCreateMusic"
-            >
-              <i
-                class="ti ti-plus"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-                      <div
-            v-if="!isSinglesView"
-            class="editor__add-official"
-          >
-            <input
-              v-model="reuseSearch"
-              type="text"
-              class="editor__input"
-              :placeholder="t('media.editor.reuseMusic')"
-              @input="onReuseSearchInput"
-            >
-            <ul
-              v-if="reuseResults.length > 0"
-              class="editor__list editor__list--search"
-            >
-              <li
-                v-for="music in reuseResults"
-                :key="`reuse-${music.id}`"
-              >
-                <button
-                  type="button"
-                  class="editor__list-item editor__list-item--search"
-                  :disabled="saving || music.isCurrent"
-                  :title="music.isCurrent
-                    ? t('media.editor.alreadyInCollection')
-                    : t('media.editor.copyReuseTitle', { name: music.name })"
-                  @click="onReuseMusic(music)"
-                >
-                  <i
-                    class="ti ti-copy"
-                    aria-hidden="true"
-                  />
-                  <span class="editor__list-item-text">
-                    {{ music.name }}
-                    <span
-                      v-if="music.status === 'draft'"
-                      class="editor__draft-badge"
-                      :title="t('media.editor.draftCopyBadge')"
-                    >{{ t('media.editor.draft') }}</span>
-                    <small
-                      v-if="music.collectionName"
-                      class="editor__list-item-sub"
-                    >{{ t('media.editor.reuseIn', { name: music.collectionName }) }}</small>
-                  </span>
-                </button>
-              </li>
-            </ul>
-          </div>
-          <div
-            v-if="!isSinglesView"
-            class="editor__add-official"
-          >
-            <div class="editor__row">
-              <input
-                v-model="officialSearch"
-                type="text"
-                class="editor__input"
-                data-testid="official-search"
-                :placeholder="t('media.editor.searchOfficialPlaceholder')"
-                @input="onOfficialSearchInput"
-                @keyup.enter="onAddOfficialFromSearch"
-              >
-              <button
-                type="button"
-                class="editor__btn"
-                :disabled="saving || officialSearchResults.length === 0"
-                :title="t('media.editor.addFirstResult')"
-                @click="onAddOfficialFromSearch"
-              >
-                <i
-                  class="ti ti-plus"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-            <ul
-              v-if="officialSearchResults.length > 0"
-              class="editor__list editor__list--search"
-            >
-              <li
-                v-for="result in officialSearchResults"
-                :key="result.musicId"
-              >
-                <button
-                  type="button"
-                  class="editor__list-item editor__list-item--search"
-                  :disabled="saving"
-                  :title="t('media.editor.addOfficialTitle', { name: result.name })"
-                  @click="onAddOfficial(result.musicId, result.displayTitle || result.name)"
-                >
-                  <i
-                    class="ti ti-plus"
-                    aria-hidden="true"
-                  />
-                  <span class="editor__list-search-num">{{ result.track ?? '' }}</span>
-                  {{ result.name }}
-                </button>
-              </li>
-            </ul>
-          </div>
-                    </template>
-          </div>
-        </div>
-      </div>
-
-
-      <div class="editor__main">
+      <div
+        ref="editorMainEl"
+        class="editor__main"
+        :style="slidesEditTop != null ? { '--slides-edit-top': `${slidesEditTop}px` } : undefined"
+      >
         <template v-if="hasSelection">
           <div class="editor__music-head">
             <h2 class="editor__section-title">
@@ -2987,6 +2897,40 @@ onMounted(async () => {
               <button
                 v-if="selectedMusicId != null"
                 type="button"
+                class="editor__btn editor__btn--add"
+                :disabled="saving"
+                data-testid="add-stanza-btn"
+                data-tour="add-stanza"
+                :title="`${t('media.editor.addStanza')} (${formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)})`"
+                :data-shortcut="formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)"
+                :aria-keyshortcuts="ariaShortcut(moduleShortcuts['community.newStanza'].key)"
+                @click="onAddStanza"
+              >
+                <i
+                  class="ti ti-plus"
+                  aria-hidden="true"
+                />
+                {{ t('media.editor.addStanza') }}
+              </button>
+              <button
+                v-if="selectedMusicId != null"
+                type="button"
+                class="editor__btn editor__btn--paste"
+                :disabled="saving"
+                data-testid="paste-lyric-btn"
+                data-tour="paste-lyric"
+                :title="t('media.editor.pasteLyricTitle')"
+                @click="onOpenPaste"
+              >
+                <i
+                  class="ti ti-clipboard-text"
+                  aria-hidden="true"
+                />
+                {{ t('media.editor.pasteLyric') }}
+              </button>
+              <button
+                v-if="selectedMusicId != null"
+                type="button"
                 class="editor__btn editor__btn--icon"
                 data-testid="music-cover-btn"
                 :disabled="saving"
@@ -2997,6 +2941,45 @@ onMounted(async () => {
                   class="ti ti-photo"
                   aria-hidden="true"
                 />
+              </button>
+              <!-- MP3 avulso: adicionar/remover (logado = API, deslogado = local).
+                   Subiu do painel do player p/ as ações da música (Rafael 17/12). -->
+              <input
+                ref="audioInputEl"
+                type="file"
+                accept="audio/mpeg,audio/*"
+                class="editor__file-input"
+                @change="onAudioFile"
+              >
+              <button
+                v-if="selectedMusicId != null && !audioSrc"
+                type="button"
+                class="editor__btn"
+                :disabled="saving"
+                data-testid="audio-add-btn"
+                :title="t('media.editor.linkAudio')"
+                @click="onPickAudio"
+              >
+                <i
+                  class="ti ti-music"
+                  aria-hidden="true"
+                />
+                {{ t('media.editor.addAudio') }}
+              </button>
+              <button
+                v-else-if="selectedMusicId != null && audioSrc"
+                type="button"
+                class="editor__btn editor__btn--danger"
+                :disabled="saving"
+                data-testid="audio-remove-btn"
+                :title="t('media.editor.removeAudio')"
+                @click="onRemoveAudio"
+              >
+                <i
+                  class="ti ti-music-off"
+                  aria-hidden="true"
+                />
+                {{ t('media.editor.removeAudioBtn') }}
               </button>
               <!-- Publicar (draft) junto das ações da música (movido do
                    popover v3.2): quem trabalha vê sem abrir dropdown. -->
@@ -3070,6 +3053,7 @@ onMounted(async () => {
                   'editor__preview--hidden': playerManualFloat,
                 }"
                 data-testid="editor-preview"
+                data-tour="editor-preview"
               >
                 <!-- Preview WYSIWYG: MediaStageRenderer (o MESMO da projeção,
                      RF-2.1 — mesma árvore/estilos, só a escala do container) -->
@@ -3115,6 +3099,7 @@ onMounted(async () => {
                     }"
                     :style="playerIsFloating ? playerDragStyle : undefined"
                     data-testid="editor-player"
+                    data-tour="editor-player"
                     @pointerdown="playerIsFloating ? onPlayerPointerDown($event) : undefined"
                   >
                     <!-- MINI-PALCO (só no flutuante): bg + letra atual minificados,
@@ -3221,6 +3206,7 @@ onMounted(async () => {
                     <!-- ═══ INLINE (painel de prévia): controles clássicos. ═══ -->
                     <template v-else>
                       <button
+                        v-if="layoutStore.layout === 'piano'"
                         type="button"
                         class="editor__player-btn editor__player-minimize"
                         data-testid="editor-player-minimize"
@@ -3303,6 +3289,7 @@ onMounted(async () => {
               <div
                 v-else
                 class="editor__preview editor__preview--empty"
+                data-tour="editor-preview"
               >
                 <i
                   class="ti ti-movie"
@@ -3311,11 +3298,13 @@ onMounted(async () => {
                 <span>{{ t('media.editor.emptyPreviewHint') }}</span>
               </div>
 
+              <!-- Sem áudio não há player: o aviso (texto puro, inerte) ancora o passo do tour. -->
               <p
-                v-if="!audioSrc && activeStanza"
+                v-if="selectedMusicId != null ? !audioSrc || !activeStanza : !audioSrc && activeStanza"
                 class="editor__hint editor__hint--compact"
+                data-tour="editor-player"
               >
-                {{ t('media.editor.noAudioHint') }}
+                {{ audioSrc ? t('media.editor.playerPendingHint') : t('media.editor.noAudioHint') }}
               </p>
 
               <!-- Descobribilidade dos atalhos (UX Rafael 13/12): o usuário
@@ -3323,56 +3312,19 @@ onMounted(async () => {
                    sempre visível no rodapé do editor, i18n 15 locales. -->
               <p
                 class="editor__shortcuts-hint"
+                :class="{ 'editor__shortcuts-hint--active': shortcutsHighlight }"
+                tabindex="-1"
                 data-testid="editor-shortcuts-hint"
+                data-tour="editor-shortcuts-hint"
+                @blur="clearShortcutsHighlight"
               >
                 <i
                   class="ti ti-keyboard"
                   aria-hidden="true"
                 />
-                {{ t('media.editor.shortcutsHint') }}
+                {{ layoutStore.layout === 'piano' ? t('media.editor.shortcutsHint') : t('media.editor.shortcutsHintFixed') }}
               </p>
 
-              <!-- MP3 avulso: adicionar/remover (logado = API, deslogado = local) -->
-              <input
-                ref="audioInputEl"
-                type="file"
-                accept="audio/mpeg,audio/*"
-                class="editor__file-input"
-                @change="onAudioFile"
-              >
-              <div
-                v-if="activeStanza"
-                class="editor__row"
-              >
-                <button
-                  v-if="!audioSrc"
-                  type="button"
-                  class="editor__btn"
-                  :disabled="saving"
-                  :title="t('media.editor.linkAudio')"
-                  @click="onPickAudio"
-                >
-                  <i
-                    class="ti ti-music"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.editor.addAudio') }}
-                </button>
-                <button
-                  v-else
-                  type="button"
-                  class="editor__btn editor__btn--danger"
-                  :disabled="saving"
-                  :title="t('media.editor.removeAudio')"
-                  @click="onRemoveAudio"
-                >
-                  <i
-                    class="ti ti-music-off"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.editor.removeAudioBtn') }}
-                </button>
-              </div>
             </div>
           </div>
 
@@ -3409,272 +3361,263 @@ onMounted(async () => {
             v-else
             class="editor__stanzas"
           >
+            <!-- Música vazia: exemplo estático (sem dados, inerte) que ancora os passos tempo/fundo do
+                 tour; some assim que existir a 1ª estrofe. Nunca grava nada. -->
+            <li
+              v-if="lyrics.length === 0 && selectedMusicId != null"
+              class="editor__stanza editor__stanza--demo"
+              data-testid="editor-stanza-demo"
+              aria-hidden="true"
+              inert
+            >
+              <div
+                class="editor__stanza-head"
+                data-tour="stanza-time"
+              >
+                <span class="editor__stanza-index">#1</span>
+                <span class="editor__time-label">{{ t('media.editor.tour.demoTime') }}</span>
+              </div>
+              <div
+                class="editor__stanza-media"
+                data-tour="stanza-bg"
+              >
+                <span class="editor__time-label">{{ t('media.editor.tour.demoBg') }}</span>
+              </div>
+            </li>
             <li
               v-for="(stanza, index) in lyrics"
               :key="stanza.id ?? index"
               class="editor__stanza"
-              :class="{ 'editor__stanza--active': index === activeStanzaIndex && isPlaying }"
+              :class="{
+                'editor__stanza--active': index === activeStanzaIndex && isPlaying,
+                'editor__stanza--selected': isListLayout && index === selectedStanzaIndex,
+                'editor__stanza--collapsed': stanzaCollapsed(index),
+              }"
+              :data-stanza-index="isListLayout ? index : undefined"
+              :aria-current="isListLayout && index === selectedStanzaIndex ? 'true' : undefined"
+              @click="onSelectStanza(index)"
+              @keydown="onStanzaListKeydown"
             >
-              <div class="editor__stanza-head">
-                <span class="editor__stanza-index">#{{ index + 1 }}</span>
-                <label class="editor__time-label">
-                  Início
-                  <input
-                    v-model="stanza.time"
-                    type="text"
-                    placeholder="MM:SS.mmm"
-                    class="editor__input editor__input--time"
-                  >
-                </label>
-                <label class="editor__time-label">
-                  Fim
-                  <input
-                    v-model="stanza.timeEnd"
-                    type="text"
-                    placeholder="MM:SS.mmm"
-                    class="editor__input editor__input--time"
-                  >
-                </label>
-                <span
-                  class="editor__duration"
-                  :title="'Duração da frase (fim − início)'"
-                >{{ stanzaDurationMs(index) == null ? '—' : timeLabelOf(stanzaDurationMs(index) ?? 0) }}</span>
-                <button
-                  v-if="audioSrc"
-                  type="button"
-                  class="editor__btn editor__btn--mark"
-                  :disabled="saving || !isPlaying"
-                  :title="t('media.editor.markTiming')"
-                  @click="onMarkStanzaTime(index)"
-                >
-                  <i
-                    class="ti ti-point-filled"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.editor.markBtn') }}
-                </button>
-                <button
-                  v-if="audioSrc"
-                  type="button"
-                  class="editor__btn editor__btn--icon"
-                  :disabled="saving || !isPlaying"
-                  title="Regravar: recua 1s do início marcado e regrava"
-                  @click="onRemarkStanzaTime(index)"
-                >
-                  <i
-                    class="ti ti-arrow-back-up"
-                    aria-hidden="true"
-                  />
-                </button>
-                <button
-                  v-if="audioSrc"
-                  type="button"
-                  class="editor__btn editor__btn--mark editor__btn--end"
-                  :disabled="saving || !isPlaying"
-                  title="Marcar o FIM desta frase com o instante atual do áudio"
-                  @click="onMarkStanzaEnd(index)"
-                >
-                  <i
-                    class="ti ti-player-stop"
-                    aria-hidden="true"
-                  />
-                  Fim
-                </button>
-                <button
-                  type="button"
-                  class="editor__btn editor__btn--save"
-                  :disabled="saving"
-                  @click="onSaveStanza(index)"
-                >
-                  <i
-                    class="ti ti-device-floppy"
-                    aria-hidden="true"
-                  />
-                  {{ t('media.editor.saveBtn') }}
-                </button>
-                <button
-                  type="button"
-                  class="editor__btn editor__btn--danger editor__btn--icon"
-                  :disabled="saving"
-                  :title="t('media.editor.deleteStanza')"
-                  @click="requestDelete('stanza', { stanzaIndex: index })"
-                >
-                  <i
-                    class="ti ti-trash"
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-              <textarea
-                v-model="stanza.lyric"
-                class="editor__textarea"
-                rows="4"
-                :placeholder="t('media.editor.lyricPlaceholder')"
-                @dblclick="onSeekToStanza(index)"
-              />
-              <input
-                v-if="editOfficialId == null"
-                v-model="stanza.auxLyric"
-                type="text"
-                class="editor__voice-input"
-                data-testid="stanza-voice-input"
-                :placeholder="t('media.editor.voicePlaceholder')"
-                :aria-label="t('media.editor.voiceLabel')"
-                :title="t('media.editor.voiceHint')"
+              <!-- EDITOR-LAYOUTS: miniatura WYSIWYG (mesmo MediaStageRenderer da projeção,
+                   escala por container). Só fora do Piano => DOM do baseline intacto. -->
+              <button
+                v-if="isListLayout"
+                type="button"
+                class="editor__stanza-mini"
+                data-testid="stanza-mini"
+                :aria-label="`${t('media.editor.layout.slideN', { n: index + 1 })}`"
+                @click.stop="onSelectStanza(index)"
               >
-              <div class="editor__stanza-media">
+                <span class="editor__stanza-mini-n">{{ index + 1 }}</span>
+                <span class="editor__stanza-mini-stage">
+                  <MediaStageRenderer
+                    variant="operator"
+                    :lyric="stanza.lyric"
+                    :aux-lyric="stanza.auxLyric || ''"
+                    :title="musicName || ''"
+                    :image-url="stanza.imageUrl ? customFileUrl(stanza.imageUrl) : null"
+                    :is-cover="false"
+                  />
+                </span>
+              </button>
+              <!-- Painel de edição da estrofe: wrapper ÚNICO p/ o Slides posicionar o formulário
+                   inteiro na coluna da direita (display:contents nos demais layouts => DOM
+                   visual do Piano/Clássico idêntico ao anterior). -->
+              <div class="editor__stanza-edit">
                 <div
-                  class="editor__stanza-thumb"
-                  :style="
-                    stanza.imageUrl
-                      ? { backgroundImage: `url(${customFileUrl(stanza.imageUrl)})` }
-                      : undefined
-                  "
-                  aria-hidden="true"
+                  class="editor__stanza-head"
+                  data-tour="stanza-time"
                 >
-                  <i
-                    v-if="!stanza.imageUrl"
-                    class="ti ti-photo"
-                  />
-                </div>
-                <label v-if="!isLocalStanzaBg(stanza.imageUrl)" class="editor__bg-label">
-                  {{ t('media.editor.bgLabel') }}
-                  <input
-                    v-model="stanza.imageUrl"
-                    type="url"
-                    class="editor__input"
-                    :placeholder="t('media.editor.bgPlaceholder')"
+                  <span class="editor__stanza-index">#{{ index + 1 }}</span>
+                  <label class="editor__time-label">
+                    Início
+                    <input
+                      v-model="stanza.time"
+                      type="text"
+                      placeholder="MM:SS.mmm"
+                      class="editor__input editor__input--time"
+                    >
+                  </label>
+                  <label class="editor__time-label">
+                    Fim
+                    <input
+                      v-model="stanza.timeEnd"
+                      type="text"
+                      placeholder="MM:SS.mmm"
+                      class="editor__input editor__input--time"
+                    >
+                  </label>
+                  <span
+                    class="editor__duration"
+                    :title="'Duração da frase (fim − início)'"
+                  >{{ stanzaDurationMs(index) == null ? '—' : timeLabelOf(stanzaDurationMs(index) ?? 0) }}</span>
+                  <button
+                    v-if="audioSrc"
+                    type="button"
+                    class="editor__btn editor__btn--mark"
+                    :disabled="saving || !isPlaying"
+                    :title="t('media.editor.markTiming')"
+                    @click="onMarkStanzaTime(index)"
                   >
-                </label>
-                <span
-                  v-else
-                  class="editor__bg-local"
-                  data-testid="stanza-bg-local-badge"
-                >{{ t('media.editor.bgLocal') }}</span>
-                <button
-                  v-if="stanza.imageUrl"
-                  type="button"
-                  class="editor__btn editor__btn--icon"
-                  data-testid="stanza-bg-remove"
-                  :aria-label="t('media.editor.bgRemove')"
-                  :title="t('media.editor.bgRemove')"
-                  :disabled="saving"
-                  @click="onStanzaBgRemove(index)"
+                    <i
+                      class="ti ti-point-filled"
+                      aria-hidden="true"
+                    />
+                    {{ t('media.editor.markBtn') }}
+                  </button>
+                  <button
+                    v-if="audioSrc"
+                    type="button"
+                    class="editor__btn editor__btn--icon"
+                    :disabled="saving || !isPlaying"
+                    title="Regravar: recua 1s do início marcado e regrava"
+                    @click="onRemarkStanzaTime(index)"
+                  >
+                    <i
+                      class="ti ti-arrow-back-up"
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <button
+                    v-if="audioSrc"
+                    type="button"
+                    class="editor__btn editor__btn--mark editor__btn--end"
+                    :disabled="saving || !isPlaying"
+                    title="Marcar o FIM desta frase com o instante atual do áudio"
+                    @click="onMarkStanzaEnd(index)"
+                  >
+                    <i
+                      class="ti ti-player-stop"
+                      aria-hidden="true"
+                    />
+                    Fim
+                  </button>
+                  <button
+                    type="button"
+                    class="editor__btn editor__btn--save"
+                    :disabled="saving"
+                    @click="onSaveStanza(index)"
+                  >
+                    <i
+                      class="ti ti-device-floppy"
+                      aria-hidden="true"
+                    />
+                    {{ t('media.editor.saveBtn') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="editor__btn editor__btn--danger editor__btn--icon"
+                    :disabled="saving"
+                    :title="t('media.editor.deleteStanza')"
+                    @click="requestDelete('stanza', { stanzaIndex: index })"
+                  >
+                    <i
+                      class="ti ti-trash"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+                <textarea
+                  v-model="stanza.lyric"
+                  class="editor__textarea"
+                  rows="4"
+                  :placeholder="t('media.editor.lyricPlaceholder')"
+                  @dblclick="onSeekToStanza(index)"
+                />
+                <input
+                  v-if="editOfficialId == null"
+                  v-model="stanza.auxLyric"
+                  type="text"
+                  class="editor__voice-input"
+                  data-testid="stanza-voice-input"
+                  :placeholder="t('media.editor.voicePlaceholder')"
+                  :aria-label="t('media.editor.voiceLabel')"
+                  :title="t('media.editor.voiceHint')"
                 >
-                  <i
-                    class="ti ti-trash"
-                    aria-hidden="true"
-                  />
-                </button>
-                <button
-                  type="button"
-                  class="editor__btn editor__btn--icon"
-                  data-testid="stanza-bg-upload"
-                  :aria-label="t('media.editor.bgUpload')"
-                  :title="t('media.editor.bgUpload')"
-                  :disabled="saving"
-                  @click="stanzaBgTargetIndex = index; stanzaBgInput?.click()"
+                <div
+                  class="editor__stanza-media"
+                  data-tour="stanza-bg"
                 >
-                  <i
-                    class="ti ti-upload"
+                  <div
+                    class="editor__stanza-thumb"
+                    :style="
+                      stanza.imageUrl
+                        ? { backgroundImage: `url(${customFileUrl(stanza.imageUrl)})` }
+                        : undefined
+                    "
                     aria-hidden="true"
-                  />
-                </button>
+                  >
+                    <i
+                      v-if="!stanza.imageUrl"
+                      class="ti ti-photo"
+                    />
+                  </div>
+                  <label v-if="!isLocalStanzaBg(stanza.imageUrl)" class="editor__bg-label">
+                    {{ t('media.editor.bgLabel') }}
+                    <input
+                      v-model="stanza.imageUrl"
+                      type="url"
+                      class="editor__input"
+                      :placeholder="t('media.editor.bgPlaceholder')"
+                    >
+                  </label>
+                  <span
+                    v-else
+                    class="editor__bg-local"
+                    data-testid="stanza-bg-local-badge"
+                  >{{ t('media.editor.bgLocal') }}</span>
+                  <button
+                    v-if="stanza.imageUrl"
+                    type="button"
+                    class="editor__btn editor__btn--icon"
+                    data-testid="stanza-bg-remove"
+                    :aria-label="t('media.editor.bgRemove')"
+                    :title="t('media.editor.bgRemove')"
+                    :disabled="saving"
+                    @click="onStanzaBgRemove(index)"
+                  >
+                    <i
+                      class="ti ti-trash"
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    class="editor__btn editor__btn--icon"
+                    data-testid="stanza-bg-upload"
+                    :aria-label="t('media.editor.bgUpload')"
+                    :title="t('media.editor.bgUpload')"
+                    :disabled="saving"
+                    @click="stanzaBgTargetIndex = index; stanzaBgInput?.click()"
+                  >
+                    <i
+                      class="ti ti-upload"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
               </div>
             </li>
           </ul>
-          <!-- RF-2 (SPEC editor-letras-bg-upload): aplicar a todas + múltiplos -->
-          <div class="editor__stanza-bg-actions">
-            <button
-              type="button"
-              class="editor__btn editor__btn--icon"
-              data-testid="stanza-bg-all-btn"
-              :aria-label="t('media.editor.bgAllBtn')"
-              :title="t('media.editor.bgAllBtn')"
-              :disabled="saving || lyrics.length === 0"
-              @click="stanzaBgAllInput?.click()"
-            >
-              <i
-                class="ti ti-photo-up"
-                aria-hidden="true"
-              />
-            </button>
-            <button
-              type="button"
-              class="editor__btn editor__btn--icon"
-              data-testid="stanza-bg-multi-btn"
-              :aria-label="t('media.editor.bgMultiBtn')"
-              :title="t('media.editor.bgMultiBtn')"
-              :disabled="saving || lyrics.length === 0"
-              @click="stanzaBgMultiInput?.click()"
-            >
-              <i
-                class="ti ti-photo-plus"
-                aria-hidden="true"
-              />
-            </button>
-            <input
-              ref="stanzaBgInput"
-              type="file"
-              accept="image/*"
-              class="sr-only"
-              data-testid="stanza-bg-input"
-              @change="onStanzaBgFile"
-            >
-            <input
-              ref="stanzaBgAllInput"
-              type="file"
-              accept="image/*"
-              class="sr-only"
-              data-testid="stanza-bg-all-input"
-              @change="onStanzaBgAllFile"
-            >
-            <input
-              ref="stanzaBgMultiInput"
-              type="file"
-              accept="image/*"
-              multiple
-              class="sr-only"
-              data-testid="stanza-bg-multi-input"
-              @change="onStanzaBgMultiFile"
-            >
-          </div>
-          <div class="editor__shortcut">
-            <button
-              type="button"
-              class="editor__btn editor__btn--add"
-              :disabled="saving"
-              data-testid="add-stanza-btn"
-              :title="`${t('media.editor.addStanza')} (${formatCtrlShortcut(moduleShortcuts['community.newStanza'].key)})`"
-              @click="onAddStanza"
-            >
-              <i
-                class="ti ti-plus"
-                aria-hidden="true"
-              />
-              {{ t('media.editor.addStanza') }}
-            </button>
-            <ShortcutBadge
-              shortcut-id="community.newStanza"
-              :shortcut-key="moduleShortcuts['community.newStanza'].key"
-              :label="shortcutLabel('community.newStanza')"
-              @change="(key) => onShortcutChange('community.newStanza', key)"
-            />
-          </div>
-          <button
-            type="button"
-            class="editor__btn editor__btn--paste"
-            :disabled="saving"
-            data-testid="paste-lyric-btn"
-            title="Cole a letra — cada linha vira uma frase (um slide)"
-            @click="onOpenPaste"
+          <!-- Clássico: contador "Estrofe n/N" no TOPO da coluna de slides (Rafael 17/12). -->
+          <div
+            v-if="hasSelection && layoutStore.layout === 'classic' && lyrics.length > 0"
+            class="editor__classic-status"
+            data-testid="editor-classic-status"
+            aria-live="polite"
           >
-            <i
-              class="ti ti-clipboard-text"
-              aria-hidden="true"
-            />
-            Colar letra
-          </button>
+            {{ t('media.editor.layout.statusStanza', { n: selectedStanzaIndex + 1, total: lyrics.length }) }}
+          </div>
+          <!-- Fundo é POR ESTROFE (Rafael 17/12): "usar em todas" e "várias imagens"
+               saíram da UI. O input abaixo atende o upload individual da estrofe. -->
+          <input
+            ref="stanzaBgInput"
+            type="file"
+            accept="image/*"
+            class="sr-only"
+            data-testid="stanza-bg-input"
+            @change="onStanzaBgFile"
+          >
           <Teleport to="body">
             <div
               v-if="pasteOpen"
@@ -3684,7 +3627,7 @@ onMounted(async () => {
           >
             <div class="paste-lyric__dialog">
               <header class="paste-lyric__header">
-                <h3>Colar letra</h3>
+                <h3>{{ t('media.editor.pasteLyricModalTitle') }}</h3>
                 <button
                   type="button"
                   class="paste-lyric__close"
@@ -3696,11 +3639,11 @@ onMounted(async () => {
                   />
                 </button>
               </header>
-              <p class="paste-lyric__hint">
-                Cada linha vira uma frase (um slide). Linhas em branco são ignoradas.
-                Marcadores como <code>[Refrão]</code> ou <code>(Coro)</code> são pulados.
-                Prefixo de voz (ex.: <code>Homens:</code>, <code>Mulheres:</code>) vira o
-                campo "Voz" do slide, separado da letra.
+              <p
+                class="paste-lyric__hint"
+                data-testid="paste-lyric-hint"
+              >
+                {{ t('media.editor.pasteLyricHint') }}
               </p>
               <textarea
                 v-model="pasteText"
@@ -3714,7 +3657,7 @@ onMounted(async () => {
                 class="paste-lyric__count"
                 data-testid="paste-lyric-count"
               >
-                {{ pastePreview.length }} frase(s)
+                {{ t('media.editor.pasteLyricCount', { n: pastePreview.length }) }}
               </p>
               <ul
                 v-if="pastePreview.length > 0"
@@ -3732,7 +3675,7 @@ onMounted(async () => {
                   v-if="pastePreview.length > 8"
                   class="paste-lyric__more"
                 >
-                  … +{{ pastePreview.length - 8 }} frase(s)
+                  … +{{ pastePreview.length - 8 }}
                 </li>
               </ul>
               <footer class="paste-lyric__footer">
@@ -3747,7 +3690,7 @@ onMounted(async () => {
                     class="ti ti-text-recognition"
                     aria-hidden="true"
                   />
-                  Criar frases ({{ pastePreview.length }})
+                  {{ t('media.editor.pasteLyricConfirm', { n: pastePreview.length }) }}
                 </button>
               </footer>
             </div>
@@ -3758,6 +3701,7 @@ onMounted(async () => {
         v-else
         class="editor__onboarding"
           data-testid="editor-onboarding"
+          data-tour="editor-onboarding"
         >
           <h2 class="editor__onboarding-title">{{ t('media.editor.onboardingTitle') }}</h2>
           <p class="editor__onboarding-sub">
@@ -3816,6 +3760,8 @@ onMounted(async () => {
               type="button"
               class="editor__lyric-pane-toggle"
               :title="`${t('media.editor.hideLyric')} (${formatCtrlShortcut(moduleShortcuts['community.showLyric'].key)})`"
+              :aria-label="t('media.editor.hideLyric')"
+              :aria-keyshortcuts="ariaShortcut(moduleShortcuts['community.showLyric'].key)"
               @click="lyricPaneOpen = false"
             >
               <i
@@ -3823,12 +3769,6 @@ onMounted(async () => {
                 aria-hidden="true"
               />
             </button>
-            <ShortcutBadge
-              shortcut-id="community.showLyric"
-              :shortcut-key="moduleShortcuts['community.showLyric'].key"
-              :label="shortcutLabel('community.showLyric')"
-              @change="(key) => onShortcutChange('community.showLyric', key)"
-            />
           </div>
         </div>
         <ul class="editor__lyric-list">
@@ -3858,6 +3798,8 @@ onMounted(async () => {
           class="editor__lyric-pane-toggle editor__lyric-pane-toggle--floating"
           data-testid="show-lyric-toggle"
           :title="`${t('media.editor.showLyric')} (${formatCtrlShortcut(moduleShortcuts['community.showLyric'].key)})`"
+          :aria-label="t('media.editor.showLyric')"
+          :aria-keyshortcuts="ariaShortcut(moduleShortcuts['community.showLyric'].key)"
           @click="lyricPaneOpen = true"
         >
           <i
@@ -3865,12 +3807,6 @@ onMounted(async () => {
             aria-hidden="true"
           />
         </button>
-        <ShortcutBadge
-          shortcut-id="community.showLyric"
-          :shortcut-key="moduleShortcuts['community.showLyric'].key"
-          :label="shortcutLabel('community.showLyric')"
-          @change="(key) => onShortcutChange('community.showLyric', key)"
-        />
       </div>
     </div>
     <AppConfirm
@@ -3883,6 +3819,305 @@ onMounted(async () => {
       @confirm="onConfirmDelete"
       @cancel="confirmOpen = false"
     />
+
+    <Teleport to="body">
+      <div
+        v-if="manageOpen"
+        class="rules-dialog"
+        role="dialog"
+        aria-modal="true"
+        data-testid="manage-dialog"
+        :aria-label="t('media.editor.manageTitle')"
+        @keydown.esc="manageOpen = false"
+      >
+        <div
+          class="rules-dialog__backdrop"
+          aria-hidden="true"
+          @click="manageOpen = false"
+        />
+        <div class="rules-dialog__panel create-dialog">
+          <h2 class="create-dialog__title">
+            <i
+              class="ti ti-folders"
+              aria-hidden="true"
+            />
+            {{ t('media.editor.manageTitle') }}
+          </h2>
+          <template v-if="selectedCollection && !isSinglesView">
+            <h3 class="manage-dialog__sub">
+              {{ selectedCollection.name }}
+            </h3>
+            <button
+              type="button"
+              class="editor__btn manage-dialog__action"
+              data-testid="manage-cover"
+              @click="onManageAction('cover')"
+            >
+              <i
+                class="ti ti-photo"
+                aria-hidden="true"
+              />{{ t('media.editor.editCover') }}
+            </button>
+            <div
+              v-if="renamingId === selectedCollection.id"
+              class="editor__row"
+            >
+              <input
+                v-model="renameCollectionDraft"
+                type="text"
+                class="editor__input"
+                data-testid="collection-rename-input"
+                :placeholder="t('media.editor.renamePlaceholderNew')"
+                @keyup.enter="onManageRename"
+              >
+              <button
+                type="button"
+                class="editor__btn"
+                :disabled="saving || !renameCollectionDraft.trim()"
+                :title="t('media.editor.saveName')"
+                @click="onManageRename"
+              >
+                <i
+                  class="ti ti-device-floppy"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+            <button
+              v-else
+              type="button"
+              class="editor__btn manage-dialog__action"
+              data-testid="manage-rename"
+              @click="startManageRename"
+            >
+              <i
+                class="ti ti-pencil"
+                aria-hidden="true"
+              />{{ t('media.editor.renameMenu') }}
+            </button>
+            <div class="editor__row">
+              <input
+                v-model="newMusicName"
+                type="text"
+                class="editor__input"
+                data-testid="manage-new-music-input"
+                :placeholder="t('media.editor.newMusic')"
+                @keyup.enter="onManageCreateMusic"
+              >
+              <button
+                type="button"
+                class="editor__btn"
+                :disabled="saving || !newMusicName.trim()"
+                @click="onManageCreateMusic"
+              >
+                <i
+                  class="ti ti-plus"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+            <div
+              v-if="isSignedIn"
+              class="editor__visibility"
+              role="radiogroup"
+              :aria-label="t('media.visibility.label')"
+            >
+              <button
+                type="button"
+                class="editor__visibility-btn"
+                :class="{ 'editor__visibility-btn--active': (selectedCollection.visibility ?? 'public') === 'private' }"
+                :aria-pressed="(selectedCollection.visibility ?? 'public') === 'private'"
+                :disabled="saving || visibilityBusy"
+                @click="onChangeVisibilityWithRules('private')"
+              >
+                <i
+                  class="ti ti-lock"
+                  aria-hidden="true"
+                />{{ t('media.visibility.private') }}
+              </button>
+              <button
+                type="button"
+                class="editor__visibility-btn"
+                :class="{ 'editor__visibility-btn--active': (selectedCollection.visibility ?? 'public') === 'public' }"
+                :aria-pressed="(selectedCollection.visibility ?? 'public') === 'public'"
+                :disabled="saving || visibilityBusy"
+                @click="onChangeVisibilityWithRules('public')"
+              >
+                <i
+                  class="ti ti-broadcast"
+                  aria-hidden="true"
+                />{{ t('media.visibility.public') }}
+              </button>
+            </div>
+            <button
+              type="button"
+              class="editor__btn manage-dialog__action"
+              data-testid="manage-delete"
+              @click="onManageAction('delete')"
+            >
+              <i
+                class="ti ti-trash"
+                aria-hidden="true"
+              />{{ t('media.editor.delete') }}
+            </button>
+          </template>
+          <div
+            v-if="selectedCollection && !isSinglesView"
+            class="editor__add-official"
+          >
+            <input
+              v-model="reuseSearch"
+              type="text"
+              class="editor__input"
+              data-testid="manage-reuse-search"
+              :placeholder="t('media.editor.reuseMusic')"
+              @input="onReuseSearchInput"
+            >
+            <ul
+              v-if="reuseResults.length > 0"
+              class="editor__list editor__list--search"
+            >
+              <li
+                v-for="music in reuseResults"
+                :key="`reuse-${music.id}`"
+              >
+                <button
+                  type="button"
+                  class="editor__list-item editor__list-item--search"
+                  :disabled="saving || music.isCurrent"
+                  :title="music.isCurrent
+                    ? t('media.editor.alreadyInCollection')
+                    : t('media.editor.copyReuseTitle', { name: music.name })"
+                  @click="onManageReuse(music)"
+                >
+                  <i
+                    class="ti ti-copy"
+                    aria-hidden="true"
+                  />{{ music.name }}
+                  <small
+                    v-if="music.collectionName"
+                    class="editor__list-item-sub"
+                  >{{ t('media.editor.reuseIn', { name: music.collectionName }) }}</small>
+                </button>
+              </li>
+            </ul>
+          </div>
+          <div
+            v-if="selectedCollection && !isSinglesView"
+            class="editor__add-official"
+          >
+            <div class="editor__row">
+              <input
+                v-model="officialSearch"
+                type="text"
+                class="editor__input"
+                data-testid="official-search"
+                :placeholder="t('media.editor.searchOfficialPlaceholder')"
+                @input="onOfficialSearchInput"
+              >
+            </div>
+            <ul
+              v-if="officialSearchResults.length > 0"
+              class="editor__list editor__list--search"
+            >
+              <li
+                v-for="result in officialSearchResults"
+                :key="result.musicId"
+              >
+                <button
+                  type="button"
+                  class="editor__list-item editor__list-item--search"
+                  :disabled="saving"
+                  :title="t('media.editor.addOfficialTitle', { name: result.name })"
+                  @click="onManageAddOfficial(result.musicId, result.displayTitle || result.name)"
+                >
+                  <i
+                    class="ti ti-plus"
+                    aria-hidden="true"
+                  />{{ result.name }}
+                </button>
+              </li>
+            </ul>
+          </div>
+          <div class="create-dialog__actions">
+            <button
+              type="button"
+              class="editor__btn"
+              @click="manageOpen = false"
+            >
+              {{ t('media.editor.cancel') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <CreateCollectionDialog
+      :open="showCreateCollection"
+      :singles="pickableSingles"
+      :busy="createCollectionBusy"
+      @close="showCreateCollection = false"
+      @submit="onSubmitCreateCollection"
+    />
+
+    <Teleport to="body">
+      <div
+        v-if="showNewSingleModal"
+        class="rules-dialog"
+        role="dialog"
+        aria-modal="true"
+        data-testid="new-single-modal"
+        :aria-label="t('media.editor.addMenuSingle')"
+        @keydown.esc="showNewSingleModal = false"
+      >
+        <div
+          class="rules-dialog__backdrop"
+          aria-hidden="true"
+          @click="showNewSingleModal = false"
+        />
+        <form
+          class="rules-dialog__panel create-dialog"
+          @submit.prevent="onSubmitNewSingle"
+        >
+          <h2 class="create-dialog__title">
+            <i
+              class="ti ti-music"
+              aria-hidden="true"
+            />
+            {{ t('media.editor.addMenuSingle') }}
+          </h2>
+          <input
+            ref="newSingleInputEl"
+            v-model="newSingleName"
+            type="text"
+            class="editor__input"
+            data-testid="modal-new-single-input"
+            :placeholder="t('media.editor.singleNamePlaceholder')"
+          >
+          <div class="create-dialog__actions">
+            <button
+              type="button"
+              class="editor__btn"
+              @click="showNewSingleModal = false"
+            >
+              {{ t('media.editor.cancel') }}
+            </button>
+            <button
+              type="submit"
+              class="editor__btn editor__btn--save"
+              data-testid="modal-new-single-submit"
+              :disabled="saving || !newSingleName.trim()"
+            >
+              <i
+                class="ti ti-music-plus"
+                aria-hidden="true"
+              />
+              {{ t('media.editor.addMenuSingle') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </Teleport>
 
     <Teleport to="body">
       <div
@@ -4430,6 +4665,29 @@ onMounted(async () => {
   min-height: 0;
 }
 
+/* Modal de criar single (reusa .rules-dialog) */
+.create-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.create-dialog__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.create-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 /* Toggle de colapso do aside (fina, lateral) */
 .editor__aside-toggle {
   flex-shrink: 0;
@@ -4527,79 +4785,15 @@ onMounted(async () => {
   gap: 0.375rem;
 }
 
-/* ── Barra de seleção v3.2: comboboxes no lugar dos painéis laterais ─── */
-.editor__selectbar {
-  display: flex;
-  gap: 0.5rem;
-  flex: none;
-  flex-wrap: wrap;
-  padding-bottom: 0.4rem;
-}
-
-.editor__combobox {
-  position: relative;
-  flex: 1 1 240px;
-  min-width: 200px;
-  /* Coluna larga demais (Rafael 13/12): dropdown não estica a view
-     inteira — capped, o resto da barra vira respiro. */
-  max-width: 340px;
-}
-
-.editor__combobox__btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.manage-dialog__action {
+  justify-content: flex-start;
   width: 100%;
-  padding: 0.45rem 0.7rem;
-  border: 1px solid var(--ds-color-outline-strong);
-  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
-  background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
-  color: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
 }
 
-.editor__combobox__btn:hover {
-  border-color: var(--ds-color-primary, #f59e0b);
-}
-
-.editor__combobox__label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
-}
-
-.editor__combobox__btn .ti-chevron-down {
-  flex: none;
-  font-size: 0.9rem;
-  opacity: 0.7;
-}
-
-.editor__combobox__popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: 130;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  max-height: 300px;
-  overflow-y: auto;
-  padding: 0.55rem;
-  border: 1px solid var(--ds-color-outline-strong);
-  border-radius: 10px;
-  background: var(--ds-color-surface, #1c1c1e);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
-}
-
-/* Lista de singles/músicas em cima (protagonista), criação no rodapé:
-   menos altura que os painéis antigos, sem roubar a view. */
-.editor__combobox__popover .editor__list {
-  flex: none;
+.manage-dialog__sub {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--ds-color-on-surface-variant);
 }
 
 .editor__input {
@@ -4799,6 +4993,361 @@ onMounted(async () => {
   color: var(--ds-color-on-surface-variant);
 }
 
+/* ───────── EDITOR-LAYOUTS F1 (SPEC v1.5.0: piano + classic; Slides adiado) ─────────
+   UM template, N layouts: o atributo data-editor-layout em .editor escolhe as
+   grid-areas dos filhos diretos de .editor__main. `piano` = baseline (sem CSS).
+   Nada de mover DOM => o <audio> e a edição não remontam ao trocar (RF-2).
+   INVARIANTE (player flutuante, RF-10): no PIANO `.editor__main` é o ÚNICO scroller
+   (o IntersectionObserver usa-o como root). Em Clássico/Slides é o contrário
+   (Rafael 17/12): palco+player fixos, só .editor__stanzas rola, sem player
+   flutuante por scroll. Nunca pôr position:sticky no stage.
+   Abaixo de 900 px nenhum layout alternativo se aplica (D6/RF-9): fica empilhado
+   sem mexer na preferência. Só tokens --ds-*. */
+
+/* Miniatura WYSIWYG só existe no Clássico (v-if no template); escondida por padrão. */
+.editor__stanza-mini {
+  display: none;
+}
+
+@media (min-width: 901px) {
+  .editor[data-editor-layout='classic'] .editor__main {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem 0.9rem;
+    grid-template-rows: auto auto 1fr;
+    overflow-y: hidden;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__music-head {
+    grid-area: head;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stage-row {
+    grid-area: stage;
+    align-self: start;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanzas {
+    grid-area: stanzas;
+    min-height: 0;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanza-mini,
+  .editor[data-editor-layout='slides'] .editor__stanza-mini {
+    display: flex;
+  }
+
+  /* Miniatura: 16:9, escala pelo container (MediaStageRenderer usa container-type:size + cqw). */
+  .editor__stanza-mini {
+    position: relative;
+    align-items: stretch;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0;
+    background: transparent;
+    color: var(--ds-color-on-surface);
+    border: 0;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .editor__stanza-mini-n {
+    flex: none;
+    min-width: 1.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ds-color-primary-soft);
+  }
+
+  .editor__stanza-mini-stage {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--ds-color-outline-strong);
+    border-radius: var(--ds-radius-sm, 8px);
+    pointer-events: none;
+  }
+
+  .editor__stanza-mini-stage :deep(> *) {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* O renderizador usa padding em vw e gap em rem (valem p/ a TV cheia); numa
+     miniatura de ~200px isso estoura o palco e CORTA a letra. Aqui tudo em cqw
+     do próprio container, então o texto escala junto com o slide. */
+  .editor__stanza-mini-stage :deep(.media-projection__content) {
+    padding: 4cqw;
+    gap: 1.2cqw;
+  }
+
+  .editor__stanza--selected .editor__stanza-mini-stage {
+    border-color: var(--ds-color-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ds-color-primary) 55%, transparent);
+  }
+
+  /* ── Clássico (print do Rafael 16/12, tela "Apresentações" do LouvorJA Clássico):
+        coluna ESQUERDA estreita (~18%) com a lista numerada de slides; palco grande à
+        DIREITA (~82%); menus no TOPO (.editor__toolbar/.editor__music-head); status
+        "Estrofe n/N" no RODAPÉ. Lista compacta: miniatura + nº; campos de edição só na
+        estrofe selecionada (como o Delphi: lista + painel do slide atual). ── */
+  .editor[data-editor-layout='classic'] .editor__main {
+    grid-template-columns: minmax(10rem, 18%) minmax(0, 1fr);
+    grid-template-areas:
+      'head    head'
+      'status  stage'
+      'stanzas stage';
+    grid-template-rows: auto auto minmax(0, 1fr);
+    overflow-y: hidden;
+  }
+
+  /* Palco+player FIXOS à direita; só a lista de estrofes tem barra de rolagem
+     (Rafael 17/12). Troca a antiga invariante \"main único scroller\": nesses
+     layouts o player não flutua, então o observer não precisa dela. */
+  .editor[data-editor-layout='classic'] .editor__stanzas {
+    gap: 0.35rem;
+    padding-right: 0.5rem;
+    border-right: 1px solid var(--ds-color-outline-strong);
+    overflow-y: auto;
+    max-height: 100%;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanza {
+    padding: 0.3rem;
+    gap: 0.3rem;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanza--collapsed > :not(.editor__stanza-mini) {
+    display: none;
+  }
+
+  /* Início e Fim ALINHADOS (Rafael 17/12): a coluna é estreita demais p/ o flex-wrap
+     do Piano (Fim caía abaixo do Início, deslocado). Grade de 2 colunas iguais:
+     Início | Fim na mesma linha e mesma largura; o resto (nº, duração, botões) ocupa
+     a linha toda e quebra por conta própria. */
+  .editor[data-editor-layout='classic'] .editor__stanza-head {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    align-items: end;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__stanza-head > :not(.editor__time-label) {
+    grid-column: 1 / -1;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__time-label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.15rem;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__input--time {
+    width: 100%;
+    flex: none;
+  }
+
+  /* ── Slides (SPEC v1.6.0, ref. Holyrics): GRADE de miniaturas de 3 a 4 colunas na
+        área principal; palco + player numa coluna própria à direita, com a edição da
+        estrofe selecionada embaixo dele. A grade só seleciona. ── */
+  .editor[data-editor-layout='slides'] .editor__main {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.6rem 0.9rem;
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26%);
+    grid-template-areas:
+      'head    head'
+      'stanzas stage';
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow-y: hidden;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanzas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+    align-content: start;
+    padding-right: 0.5rem;
+    overflow-y: auto;
+    max-height: 100%;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza {
+    padding: 0.3rem;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  /* Célula = só a miniatura; o formulário da selecionada vai p/ a coluna da direita
+     (sem mover DOM: o <audio> e a edição não remontam). */
+  .editor[data-editor-layout='slides'] .editor__stanza--collapsed > :not(.editor__stanza-mini) {
+    display: none;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza--selected > .editor__stanza-mini {
+    padding: 0.3rem;
+    border: 1px solid var(--ds-color-primary);
+    border-radius: var(--ds-radius-md, 12px);
+    background: color-mix(in srgb, var(--ds-color-primary) 9%, transparent);
+  }
+
+  /* Painel de edição da selecionada (Slides): coluna da direita, LOGO abaixo do palco
+     inteiro (preview + player + legenda) até o rodapé. Topo MEDIDO (--slides-edit-top,
+     ResizeObserver no palco): nunca cobre palco, player nem legenda. Sem mover DOM
+     (o <audio> e a edição não remontam). */
+  .editor[data-editor-layout='slides'] .editor__stanza--selected > .editor__stanza-edit {
+    position: absolute;
+    right: 0.9rem;
+    top: var(--slides-edit-top, 21rem);
+    bottom: 0.5rem;
+    overflow-y: auto;
+    width: min(26%, 30rem);
+    min-width: 19rem;
+    z-index: 1;
+    padding: 0.4rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    border: 1px solid var(--ds-color-outline-strong);
+    border-radius: var(--ds-radius-md, 12px);
+    background: color-mix(in srgb, var(--ds-color-surface-card) 92%, transparent);
+  }
+
+  /* Painel compacto (Rafael 17/12): a letra é o que se edita, então ela absorve a altura.
+     Cabeçalho em grade de 2 colunas: [#n | duração] [Início | Fim] [Marcar | Regravar]
+     [Fim | Salvar] [Excluir | -]. Cada par divide a MESMA linha, mesma largura. */
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__stanza-head {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+    align-items: end;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__stanza-head > .editor__stanza-index {
+    align-self: center;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__stanza-head > .editor__duration {
+    align-self: center;
+    justify-self: end;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__stanza-head > .editor__btn {
+    grid-column: auto;
+    min-height: 2rem;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__btn--save {
+    width: 100%;
+    margin: 0;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-edit .editor__stanza-head > .editor__btn--danger {
+    grid-column: 1 / -1;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__textarea {
+    flex: 1 1 140px;
+    min-height: 84px;
+    max-height: none;
+    resize: none;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stage-row {
+    grid-area: stage;
+    align-self: start;
+    min-width: 0;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__music-head {
+    grid-area: head;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-head {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    align-items: end;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__stanza-head > :not(.editor__time-label) {
+    grid-column: 1 / -1;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__time-label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.15rem;
+  }
+
+  .editor[data-editor-layout='slides'] .editor__input--time {
+    width: 100%;
+    flex: none;
+  }
+
+  /* Player embutido num palco ESTREITO (coluna da direita): 6 controles somam ~476px e
+     vazavam do card de ~300px. Quebra em 2 linhas: play/tempos/volume em cima, a barra de
+     seek na linha de baixo ocupando tudo. Não afeta o flutuante (tem layout próprio). */
+  .editor[data-editor-layout='classic'] .editor__player:not(.editor__player--floating),
+  .editor[data-editor-layout='slides'] .editor__player:not(.editor__player--floating) {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    column-gap: 8px;
+    padding: 6px 8px;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__player:not(.editor__player--floating) .editor__player-seek,
+  .editor[data-editor-layout='slides'] .editor__player:not(.editor__player--floating) .editor__player-seek {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__player:not(.editor__player--floating) .editor__player-time,
+  .editor[data-editor-layout='slides'] .editor__player:not(.editor__player--floating) .editor__player-time {
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__player:not(.editor__player--floating) .editor__player-volume-range,
+  .editor[data-editor-layout='slides'] .editor__player:not(.editor__player--floating) .editor__player-volume-range {
+    width: 48px;
+  }
+
+  .editor[data-editor-layout='classic'] .editor__classic-status {
+    grid-area: status;
+    align-self: start;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ds-color-on-surface-variant);
+    background: color-mix(in srgb, var(--ds-color-surface) 55%, transparent);
+    border-bottom: 1px solid var(--ds-color-outline-strong);
+  }
+}
+
+@media (min-width: 1400px) {
+  .editor[data-editor-layout='slides'] .editor__stanzas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* O rodapé do Clássico só existe no template quando classic; fora do grid (<900px) fica em fluxo normal. */
+.editor__classic-status {
+  font-size: 0.75rem;
+  color: var(--ds-color-on-surface-variant);
+}
+
 @media (max-width: 900px) {
   .editor__stanza-media {
     flex-direction: column;
@@ -4815,20 +5364,23 @@ onMounted(async () => {
   align-items: stretch;
 }
 
-/* RF-2: ações de background (aplicar a todas / vários) + inputs ocultos */
-.editor__stanza-bg-actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.editor__stanza-bg-actions .sr-only {
+.editor .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+.editor__stanza--demo {
+  opacity: 0.85;
+  border-style: dashed;
+  pointer-events: none;
+}
+
+.editor__stanza-edit {
+  display: contents;
 }
 
 .editor__textarea {
@@ -4915,8 +5467,53 @@ onMounted(async () => {
 /* v3.1: ações da música no cabeçalho (capa/excluir) */
 .editor__music-head-actions {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.375rem;
   flex-shrink: 0;
+}
+
+/* Botões do cabeçalho todos iguais (Rafael 17/12): mesma altura, sem a margem do
+   `.editor__btn--add` (era p/ o botão solto no fim da lista; aqui desalinhava 12px)
+   e sem quebrar o rótulo. */
+.editor__music-head-actions .editor__btn {
+  box-sizing: border-box;
+  margin: 0;
+  height: var(--ds-editor-head-btn-height, 2.25rem);
+  padding-block: 0;
+  white-space: nowrap;
+  justify-content: center;
+}
+
+.editor__music-head-actions .editor__btn--icon {
+  width: var(--ds-editor-head-btn-height, 2.25rem);
+  padding-inline: 0;
+}
+
+/* Atalho como legenda do próprio botão (tooltip), no hover e no foco do
+   teclado — substitui a bolinha solta no canto. Remapear: mapa de atalhos. */
+.editor__btn[data-shortcut] {
+  position: relative;
+}
+
+.editor__btn[data-shortcut]:hover::after,
+.editor__btn[data-shortcut]:focus-visible::after {
+  content: attr(data-shortcut);
+  position: absolute;
+  top: calc(100% + var(--ds-spacing-1, 4px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: var(--ds-spacing-1, 4px) var(--ds-spacing-2, 8px);
+  border: 1px solid var(--ds-color-outline-strong);
+  border-radius: var(--ds-radius-sm, 8px 0 8px 0);
+  background: var(--ds-color-surface-card);
+  color: var(--ds-color-on-surface);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .editor__file-input {
@@ -5183,6 +5780,23 @@ onMounted(async () => {
 .editor__shortcuts-hint i {
   font-size: 0.85rem;
   flex: none;
+}
+
+/* Ajuda → Atalhos: destaque temporário (opacidade total, contorno e fundo por tokens).
+   Sem animação: vale igual com prefers-reduced-motion. */
+.editor__shortcuts-hint:focus:not(.editor__shortcuts-hint--active) {
+  /* foco programático sem destaque (após o prazo): volta a ficar discreta, sem anel do navegador */
+  outline: none;
+}
+
+.editor__shortcuts-hint--active {
+  opacity: 1;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--ds-radius-md, 8px);
+  outline: 2px solid var(--ds-color-primary);
+  outline-offset: 1px;
+  background: var(--ds-color-surface-elevated);
+  color: var(--ds-color-on-surface, inherit);
 }
 
 /* Faixa topo: slide + player embutido em coluna (como /media) */

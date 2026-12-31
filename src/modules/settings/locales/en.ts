@@ -182,6 +182,9 @@ export default {
       interactionSoft: "Soft",
       interactionMist: "Mist",
       interactionNone: "No transition",
+      interactionSpeed: "Interaction speed",
+      interactionSlower: "Slower",
+      interactionFaster: "Faster",
       preview: "Preview",
       previewHint:
         "This is an example of how your interface will look during presentations.",

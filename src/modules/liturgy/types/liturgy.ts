@@ -54,12 +54,22 @@ export const LITURGY_ITEM_TYPES = [
   'other_files',
   'online_video',
   'site',
+  'background_music',
+  'timers',
+  'sabbath_school',
+  'announcement',
   'verse',
 ] as const
 
 export type LiturgyItemType = (typeof LITURGY_ITEM_TYPES)[number]
 
-export type LiturgyTypeGroupId = 'default' | 'internal' | 'external'
+/** Temporizador do Piano que o item `timers` abre. */
+export const LITURGY_TIMER_TOOLS = ['clock', 'timer', 'countdown'] as const
+export type LiturgyTimerTool = (typeof LITURGY_TIMER_TOOLS)[number]
+
+export const DEFAULT_LITURGY_COUNTDOWN_MS = 5 * 60 * 1000
+
+export type LiturgyTypeGroupId = 'default' | 'internal' | 'external' | 'resources'
 
 export interface LiturgyTypeChip {
   value: LiturgyItemType
@@ -109,6 +119,17 @@ export const LITURGY_TYPE_GROUPS: LiturgyTypeGroup[] = [
     types: [
       { value: 'online_video', dot: '#2979FF' }, // azul royal
       { value: 'site', dot: '#AEEA00' }, // chartreuse
+    ],
+  },
+  {
+    id: 'resources',
+    labelKey: 'liturgy.dialog.groups.resources',
+    toneClass: 'primary',
+    types: [
+      { value: 'background_music', dot: '#FF4081' }, // rosa
+      { value: 'timers', dot: '#FF1744' }, // vermelho
+      { value: 'sabbath_school', dot: '#A1887F' }, // areia
+      { value: 'announcement', dot: '#FFEB3B' }, // amarelo
     ],
   },
 ]
@@ -169,6 +190,14 @@ export interface LiturgyItem {
   scheduledRotationId?: string | null
   /** Playlist da Central de Mídia (playlist): id em playlist-storage. */
   playlistId?: string | null
+  /** Fundo musical (background_music): `system:<arquivo>` ou `user:<arquivo>`. */
+  fundoKey?: string | null
+  /** Fundo musical: nome dele na hora da escolha, para a linha da liturgia. */
+  fundoTitle?: string
+  /** Temporizadores (timers): qual ferramenta abrir. */
+  timerTool?: LiturgyTimerTool | null
+  /** Anúncios e apresentações (announcement): id do aviso criado no módulo de Anúncios. */
+  announcementId?: string | null
   url?: string
   /**
    * Só categoria: aparência da própria linha. Ausente = categoria antiga,
@@ -244,6 +273,10 @@ export interface LiturgyItemDraft {
   scheduledRotationId: string | null
   /** Playlist da Central de Mídia. */
   playlistId: string | null
+  fundoKey?: string | null
+  fundoTitle?: string
+  timerTool?: LiturgyTimerTool | null
+  announcementId?: string | null
 }
 
 export interface LiturgyMusicOption {
@@ -355,6 +388,10 @@ export const LITURGY_ITEM_TYPE_META: LiturgyItemTypeMeta[] = [
   { value: 'other_files', icon: 'ti-files', tone: 'cyan' },
   { value: 'online_video', icon: 'ti-brand-youtube', tone: 'orange' },
   { value: 'site', icon: 'ti-world', tone: 'cyan' },
+  { value: 'background_music', icon: 'ti-wave-sine', tone: 'purple' },
+  { value: 'timers', icon: 'ti-clock', tone: 'orange' },
+  { value: 'sabbath_school', icon: 'ti-book-2', tone: 'info' },
+  { value: 'announcement', icon: 'ti-speakerphone', tone: 'orange' },
   { value: 'verse', icon: 'ti-book', tone: 'purple' },
 ]
 
@@ -370,6 +407,10 @@ export const EXECUTABLE_ITEM_TYPES: LiturgyItemType[] = [
   'other_files',
   'online_video',
   'site',
+  'background_music',
+  'timers',
+  'sabbath_school',
+  'announcement',
 ]
 
 /** Tipos sem duração: não entram na soma de tempo do culto e o diálogo não mostra o campo. */
@@ -381,6 +422,9 @@ export const TYPES_WITHOUT_DURATION: LiturgyItemType[] = [
   'pdf',
   'presentation',
   'site',
+  'background_music',
+  'sabbath_school',
+  'announcement',
 ]
 
 export const INTERNAL_FILE_TYPES: LiturgyItemType[] = [

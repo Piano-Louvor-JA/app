@@ -10,8 +10,11 @@ import { useMinimizablePage } from '@shared/composables/useMinimizablePage'
 import RandomAvailablePanel from '../components/RandomAvailablePanel.vue'
 import RandomConfigDialog from '../components/RandomConfigDialog.vue'
 import RandomHistoryPanel from '../components/RandomHistoryPanel.vue'
+import RandomOnlineDialog from '../components/RandomOnlineDialog.vue'
 import RandomStage from '../components/RandomStage.vue'
 import { useRandomFeature } from '../composables/useRandom'
+import { nameKey, uniqueLabel } from '../services/random-online-entries'
+import { useRandomOnlineStore } from '../stores/useRandomOnlineStore'
 import { appConfirm } from '@shared/composables/useAppConfirm'
 import { decodeTextFileBytes } from '@shared/services/text-encoding'
 import type { RandomDrawMode } from '../types/random'
@@ -68,6 +71,70 @@ const {
   closeConfig,
 } = useRandomFeature()
 
+const online = useRandomOnlineStore()
+online.start()
+const onlineOpen = ref(false)
+
+/** "por José Silva (4321)" em quem foi incluído por outra pessoa. */
+const onlineDetails = computed(() => {
+  const entries = online.session?.entries ?? []
+  const holders = new Map(entries.map((entry) => [entry.id, entry]))
+  return Object.fromEntries(entries.map((entry) => {
+    const holder = entry.holderId == null ? null : holders.get(entry.holderId)
+    return [entry.label, entry.holderId == null
+      ? `${t('random.onlineTag')} · ${entry.last4}`
+      : t('random.onlineBy', { name: `${holder?.name ?? ''} (${entry.last4})`.trim() })]
+  }))
+})
+
+/** Homônimos são aceitos, mas só com o operador sabendo. */
+async function onAddName() {
+  const name = draftName.value.trim().normalize('NFC')
+  const taken = [...session.value.available, ...session.value.drawn]
+  if (!name || (!online.hasName(name) && !taken.some((item) => nameKey(item) === nameKey(name)))) {
+    addName()
+    return
+  }
+  const confirmed = await appConfirm({
+    title: t('random.nameExistsTitle'),
+    message: t('random.nameExistsConfirm', { name }),
+    confirmLabel: t('random.addAnyway'),
+  })
+  if (confirmed) addName(uniqueLabel(name, new Set(taken)))
+}
+
+async function onRemoveAvailable(index: number) {
+  const entry = session.value.mode === 'names'
+    ? online.entryByLabel(session.value.available[index] ?? '')
+    : null
+  if (!entry) {
+    removeAvailable(index)
+    return
+  }
+  const count = online.companionsOf(entry.id).length
+  const withCompanions = count > 0 && await appConfirm({
+    title: t('random.onlineRemoveTitle'),
+    message: t('random.onlineRemoveConfirm', { name: entry.name, count }),
+    confirmLabel: t('random.onlineRemoveAll'),
+    cancelLabel: t('random.onlineRemoveOne'),
+    danger: true,
+  })
+  online.removeEntry(entry.id, withCompanions)
+}
+
+async function onClearAvailable() {
+  if (session.value.mode === 'names' && online.session) {
+    const confirmed = await appConfirm({
+      title: t('random.clearList'),
+      message: t('random.onlineClearConfirm'),
+      confirmLabel: t('random.clearList'),
+      danger: true,
+    })
+    if (!confirmed) return
+  }
+  clearAvailable()
+}
+
 function goBack() {
   void router.push({ name: 'utilities' })
 }
@@ -75,7 +142,9 @@ function goBack() {
 async function onResetAll() {
   const confirmed = await appConfirm({
     title: t('random.resetAll'),
-    message: t('random.resetConfirm'),
+    message: online.session
+      ? `${t('random.resetConfirm')} ${t('random.onlineClearConfirm')}`
+      : t('random.resetConfirm'),
     confirmLabel: t('random.resetAll'),
     danger: true,
   })
@@ -204,12 +273,30 @@ const effectiveConfig = computed(() => {
           @update:draft-name="setDraftName"
           @update:number-min="setNumberMin"
           @update:number-max="setNumberMax"
-          @add="addName()"
+          :details="onlineDetails"
+          @add="onAddName"
           @import-file="onImportFile"
           @generate-range="generateNumberRange"
-          @remove="removeAvailable"
-          @clear="clearAvailable"
-        />
+          @remove="onRemoveAvailable"
+          @clear="onClearAvailable"
+        >
+          <template #online>
+            <button
+              type="button"
+              class="random-view__online"
+              :class="{ 'random-view__online--active': online.session }"
+              @click="onlineOpen = true"
+            >
+              <i
+                :class="['ti', online.offline && online.session ? 'ti-wifi-off' : 'ti-qrcode']"
+                aria-hidden="true"
+              />
+              {{ online.session
+                ? t('random.onlineCount', { count: online.session.total })
+                : t('random.online') }}
+            </button>
+          </template>
+        </RandomAvailablePanel>
       </div>
 
       <div class="random-view__stage">
@@ -246,6 +333,11 @@ const effectiveConfig = computed(() => {
         />
       </div>
     </div>
+
+    <RandomOnlineDialog
+      :open="onlineOpen"
+      @close="onlineOpen = false"
+    />
 
     <RandomConfigDialog
       :open="configOpen"
@@ -398,6 +490,33 @@ const effectiveConfig = computed(() => {
   // Desktop médio / 1024×768: densidade (electron usa flex, não grid).
   @media (max-width: 1280px) {
     gap: 0.75rem;
+  }
+}
+
+.random-view__online {
+  display: inline-flex;
+  height: 2.35rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--ds-color-primary) 22%, transparent);
+  border-radius: 0.75rem 0 0.75rem 0;
+  background: transparent;
+  color: var(--ds-color-primary);
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &:hover {
+    background: color-mix(in srgb, var(--ds-color-primary) 10%, transparent);
+  }
+
+  &--active {
+    background: color-mix(in srgb, var(--ds-color-primary) 18%, transparent);
+  }
+
+  .ti {
+    font-size: 1rem;
   }
 }
 

@@ -13,14 +13,3 @@ export const MEDIA_PACK_PAGE_URL = `${PIANO_SITE_ORIGIN}/midias`
  * quando `/api/media-pack` apontar para URL direta (ex.: Cloudflare R2).
  */
 export const MEDIA_PACK_SITE_DOWNLOAD_ENABLED = false
-
-/**
- * URL do Código de Conduta publicado no site, DIRECIONADA pelo idioma da
- * interface (UX Rafael 13/12 — o CDC não pode ser fixo: cada usuário lê o
- * código de conduta no idioma falado). O site usa i18n `prefix_except_default`
- * com os MESMOS 15 códigos do app: pt-BR sem prefixo, demais `/{locale}/conduta`.
- */
-export function buildCocUrl(locale: string): string {
-  const prefix = locale && locale !== 'pt-BR' ? `/${locale}` : ''
-  return `${PIANO_SITE_ORIGIN}${prefix}/conduta`
-}

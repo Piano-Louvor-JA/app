@@ -1,10 +1,8 @@
-# Builds de teste (homologação STG) vinculadas à PR contra staging.
+# Builds de teste (homologação STG) de uma PR, só sob pedido.
 #
-# Dois gatilhos (decisão 29/11/2026):
-#   1. pull_request -> staging: automático em toda PR aberta/atualizada.
-#   2. issue_comment "/build-test": re-dispara à vontade do reviewer
-#      (após novo push, por exemplo) — comentarista precisa de permissão
-#      de write no repo.
+# Gatilho único (decisão 30/12/2026): comentar "/build-test" na PR. Não roda
+# sozinho ao abrir ou atualizar a PR; após novo push, comente de novo.
+# O comentarista precisa de permissão de write no repo.
 #
 # Despacha os workflows existentes (Build Windows/macOS/Linux) via
 # `gh workflow run` com homologation=true — GITHUB_TOKEN é a exceção
@@ -12,13 +10,10 @@
 # espera os runs terminarem para postar comentário ÚNICO (sticky) na PR
 # com links dos runs, nome dos artefatos e SHA-256 dos binários.
 #
-# Concurrency por PR: push novo cancela o ciclo de builds anterior.
+# Concurrency por PR: um novo /build-test cancela o ciclo de builds anterior.
 name: PR Test Builds
 
 on:
-  pull_request:
-    branches: [staging]
-    types: [opened, synchronize, reopened]
   issue_comment:
     types: [created]
 
@@ -26,17 +21,17 @@ permissions:
   contents: read
   actions: write
 
-# Concurrency: push novo (/synchronize) e /build-test disputam o grupo da PR
-# e cancelam o ciclo anterior. Qualquer OUTRO comentário ganha grupo único
+# Concurrency: cada /build-test disputa o grupo da PR e cancela o ciclo
+# anterior. Qualquer OUTRO comentário ganha grupo único
 # (noop-<run_id>) SEM cancelamento — antes, comentário informativo derrubava
 # builds em andamento (PR #670, run 48988564820).
 concurrency:
-  group: ${{ (github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/build-test')) && format('pr-test-builds-{0}', github.event.pull_request.number || github.event.issue.number) || format('noop-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.event.comment.body, '/build-test') }}
+  group: ${{ startsWith(github.event.comment.body, '/build-test') && format('pr-test-builds-{0}', github.event.issue.number) || format('noop-{0}', github.run_id) }}
+  cancel-in-progress: ${{ startsWith(github.event.comment.body, '/build-test') }}
 
 jobs:
   guard:
-    name: Guard (PR para staging? /build-test autorizado?)
+    name: Guard (/build-test autorizado?)
     runs-on: ubuntu-latest
     outputs:
       pr: ${{ steps.check.outputs.pr }}
@@ -47,21 +42,14 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           COMMENT: ${{ github.event.comment.body }}
-          PR: ${{ github.event.pull_request.number }}
           ISSUE_PR: ${{ github.event.issue.number }}
           # booleano (true/false): interpolar o objeto direto quebra o
           # template server-side ("A mapping was not expected" — PR #670)
           ISSUE_PULL: ${{ github.event.issue.pull_request.url != null }}
-          SHA: ${{ github.event.pull_request.head.sha }}
           COMMENTER: ${{ github.event.comment.user.login }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "$EVENT" = "pull_request" ]; then
-            echo "pr=$PR" >> "$GITHUB_OUTPUT"
-            echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           # issue_comment: exige "/build-test" exato no começo do comentário
           if [ "$EVENT" = "issue_comment" ] && [ "$ISSUE_PULL" = "true" ]; then
             body="$(printf '%s' "$COMMENT" | tr -d '\r' | xargs)"
@@ -113,7 +101,35 @@ jobs:
           ref=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '.head.ref')
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
+      # guard:homologation-never-publishes — recusa branch sem a trava de publicação
+      # (build-*.yml vem da branch despachada; branch velha poderia publicar em release pública).
+      - name: Check publication guard
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ok=true
+          for f in build-windows.yml build-macos.yml; do
+            gh api "repos/${{ github.repository }}/contents/.github/workflows/$f?ref=$SHA" --jq .content \
+              | base64 -d | grep -q 'guard:homologation-never-publishes' || ok=false
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          if [ "$ok" != "true" ]; then
+            body="Branch sem a trava de publicação: atualize com staging (\`git merge origin/staging\`) e comente \`/build-test\`.
+
+          <!-- pr-test-builds -->"
+            existing=$(gh api "repos/${{ github.repository }}/issues/$PR/comments" \
+              --jq '[.[] | select(.body | contains("<!-- pr-test-builds -->"))][0].id' 2>/dev/null || true)
+            if [ -n "$existing" ] && [ "$existing" != "null" ]; then
+              gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$existing" -f body="$body" >/dev/null
+            else
+              gh api -X POST "repos/${{ github.repository }}/issues/$PR/comments" -f body="$body" >/dev/null
+            fi
+          fi
+
       - name: Dispatch builds (homologação)
+        if: steps.guard.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REF: ${{ steps.ref.outputs.ref }}
@@ -124,6 +140,7 @@ jobs:
           gh workflow run "Build Linux" --ref "$REF" -R "${{ github.repository }}"
 
       - name: Wait runs
+        if: steps.guard.outputs.ok == 'true'
         id: wait
         env:
           GH_REPO: ${{ github.repository }}
@@ -152,6 +169,7 @@ jobs:
           done
 
       - name: Sum SHA-256 dos artefatos e posta comentário sticky
+        if: steps.guard.outputs.ok == 'true'
         env:
           GH_REPO: ${{ github.repository }}  # runner sem checkout: gh precisa do repo explicito
           GH_TOKEN: ${{ github.token }}

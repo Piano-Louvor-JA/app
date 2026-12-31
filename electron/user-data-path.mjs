@@ -20,6 +20,7 @@ import {
 import { ensureMacSharedFolderPermissions } from './macos-shared-permissions.mjs'
 import { ensureWindowsSharedFolderAcl } from './windows-shared-acl.mjs'
 import { resolveMediaRoot } from './windows-media-root.mjs'
+import { resolveBuildProfile } from './profile.mjs'
 
 /** Subpasta legada (build anterior) dentro de Program Files — somente para migração. */
 export const LEGACY_WINDOWS_PROGRAM_FILES_DATA_DIR = 'Data'
@@ -299,12 +300,33 @@ export function migrateLegacyUserDataIfNeeded(targetRoot) {
 }
 
 /**
+ * Override de userData p/ testes de integração (nunca toca a pasta real).
+ * Ignorado no perfil release e para caminhos não absolutos.
+ *
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string} profile
+ * @returns {string | null}
+ */
+export function resolveUserDataOverride(env, profile) {
+  if (profile === 'release') return null
+  const raw = env.LOUVORJA_USER_DATA_DIR?.trim()
+  if (!raw || !path.isAbsolute(raw)) return null
+  return raw
+}
+
+/**
  * Configura `userData` e migra dados legados quando aplicável.
  * Deve rodar antes de `app.whenReady()` e de qualquer `getPath('userData')`.
  *
  * @param {{ isDev?: boolean }} [options]
  */
 export function configureUserDataPath({ isDev = false } = {}) {
+  const override = resolveUserDataOverride(process.env, resolveBuildProfile())
+  if (override) {
+    mkdirSync(override, { recursive: true })
+    app.setPath('userData', override)
+    return
+  }
   if (process.platform === 'linux' && shouldUseSharedUserData({ isDev })) {
     // AppImage (e similares): se /var/lib/... não existir, pede senha via pkexec.
     ensureLinuxSharedFolderAvailable(resolveLinuxSharedUserDataPath())

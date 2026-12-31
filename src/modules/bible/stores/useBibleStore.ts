@@ -203,18 +203,11 @@ export const useBibleStore = defineStore('bible', () => {
       .filter((entry) => matchesQuery(entry, verseQuery))
   })
 
-  /** SPEC R4+: após referência 1-shot, a lista mostra SÓ os versículos da
-   *  referência (navegação focada). Limpa ao trocar capítulo/livro manualmente. */
-  const filteredVerseSet = ref<Set<number> | null>(null)
-
-  const visibleVerseEntries = computed(() => {
-    if (!filteredVerseSet.value) return verseEntries.value
-    return verseEntries.value.filter((entry) => filteredVerseSet.value!.has(entry.number))
-  })
-
-  function clearFilteredVerses() {
-    filteredVerseSet.value = null
-  }
+  /**
+   * Versículos da última busca por referência ("ex 20:8"): a lista destaca e
+   * rola até eles, com o capítulo inteiro à mão. Limpa ao trocar de capítulo.
+   */
+  const locatedVerses = ref<number[]>([])
 
   function clearError() {
     lastErrorKey.value = null
@@ -434,7 +427,7 @@ export const useBibleStore = defineStore('bible', () => {
     setUserPreference(USER_PREFERENCE_KEYS.bibleSelectedVersion, versionId)
     selectedVerses.value = []
     lastVerseAnchor.value = 1
-    filteredVerseSet.value = null
+    locatedVerses.value = []
 
     // SPEC-v2 §4.3: ao trocar de versão o operador continua no MESMO livro
     // (por book_number) e capítulo quando existem na nova versão; senão cai
@@ -474,7 +467,7 @@ export const useBibleStore = defineStore('bible', () => {
     }
     selectedVerses.value = []
     lastVerseAnchor.value = 1
-    filteredVerseSet.value = null
+    locatedVerses.value = []
 
     if (selectedChapter.value > book.chapters) {
       selectedChapter.value = book.chapters
@@ -496,7 +489,7 @@ export const useBibleStore = defineStore('bible', () => {
     selectedChapter.value = next
     selectedVerses.value = []
     lastVerseAnchor.value = 1
-    filteredVerseSet.value = null
+    locatedVerses.value = []
     // Mantém o versículo projetado até escolher o próximo (ver selectBook).
     await refreshChapter()
   }
@@ -542,6 +535,23 @@ export const useBibleStore = defineStore('bible', () => {
   }
 
   /**
+   * Destaca o resultado da busca e já escolhe o primeiro versículo: as setas
+   * seguem dali. No ar, o versículo projetado fica até o operador avançar ou
+   * confirmar (Enter/clique).
+   */
+  function locateVerses(verseList: number[]) {
+    // Um texto antigo no "Pesquisar versículo" esconderia o resultado.
+    verseSearchQuery.value = ''
+    const found = verseList.filter((verse) => verses.value[String(verse)])
+    locatedVerses.value = found
+    const first = found[0]
+    if (first == null) return
+    selectedVerses.value = [first]
+    lastVerseAnchor.value = first
+    if (!isProjecting.value && !isIndependentProjectionActive('bible')) syncProjection()
+  }
+
+  /**
    * Busca 1-shot de referência completa (SPEC R4): "genesis 1:1-4, 6" no
    * campo de livros seleciona livro + capítulo + versículos de uma vez.
    * Só dispara com capítulo (ou mais); livro sozinho segue filtrando o grid.
@@ -555,26 +565,20 @@ export const useBibleStore = defineStore('bible', () => {
 
     await selectBook(parsed.book.id)
     await selectChapter(parsed.chapter)
-    if (parsed.verses.length > 0) {
-      // R4+ (ajuste PO): lista filtrada mas NENHUM versículo pré-selecionado —
-      // o operador escolhe o primeiro e navega só pelas passagens do filtro.
-      filteredVerseSet.value = new Set(parsed.verses)
-    }
+    locateVerses(parsed.verses)
     if (query === undefined) bookSearchQuery.value = ''
-    // Só navega: a projeção muda quando o operador escolher o versículo.
     return true
   }
 
   /**
    * Busca inteligente da toolbar (paridade apk): abre livro + capítulo já
-   * resolvidos; com versículos, filtra a lista neles (mesma regra do R4+:
-   * nenhum versículo pré-selecionado).
+   * resolvidos; com versículos, destaca-os no capítulo inteiro e escolhe o
+   * primeiro.
    */
   async function applyPassage(bookId: number, chapter: number, verseList: number[] = []) {
     await selectBook(bookId)
     await selectChapter(chapter)
-    filteredVerseSet.value = verseList.length > 0 ? new Set(verseList) : null
-    // Só navega: a projeção muda quando o operador escolher o versículo.
+    locateVerses(verseList)
   }
 
   function clearSelection() {
@@ -592,22 +596,6 @@ export const useBibleStore = defineStore('bible', () => {
 
   async function goToAdjacentVerse(direction: -1 | 1) {
     if (selectedVerses.value.length === 0) return
-
-    // R4+ (ajuste PO): com filtro de passagem ativo, navegação (setas/botões)
-    // fica RESTITA aos versículos renderizados — nada fora do filtro projeta.
-    if (filteredVerseSet.value) {
-      const ordered = visibleVerseEntries.value.map((entry) => entry.number)
-      if (ordered.length === 0) return
-
-      const current = direction < 0
-        ? Math.min(...selectedVerses.value)
-        : Math.max(...selectedVerses.value)
-      const position = ordered.indexOf(current)
-      const fallback = direction < 0 ? ordered.length - 1 : 0
-      const next = position === -1 ? ordered[fallback] : ordered[position + direction]
-      if (next != null) selectVerse(next)
-      return
-    }
 
     const current =
       direction < 0
@@ -694,8 +682,7 @@ export const useBibleStore = defineStore('bible', () => {
     locationLabel,
     chapterTitle,
     verseEntries,
-    visibleVerseEntries,
-    clearFilteredVerses,
+    locatedVerses,
     clearError,
     bootstrap,
     selectVersion,

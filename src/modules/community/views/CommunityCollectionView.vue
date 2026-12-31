@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { GlassCard } from "@design-system/index";
 import { openMusicPlayer } from "@modules/media/services/open-music-player";
+import { toCustomMusicId } from "@modules/media/services/custom-catalog";
+import MusicLyricsButton from "@shared/components/MusicLyricsButton.vue";
 import PageBackStack from "@shared/components/PageBackStack.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -83,7 +85,11 @@ onMounted(load);
       <GlassCard class="community-collection-view__tracks" elevated>
         <ol>
           <li v-for="music in detail.musics" :key="music.id">
-            <span>{{ music.name }}</span>
+            <span class="community-collection-view__track-name">{{ music.name }}</span>
+            <MusicLyricsButton
+              :music-id="music.officialMusicId ?? toCustomMusicId(music.id)"
+              :track-name="music.name"
+            />
             <button
               v-if="music.hasAudio"
               type="button"
@@ -110,6 +116,7 @@ onMounted(load);
 .community-collection-view__back, .community-collection-view button { cursor: pointer; }
 .community-collection-view__tracks ol { display: grid; gap: .5rem; list-style: decimal inside; padding: 1rem; }
 .community-collection-view__tracks li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.community-collection-view__track-name { flex: 1; min-width: 0; }
 .community-collection-view__unavailable { color: var(--ds-color-on-surface-variant); font-size: .9rem; }
 .community-collection-view__error { display: grid; gap: .75rem; }
 </style>

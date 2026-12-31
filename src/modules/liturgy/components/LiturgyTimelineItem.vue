@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { isElectronShell } from '@shared/services/desktop-bridge'
@@ -11,6 +11,7 @@ import {
 } from '../services/liturgy-local-video'
 
 import IndependentProjectionButton from '@shared/components/IndependentProjectionButton.vue'
+import MusicLyricsButton from '@shared/components/MusicLyricsButton.vue'
 import MusicTrackActions from '@shared/components/MusicTrackActions.vue'
 
 import {
@@ -28,6 +29,8 @@ import { normalizeTitleColor, sanitizeNotesHtml } from '../services/rich-notes'
 import LiturgyCategoryLookEditor from './LiturgyCategoryLookEditor.vue'
 import { findLiturgyLogo, liturgyLogoUrl } from '../services/liturgy-logos'
 import StageCustomizationDialog from '../../settings/components/StageCustomizationDialog.vue'
+import { useAnnouncementsOverlay } from '@modules/announcements/composables/useAnnouncementsOverlay'
+import { useAnnouncementsStore } from '@modules/announcements/stores/useAnnouncementsStore'
 import { listPlaylists } from '@modules/albums/services/playlist-storage'
 import {
   DEFAULT_LITURGY_APPEARANCE,
@@ -292,6 +295,10 @@ const LABELED_TYPES = new Set([
   'annotation',
   'online_video',
   'site',
+  'background_music',
+  'timers',
+  'sabbath_school',
+  'announcement',
 ])
 /** YouTube e site: o link fica numa linha própria, com etiqueta. */
 const onlineVideoUrl = computed(() =>
@@ -305,6 +312,54 @@ const playlistSongs = computed(() => {
   const playlist = listPlaylists().find((entry) => entry.id === id)
   if (!playlist) return null
   return { count: playlist.items.length, titles: playlist.items.map((entry) => entry.title).join('\n') }
+})
+/** Aviso do módulo de Anúncios: lido na hora, acompanha título e tipo editados lá. */
+const announcement = computed(() =>
+  props.item.type === 'announcement'
+    ? useAnnouncementsStore().findAnnouncement(props.item.announcementId ?? '')
+    : null,
+)
+/** Só itens de anúncio acompanham o fundo transparente (o tipo pode mudar ao editar). */
+const overlayState = shallowRef<ReturnType<typeof useAnnouncementsOverlay> | null>(null)
+watch(
+  () => props.item.type === 'announcement',
+  (needed) => {
+    overlayState.value = needed ? useAnnouncementsOverlay() : null
+  },
+  { immediate: true },
+)
+/** Fundo transparente no ar: o play da linha vira parar (como na tela de Anúncios). */
+const overlayOn = computed(
+  () => announcement.value?.kind === 'overlay' && overlayState.value?.projectingItemId.value === announcement.value.id,
+)
+/** Recurso interno: qual fundo ou qual temporizador o item abre. */
+const resourceLine = computed(() => {
+  if (props.item.type === 'background_music' && props.item.fundoTitle) {
+    return { label: t('liturgy.types.background_music'), text: props.item.fundoTitle }
+  }
+  if (props.item.type === 'timers' && props.item.timerTool) {
+    return { label: t('liturgy.itemLabels.timerTool'), text: t(`utilities.${props.item.timerTool}`) }
+  }
+  if (props.item.type === 'announcement') {
+    if (!announcement.value) {
+      return { label: t('liturgy.itemLabels.announcement'), text: t('liturgy.fields.announcementGone') }
+    }
+    return {
+      label: t(`announcements.kinds.${announcement.value.kind}`),
+      text: announcement.value.title || t('announcements.untitled'),
+    }
+  }
+  return null
+})
+const isInternalResource = computed(() =>
+  ['background_music', 'timers', 'sabbath_school', 'announcement'].includes(props.item.type),
+)
+const playButtonLabel = computed(() => {
+  if (overlayOn.value) return t('announcements.actions.stop')
+  if (isInternalResource.value) return t('liturgy.actions.startResource')
+  return isAudioItem.value
+    ? t('liturgy.actions.playLocalInExternal', { player: rowPlayerLabel.value })
+    : t('liturgy.actions.openControl')
 })
 const showLabels = computed(() => LABELED_TYPES.has(props.item.type))
 /** Linha de subtítulo: álbum na música, texto na anotação, anotações nos arquivos. */
@@ -1010,6 +1065,14 @@ const projectActionTitle = computed(() => {
             >{{ t('liturgy.duration', { time: durationText }) }}</span>
           </p>
           <p
+            v-if="resourceLine"
+            class="liturgy-item__file"
+            data-testid="liturgy-item-resource"
+          >
+            <span class="liturgy-item__label">{{ resourceLine.label }}:</span>
+            {{ resourceLine.text }}
+          </p>
+          <p
             v-if="playlistSongs"
             class="liturgy-item__file"
             data-testid="liturgy-item-playlist-songs"
@@ -1198,6 +1261,12 @@ const projectActionTitle = computed(() => {
               </div>
             </Teleport>
           </div>
+          <MusicLyricsButton
+            v-if="isMusicItem && item.musicId != null"
+            :music-id="item.musicId"
+            :track-name="item.name"
+            variant="contained"
+          />
           <MusicTrackActions
             v-if="isMusicItem && item.musicId != null"
             :music-id="item.musicId"
@@ -1288,21 +1357,14 @@ const projectActionTitle = computed(() => {
             type="button"
             class="liturgy-item__action"
             :class="{ 'liturgy-item__action--primary': selected }"
-            :title="
-              isAudioItem
-                ? t('liturgy.actions.playLocalInExternal', { player: rowPlayerLabel })
-                : t('liturgy.actions.openControl')
-            "
-            :aria-label="
-              isAudioItem
-                ? t('liturgy.actions.playLocalInExternal', { player: rowPlayerLabel })
-                : t('liturgy.actions.openControl')
-            "
-            :disabled="item.done"
+            :title="playButtonLabel"
+            :aria-label="playButtonLabel"
+            :disabled="item.done && !overlayOn"
             @click.stop="emit('select')"
           >
             <i
-              class="ti ti-player-play"
+              class="ti"
+              :class="overlayOn ? 'ti-player-stop' : 'ti-player-play'"
               aria-hidden="true"
             />
           </button>
@@ -1607,8 +1669,6 @@ const projectActionTitle = computed(() => {
 
   // Recolher/expandir: botão de destaque (cor de realce, borda e sombra).
   .liturgy-item__action--collapse {
-    width: 1.75rem;
-    height: 1.75rem;
     min-width: 0;
     padding: 0;
     flex-shrink: 0;
@@ -1624,7 +1684,6 @@ const projectActionTitle = computed(() => {
       background-color 140ms ease;
 
     .ti {
-      font-size: 1.05rem;
       font-weight: 700;
     }
 
@@ -2534,6 +2593,16 @@ const projectActionTitle = computed(() => {
   .liturgy-item--done & {
     opacity: 0.45;
   }
+
+  :deep(.independent-projection__trigger--compact) {
+    width: 1.7rem;
+    height: 1.7rem;
+
+    .ti {
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+  }
 }
 
 .liturgy-item__playlist-actions {
@@ -2575,8 +2644,9 @@ const projectActionTitle = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
   border: 0;
   border-radius: 0.3rem;
   background: transparent;
@@ -2645,13 +2715,22 @@ const projectActionTitle = computed(() => {
 }
 
 .liturgy-item__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 1.7rem;
   height: 1.7rem;
+  padding: 0;
   border: 0;
   border-radius: 0.4rem 0 0.4rem 0;
   background: transparent;
   color: var(--ds-color-on-surface);
   cursor: pointer;
+
+  i {
+    font-size: 1.2rem;
+    line-height: 1;
+  }
 
   &:hover:not(:disabled) {
     background: color-mix(in srgb, var(--ds-color-on-surface) 10%, transparent);
@@ -2671,10 +2750,6 @@ const projectActionTitle = computed(() => {
 
   &--collapse {
     color: var(--ds-color-primary);
-
-    i {
-      font-size: 1.2rem;
-    }
   }
 
   &--danger:hover:not(:disabled) {
@@ -2682,8 +2757,6 @@ const projectActionTitle = computed(() => {
   }
 
   &--screens-highlight {
-    width: 2.15rem;
-    height: 2.15rem;
     color: var(--ds-color-on-primary, #003258);
     background: var(--ds-color-primary);
     box-shadow: 0 0 16px color-mix(in srgb, var(--ds-color-primary) 42%, transparent);
@@ -2699,15 +2772,9 @@ const projectActionTitle = computed(() => {
 
   &--site-control,
   &--site-project {
-    width: 2.05rem;
-    height: 2.05rem;
     color: var(--ds-color-on-primary, #003258);
     background: var(--ds-color-primary);
     box-shadow: 0 0 14px color-mix(in srgb, var(--ds-color-primary) 36%, transparent);
-
-    i {
-      font-size: 1.15rem;
-    }
 
     &:hover:not(:disabled) {
       background: color-mix(in srgb, var(--ds-color-primary) 90%, white);

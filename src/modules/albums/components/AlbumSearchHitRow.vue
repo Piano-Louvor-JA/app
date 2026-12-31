@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import MusicLyricsButton from '@shared/components/MusicLyricsButton.vue'
 import MusicTrackActions from '@shared/components/MusicTrackActions.vue'
 import type { AlbumSearchHit } from '../types/albums'
 
@@ -108,6 +109,7 @@ function emitAction(action: 'sung' | 'instrumental' | 'slides' | 'lyric') {
     </span>
 
     <div class="album-search-hit__actions">
+      <MusicLyricsButton :music-id="hit.musicId" :track-name="hit.name" :disabled="isDisabled" />
       <button v-if="!prominentPlaylist" type="button" class="album-search-hit__playlist" :disabled="busy || isDownloading || isDisabled"
         :title="t('common.addToPlaylist')" :aria-label="t('common.addToPlaylist')"
         @click.stop="emit('playlist')" @keydown.enter.stop @keydown.space.stop>
@@ -388,6 +390,20 @@ function emitAction(action: 'sung' | 'instrumental' | 'slides' | 'lyric') {
 .album-search-hit__playlist:disabled {
   cursor: not-allowed;
   opacity: 0.35;
+}
+
+.album-search-hit__playlist:not(.album-search-hit__playlist--prominent) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+}
+
+.album-search-hit__playlist:not(.album-search-hit__playlist--prominent) .ti {
+  font-size: 1.2rem;
+  line-height: 1;
 }
 
 .album-search-hit__actions {

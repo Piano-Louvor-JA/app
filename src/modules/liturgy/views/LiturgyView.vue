@@ -21,9 +21,18 @@ import LiturgyItemDialog from '../components/LiturgyItemDialog.vue'
 import LiturgySidebar from '../components/LiturgySidebar.vue'
 import LiturgyTimeline from '../components/LiturgyTimeline.vue'
 import { useLiturgy } from '../composables/useLiturgy'
+import { USER_PREFERENCE_KEYS } from '@shared/constants/storage-keys'
+import { getUserPreference, setUserPreference } from '@shared/services/user-preferences'
 import { useLiturgyVideoPrefetch } from '../composables/useLiturgyVideoPrefetch'
 
 const scheduledDialogOpen = ref(false)
+
+/** Resumo e notas: ocultos por padrão; a escolha do operador fica salva. */
+const sidebarOpen = ref(getUserPreference<unknown>(USER_PREFERENCE_KEYS.liturgySidebarOpen, false) === true)
+function toggleSidebar() {
+  sidebarOpen.value = !sidebarOpen.value
+  setUserPreference(USER_PREFERENCE_KEYS.liturgySidebarOpen, sidebarOpen.value)
+}
 
 // Placeholder agendado → entrada do dia (badge na timeline).
 const scheduledStore = useScheduledStore()
@@ -215,7 +224,7 @@ async function onSljaImported(): Promise<void> {
 <template>
   <section
     class="liturgy-view"
-    :class="{ 'liturgy-view--drop-active': dropActive }"
+    :class="{ 'liturgy-view--drop-active': dropActive, 'liturgy-view--sidebar-hidden': !sidebarOpen }"
     @dragenter="fileDrop.onDragEnter"
     @dragover="fileDrop.onDragOver"
     @dragleave="fileDrop.onDragLeave"
@@ -348,6 +357,8 @@ async function onSljaImported(): Promise<void> {
 
     <div class="liturgy-view__body">
       <LiturgySidebar
+        v-show="sidebarOpen"
+        id="liturgy-sidebar"
         :remaining-countdown="remainingCountdownLabel"
         :current-clock="currentClock"
         :estimated-session-end-label="estimatedSessionEndLabel"
@@ -366,6 +377,21 @@ async function onSljaImported(): Promise<void> {
         @start-countdown="startCountdown"
         @stop-countdown="stopCountdown"
       />
+
+      <button
+        type="button"
+        class="liturgy-view__sidebar-toggle"
+        aria-controls="liturgy-sidebar"
+        :aria-expanded="sidebarOpen"
+        :aria-label="t(sidebarOpen ? 'liturgy.summary.hidePanel' : 'liturgy.summary.showPanel')"
+        :title="t(sidebarOpen ? 'liturgy.summary.hidePanel' : 'liturgy.summary.showPanel')"
+        @click="toggleSidebar"
+      >
+        <i
+          :class="['ti', sidebarOpen ? 'ti-chevron-left' : 'ti-chevron-right']"
+          aria-hidden="true"
+        />
+      </button>
 
       <div class="liturgy-view__main">
         <div class="liturgy-view__toolbar">
@@ -835,6 +861,34 @@ async function onSljaImported(): Promise<void> {
   overflow-y: auto;
 }
 
+.liturgy-view__sidebar-toggle {
+  display: inline-flex;
+  width: 1.5rem;
+  height: 4rem;
+  flex-shrink: 0;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  // Encosta na barra e na lista, sem alargar o vão entre as duas.
+  margin-inline: -1.5rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ds-color-primary) 35%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--ds-color-primary) 14%, var(--ds-color-surface));
+  color: var(--ds-color-primary);
+  cursor: pointer;
+  font-size: 1.1rem;
+
+  &:hover {
+    background: color-mix(in srgb, var(--ds-color-primary) 28%, var(--ds-color-surface));
+  }
+}
+
+.liturgy-view--sidebar-hidden {
+  .liturgy-view__header { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .liturgy-view__sidebar-toggle { margin-left: 0; }
+}
+
 .liturgy-view__main :deep(.liturgy-custom-bar) {
   flex-shrink: 0;
 }
@@ -874,6 +928,8 @@ async function onSljaImported(): Promise<void> {
     grid-row: 2;
   }
   .liturgy-view__meta { grid-column: 3; grid-row: 1; }
+  .liturgy-view--sidebar-hidden .liturgy-view__header { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .liturgy-view__sidebar-toggle { margin-inline: -0.5rem; }
 
   .liturgy-view__brand {
     gap: 0.55rem;
@@ -935,5 +991,13 @@ async function onSljaImported(): Promise<void> {
   .liturgy-view__header { display: flex; flex-wrap: wrap; }
   .liturgy-view__brand { margin-right: auto; }
   .liturgy-view__header-actions { justify-content: flex-start; }
+  // Barra em cima da lista: a setinha vira uma faixa e aponta para cima/baixo.
+  .liturgy-view .liturgy-view__sidebar-toggle {
+    width: 100%;
+    height: 1.75rem;
+    margin-inline: 0;
+
+    .ti { transform: rotate(90deg); }
+  }
 }
 </style>

@@ -1,6 +1,8 @@
 export default {
   "liturgy": {
     "itemLabels": {
+      "announcement": "Duyuru",
+      "timerTool": "Tür",
       "title": "Başlık",
       "album": "Albüm",
       "music": "Şarkı",
@@ -78,6 +80,8 @@ export default {
       "clearTime": "Temizle",
       "pickStart": "Başlangıcı ayarla",
       "pickEnd": "Bitişi ayarla",
+      "showPanel": "Özeti ve notları göster",
+      "hidePanel": "Özeti ve notları gizle",
       "startCountdown": "Geri sayımı başlat",
       "stopCountdown": "Geri sayımı durdur"
     },
@@ -112,6 +116,10 @@ export default {
       "custom": "Özel"
     },
     "types": {
+      "announcement": "Duyurular ve Sunumlar",
+      "background_music": "Fon Müziği",
+      "timers": "Zamanlayıcılar",
+      "sabbath_school": "Sebt Günü Okulu",
       "category": "Kategori/ayırıcı",
       "music": "Müzik",
       "annotation": "Notlar",
@@ -130,6 +138,10 @@ export default {
       "playlist": "Çalma listesi"
     },
     "typeDescriptions": {
+      "announcement": "Duyurular, uyarılar ve sunumlar bölümünde oluşturulan öğe",
+      "background_music": "Fon Müzikleri ekranındaki müzik",
+      "timers": "Piano saati, kronometresi veya zamanlayıcısı",
+      "sabbath_school": "Araçlar bölümünde ayarlandığı gibi Sebt Günü Okulu geri sayımı",
       "category": "Kategoriler, liturjinin bölümleri arasında görsel ayırıcı olarak kullanılır.",
       "music": "Ayinin müzik anı",
       "annotation": "Ekip için serbest metin",
@@ -185,6 +197,7 @@ export default {
       "titleColor": "Başlık rengi",
       "titleColorDefault": "Varsayılan renk",
       "groups": {
+        "resources": "Dahili kaynaklar",
         "default": "Varsayılan",
         "internal": "Dahili medya",
         "external": "Harici medya/bağlantılar",
@@ -217,6 +230,22 @@ export default {
       "clear": "Biçimlendirmeyi temizle"
     },
     "fields": {
+      "selectAnnouncement": "Duyuru veya sunum",
+      "announcementPlaceholder": "Bir öğe seçin",
+      "announcementRequired": "Bir duyuru veya sunum seçin.",
+      "announcementsHint": "Öğeler önce Araçlar > Duyurular, uyarılar ve sunumlar bölümünde oluşturulmalıdır.",
+      "announcementGone": "Bulunamadı",
+      "selectFundo": "Fon müziği",
+      "fundoPlaceholder": "Bir fon müziği seçin",
+      "fundoRequired": "Bir fon müziği seçin.",
+      "fundosSystem": "Sistem müzikleri",
+      "fundosUser": "Müziklerim",
+      "fundoNotDownloaded": "{name} (indirilmedi)",
+      "fundosEmpty": "İndirilmiş fon müziği yok. Fon Müzikleri ekranından indirin veya ekleyin.",
+      "selectTimer": "Zamanlayıcı türü",
+      "timerPlaceholder": "Türü seçin",
+      "timerRequired": "Zamanlayıcı türünü seçin.",
+      "countdownRequired": "Geri sayım süresini ayarlayın.",
       "provaiSourceEdition": "«Tadın ve Görün» baskısı (resmî kaynaklar: PT/ES — PT'ye düşer)",
       "name": "Ad",
       "description": "Açıklama",
@@ -283,6 +312,7 @@ export default {
       "playlist": "ör.: Açılış ilahileri"
     },
     "actions": {
+      "startResource": "Başlat",
       "save": "Kaydet",
       "cancel": "İptal",
       "discard": "Vazgeç",
@@ -336,6 +366,11 @@ export default {
       "playlistShuffle": "Karışık çal"
     },
     "messages": {
+      "announcementMissing": "Bu duyuru bulunamadı. Silinmiş olabilir; başka birini seçin.",
+      "announcementFilesMissing": "Bu duyurunun bazı dosyaları bulunamadı. Duyurular ekranını kontrol edin.",
+      "fundoMissing": "Bu fon müziği kullanılamıyor. Fon Müzikleri ekranından indirin veya başka birini seçin.",
+      "timerMissing": "Bu öğe için zamanlayıcı türünü seçin.",
+      "sabbathSchoolNotReady": "Sebt Günü Okulu geri sayımı başlatılamıyor. Saati veya süreyi kontrol edin.",
       "removeItemTitle": "Öğeyi liturjiden kaldır",
       "removeLiturgyTitle": "Özel liturjiyi sil",
       "clearTitle": "Bu günün liturjisini temizle",

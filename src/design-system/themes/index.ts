@@ -17,6 +17,11 @@ export {
   type InteractionDefinition,
 } from './themes'
 export {
+  defaultInteractionSpeed,
+  interactionDuration,
+  resolveInteractionSpeed,
+} from './interactions'
+export {
   buildCustomAccent,
   deriveAccentSoft,
   isHexColor,

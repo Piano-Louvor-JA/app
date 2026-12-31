@@ -12,6 +12,8 @@ const props = defineProps<{
   numberMin: number
   numberMax: number
   rangeError: 'invalid' | 'tooLarge' | null
+  /** Quem cadastrou cada inscrito online, pelo texto da lista. */
+  details?: Readonly<Record<string, string>>
 }>()
 
 const emit = defineEmits<{
@@ -114,6 +116,7 @@ function onFileChange(event: Event) {
         class="random-available__file"
         @change="onFileChange"
       >
+      <slot name="online" />
     </div>
 
     <div
@@ -179,7 +182,13 @@ function onFileChange(event: Event) {
           class="random-available__item"
           :class="{ 'random-available__item--drawn': drawnSet.has(name) }"
         >
-          <span>{{ name }}</span>
+          <span>
+            {{ name }}
+            <small
+              v-if="mode === 'names' && details?.[name]"
+              class="random-available__detail"
+            >{{ details[name] }}</small>
+          </span>
           <button
             type="button"
             class="random-available__remove"
@@ -334,6 +343,12 @@ function onFileChange(event: Event) {
   &:hover {
     background: color-mix(in srgb, var(--ds-color-primary) 88%, #000);
   }
+}
+
+.random-available__detail {
+  display: block;
+  color: var(--ds-color-on-surface-variant);
+  font-size: 0.6875rem;
 }
 
 .random-available__file {

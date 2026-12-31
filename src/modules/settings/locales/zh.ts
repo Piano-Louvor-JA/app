@@ -182,6 +182,9 @@ export default {
       interactionSoft: "柔和",
       interactionMist: "薄雾",
       interactionNone: "无过渡",
+      interactionSpeed: "交互速度",
+      interactionSlower: "更慢",
+      interactionFaster: "更快",
       preview: "预览",
       previewHint:
         "这是您的界面在演示中的显示效果示例。",
