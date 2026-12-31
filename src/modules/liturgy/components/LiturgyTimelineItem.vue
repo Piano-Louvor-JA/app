@@ -2009,6 +2009,10 @@ const projectActionTitle = computed(() => {
     height: 1.5rem;
     margin-left: -0.2rem;
     margin-right: -0.15rem;
+
+    i {
+      font-size: 1.05rem;
+    }
   }
 
   .liturgy-item--done & {
