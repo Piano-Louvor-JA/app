@@ -909,6 +909,17 @@ async function onSljaImported(): Promise<void> {
   flex-shrink: 0;
 }
 
+// O `__main` recorta o que passa da borda: o selo N ganha vaga própria ao lado
+// do botão, só quando existe (atalhos ligados e bolinhas visíveis).
+.liturgy-view__add-wrap:has(> .shortcut-badge) {
+  padding-right: 1.75rem;
+
+  :deep(.shortcut-badge) {
+    top: 0;
+    right: 0.1rem;
+  }
+}
+
 .liturgy-view__toggle-wrap {
   align-self: center;
   // Encosta na barra e na lista, sem alargar o vão entre as duas.
