@@ -34,6 +34,9 @@ export type ModuleShortcutId =
   // Comunidade (editor de letras, /media/editor): ações da própria view.
   | 'community.newStanza'
   | 'community.showLyric'
+  // Liturgia: só valem com a tela montada.
+  | 'liturgy.togglePanel'
+  | 'liturgy.newCategory'
 
 export type ModuleShortcutBinding = {
   /** Letra A–Z ou dígito 0–9 (sempre upper). */
@@ -68,6 +71,8 @@ export const MODULE_SHORTCUT_DEFAULTS: Record<ModuleShortcutId, ModuleShortcutBi
     // Comunidade: N (Nova estrofe) e L (Letra) — livres no mapa v2.0.0.
     'community.newStanza': { key: 'N' },
     'community.showLyric': { key: 'L' },
+    'liturgy.togglePanel': { key: 'J' },
+    'liturgy.newCategory': { key: 'N' },
   }
 
 /** Agrupamento do mapa de atalhos (modal do dock). */
@@ -78,6 +83,7 @@ export type ModuleShortcutGroupId =
   | 'utilities'
   | 'connections'
   | 'community'
+  | 'liturgy'
 
 export const MODULE_SHORTCUT_GROUPS: ReadonlyArray<{
   id: ModuleShortcutGroupId
@@ -130,6 +136,11 @@ export const MODULE_SHORTCUT_GROUPS: ReadonlyArray<{
     id: 'community',
     labelKey: 'shortcuts.groups.community',
     ids: ['community.newStanza', 'community.showLyric'],
+  },
+  {
+    id: 'liturgy',
+    labelKey: 'shortcuts.groups.liturgy',
+    ids: ['liturgy.togglePanel', 'liturgy.newCategory'],
   },
 ]
 
@@ -232,6 +243,18 @@ export function getModuleShortcut(id: ModuleShortcutId): ModuleShortcutBinding {
   return loadModuleShortcuts()[id]
 }
 
+/** Telas que nunca estão montadas juntas: podem repetir tecla entre si. */
+function screenOf(id: ModuleShortcutId): string | null {
+  const scope = id.split('.')[0]!
+  return scope === 'community' || scope === 'liturgy' ? scope : null
+}
+
+function canShareKey(a: ModuleShortcutId, b: ModuleShortcutId): boolean {
+  const first = screenOf(a)
+  const second = screenOf(b)
+  return first !== null && second !== null && first !== second
+}
+
 /** Quem já usa esta tecla (exceto `exceptId`). */
 export function findShortcutConflict(
   key: string,
@@ -242,6 +265,7 @@ export function findShortcutConflict(
   if (!normalized) return null
   for (const id of ALL_IDS) {
     if (id === exceptId) continue
+    if (exceptId && canShareKey(id, exceptId)) continue
     if (map[id].key === normalized) return id
   }
   return null
@@ -286,12 +310,13 @@ export function resetModuleShortcut(id: ModuleShortcutId): ModuleShortcutBinding
 export function matchCtrlShortcut(
   event: KeyboardEvent,
   map: Record<ModuleShortcutId, ModuleShortcutBinding> = loadModuleShortcuts(),
+  isActive: (id: ModuleShortcutId) => boolean = () => true,
 ): ModuleShortcutId | null {
   if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return null
   const key = normalizeShortcutKey(event.key)
   if (!key) return null
   for (const id of ALL_IDS) {
-    if (map[id].key === key) return id
+    if (map[id].key === key && isActive(id)) return id
   }
   return null
 }

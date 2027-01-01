@@ -109,6 +109,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "Społeczność",
+      "liturgy": "Liturgia",
     },
     "labels": {
       "nav": {
@@ -145,6 +146,10 @@ export default {
         "newStanza": "Nowa zwrotka",
         "showLyric": "Pokaż tekst",
 
+      },
+      "liturgy": {
+        "togglePanel": "Pokaż/ukryj podsumowanie i notatki",
+        "newCategory": "Nowa kategoria/separator"
       },
     }
   },

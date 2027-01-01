@@ -109,6 +109,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "コミュニティ",
+      "liturgy": "式次第",
     },
     "labels": {
       "nav": {
@@ -145,6 +146,10 @@ export default {
         "newStanza": "新しいスタンザ",
         "showLyric": "歌詞を表示",
 
+      },
+      "liturgy": {
+        "togglePanel": "概要とメモを表示／非表示",
+        "newCategory": "新しい区分／区切り"
       },
     }
   },

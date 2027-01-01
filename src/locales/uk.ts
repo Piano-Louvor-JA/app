@@ -73,6 +73,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "Спільнота",
+      "liturgy": "Літургія",
     },
     "labels": {
       "nav": {
@@ -109,6 +110,10 @@ export default {
         "newStanza": "Новий куплет",
         "showLyric": "Показати текст",
 
+      },
+      "liturgy": {
+        "togglePanel": "Показати/сховати підсумок і нотатки",
+        "newCategory": "Нова категорія/роздільник"
       },
     }
   },

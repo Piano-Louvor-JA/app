@@ -109,6 +109,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "Topluluk",
+      "liturgy": "Litürji",
     },
     "labels": {
       "nav": {
@@ -145,6 +146,10 @@ export default {
         "newStanza": "Yeni kıta",
         "showLyric": "Sözleri göster",
 
+      },
+      "liturgy": {
+        "togglePanel": "Özet ve notları göster/gizle",
+        "newCategory": "Yeni kategori/ayırıcı"
       },
     }
   },

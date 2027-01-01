@@ -109,6 +109,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "커뮤니티",
+      "liturgy": "예배 순서",
     },
     "labels": {
       "nav": {
@@ -145,6 +146,10 @@ export default {
         "newStanza": "새 스탠자",
         "showLyric": "가사 보기",
 
+      },
+      "liturgy": {
+        "togglePanel": "요약 및 메모 표시/숨기기",
+        "newCategory": "새 항목/구분"
       },
     }
   },

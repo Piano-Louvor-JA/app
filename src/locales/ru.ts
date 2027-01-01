@@ -59,6 +59,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "Сообщество",
+      "liturgy": "Литургия",
     },
     "labels": {
       "nav": {
@@ -95,6 +96,10 @@ export default {
         "newStanza": "Новый куплет",
         "showLyric": "Показать текст",
 
+      },
+      "liturgy": {
+        "togglePanel": "Показать/скрыть сводку и заметки",
+        "newCategory": "Новая категория/разделитель"
       },
     }
   },

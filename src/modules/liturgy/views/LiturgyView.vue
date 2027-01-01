@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import AlbumLyricDialog from '@modules/albums/components/AlbumLyricDialog.vue'
 
 import { useLiturgyAppearanceStore } from '../stores/useLiturgyAppearanceStore'
 import AppConfirm from '@shared/components/AppConfirm.vue'
+import ShortcutBadge from '@shared/components/ShortcutBadge.vue'
+import {
+  registerModuleShortcutAction,
+  reportShortcutResult,
+  useModuleShortcutsState,
+} from '@shared/composables/useModuleShortcuts'
+import type { ModuleShortcutId } from '@shared/services/module-shortcuts'
 import LiturgyAppearanceButton from '../components/LiturgyAppearanceButton.vue'
 import { useLiturgyFileDrop } from '../composables/useLiturgyFileDrop'
 import { useLiturgyTransfer } from '../composables/useLiturgyTransfer'
@@ -183,6 +190,22 @@ const {
   setMusicSearchQuery,
   openDroppedFilesDialog,
 } = useLiturgy()
+
+const { shortcuts: moduleShortcuts, enabled: shortcutsEnabled, assignShortcut } =
+  useModuleShortcutsState()
+const stopShortcutActions = [
+  registerModuleShortcutAction('liturgy.togglePanel', toggleSidebar),
+  registerModuleShortcutAction('liturgy.newCategory', () => openAddDialog()),
+]
+onUnmounted(() => {
+  for (const stop of stopShortcutActions) stop()
+})
+function ariaShortcut(id: ModuleShortcutId): string | undefined {
+  return shortcutsEnabled.value ? `Control+${moduleShortcuts.value[id].key}` : undefined
+}
+function onShortcutChange(id: ModuleShortcutId, key: string) {
+  void reportShortcutResult(t, key, assignShortcut(id, key))
+}
 
 const { statusByItemId: offlineStatusByItemId } = useLiturgyVideoPrefetch()
 
@@ -378,20 +401,29 @@ async function onSljaImported(): Promise<void> {
         @stop-countdown="stopCountdown"
       />
 
-      <button
-        type="button"
-        class="liturgy-view__sidebar-toggle"
-        aria-controls="liturgy-sidebar"
-        :aria-expanded="sidebarOpen"
-        :aria-label="t(sidebarOpen ? 'liturgy.summary.hidePanel' : 'liturgy.summary.showPanel')"
-        :title="t(sidebarOpen ? 'liturgy.summary.hidePanel' : 'liturgy.summary.showPanel')"
-        @click="toggleSidebar"
-      >
-        <i
-          :class="['ti', sidebarOpen ? 'ti-chevron-left' : 'ti-chevron-right']"
-          aria-hidden="true"
+      <span class="liturgy-view__toggle-wrap">
+        <button
+          type="button"
+          class="liturgy-view__sidebar-toggle"
+          aria-controls="liturgy-sidebar"
+          :aria-expanded="sidebarOpen"
+          :aria-label="t(sidebarOpen ? 'liturgy.summary.hidePanel' : 'liturgy.summary.showPanel')"
+          :title="t(sidebarOpen ? 'liturgy.summary.hidePanel' : 'liturgy.summary.showPanel')"
+          :aria-keyshortcuts="ariaShortcut('liturgy.togglePanel')"
+          @click="toggleSidebar"
+        >
+          <i
+            :class="['ti', sidebarOpen ? 'ti-chevron-left' : 'ti-chevron-right']"
+            aria-hidden="true"
+          />
+        </button>
+        <ShortcutBadge
+          shortcut-id="liturgy.togglePanel"
+          :shortcut-key="moduleShortcuts['liturgy.togglePanel'].key"
+          :label="t('shortcuts.labels.liturgy.togglePanel')"
+          @change="(key: string) => onShortcutChange('liturgy.togglePanel', key)"
         />
-      </button>
+      </span>
 
       <div class="liturgy-view__main">
         <div class="liturgy-view__toolbar">
@@ -441,18 +473,27 @@ async function onSljaImported(): Promise<void> {
               <span>{{ t('liturgy.clearLiturgy') }}</span>
             </button>
 
-            <button
-              type="button"
-              class="liturgy-view__add"
-              :title="t('liturgy.addItemToLiturgy')"
-              @click="openAddDialog"
-            >
-              <i
-                class="ti ti-plus"
-                aria-hidden="true"
+            <span class="liturgy-view__add-wrap">
+              <button
+                type="button"
+                class="liturgy-view__add"
+                :title="t('liturgy.addItemToLiturgy')"
+                :aria-keyshortcuts="ariaShortcut('liturgy.newCategory')"
+                @click="openAddDialog"
+              >
+                <i
+                  class="ti ti-plus"
+                  aria-hidden="true"
+                />
+                <span>{{ t('liturgy.addItem') }}</span>
+              </button>
+              <ShortcutBadge
+                shortcut-id="liturgy.newCategory"
+                :shortcut-key="moduleShortcuts['liturgy.newCategory'].key"
+                :label="t('shortcuts.labels.liturgy.newCategory')"
+                @change="(key: string) => onShortcutChange('liturgy.newCategory', key)"
               />
-              <span>{{ t('liturgy.addItem') }}</span>
-            </button>
+            </span>
           </div>
         </div>
 
@@ -861,16 +902,36 @@ async function onSljaImported(): Promise<void> {
   overflow-y: auto;
 }
 
+.liturgy-view__add-wrap,
+.liturgy-view__toggle-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+// O `__main` recorta o que passa da borda: o selo N ganha vaga própria ao lado
+// do botão, só quando existe (atalhos ligados e bolinhas visíveis).
+.liturgy-view__add-wrap:has(> .shortcut-badge) {
+  padding-right: 1.75rem;
+
+  :deep(.shortcut-badge) {
+    top: 0;
+    right: 0.1rem;
+  }
+}
+
+.liturgy-view__toggle-wrap {
+  align-self: center;
+  // Encosta na barra e na lista, sem alargar o vão entre as duas.
+  margin-inline: -1.5rem;
+}
+
 .liturgy-view__sidebar-toggle {
   display: inline-flex;
   width: 1.5rem;
   height: 4rem;
-  flex-shrink: 0;
   align-items: center;
-  align-self: center;
   justify-content: center;
-  // Encosta na barra e na lista, sem alargar o vão entre as duas.
-  margin-inline: -1.5rem;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--ds-color-primary) 35%, transparent);
   border-radius: 0.75rem;
@@ -886,7 +947,7 @@ async function onSljaImported(): Promise<void> {
 
 .liturgy-view--sidebar-hidden {
   .liturgy-view__header { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-  .liturgy-view__sidebar-toggle { margin-left: 0; }
+  .liturgy-view__toggle-wrap { margin-left: 0; }
 }
 
 .liturgy-view__main :deep(.liturgy-custom-bar) {
@@ -929,7 +990,7 @@ async function onSljaImported(): Promise<void> {
   }
   .liturgy-view__meta { grid-column: 3; grid-row: 1; }
   .liturgy-view--sidebar-hidden .liturgy-view__header { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .liturgy-view__sidebar-toggle { margin-inline: -0.5rem; }
+  .liturgy-view__toggle-wrap { margin-inline: -0.5rem; }
 
   .liturgy-view__brand {
     gap: 0.55rem;
@@ -992,10 +1053,14 @@ async function onSljaImported(): Promise<void> {
   .liturgy-view__brand { margin-right: auto; }
   .liturgy-view__header-actions { justify-content: flex-start; }
   // Barra em cima da lista: a setinha vira uma faixa e aponta para cima/baixo.
+  .liturgy-view .liturgy-view__toggle-wrap {
+    width: 100%;
+    margin-inline: 0;
+  }
+
   .liturgy-view .liturgy-view__sidebar-toggle {
     width: 100%;
     height: 1.75rem;
-    margin-inline: 0;
 
     .ti { transform: rotate(90deg); }
   }

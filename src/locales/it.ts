@@ -109,6 +109,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "Community",
+      "liturgy": "Liturgia",
     },
     "labels": {
       "nav": {
@@ -145,6 +146,10 @@ export default {
         "newStanza": "Nuova strofa",
         "showLyric": "Mostra testo",
 
+      },
+      "liturgy": {
+        "togglePanel": "Mostra/nascondi riepilogo e note",
+        "newCategory": "Nuova Categoria/Separatore"
       },
     }
   },

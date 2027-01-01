@@ -45,6 +45,8 @@ function onSelectChange(event: Event) {
     <div
       v-if="open"
       class="liturgy-dialog-backdrop"
+      role="dialog"
+      aria-modal="true"
     >
       <GlassCard
         class="liturgy-dialog"
