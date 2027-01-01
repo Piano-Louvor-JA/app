@@ -109,6 +109,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "Community",
+      "liturgy": "Liturgie",
     },
     "labels": {
       "nav": {
@@ -145,6 +146,10 @@ export default {
         "newStanza": "Nieuwe strofe",
         "showLyric": "Tekst tonen",
 
+      },
+      "liturgy": {
+        "togglePanel": "Overzicht en notities tonen/verbergen",
+        "newCategory": "Nieuwe Categorie/Scheidingsteken"
       },
     }
   },

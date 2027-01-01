@@ -109,6 +109,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "समुदाय",
+      "liturgy": "आराधना क्रम",
     },
     "labels": {
       "nav": {
@@ -145,6 +146,10 @@ export default {
         "newStanza": "नया छंद",
         "showLyric": "बोल दिखाएँ",
 
+      },
+      "liturgy": {
+        "togglePanel": "सारांश और नोट्स दिखाएँ/छिपाएँ",
+        "newCategory": "नई श्रेणी/विभाजक"
       },
     }
   },

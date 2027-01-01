@@ -7,7 +7,9 @@ import type { Router } from 'vue-router'
 
 import { usePlaylistPanelStore } from '@modules/albums/stores/usePlaylistPanelStore'
 import { requestBibleSmartSearch } from '@modules/bible/services/bible-smart-search-bridge'
+import { appConfirm } from '@shared/composables/useAppConfirm'
 import {
+  formatCtrlShortcut,
   getHideShortcutBadges,
   getShortcutsEnabled,
   isTypingTarget,
@@ -58,6 +60,27 @@ export async function runRegisteredShortcut(id: ModuleShortcutId): Promise<boole
   if (!action) return false
   await action()
   return true
+}
+
+/** Avisa quando a recaptura pela bolinha é recusada. */
+export async function reportShortcutResult(
+  t: (key: string, named?: Record<string, unknown>) => string,
+  key: string,
+  result: SetShortcutResult,
+): Promise<void> {
+  if (result.ok) return
+  const owner = result.conflictId
+  await appConfirm({
+    title: t(owner ? 'shortcuts.conflictTitle' : 'shortcuts.invalidTitle'),
+    message: owner
+      ? t('shortcuts.conflictMessage', {
+          combo: formatCtrlShortcut(key),
+          owner: t(`shortcuts.labels.${owner}`),
+        })
+      : t('shortcuts.invalidMessage'),
+    confirmLabel: t('common.ok'),
+    cancelLabel: t('common.close'),
+  })
 }
 
 /** Estado reativo compartilhado (badges + listener global). */
@@ -137,12 +160,14 @@ export function useGlobalModuleShortcuts(isProjectionWindow: () => boolean): voi
     if (isCaptureLegendOpen()) return
     if (isModalDialogOpen()) return
 
-    const id = matchCtrlShortcut(event, map.value)
+    // Só ids com ação registrada: a mesma tecla muda de dono conforme a tela.
+    const id = matchCtrlShortcut(event, map.value, (candidate) => actions.has(candidate))
     if (!id) return
-    if (!actions.has(id)) return
 
     event.preventDefault()
     event.stopPropagation()
+    // Tecla segurada não pode piscar o painel nem reabrir o diálogo.
+    if (event.repeat && id.startsWith('liturgy.')) return
     runRegisteredShortcut(id)
   }
 

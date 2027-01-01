@@ -109,6 +109,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "社区",
+      "liturgy": "礼拜程序",
     },
     "labels": {
       "nav": {
@@ -145,6 +146,10 @@ export default {
         "newStanza": "新段落",
         "showLyric": "显示歌词",
 
+      },
+      "liturgy": {
+        "togglePanel": "显示/隐藏摘要和备注",
+        "newCategory": "新建分类/分隔"
       },
     }
   },

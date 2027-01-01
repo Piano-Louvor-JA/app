@@ -384,6 +384,8 @@ const dateFmt = (iso: string) => {
     <div
       v-if="props.open"
       class="liturgy-dialog-backdrop"
+      role="dialog"
+      aria-modal="true"
       @click.self="emit('close')"
     >
       <GlassCard

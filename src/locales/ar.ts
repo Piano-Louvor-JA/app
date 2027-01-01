@@ -109,6 +109,7 @@ export default {
       "connections": "Remote connections",
 
       "community": "المجتمع",
+      "liturgy": "الليتورجيا",
     },
     "labels": {
       "nav": {
@@ -145,6 +146,10 @@ export default {
         "newStanza": "مقطع جديد",
         "showLyric": "إظهار الكلمات",
 
+      },
+      "liturgy": {
+        "togglePanel": "إظهار/إخفاء الملخص والملاحظات",
+        "newCategory": "فئة/فاصل جديد"
       },
     }
   },
